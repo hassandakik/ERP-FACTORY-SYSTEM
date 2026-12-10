@@ -2,6 +2,7 @@
 import { CalendarDays, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MobileFilters } from "@/components/ui/mobile-filters";
 import type { PressingReportFilters } from "@shared/pressingReportContracts";
 import { countText, kgText, today, usePressingHistoryReportState } from "./usePressingHistoryReportState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
@@ -30,6 +31,27 @@ export function PressingHistoryReportPressingReportFilters({
   | "update"
   | "weightOptions"
 >) {
+  const searchField = (
+    <label className="space-y-1 text-xs font-medium text-muted-foreground">
+      Barcode / article
+      <Input
+        aria-label="Pressing barcode or article search"
+        placeholder="Search..."
+        className="h-10 text-foreground"
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          update({ search: e.target.value || undefined });
+        }}
+      />
+    </label>
+  );
+  const activeFilterCount = [
+    filters.from || filters.to,
+    filters.userId,
+    filters.weightKg !== undefined,
+    filters.status !== "active",
+  ].filter(Boolean).length;
   return (
     <div className="rounded-xl border bg-card p-3 shadow-sm sm:p-4" data-testid="pressing-report-filters">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -74,131 +96,128 @@ export function PressingHistoryReportPressingReportFilters({
         These filters apply to the scan history and export below. The KPIs above always match the selected hourly
         production date (07:00–17:00).
       </p>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="min-w-0 space-y-1">
-          <div className="text-xs font-medium text-muted-foreground">
-            From <span className="font-normal">(Beirut time)</span>
+      <MobileFilters
+        label="History filters"
+        primary={searchField}
+        activeCount={activeFilterCount}
+        data-testid="pressing-report-mobile-filters"
+      >
+        {(layout) => (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="min-w-0 space-y-1">
+              <div className="text-xs font-medium text-muted-foreground">
+                From <span className="font-normal">(Beirut time)</span>
+              </div>
+              <div className="flex min-w-0 gap-1.5">
+                <Input
+                  type="date"
+                  aria-label="From date"
+                  className="h-10 min-w-0 flex-[3] text-foreground"
+                  value={filters.from || ""}
+                  onChange={(e) =>
+                    update({ from: e.target.value || undefined, ...(e.target.value ? {} : { fromTime: undefined }) })
+                  }
+                />
+                <Input
+                  type="time"
+                  step={60}
+                  aria-label="From time (Beirut)"
+                  title="From hour and minute, Beirut local time"
+                  className="h-10 min-w-0 flex-[2] px-1.5 text-foreground"
+                  value={filters.fromTime || ""}
+                  disabled={!filters.from}
+                  onChange={(e) => update({ fromTime: e.target.value || undefined })}
+                />
+              </div>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="text-xs font-medium text-muted-foreground">
+                To <span className="font-normal">(Beirut time)</span>
+              </div>
+              <div className="flex min-w-0 gap-1.5">
+                <Input
+                  type="date"
+                  aria-label="To date"
+                  className="h-10 min-w-0 flex-[3] text-foreground"
+                  value={filters.to || ""}
+                  onChange={(e) =>
+                    update({ to: e.target.value || undefined, ...(e.target.value ? {} : { toTime: undefined }) })
+                  }
+                />
+                <Input
+                  type="time"
+                  step={60}
+                  aria-label="To time (Beirut)"
+                  title="To hour and minute, Beirut local time"
+                  className="h-10 min-w-0 flex-[2] px-1.5 text-foreground"
+                  value={filters.toTime || ""}
+                  disabled={!filters.to}
+                  onChange={(e) => update({ toTime: e.target.value || undefined })}
+                />
+              </div>
+            </div>
+            {canSeeEveryone && (
+              <label className="space-y-1 text-xs font-medium text-muted-foreground">
+                Worker
+                <Select
+                  value={filters.userId || "__all__"}
+                  onValueChange={(v) => update({ userId: v === "__all__" ? undefined : v || undefined })}
+                >
+                  <SelectTrigger aria-label="Pressing user filter" className="h-10 w-full text-foreground">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all__">All users</SelectItem>
+                    {operators.map((operator) => (
+                      <SelectItem key={operator.userId} value={String(operator.userId)}>
+                        {operator.displayName?.trim() || "Display name not set"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+            )}
+            <label className="space-y-1 text-xs font-medium text-muted-foreground">
+              Item weight
+              <Select
+                value={filters.weightKg === undefined ? "__all__" : String(filters.weightKg)}
+                onValueChange={(v) => update({ weightKg: v !== "__all__" ? Number(v) : undefined })}
+              >
+                <SelectTrigger aria-label="Pressing KG filter" className="h-10 w-full text-foreground">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">All KG</SelectItem>
+                  {weightOptions.map((kg) => (
+                    <SelectItem key={kg} value={String(Number(kg))}>
+                      {kgText(kg)} KG
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            {layout === "inline" && searchField}
+            {canSeeEveryone && (
+              <label className="space-y-1 text-xs font-medium text-muted-foreground">
+                Status
+                <Select
+                  value={filters.status}
+                  onValueChange={(v) => update({ status: v as PressingReportFilters["status"] })}
+                >
+                  <SelectTrigger aria-label="Pressing confirmation status" className="h-10 w-full text-foreground">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Confirmed</SelectItem>
+                    <SelectItem value="voided">Voided</SelectItem>
+                    <SelectItem value="all">All</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+            )}
           </div>
-          <div className="flex min-w-0 gap-1.5">
-            <Input
-              type="date"
-              aria-label="From date"
-              className="h-10 min-w-0 flex-[3] text-foreground"
-              value={filters.from || ""}
-              onChange={(e) =>
-                update({ from: e.target.value || undefined, ...(e.target.value ? {} : { fromTime: undefined }) })
-              }
-            />
-            <Input
-              type="time"
-              step={60}
-              aria-label="From time (Beirut)"
-              title="From hour and minute, Beirut local time"
-              className="h-10 min-w-0 flex-[2] px-1.5 text-foreground"
-              value={filters.fromTime || ""}
-              disabled={!filters.from}
-              onChange={(e) => update({ fromTime: e.target.value || undefined })}
-            />
-          </div>
-        </div>
-        <div className="min-w-0 space-y-1">
-          <div className="text-xs font-medium text-muted-foreground">
-            To <span className="font-normal">(Beirut time)</span>
-          </div>
-          <div className="flex min-w-0 gap-1.5">
-            <Input
-              type="date"
-              aria-label="To date"
-              className="h-10 min-w-0 flex-[3] text-foreground"
-              value={filters.to || ""}
-              onChange={(e) =>
-                update({ to: e.target.value || undefined, ...(e.target.value ? {} : { toTime: undefined }) })
-              }
-            />
-            <Input
-              type="time"
-              step={60}
-              aria-label="To time (Beirut)"
-              title="To hour and minute, Beirut local time"
-              className="h-10 min-w-0 flex-[2] px-1.5 text-foreground"
-              value={filters.toTime || ""}
-              disabled={!filters.to}
-              onChange={(e) => update({ toTime: e.target.value || undefined })}
-            />
-          </div>
-        </div>
-        {canSeeEveryone && (
-          <label className="space-y-1 text-xs font-medium text-muted-foreground">
-            Worker
-            <Select
-              value={filters.userId || "__all__"}
-              onValueChange={(v) => update({ userId: v === "__all__" ? undefined : v || undefined })}
-            >
-              <SelectTrigger aria-label="Pressing user filter" className="h-10 w-full text-foreground">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">All users</SelectItem>
-                {operators.map((operator) => (
-                  <SelectItem key={operator.userId} value={String(operator.userId)}>
-                    {operator.displayName?.trim() || "Display name not set"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
         )}
-        <label className="space-y-1 text-xs font-medium text-muted-foreground">
-          Item weight
-          <Select
-            value={filters.weightKg === undefined ? "__all__" : String(filters.weightKg)}
-            onValueChange={(v) => update({ weightKg: v !== "__all__" ? Number(v) : undefined })}
-          >
-            <SelectTrigger aria-label="Pressing KG filter" className="h-10 w-full text-foreground">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">All KG</SelectItem>
-              {weightOptions.map((kg) => (
-                <SelectItem key={kg} value={String(Number(kg))}>
-                  {kgText(kg)} KG
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-        <label className="space-y-1 text-xs font-medium text-muted-foreground">
-          Barcode / article
-          <Input
-            aria-label="Pressing barcode or article search"
-            placeholder="Search..."
-            className="h-10 text-foreground"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              update({ search: e.target.value || undefined });
-            }}
-          />
-        </label>
-        {canSeeEveryone && (
-          <label className="space-y-1 text-xs font-medium text-muted-foreground">
-            Status
-            <Select
-              value={filters.status}
-              onValueChange={(v) => update({ status: v as PressingReportFilters["status"] })}
-            >
-              <SelectTrigger aria-label="Pressing confirmation status" className="h-10 w-full text-foreground">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">Confirmed</SelectItem>
-                <SelectItem value="voided">Voided</SelectItem>
-                <SelectItem value="all">All</SelectItem>
-              </SelectContent>
-            </Select>
-          </label>
-        )}
-      </div>
+      </MobileFilters>
       {invalidDates && (
         <p role="alert" className="mt-2 text-sm text-destructive">
           From date/time cannot exceed To date/time.

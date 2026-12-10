@@ -306,7 +306,7 @@ function isRetailCompanyMember(company: Company | null | undefined, companyKey: 
 
 function InventoryBalanceSummary({ reconciliation }: { reconciliation: InventoryReconciliation | undefined }) {
   return reconciliation ? (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2">
       <div className="rounded-md border p-2">
         <div className="text-xs text-muted-foreground">Ledger</div>
         <strong>{reconciliation.ledger}</strong>

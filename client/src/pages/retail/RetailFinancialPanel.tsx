@@ -223,7 +223,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
           <CardContent className="space-y-3">
             {summary ? (
               <>
-                <div className="grid grid-cols-3 gap-2 text-sm">
+                <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-2 text-sm">
                   <div className="rounded-md border p-2">
                     <div className="text-xs text-muted-foreground">Sales checked</div>
                     <strong>{summary.sales}</strong>

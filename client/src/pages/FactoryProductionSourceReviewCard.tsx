@@ -91,7 +91,7 @@ export function FactoryProductionSourceReviewCard({
         </div>
         {section === "invoices" ? (
           <div className="max-h-[650px] overflow-auto">
-            <MobileCardsTable className="w-full text-sm">
+            <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left">
                   <th className="p-2">Order / container</th>
@@ -152,7 +152,7 @@ export function FactoryProductionSourceReviewCard({
           </div>
         ) : (
           <div className="max-h-[650px] overflow-auto">
-            <MobileCardsTable className="w-full text-sm">
+            <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left">
                   <th className="p-2">Container</th>

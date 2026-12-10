@@ -40,7 +40,7 @@ export function StockEntryHistoryWorkerEntries({
   return (
     <tr className="bg-muted/10">
       <td colSpan={7} className="px-0 py-0">
-        <MobileCardsTable className="w-full text-xs">
+        <MobileCardsTable data-mobile-card-density="compact" className="w-full text-xs">
           <thead>
             <tr className="text-muted-foreground border-b bg-muted/20">
               <td className="px-8 py-1.5 text-left w-6" />
@@ -109,7 +109,7 @@ export function StockEntryHistoryWorkerEntries({
                 groupExpanded && (
                   <tr key={key + "-bales-detail"} className="bg-muted/20">
                     <td colSpan={8} className="px-12 py-2">
-                      <MobileCardsTable className="w-full text-xs">
+                      <MobileCardsTable data-mobile-card-density="compact" className="w-full text-xs">
                         <thead>
                           <tr className="text-muted-foreground">
                             <th className="text-left pb-1 pr-4">Reference</th>

@@ -93,7 +93,7 @@ export function FactoryDispatchBatchDetailBody({
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
-                  <MobileCardsTable className="w-full text-xs">
+                  <MobileCardsTable data-mobile-card-density="compact" className="w-full text-xs">
                     <thead>
                       <tr className="border-b">
                         <th className="text-left px-3 py-2 font-medium text-muted-foreground">Article</th>
@@ -160,7 +160,7 @@ export function FactoryDispatchBatchDetailBody({
                   }
                 />
               ) : (
-                <Table mobileLayout="cards">
+                <Table mobileLayout="cards" data-mobile-card-density="compact">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-12">#</TableHead>

@@ -105,7 +105,11 @@ export function StockMovementDialog({
           ) : !hasMovement ? (
             <div className="text-center py-12 text-muted-foreground text-sm">No stock movement for this period</div>
           ) : (
-            <table {...mobileCards.tableProps} className="w-full text-sm border-collapse" style={{ minWidth: "700px" }}>
+            <table
+              {...mobileCards.tableProps}
+              data-mobile-card-density="compact"
+              className="w-full text-sm border-collapse md:min-w-[700px]"
+            >
               <StockMovementTableHead />
               <tbody>
                 {monthlyData.map((month) => {

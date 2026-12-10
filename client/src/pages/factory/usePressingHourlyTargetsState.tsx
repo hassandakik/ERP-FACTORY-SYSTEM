@@ -228,7 +228,7 @@ export function PressingHourlyTargetsSection({
                 }))
               }
             />
-            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-muted-foreground">
+            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground">
               KG
             </span>
           </div>

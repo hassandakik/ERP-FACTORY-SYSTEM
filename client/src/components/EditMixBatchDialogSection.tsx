@@ -80,7 +80,7 @@ export function EditMixBatchDialogSection({
         </Button>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
         {addSourceType === "supplier" ? (
           <Select value={selectedSourceId} disabled={historicalSourcesLocked} onValueChange={handleSourceIdChange}>
             <SelectTrigger data-testid="select-supplier-source">

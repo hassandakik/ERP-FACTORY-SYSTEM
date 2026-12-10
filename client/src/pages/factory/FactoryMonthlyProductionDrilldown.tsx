@@ -156,6 +156,7 @@ export function FactoryMonthlyProductionBales() {
             <div className="hidden overflow-x-auto rounded-xl border bg-card md:block phone-land:hidden">
               {view === "condensed" ? (
                 <MobileCardsTable
+                  data-mobile-card-density="compact"
                   className="w-full min-w-[420px] text-sm tabular-nums"
                   data-testid="bales-condensed-table"
                 >
@@ -180,6 +181,7 @@ export function FactoryMonthlyProductionBales() {
                 </MobileCardsTable>
               ) : (
                 <MobileCardsTable
+                  data-mobile-card-density="compact"
                   className="w-full min-w-[1000px] text-sm tabular-nums"
                   data-testid="bales-detailed-table"
                 >

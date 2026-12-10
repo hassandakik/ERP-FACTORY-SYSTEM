@@ -120,7 +120,7 @@ export function FactoryEmployeesRecalculateResultDialog({
         {recalcResult &&
         recalcResult.employees.filter((e) => Math.abs(e.oldBalance - e.newBalance) > 0.005).length > 0 ? (
           <div className="max-h-64 overflow-y-auto border rounded-xl overflow-hidden text-sm">
-            <div className="grid grid-cols-3 px-3 py-2 bg-muted/40 text-xs font-semibold text-muted-foreground">
+            <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 bg-muted/40 text-xs font-semibold text-muted-foreground">
               <span>Employee</span>
               <span className="text-right">Old Balance</span>
               <span className="text-right">New Balance</span>
@@ -128,7 +128,7 @@ export function FactoryEmployeesRecalculateResultDialog({
             {recalcResult.employees
               .filter((e) => Math.abs(e.oldBalance - e.newBalance) > 0.005)
               .map((e) => (
-                <div key={e.id} className="grid grid-cols-3 px-3 py-2 border-t">
+                <div key={e.id} className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere px-3 py-2 border-t">
                   <span className="truncate">{e.name}</span>
                   <span className="text-right font-mono text-muted-foreground">{formatUsd(e.oldBalance, 2)}</span>
                   <span

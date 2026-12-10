@@ -75,6 +75,7 @@ export function FactorySheetsAndSacksCardSection({
           <div className="overflow-x-auto">
             <Table
               mobileLayout="cards"
+              data-mobile-card-density="compact"
               data-testid="factory-sheets-sacks-table"
               wrapperClassName="rounded-none border-0"
               className="text-sm"

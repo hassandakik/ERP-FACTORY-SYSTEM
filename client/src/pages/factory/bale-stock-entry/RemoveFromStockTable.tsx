@@ -35,7 +35,7 @@ export function RemoveFromStockTable({
 }: RemoveFromStockTableProps) {
   return (
     <div className="rounded-xl border bg-card overflow-hidden">
-      <Table mobileLayout="cards">
+      <Table mobileLayout="cards" data-mobile-card-density="compact">
         <TableHeader>
           <TableRow className="bg-muted/30">
             <TableHead className="w-12"></TableHead>

@@ -78,7 +78,7 @@ export function PressingHistoryReportSection({
         </p>
       )}
       <div className="overflow-x-auto rounded-lg border">
-        <MobileCardsTable className="w-full min-w-[680px] text-left text-sm">
+        <MobileCardsTable data-mobile-card-density="compact" className="w-full min-w-[680px] text-left text-sm">
           {filters.mode === "detailed" ? (
             <>
               <thead className="bg-muted/70">
