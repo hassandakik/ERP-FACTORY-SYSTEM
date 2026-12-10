@@ -61,12 +61,12 @@ export function LoginHistoryTab() {
             <table className="w-full text-sm" data-testid="table-login-history" {...tableProps}>
               <thead className="sticky top-0 z-30 bg-muted">
                 <tr className="border-b bg-muted/50">
-                  <th className="text-left p-3 font-medium">User</th>
-                  <th className="text-left p-3 font-medium">Company</th>
-                  <th className="text-left p-3 font-medium">Date & Time</th>
-                  <th className="text-left p-3 font-medium">IP Address</th>
-                  <th className="text-left p-3 font-medium">Location</th>
-                  <th className="text-left p-3 font-medium">Device</th>
+                  <th className="text-start p-3 font-medium">User</th>
+                  <th className="text-start p-3 font-medium">Company</th>
+                  <th className="text-start p-3 font-medium">Date & Time</th>
+                  <th className="text-start p-3 font-medium">IP Address</th>
+                  <th className="text-start p-3 font-medium">Location</th>
+                  <th className="text-start p-3 font-medium">Device</th>
                 </tr>
               </thead>
               <tbody>

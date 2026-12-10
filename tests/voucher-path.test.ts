@@ -21,20 +21,20 @@ import {
 import {
   deterministicPhase6RequestIdentity,
   resolveVoucherPathCompanyId,
-} from "../server/services/accounting/voucherPathto6Boundary";
+} from "../server/services/accounting/voucher-pathto6-boundary/voucherPathto6Boundary";
 
 const voucherReview = ratchetsDocument.ratchets["voucher-write-evidence-review"];
 
 const PHASE5_WRITERS = [
   "server/routes/containers/offload/create.ts",
-  "server/routes/creditNoteRoutes.ts",
-  "server/services/inventory/creditNoteCreate.ts",
+  "server/routes/credit-note/creditNoteRoutes.ts",
+  "server/services/inventory/credit-note-create/creditNoteCreate.ts",
   "server/routes/factory/containers/create.ts",
   "server/routes/factory/containers/delete.ts",
   "server/routes/factory/containers/other-charges.ts",
   "server/routes/factory/containers/update.ts",
-  "server/routes/factory/customer-orders/orderChargesRoutes.ts",
-  "server/routes/factory/factoryTransporterRoutes.ts",
+  "server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts",
+  "server/routes/factory/transporter/factoryTransporterRoutes.ts",
   "server/routes/factory/raw-stock/rawStockAdjRoutes.ts",
   "server/routes/factory/raw-stock/rawStockOffloadRoutes.ts",
   "server/routes/factory/raw-stock/rawStockReverseOffloadRoute.ts",
@@ -44,19 +44,19 @@ const PHASE5_WRITERS = [
   "server/routes/rental/shared/auto-transfer.ts",
   "server/routes/rental/units-contracts/contract-end.ts",
   "server/routes/rental/units-contracts/guarantees.ts",
-  "server/routes/sp/spLifecycleRoutes.ts",
-  "server/routes/sp/spOffloadLifecycleRoutes.ts",
-  "server/routes/sp/spOffloadRoutes.ts",
+  "server/routes/sp/lifecycle/spLifecycleRoutes.ts",
+  "server/routes/sp/offload-lifecycle/spOffloadLifecycleRoutes.ts",
+  "server/routes/sp/offload/spOffloadRoutes.ts",
   "server/routes/sp/spOpeningStockRoutes.ts",
   "server/routes/sp/spSalesRoutes.ts",
 ] as const;
 
 const PHASE6_DETERMINISTIC_WRITERS = [
-  "server/routes/creditSalesImportRoutes.ts",
-  "server/routes/exchangeRateRoutes.ts",
-  "server/routes/posImportRoutes.ts",
+  "server/routes/import/creditSalesImportRoutes.ts",
+  "server/routes/auth/exchangeRateRoutes.ts",
+  "server/routes/import/posImportRoutes.ts",
   "server/routes/sp-migration/spMigrationSetupRoutes.ts",
-  "server/routes/stockTransferImportRoutes.ts",
+  "server/routes/import/stockTransferImportRoutes.ts",
 ] as const;
 
 // Phase 19 (A): runs-migration.ts and worker-statement/backfill.ts are retired.

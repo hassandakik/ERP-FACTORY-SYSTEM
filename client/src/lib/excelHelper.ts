@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import Papa from "papaparse";
 import { downloadBlob } from "./downloadBlob";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./companyCacheScope";
-export { utils } from "./excelHelperPlainCellValue";
+import { utils as sheetUtils } from "./excelHelperPlainCellValue";
 export type { ExcelRange } from "./excelHelperPlainCellValue";
 
 function binaryStringToArrayBuffer(s: string): ArrayBuffer {
@@ -293,5 +293,10 @@ export async function read(
 
   return { workbook, SheetNames, Sheets };
 }
+
+export const utils = {
+  ...sheetUtils,
+  book_new: (): ExcelJS.Workbook => new ExcelJS.Workbook(),
+};
 
 export { ExcelJS };

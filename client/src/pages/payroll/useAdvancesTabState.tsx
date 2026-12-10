@@ -9,7 +9,9 @@ import type { AccountOption } from "./payrollTypes";
 import { type DeductionFormData } from "./payrollSchemas";
 import { calculateAdvanceStats } from "./advanceStats";
 import { useAdvancesTabData } from "./useAdvancesTabData";
+import { emptyWorkerDeduction } from "./AddWorkerDeductionDialog";
 
+import { API } from "@/lib/api/endpoints";
 export interface AdvancesTabProps {
   cashAccounts?: AccountOption[];
 }
@@ -89,7 +91,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
     },
   });
 
-  const workerDeductionsWorkerBase = appMode === "factory" ? "/api/factory/workers" : "/api/payroll/workers";
+  const workerDeductionsWorkerBase = appMode === "factory" ? API.factory.workers.path : "/api/payroll/workers";
 
   const addWorkerDeductionMutation = useMutation({
     mutationFn: async (data: { workerId: string; amount: string; reason: string; deductionDate: string }) => {
@@ -105,12 +107,7 @@ export function useAdvancesTabState({ cashAccounts = [] }: AdvancesTabProps) {
       queryClient.invalidateQueries({ queryKey: [workerDeductionsBase, selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", selectedCompany?.id] });
       setAddWorkerDeductionDialogOpen(false);
-      addWorkerDeductionForm.reset({
-        workerId: "",
-        amount: "",
-        reason: "",
-        deductionDate: new Date().toLocaleDateString("en-CA"),
-      });
+      addWorkerDeductionForm.reset(emptyWorkerDeduction());
     },
     onError: (error: Error) => {
       toast({ title: "Save failed", description: error.message, variant: "destructive" });
@@ -243,9 +240,9 @@ export function AdvancesTabSection({
       </Select>
 
       {canCreateAdvance && (
-        <div className="ml-auto flex gap-2">
+        <div className="ms-auto flex gap-2">
           <Button onClick={() => setAdvanceDialogOpen(true)} data-testid="button-create-advance">
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             Add Advance
           </Button>
         </div>

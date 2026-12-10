@@ -12,13 +12,13 @@ import request from "supertest";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 
 import { pool } from "../server/db";
-import { baleCostFromMix } from "../server/services/factory/baleCostBasis";
+import { baleCostFromMix } from "../server/services/factory/bale-cost-basis/baleCostBasis";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 
 const TEST_PREFIX = "mexact20";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 beforeAll(async () => {
   ctx = await seedTestData(TEST_PREFIX);

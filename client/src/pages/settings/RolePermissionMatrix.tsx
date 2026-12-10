@@ -79,7 +79,7 @@ export function RolePermissionMatrix() {
         <div className="flex flex-wrap items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
           <CardTitle className="text-lg">Role Templates — Permission Control Center</CardTitle>
-          <span className="rounded-full border px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+          <span className="rounded-full border px-2 py-0.5 text-xs font-semibold text-warning-soft-foreground">
             Shadow mode
           </span>
         </div>
@@ -136,7 +136,7 @@ export function RolePermissionMatrix() {
                   value={bulkAction}
                   onValueChange={(value) => setBulkAction(value as AccessControlAction | "all")}
                 >
-                  <SelectTrigger className="w-[180px]" aria-label="Bulk action column">
+                  <SelectTrigger className="w-full sm:w-[180px]" aria-label="Bulk action column">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -178,7 +178,7 @@ export function RolePermissionMatrix() {
                   onClick={() => setDraft(new Map(saved))}
                   disabled={mutation.isPending}
                 >
-                  <RotateCcw className="mr-1 h-4 w-4" /> Reset
+                  <RotateCcw className="me-1 h-4 w-4" /> Reset
                 </Button>
               </div>
             </div>
@@ -254,7 +254,7 @@ export function RolePermissionMatrix() {
                   "Saving..."
                 ) : (
                   <>
-                    <Check className="mr-1 h-4 w-4" /> Save shadow rules
+                    <Check className="me-1 h-4 w-4" /> Save shadow rules
                   </>
                 )}
               </Button>

@@ -37,7 +37,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
   };
 
   return (
-    <div className="my-2 rounded-md border border-border overflow-hidden text-left">
+    <div className="my-2 rounded-md border border-border overflow-hidden text-start">
       <div className="flex items-center justify-between px-3 py-1.5 bg-muted/60 border-b border-border gap-2">
         <span className="text-xs font-mono text-muted-foreground">{normalizedLang || "code"}</span>
         <div className="flex items-center gap-1">
@@ -56,7 +56,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
             onClick={handleCopy}
             type="button"
           >
-            {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+            {copied ? <Check className="h-3 w-3 text-success-soft-foreground" /> : <Copy className="h-3 w-3" />}
             {copied ? "Copied!" : "Copy"}
           </button>
         </div>
@@ -174,7 +174,7 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
   }
 
   return (
-    <div className="rounded-md border border-border bg-background mt-3 overflow-hidden text-left">
+    <div className="rounded-md border border-border bg-background mt-3 overflow-hidden text-start">
       <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b border-border gap-2 flex-wrap">
         <div className="flex items-center gap-2 min-w-0">
           <FileCode className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -182,13 +182,13 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
         </div>
         <div className="flex items-center gap-2 text-xs shrink-0">
           {added > 0 && (
-            <span className="text-green-600 dark:text-green-400 flex items-center gap-0.5">
+            <span className="text-success-soft-foreground flex items-center gap-0.5">
               <Plus className="h-3 w-3" />
               {added}
             </span>
           )}
           {removed > 0 && (
-            <span className="text-red-500 dark:text-red-400 flex items-center gap-0.5">
+            <span className="text-destructive-soft-foreground flex items-center gap-0.5">
               <Minus className="h-3 w-3" />
               {removed}
             </span>
@@ -219,7 +219,7 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
                       dl.type === "same" && "text-muted-foreground"
                     )}
                   >
-                    <span className="select-none opacity-50 mr-2 w-3 inline-block">
+                    <span className="select-none opacity-50 me-2 w-3 inline-block">
                       {dl.type === "add" ? "+" : dl.type === "remove" ? "-" : " "}
                     </span>
                     {dl.line}
@@ -243,7 +243,7 @@ export function FileDiffCard({ draft }: FileDiffCardProps) {
                         seg.item.type === "same" && "text-muted-foreground"
                       )}
                     >
-                      <span className="select-none opacity-50 mr-2 w-3 inline-block">
+                      <span className="select-none opacity-50 me-2 w-3 inline-block">
                         {seg.item.type === "add" ? "+" : seg.item.type === "remove" ? "-" : " "}
                       </span>
                       {seg.item.line}

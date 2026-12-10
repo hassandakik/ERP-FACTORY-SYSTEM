@@ -17,13 +17,13 @@ import {
   createRetailReturnInTx,
   createRetailSaleInTx,
   loadSaleResponse,
-} from "../../services/retail/retailSaleService";
+} from "../../services/retail/retail-sale/retailSaleService";
 import { aggregateRetailCartItems } from "../../services/retail/retailStockMath";
 import {
   postRetailRefundAccountingTx,
   refundRetailPaymentsTx,
   validateRetailShiftTx,
-} from "../../services/retail/retailFinancialService";
+} from "../../services/retail/retail-financial/retailFinancialService";
 import { toNumber } from "./registerRetailStockReceiptRoutes";
 
 export function registerRetailExchangeRoutes(app: Express) {

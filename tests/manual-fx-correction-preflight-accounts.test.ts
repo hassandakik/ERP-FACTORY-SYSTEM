@@ -1,7 +1,7 @@
 /**
  * Read-only manual FX correction preflight
  * (getManualFxCorrectionPreflight in
- * server/services/accounting/manualFxCorrectionPreflight.ts) for the account
+ * server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight.ts) for the account
  * shapes the Zambia fixture does not have, against a rolled-back company.
  *
  * Pinned: invalid ids are refused before any query; a missing voucher reports
@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
-import { getManualFxCorrectionPreflight } from "../server/services/accounting/manualFxCorrectionPreflight";
+import { getManualFxCorrectionPreflight } from "../server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 const AT = "2026-11-19";

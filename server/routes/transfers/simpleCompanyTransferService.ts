@@ -9,12 +9,12 @@ import {
   type CentralPostingRequest,
   type PostingActor,
 } from "../../services/accounting";
-import { withAuthorizedPostingCompany } from "../../services/accounting/erpVoucherPosting";
+import { withAuthorizedPostingCompany } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { requireCompanyAccess } from "./transferRequestContext";
 import {
   resolveZambiaIntercompanyAmount,
   zambiaTransferVoucherNumber,
-} from "../../services/accounting/zambiaIntercompanyTransfer";
+} from "../../services/accounting/zambia/zambiaIntercompanyTransfer";
 import { TransferRouteError } from "./transferErrors";
 import { transferRepository } from "./transferRepository";
 import { parseSimpleTransferInput } from "./transferValidation";

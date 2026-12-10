@@ -17,11 +17,11 @@ import { requireAuth, requireRole } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import {
   FactoryFxRepairPlanChangedError,
   applyFactoryFxLegacyRepair,
-} from "../../services/factory/factoryFxLegacyRepair";
+} from "../../services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 import {
   OpeningJournalRefusal,
   applyOpeningInventoryJournal,

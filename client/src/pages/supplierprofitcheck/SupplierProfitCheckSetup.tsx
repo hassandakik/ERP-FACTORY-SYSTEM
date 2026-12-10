@@ -26,7 +26,7 @@ import {
 export function SupplierProfitCheckSetup({ model, embedded = false }: { model: ProfitModel; embedded?: boolean }) {
   const saveStatus = model.autosaveStatus !== "idle" && (
     <span
-      className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-emerald-500" : "text-destructive"}`}
+      className={`flex items-center gap-1.5 text-xs shrink-0 ${model.autosaveStatus === "saving" ? "text-muted-foreground" : model.autosaveStatus === "saved" ? "text-success-soft-foreground" : "text-destructive"}`}
     >
       {model.autosaveStatus === "saving" && <Loader2 className="w-3 h-3 animate-spin" />}
       {model.autosaveStatus === "saved" && <CheckCircle className="w-3 h-3" />}
@@ -43,7 +43,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           className="shrink-0"
           data-testid="button-add-item"
         >
-          <Plus className="w-4 h-4 mr-1.5" /> Add Item
+          <Plus className="w-4 h-4 me-1.5" /> Add Item
         </Button>
       )}
       <Button
@@ -54,7 +54,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
         data-testid="button-import-excel"
         title="Import item codes from Excel to check profit"
       >
-        <FileSpreadsheet className="w-4 h-4 mr-1.5" /> Import Excel
+        <FileSpreadsheet className="w-4 h-4 me-1.5" /> Import Excel
       </Button>
       {model.importedRows.length > 0 && (
         <Button
@@ -65,7 +65,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           data-testid="button-clear-import"
           title="Clear imported items"
         >
-          <X className="w-4 h-4 mr-1.5" /> Clear Import ({model.importedRows.length})
+          <X className="w-4 h-4 me-1.5" /> Clear Import ({model.importedRows.length})
         </Button>
       )}
       {model.loaded &&
@@ -84,7 +84,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             className="bg-amber-500 text-white shrink-0"
             data-testid="button-create-proforma"
           >
-            <Save className="w-4 h-4 mr-2" /> Create Proforma ({model.itemsWithQty.length})
+            <Save className="w-4 h-4 me-2" /> Create Proforma ({model.itemsWithQty.length})
           </Button>
         )}
       {model.loaded && model.savedProforma && (
@@ -95,7 +95,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             onClick={model.handleExportSupplier}
             data-testid="button-export-supplier-bar"
           >
-            <Download className="w-4 h-4 mr-1.5" /> Supplier Excel
+            <Download className="w-4 h-4 me-1.5" /> Supplier Excel
           </Button>
           <Button
             variant="outline"
@@ -103,7 +103,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             onClick={model.handleExportInternal}
             data-testid="button-export-internal-bar"
           >
-            <FileText className="w-4 h-4 mr-1.5" /> Analysis Excel
+            <FileText className="w-4 h-4 me-1.5" /> Analysis Excel
           </Button>
         </>
       )}
@@ -115,13 +115,13 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
       {embedded ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           {saveStatus}
-          <WorkspaceActions className="ml-auto">{headerActions}</WorkspaceActions>
+          <WorkspaceActions className="ms-auto">{headerActions}</WorkspaceActions>
         </div>
       ) : (
         <PageHeader
           title="Supplier Profit Check"
           subtitle="Analyze item profitability before ordering"
-          icon={<BarChart2 className="h-5 w-5 text-amber-500" />}
+          icon={<BarChart2 className="h-5 w-5 text-warning-soft-foreground" />}
           meta={saveStatus}
         >
           {headerActions}
@@ -288,20 +288,20 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
 function SavedProformaBanner({ model }: { model: ProfitModel }) {
   if (!model.savedProforma) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-2.5">
+    <div className="flex flex-wrap items-center gap-3 justify-between rounded-xl border border-success-soft-border bg-success-soft px-4 py-2.5">
       <div className="flex items-center gap-2">
-        <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+        <CheckCircle className="w-4 h-4 text-success-soft-foreground shrink-0" />
         <span className="text-sm font-medium">Proforma saved:</span>
-        <span className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
+        <span className="font-mono text-sm text-success-soft-foreground">
           {model.savedProforma.reference}
         </span>
       </div>
       <div className="flex gap-2">
         <Button size="sm" variant="outline" onClick={model.handleExportSupplier} data-testid="button-export-supplier">
-          <Download className="w-3.5 h-3.5 mr-1.5" /> Supplier Excel
+          <Download className="w-3.5 h-3.5 me-1.5" /> Supplier Excel
         </Button>
         <Button size="sm" variant="outline" onClick={model.handleExportInternal} data-testid="button-export-internal">
-          <FileText className="w-3.5 h-3.5 mr-1.5" /> Analysis Excel
+          <FileText className="w-3.5 h-3.5 me-1.5" /> Analysis Excel
         </Button>
       </div>
     </div>

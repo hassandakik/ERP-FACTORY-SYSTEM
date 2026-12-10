@@ -31,12 +31,18 @@ const HEAVY_STARTUP_MODULE_MARKERS = [
   "/node_modules/recharts/",
   "/node_modules/d3-",
   "/node_modules/victory-vendor/",
+  // The Drizzle schema is server data-model code; client startup needs none of it.
+  "/shared/schema/",
+  "/node_modules/drizzle-orm/",
+  "/node_modules/drizzle-zod/",
   "/client/src/components/ChatWidget.tsx",
   "/client/src/components/UserNotesPanel.tsx",
   "/client/src/components/DateJumpDialog.tsx",
   "/client/src/components/KeyboardShortcuts.tsx",
   "/client/src/components/RemoteSupportRuntime.tsx",
   "/client/src/components/ApplicationInterfaceTranslator.tsx",
+  "/client/src/i18n/data/backendMessagesPhase7Translations.json",
+  "/client/src/i18n/data/wave8ReleaseTranslations.json",
   "/client/src/i18n/applicationTranslations.ar.ts",
   "/client/src/i18n/applicationTranslations.fr.ts",
 ] as const;

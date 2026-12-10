@@ -18,7 +18,7 @@ import {
   RetailStockCountConflictError,
   RetailStockCountValidationError,
   startRetailStockCountSession,
-} from "../../services/retail/retailStockCount";
+} from "../../services/retail/retail-stock-count/retailStockCount";
 import { retailStockCountHistoryContract } from "@shared/retailStockCountHistoryHeaders";
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import { currentUserId, ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";

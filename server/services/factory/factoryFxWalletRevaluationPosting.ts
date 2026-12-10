@@ -3,9 +3,9 @@ import type { DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import { loadBalanceRows } from "../accounting/balances/ledgerBalanceEngine";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
-import { postErpEntriesTx } from "../accounting/erpVoucherPosting";
-import { ensureSystemAccounts } from "../accounting/systemAccounts";
-import { retireVouchersTx, type VoucherRetirementActor } from "../accounting/voucherRetirement";
+import { postErpEntriesTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { ensureSystemAccounts } from "../accounting/system-accounts/systemAccounts";
+import { retireVouchersTx, type VoucherRetirementActor } from "../accounting/voucher-retirement/voucherRetirement";
 import { removeFactoryDaybookMirrorTx } from "../accounting/factoryDaybookMirrorRemoval";
 import { fxAgentTablesExist, loadFxAgentWallets, loadFxAgentWalletState } from "./fxAgentWalletDb";
 import { loadFactoryWalletRevaluations } from "./factoryFxWalletRevaluationEvidence";
@@ -13,7 +13,7 @@ import {
   FACTORY_WALLET_REVALUATION_SOURCE,
   buildFactoryWalletRevaluationEntries,
   planFactoryWalletRevaluation,
-} from "./factoryFxWalletRevaluationPlan";
+} from "./factory-fx-wallet-revaluation-plan/factoryFxWalletRevaluationPlan";
 import { storedFactoryFxRateOnOrBefore } from "./factoryFxRateOnDate";
 import {
   FACTORY_FX_WALLET_MISSING,
@@ -23,7 +23,7 @@ import {
   FACTORY_FX_GAIN_LOSS_ACCOUNT_UNAVAILABLE,
   FACTORY_FX_UNEXPECTED_REPLAY,
   factoryWalletRevaluationNarration,
-} from "./factoryFxWalletRevaluationMessages";
+} from "./factory-fx-wallet-revaluation-plan/factoryFxWalletRevaluationMessages";
 
 type FactoryFxWallet = Awaited<ReturnType<typeof loadFxAgentWallets>>[number];
 type WalletRevaluationContext = {

@@ -13,7 +13,7 @@ import { storage } from "../../storage";
 import { vouchers, voucherEntries, salesItems } from "@shared/schema";
 import { eq, and, isNull, inArray, isNotNull, gte, lte } from "drizzle-orm";
 import { buildTrialBalance } from "../accounting/integrity/trialBalance";
-import { classifyAccountType } from "../accounting/accountClassification";
+import { classifyAccountType } from "../accounting/account/accountClassification";
 import { voucherBookedOnSql } from "../accounting/balances/partyLineRules";
 import { notFiscalClosingVoucherSql } from "../accounting/balances/periodReportRules";
 import {

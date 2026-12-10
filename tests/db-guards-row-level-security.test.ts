@@ -29,6 +29,8 @@ const ISOLATED_TABLES = [
   "access_role_rules",
   "access_role_templates",
   "access_user_overrides",
+  "account_statement_handover_vouchers",
+  "account_statement_handovers",
   "accounting_cash_bank_matches",
   "accounting_cash_bank_statement_lines",
   "accounting_cash_bank_statements",
@@ -62,8 +64,10 @@ const ISOLATED_TABLES = [
   "factory_ref_sacs",
   "factory_row_history",
   "fixed_assets",
+  "historical_po_freight_adjustments",
   "inventory",
   "ledger_accounts",
+  "properties_cutover_reporting_pairs",
   "property_unit_documents",
   "report_account_group_members",
   "report_account_groups",
@@ -101,8 +105,18 @@ const ERP_COMPANY_SCOPED = new Set(["factory_dispatch_erp_po_receipts"]);
  * when both the owning company and the source company are in scope (probed below).
  */
 const OWNER_AND_SOURCE_SCOPED = new Set(["report_account_group_members", "report_run_sources"]);
+/**
+ * Rows shared by two companies (0041, 0053): either company may read the row,
+ * and a write must keep both sides in scope (probed below).
+ */
+const TWO_PARTY_SCOPED: Record<string, readonly [string, string]> = {
+  account_statement_handover_vouchers: ["source_company_id", "destination_company_id"],
+  account_statement_handovers: ["source_company_id", "destination_company_id"],
+  historical_po_freight_adjustments: ["po_company_id", "properties_company_id"],
+  properties_cutover_reporting_pairs: ["left_company_id", "right_company_id"],
+};
 const COMPANY_ID_TABLES = ISOLATED_TABLES.filter(
-  (table) => !ERP_COMPANY_SCOPED.has(table) && !OWNER_AND_SOURCE_SCOPED.has(table)
+  (table) => !ERP_COMPANY_SCOPED.has(table) && !OWNER_AND_SOURCE_SCOPED.has(table) && !(table in TWO_PARTY_SCOPED)
 );
 
 /**
@@ -188,9 +202,11 @@ describe("the set of company-isolated tables", () => {
           ORDER BY c.relname`
       );
 
-      expect(rows.map((row) => row.table_name)).toEqual(ISOLATED_TABLES);
+      // 0068 added ENABLE-only policies (binding the non-owner runtime role,
+      // not the owner); tests/tenant-rls-runtime-role.test.ts covers that set.
+      const forced = rows.filter((row) => row.forced);
+      expect(forced.map((row) => row.table_name)).toEqual(ISOLATED_TABLES);
       for (const row of rows) {
-        expect(row.forced, `${row.table_name} must force its policy on the owner`).toBe(true);
         // Policies combine with OR: a second one could quietly widen access, so the count is pinned.
         expect(row.policies, row.table_name).toBe(READ_AND_APPEND_ONLY.has(row.table_name) ? 2 : 1);
       }
@@ -378,6 +394,75 @@ describe.each([...OWNER_AND_SOURCE_SCOPED])("owner and source company isolation 
 
       await declareScope(client, theirs, [mine]);
       expect(await visiblePairs(client, both)).toEqual([`${mine}:${mine}`, `${mine}:${theirs}`, `${theirs}:${theirs}`]);
+    });
+  });
+});
+
+describe.each(Object.entries(TWO_PARTY_SCOPED))("two-party company isolation on %s", (table, [left, right]) => {
+  async function visiblePairs(client: PoolClient, companies: number[]): Promise<string[]> {
+    const { rows } = await client.query(
+      `SELECT "${left}" AS l, "${right}" AS r FROM "${table}" WHERE "${left}" = ANY($1::int[]) ORDER BY 1, 2`,
+      [companies]
+    );
+    return rows.map((row) => `${row.l}:${row.r}`);
+  }
+
+  async function seedThreeRows(client: PoolClient) {
+    await dropCheckConstraints(client, table);
+    const mine = Number((await seedRow(client, "companies")).id);
+    const theirs = Number((await seedRow(client, "companies")).id);
+    await seedRow(client, table, { [left]: mine, [right]: mine });
+    await seedRow(client, table, { [left]: theirs, [right]: theirs });
+    // Shared by both companies: either may read it.
+    await seedRow(client, table, { [left]: mine, [right]: theirs });
+    return { mine, theirs, both: [mine, theirs].sort((a, b) => a - b) };
+  }
+
+  it("fails closed, then shows only rows in which the declared company takes part", async () => {
+    await withRollback(async (client) => {
+      const { mine, theirs, both } = await seedThreeRows(client);
+      await becomeOrdinaryRole(client, table);
+
+      await client.query("SAVEPOINT guard_closed");
+      try {
+        expect(await visiblePairs(client, both)).toEqual([]);
+        await client.query("RELEASE SAVEPOINT guard_closed");
+      } catch (error) {
+        await client.query("ROLLBACK TO SAVEPOINT guard_closed");
+        expect((error as Error).message).toContain("app.current_company_id is required for tenant data access");
+      }
+
+      await declareCompany(client, mine);
+      expect(await visiblePairs(client, both)).toEqual([`${mine}:${mine}`, `${mine}:${theirs}`]);
+      await declareCompany(client, theirs);
+      expect(await visiblePairs(client, both)).toEqual([`${mine}:${theirs}`, `${theirs}:${theirs}`]);
+    });
+  });
+
+  it("cannot remove another company's rows, nor point a row at a company out of scope", async () => {
+    await withRollback(async (client) => {
+      const { mine, theirs, both } = await seedThreeRows(client);
+      await becomeOrdinaryRole(client, table);
+      await declareCompany(client, mine);
+
+      const removed = await client.query(`DELETE FROM "${table}" WHERE "${left}" = $1 AND "${right}" = $1`, [theirs]);
+      expect(removed.rowCount).toBe(0);
+      // Readable, but writing it back needs both companies in scope.
+      await expectRefused(
+        client,
+        `UPDATE "${table}" SET "${left}" = "${left}" WHERE "${left}" = $1 AND "${right}" = $2`,
+        [mine, theirs],
+        { code: POLICY_VIOLATION, message: "row-level security policy" }
+      );
+      await expectRefused(
+        client,
+        `UPDATE "${table}" SET "${right}" = $1 WHERE "${left}" = $2 AND "${right}" = $2`,
+        [theirs, mine],
+        { code: POLICY_VIOLATION, message: "row-level security policy" }
+      );
+
+      await declareCompany(client, theirs);
+      expect(await visiblePairs(client, both)).toEqual([`${mine}:${theirs}`, `${theirs}:${theirs}`]);
     });
   });
 });

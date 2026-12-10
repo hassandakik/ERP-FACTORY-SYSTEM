@@ -56,16 +56,16 @@ assert(
 );
 
 assert(
-  hasRenderEnv("NODE_OPTIONS", "--max-old-space-size=320"),
-  "Render runtime must cap the Node old-space heap for the 512 MB Starter service."
+  hasRenderEnv("NODE_OPTIONS", "--max-old-space-size=1280"),
+  "Render runtime must cap the Node old-space heap for the 2 GB Standard service."
 );
 assert(
-  hasRenderEnv("MEMORY_SOFT_RSS_MB", "384"),
-  "Render memory soft pressure must start below the Starter memory ceiling."
+  hasRenderEnv("MEMORY_SOFT_RSS_MB", "1536"),
+  "Render memory soft pressure must start below the Standard memory ceiling."
 );
 assert(
-  hasRenderEnv("MEMORY_HARD_RSS_MB", "448"),
-  "Render memory hard pressure must start before the Starter OOM ceiling."
+  hasRenderEnv("MEMORY_HARD_RSS_MB", "1792"),
+  "Render memory hard pressure must start before the Standard OOM ceiling."
 );
 assert(hasRenderEnv("PG_POOL_MAX", "8"), "Render main database pool must keep its Phase 1 peak connection budget.");
 assert(hasRenderEnv("PG_POOL_MIN", "0"), "Render main database pool must not pin idle connections open.");

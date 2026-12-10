@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   bridgeSalesToNetPosition,
   type SalesNetPositionBridgeInput,
-} from "../server/services/accounting/salesNetPositionBridge";
+} from "../server/services/accounting/zambia-sales-net-position-reconciliation/salesNetPositionBridge";
 
 const zambia: SalesNetPositionBridgeInput = {
   salesItemsUsd: "11030.31",

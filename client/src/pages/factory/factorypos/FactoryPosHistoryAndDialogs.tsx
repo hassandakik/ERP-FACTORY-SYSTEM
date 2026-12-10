@@ -47,7 +47,7 @@ export function FactoryPosHistory({ model }: { model: FactoryPosModel }) {
                 <TableHead>Sale #</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="text-end">Total</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead></TableHead>
               </TableRow>
@@ -60,14 +60,14 @@ export function FactoryPosHistory({ model }: { model: FactoryPosModel }) {
                     <TableCell className="font-mono text-sm">{sale.saleNumber}</TableCell>
                     <TableCell className="text-sm">{sale.txDate}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{sale.customerName || "—"}</TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">
+                    <TableCell className="text-end font-semibold tabular-nums">
                       {pfx}
                       {formatNum(sale.totalAmount)}
                     </TableCell>
                     <TableCell>
                       <Badge variant={sale.status === "VOIDED" ? "secondary" : "outline"}>{sale.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       {sale.status !== "VOIDED" && (
                         <Button
                           variant="ghost"

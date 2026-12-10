@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isErpContainerFactoryAlias } from "./companyResourceRoutePolicy";
 
 export interface CompanyRoleIdentity {
@@ -47,11 +48,11 @@ export function chooseActiveCompanyRole(
   if (activeRole) {
     return {
       role: activeRole.role,
-      developerBypass: activeRole.role === "Developer",
+      developerBypass: hasRolePermission(activeRole.role, "system.developer"),
     };
   }
 
-  if (rows.some((row) => row.role === "Developer")) {
+  if (rows.some((row) => hasRolePermission(row.role, "system.developer"))) {
     return { role: "Developer", developerBypass: true };
   }
 

@@ -103,7 +103,7 @@ const ENDPOINTS: PinnedEndpoint[] = [
     query: "startDate=2020-01-01&endDate=2030-12-31",
   },
   {
-    sourceModule: "server/routes/netProfitExcelRoute.ts",
+    sourceModule: "server/routes/net-profit-excel/netProfitExcelRoute.ts",
     fixture: "erp",
     method: "GET",
     path: "/api/reports/net-profit-excel",
@@ -205,7 +205,7 @@ const ENDPOINTS: PinnedEndpoint[] = [
  */
 const PHASE_3_MODULES = [
   "server/routes/stats/statsNetProfitRoutes.ts",
-  "server/routes/netProfitExcelRoute.ts",
+  "server/routes/net-profit-excel/netProfitExcelRoute.ts",
   "server/routes/factory/employee-pos/employeeNetPositionRoutes.ts",
   "server/routes/factory/suppliers/supplierStatementRoutes.ts",
   "server/routes/containers/containerFreightWriteRoutes.ts",

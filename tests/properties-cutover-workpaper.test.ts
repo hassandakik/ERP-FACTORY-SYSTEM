@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {buildPropertiesCutoverWorkpaper} from "../server/services/intercompany/propertiesCutoverWorkpaper";
+import {buildPropertiesCutoverWorkpaper} from "../server/services/intercompany/payment-core/propertiesCutoverWorkpaper";
 const row=(id:number,kind:string,historicalBaseClosing:string)=>({id,kind,historicalBaseClosing});
 const pair=(id:number,pairKind:string,leftLedgerAccountId:number,rightLedgerAccountId:number|null,rightSupplierId:number|null)=>({id,erpCompanyId:7,pairKind,leftCompanyId:13,leftLedgerAccountId,rightCompanyId:7,rightLedgerAccountId,rightSupplierId});
 describe("exact cutover reporting workpaper",()=>{

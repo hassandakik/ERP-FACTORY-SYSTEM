@@ -20,7 +20,7 @@ vi.mock("../server/middleware/costCenterErpPageAccess", () => ({
   hasCostCenterErpPageAccess: vi.fn(async () => true),
 }));
 
-import { registerDaybookPaginationRoutes } from "../server/routes/daybookPaginationRoutes";
+import { registerDaybookPaginationRoutes } from "../server/routes/voucher/daybookPaginationRoutes";
 
 describe("ERP Daybook pagination route", () => {
   beforeEach(() => {

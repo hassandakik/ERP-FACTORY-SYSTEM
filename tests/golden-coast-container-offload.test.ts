@@ -19,7 +19,7 @@ import {
   voucherEntriesFor,
   type GoldenCoastPhase5Fixture,
 } from "./helpers/goldenCoastFixture";
-import { GOLDEN_COAST_PHASE8_OFFLOAD_FIFO_SOURCE } from "../server/services/accounting/parseGoldenCoastContainerInput";
+import { GOLDEN_COAST_PHASE8_OFFLOAD_FIFO_SOURCE } from "../server/services/accounting/golden-coast-container-offload/parseGoldenCoastContainerInput";
 
 const TEST_PREFIX = "gcphase8flow";
 const CONTAINERS = "/api/sp/golden-coast/phase8/containers";

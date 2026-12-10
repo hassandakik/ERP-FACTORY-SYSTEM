@@ -4,7 +4,7 @@ import {
   PERPETUAL_INVENTORY_ACTIVE,
   PERPETUAL_INVENTORY_ACTIVE_MESSAGE,
 } from "../accounting/perpetualInventory/cutoverRefusal";
-import { enableMaintenanceScope } from "./historicalSalesCostRepairLoaders";
+import { enableMaintenanceScope } from "./historical-sales-cost-repair-loaders/historicalSalesCostRepairLoaders";
 
 /**
  * Wave 11: applying (or rolling back) a historical sales-cost repair rewrites

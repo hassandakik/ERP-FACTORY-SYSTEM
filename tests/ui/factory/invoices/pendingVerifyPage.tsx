@@ -4,7 +4,7 @@
  */
 import React from "react";
 import { screen } from "@testing-library/react";
-import FactoryPendingInvoiceVerify from "@/pages/factory/FactoryPendingInvoiceVerify";
+import FactoryPendingInvoiceVerify from "@/pages/factory/factorypendinginvoiceverify/FactoryPendingInvoiceVerify";
 import type { OrderDetail, VerificationSummary } from "@/pages/factory/factorypendinginvoiceverify/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";

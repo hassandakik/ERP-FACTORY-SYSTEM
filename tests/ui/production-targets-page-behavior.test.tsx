@@ -85,7 +85,7 @@ vi.mock("@/pages/factory/productiontargets/ProductionTargetDefaultsDialog", () =
     open ? <div data-testid="dialog-production-target-defaults" /> : null,
 }));
 
-import FactoryProductionTargets from "@/pages/factory/FactoryProductionTargets";
+import FactoryProductionTargets from "@/pages/factory/bale-stock-entry/FactoryProductionTargets";
 
 function mount(role = "Admin") {
   h.role = role;

@@ -1,6 +1,4 @@
-import { db } from "../../db";
-import { stockItems, stockTransferVouchers, stockTransferItems, locations } from "@shared/schema";
-import { eq, inArray } from "drizzle-orm";
+import { loadStockTransferVoucherViewItems } from "../../services/inventory/loadStockTransferVoucherViewItems";
 import { loadVoucherViewEntries, type VoucherViewScope, type VoucherViewResponder } from "./loadVoucherViewEntries";
 import { loadVoucherViewLineItems } from "./loadVoucherViewLineItems";
 
@@ -21,79 +19,29 @@ export async function sendCanonicalVoucherView(scope: VoucherViewScope, res: Vou
     voucher.voucherType === "StockTransfer" ||
     voucher.voucherType === "Transfer"
   ) {
-    const transferVoucher = await db.query.stockTransferVouchers.findFirst({
-      where: eq(stockTransferVouchers.voucherId, id),
-    });
-
-    if (transferVoucher) {
-      const transferItemsList = await db
-        .select({
-          id: stockTransferItems.id,
-          transferId: stockTransferItems.transferId,
-          stockItemId: stockTransferItems.stockItemId,
-          sourceLocationId: stockTransferItems.sourceLocationId,
-          quantity: stockTransferItems.quantity,
-          rate: stockTransferItems.rate,
-          totalAmount: stockTransferItems.totalAmount,
-          stockItemName: stockItems.name,
-          stockItemCode: stockItems.code,
-        })
-        .from(stockTransferItems)
-        .leftJoin(stockItems, eq(stockTransferItems.stockItemId, stockItems.id))
-        .where(eq(stockTransferItems.transferId, transferVoucher.id));
-
-      if (transferItemsList.length > 0) {
-        // Collect all location IDs we need to resolve
-        const locationIdSet = new Set<number>();
-        if (transferVoucher.sourceLocationId) locationIdSet.add(transferVoucher.sourceLocationId);
-        for (const item of transferItemsList) {
-          if (item.sourceLocationId) locationIdSet.add(item.sourceLocationId);
-        }
-        const locationIds = Array.from(locationIdSet);
-        const locationRows =
-          locationIds.length > 0
-            ? await db
-                .select({ id: locations.id, name: locations.name })
-                .from(locations)
-                .where(inArray(locations.id, locationIds))
-            : [];
-        const locationMap = new Map(locationRows.map((l) => [l.id, l.name]));
-        const transferSourceName = transferVoucher.sourceLocationId
-          ? (locationMap.get(transferVoucher.sourceLocationId) ?? "")
-          : "";
-
-        const itemsWithDetails = transferItemsList.map((item) => {
-          const itemSourceName = item.sourceLocationId
-            ? (locationMap.get(item.sourceLocationId) ?? transferSourceName)
-            : transferSourceName;
-          return {
-            id: item.id,
-            voucherId: id,
-            stockItemId: item.stockItemId,
-            stockItemName: item.stockItemName || "Unknown Item",
-            stockItemCode: item.stockItemCode || "-",
-            quantity: item.quantity,
-            rate: isPOSUser ? null : item.rate,
-            debitAmount: "0",
-            creditAmount: isPOSUser ? "0" : item.totalAmount,
-            narration: isPOSUser
-              ? `Transfer of ${item.quantity} x ${item.stockItemName || "Unknown Item"}`
-              : `Transfer of ${item.quantity} x ${item.stockItemName || "Unknown Item"} @ ${item.rate}`,
-            accountName: item.stockItemName || "Unknown Item",
-            accountCode: item.stockItemCode || "-",
-            isStockItem: true,
-            totalAmount: isPOSUser ? null : item.totalAmount,
-            sourceLocationName: itemSourceName,
-          };
-        });
-        return res.json(itemsWithDetails);
-      }
-      // stockTransferVouchers record exists but no items — return empty array
-      // (do NOT fall through to generic financial entries which show as 0-qty rows)
-      return res.json([]);
-    }
-    // No stockTransferVouchers record found for this voucher — return empty array
-    return res.json([]);
+    // [] when there is no stockTransferVouchers record or it has no items:
+    // do NOT fall through to generic financial entries which show as 0-qty rows.
+    const transferItemsList = await loadStockTransferVoucherViewItems(id);
+    const itemsWithDetails = transferItemsList.map((item) => ({
+      id: item.id,
+      voucherId: id,
+      stockItemId: item.stockItemId,
+      stockItemName: item.stockItemName || "Unknown Item",
+      stockItemCode: item.stockItemCode || "-",
+      quantity: item.quantity,
+      rate: isPOSUser ? null : item.rate,
+      debitAmount: "0",
+      creditAmount: isPOSUser ? "0" : item.totalAmount,
+      narration: isPOSUser
+        ? `Transfer of ${item.quantity} x ${item.stockItemName || "Unknown Item"}`
+        : `Transfer of ${item.quantity} x ${item.stockItemName || "Unknown Item"} @ ${item.rate}`,
+      accountName: item.stockItemName || "Unknown Item",
+      accountCode: item.stockItemCode || "-",
+      isStockItem: true,
+      totalAmount: isPOSUser ? null : item.totalAmount,
+      sourceLocationName: item.sourceLocationName,
+    }));
+    return res.json(itemsWithDetails);
   }
 
   // SECURITY: Final fallback redaction for POS users - ensure no cost data leaks

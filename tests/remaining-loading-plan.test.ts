@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildRemainingLoadingPlan } from "../server/routes/factory/customer-orders/remainingLoadingPlan";
-import { mergeNewProformaArticles } from "../server/routes/factory/customer-orders/proformaPlan";
+import { buildRemainingLoadingPlan } from "../server/routes/factory/customer-orders/finalize-loading/remainingLoadingPlan";
+import { mergeNewProformaArticles } from "../server/routes/factory/customer-orders/shared/proformaPlan";
 
 const source = [
   { articleCode: "HMD-A", productName: "Product A", expectedQty: 60, proformaLineId: 11 },

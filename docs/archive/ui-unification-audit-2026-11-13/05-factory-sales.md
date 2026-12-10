@@ -52,7 +52,7 @@ Scope-wide facts (grep over all scope files):
 ## Inconsistency findings
 
 1. **Customer invoice export is implemented 5 different ways with 3 label sets.**
-   - `factoryinvoices/InvoiceOrderRow.tsx:301-347` icon-only Download dropdown, items "Excel / Excel (No Charges) / PDF / PDF (No Charges)", uses `/export/excel` for the first item and `/export-excel?noCharges=1` for the second (two URL spellings of the same endpoint — both registered server-side in `server/routes/factory/customer-orders/orderExcelExportRoutes.ts:69-70`).
+   - `factoryinvoices/InvoiceOrderRow.tsx:301-347` icon-only Download dropdown, items "Excel / Excel (No Charges) / PDF / PDF (No Charges)", uses `/export/excel` for the first item and `/export-excel?noCharges=1` for the second (two URL spellings of the same endpoint — both registered server-side in `server/routes/factory/customer-orders/order-documents/orderExcelExportRoutes.ts:69-70`).
    - `FactoryInvoiceDetail.tsx:317-333` "Actions ▸ Export": "Download Excel / Download Excel (No Charges) / Download PDF / Download PDF (No Charges)".
    - `FactoryInvoiceDetailBilingual.tsx:57-103` a second dropdown on the same page, button "Document Language", items "English PDF / English Excel / English Loading List / فاتورة PDF عربية …".
    - `FactoryPendingInvoiceVerify.tsx` Actions menu, same labels as Detail but different testids.

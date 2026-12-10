@@ -50,7 +50,7 @@ export function StockItemCombobox({
           onKeyDown={onKeyDown}
         >
           {value ? value.name : "Select stock item..."}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[calc(100vw-2rem)] sm:w-[400px] p-0 bg-popover text-popover-foreground">
@@ -69,7 +69,7 @@ export function StockItemCombobox({
                   }}
                   data-testid={`option-stock-item-${item.id}`}
                 >
-                  <Check className={cn("mr-2 h-4 w-4", value?.id === item.id ? "opacity-100" : "opacity-0")} />
+                  <Check className={cn("me-2 h-4 w-4", value?.id === item.id ? "opacity-100" : "opacity-0")} />
                   {item.name}
                 </CommandItem>
               ))}

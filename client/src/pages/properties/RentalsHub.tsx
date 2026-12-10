@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { RentalModule } from "@/properties/config/rentalModulePolicy";
+import type { RentalModule } from "@/pages/properties/config/rentalModulePolicy";
 import {
   RENTAL_SECTIONS,
   RENTAL_SECTION_DEFINITIONS,
   rentalSectionHref,
   type RentalSection,
-} from "@/properties/config/rentalSections";
+} from "@/pages/properties/config/rentalSections";
 
 type RentalsHubProps = {
   module: RentalModule;
@@ -51,7 +51,7 @@ export function RentalsHub({
                 const { label, icon: Icon } = RENTAL_SECTION_DEFINITIONS[section];
                 return (
                   <TabsTrigger key={section} value={section} data-testid={`tab-${prefix}-rentals-${section}`}>
-                    <Icon className="mr-2 h-4 w-4" aria-hidden="true" />
+                    <Icon className="me-2 h-4 w-4" aria-hidden="true" />
                     {label}
                   </TabsTrigger>
                 );

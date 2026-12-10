@@ -1,4 +1,5 @@
 // Extracted from ./reads.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { stockItems, stockAdjustmentVouchers, stockAdjustmentItems, purchaseOrders } from "@shared/schema";
@@ -17,7 +18,7 @@ export async function loadVoucherViewLineItems(
   res: VoucherViewResponder
 ) {
   // Check if user is a POS role (should not see cost prices)
-  const isPOSUser = userRole === "POS";
+  const isPOSUser = hasRolePermission(userRole, "pos.terminal");
 
   // For Purchase vouchers, get purchase order line items
   if (voucher.voucherType === "Purchase") {

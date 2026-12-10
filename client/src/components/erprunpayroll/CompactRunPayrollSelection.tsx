@@ -50,7 +50,7 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
     <div className="space-y-4 pt-3">
       <TabsList className="w-max max-w-full" aria-label="Payroll sections">
         <PillTabButton selected data-testid="tab-run-payroll">
-          <PlayCircle className="mr-2 h-4 w-4" />
+          <PlayCircle className="me-2 h-4 w-4" />
           Run Payroll
         </PillTabButton>
         <PillTabButton
@@ -61,10 +61,10 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
           }}
           data-testid="tab-payroll-history"
         >
-          <History className="mr-2 h-4 w-4" />
+          <History className="me-2 h-4 w-4" />
           Payroll History
           {draftCount > 0 && (
-            <Badge variant="outline" className="ml-2 text-[11px] no-default-active-elevate">
+            <Badge variant="outline" className="ms-2 text-[11px] no-default-active-elevate">
               {draftCount} draft
             </Badge>
           )}
@@ -100,7 +100,7 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
                 disabled={selectedWorkers.size === 0}
                 data-testid="button-preview-payroll"
               >
-                <ClipboardList className="mr-2 h-4 w-4" />
+                <ClipboardList className="me-2 h-4 w-4" />
                 Preview Payroll ({selectedWorkers.size})
               </Button>
             </div>
@@ -117,7 +117,7 @@ export function CompactRunPayrollSelection({ model }: CompactRunPayrollSelection
               <span className="text-muted-foreground">Selected</span>
               <span className="font-semibold tabular-nums">{selectedWorkers.size}</span>
             </div>
-            <div className="col-span-2 flex items-center gap-2 text-sm sm:ml-auto">
+            <div className="col-span-2 flex items-center gap-2 text-sm sm:ms-auto">
               <Banknote className="h-4 w-4 text-muted-foreground" />
               <span className="text-muted-foreground">Total</span>
               <span className="font-semibold tabular-nums">{formatAmount(totalSelectedBase)}</span>

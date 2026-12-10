@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
@@ -10,10 +11,11 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useToast } from "@/hooks/use-toast";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { isGoldenCoastProgrammeVoucher, isVoucherMutationBlocked } from "@/lib/migratedVoucherGuard";
-import { openDaybookVoucherEditor } from "../useDaybookIntercompany";
-import { useDaybookVoucherDetails } from "../useDaybookVoucherDetails";
+import { openDaybookVoucherEditor } from "./useDaybookIntercompany";
+import { useDaybookVoucherDetails } from "./useDaybookVoucherDetails";
 import { VoucherDetailsDialog } from "./VoucherDetailsDialog";
 import type { BankAccount, DaybookPurchaseOrderData, DaybookUser, Employee, LedgerAccount, Voucher } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 export type DaybookVoucherTarget = { id: number; companyId: number };
 type VoucherHeader = Voucher & { companyId: number };
@@ -32,8 +34,9 @@ export function daybookVoucherPreviewPath(target: DaybookVoucherTarget, companyT
  * the normal active-company Daybook APIs, never through the journal's alternate
  * response shapes. A company change unmounts the stale preview. */
 export function DaybookVoucherPreview({ target, onClose }: { target: DaybookVoucherTarget; onClose: () => void }) {
-  const { selectedCompany, isSyncingCompany } = useCompany();
-  if (isSyncingCompany || !selectedCompany || selectedCompany.id !== target.companyId || target.id <= 0) return null;
+  // isLoading covers a company switch that is still syncing.
+  const { selectedCompany, isLoading } = useCompany();
+  if (isLoading || !selectedCompany || selectedCompany.id !== target.companyId || target.id <= 0) return null;
   return <ActiveVoucherPreview key={`${target.companyId}:${target.id}`} target={target} onClose={onClose} />;
 }
 
@@ -44,7 +47,7 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
   const recordChanges = useExistingRecordChangeAccess();
   const { formatHistoricalBaseAmount } = useCurrencyContext();
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();
-  const { data: me } = useQuery<DaybookUser>({ queryKey: ["/api/auth/me"] });
+  const { data: me } = useQuery<DaybookUser>({ queryKey: [API.auth.me.path] });
   const role = me ? (selectedCompany?.role ?? me.currentRole ?? me.role) : undefined;
   const user = role ? { ...me, role } : undefined;
   const {
@@ -58,17 +61,17 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
   });
   const selectedVoucher = !isError && header?.companyId === target.companyId && header.id === target.id ? header : null;
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: companyDataKey("/api/ledger-accounts", target.companyId),
+    queryKey: companyDataKey(API.ledgerAccounts.list.path, target.companyId),
     enabled: !!selectedVoucher,
     ...frontendQueryPolicies.reference,
   });
   const { data: bankAccounts = [] } = useQuery<BankAccount[]>({
-    queryKey: companyDataKey("/api/bank-accounts", target.companyId),
+    queryKey: companyDataKey(API.bankAccounts.list.path, target.companyId),
     enabled: !!selectedVoucher,
     ...frontendQueryPolicies.reference,
   });
   const { data: employees = [] } = useQuery<Employee[]>({
-    queryKey: companyDataKey("/api/employees", target.companyId),
+    queryKey: companyDataKey(API.employees.list.path, target.companyId),
     enabled: !!selectedVoucher,
     ...frontendQueryPolicies.reference,
   });
@@ -161,7 +164,7 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
       canEdit={(v) =>
         !!role &&
         recordChanges.allowed &&
-        role !== "POS" &&
+        !hasRolePermission(role, "pos.terminal") &&
         v.voucherType !== "Purchase" &&
         !isGoldenCoastProgrammeVoucher(v) &&
         !isVoucherMutationBlocked(v)

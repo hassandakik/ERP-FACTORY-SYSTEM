@@ -17,7 +17,7 @@ function RefNumberPreview({ refNumbers }: { refNumbers: string[] }) {
       <p className="text-sm text-muted-foreground">
         Each bale will be looked up by its ref number or bale code and added individually.
       </p>
-      <div className="border rounded-md overflow-auto max-h-[320px]">
+      <div className="border rounded-md overflow-auto max-h-[320px] max-sm:max-h-none max-sm:overflow-visible">
         <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 bg-background">
             <TableRow>
@@ -49,19 +49,19 @@ function ArticleCodePreview({ rows }: { rows: Array<{ articleCode: string; qty: 
         Bales will be added oldest-first (by production date) for each article code.
       </p>
       {rows.length > 0 && (
-        <div className="border rounded-md overflow-auto max-h-[320px]">
+        <div className="border rounded-md overflow-auto max-h-[320px] max-sm:max-h-none max-sm:overflow-visible">
           <Table mobileLayout="cards">
             <TableHeader className="sticky top-0 bg-background">
               <TableRow>
                 <TableHead>Article Code</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
+                <TableHead className="text-end">Qty</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((row, i) => (
                 <TableRow key={i} data-testid={`row-import-preview-${i}`}>
                   <TableCell className="font-mono text-sm">{row.articleCode}</TableCell>
-                  <TableCell className="text-right font-mono text-sm">{row.qty}</TableCell>
+                  <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -101,7 +101,7 @@ export function ImportBalesDialog({ model }: { model: FactoryContainerLoadingSca
               onClick={() => model.downloadTemplate("ref")}
               data-testid="button-download-ref-template"
             >
-              <Download className="h-3 w-3 mr-1" />
+              <Download className="h-3 w-3 me-1" />
               Ref Number
             </Button>
             <Button
@@ -110,7 +110,7 @@ export function ImportBalesDialog({ model }: { model: FactoryContainerLoadingSca
               onClick={() => model.downloadTemplate("articleCode")}
               data-testid="button-download-article-template"
             >
-              <Download className="h-3 w-3 mr-1" />
+              <Download className="h-3 w-3 me-1" />
               Article Code
             </Button>
           </div>

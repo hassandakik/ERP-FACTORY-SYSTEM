@@ -1,4 +1,6 @@
+import { isGoodsInTransitControlCode } from "@shared/intercompanyControlAccountCodes";
 import type { Account } from "./types";
+import { formatNumber } from "@/lib/format/numbers";
 
 /**
  * Balance arithmetic for the Analytics account tables.
@@ -24,6 +26,7 @@ export function isVisibleAnalyticsAssetAccount(account: Account): boolean {
   const name = (account.name || "").trim().replace(/\s+/g, " ").toLowerCase();
 
   return (
+    !isGoodsInTransitControlCode(code) &&
     code !== "INVENTORY" &&
     code !== "SP-PROFIT-ADJ-SUSPENSE" &&
     subType !== "sp_profit_correction_suspense" &&
@@ -143,7 +146,10 @@ export function accountDisplayBalance(
 
   const path = new Set(visited);
   path.add(account.accountId);
-  return children.reduce((total, child) => total + (path.has(child.accountId) ? 0 : accountDisplayBalance(child, accountMap, path)), 0);
+  return children.reduce(
+    (total, child) => total + (path.has(child.accountId) ? 0 : accountDisplayBalance(child, accountMap, path)),
+    0
+  );
 }
 
 /** Header/footer total equals the sum of the root rows and includes each ledger leaf once. */
@@ -204,9 +210,9 @@ export function formatSmartCurrency(value: number): string {
   const absValue = Math.abs(value);
   const isWholeNumber = absValue % 1 === 0;
   if (isWholeNumber) {
-    return "$" + absValue.toLocaleString("en-US", { maximumFractionDigits: 0 });
+    return "$" + formatNumber(absValue, { maximumFractionDigits: 0 });
   }
-  return "$" + absValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return "$" + formatNumber(absValue, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /** Preserve the sign of a credit/negative balance in cash analytics. */

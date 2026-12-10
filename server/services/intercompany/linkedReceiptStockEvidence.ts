@@ -1,5 +1,5 @@
 import type { ExactInventoryReceiptImage } from "../../inventoryHelperCreateNegativeLayer";
-import { auditDigest } from "./cutoverAuditCore";
+import { auditDigest } from "./payment-core/cutoverAuditCore";
 
 const cents = /^(\d+)\.(\d{2})$/;
 const quantity = /^(\d+)\.(\d{3})$/;

@@ -5,12 +5,12 @@ export type Status = "OTW" | "Sea" | "At Port" | "Left Dar" | "At Border" | "In 
 export const STATUS_BADGE: Record<Status, string> = {
   OTW: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300",
   Sea: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
-  "At Port": "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
+  "At Port": "bg-warning-soft text-warning-soft-foreground",
   "Left Dar": "bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300",
-  "At Border": "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300",
+  "At Border": "bg-warning-soft text-warning-soft-foreground",
   "In Transit": "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300",
-  Arrived: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
-  Offloaded: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
+  Arrived: "bg-success-soft text-success-soft-foreground",
+  Offloaded: "bg-muted text-muted-foreground",
 };
 
 export type CompanyViewMode = "session" | "all";
@@ -68,11 +68,7 @@ export interface GitContainersAll {
 export type GitContainersResponse = GitContainersSingle | GitContainersAll;
 
 export type WarningCode =
-  | "no_open_balance"
-  | "ledger_exceeds_containers"
-  | "allocation_gap"
-  | "fuzzy_match"
-  | "no_account_linked";
+  "no_open_balance" | "ledger_exceeds_containers" | "allocation_gap" | "fuzzy_match" | "no_account_linked";
 
 export type ApiAllocStatus = "Cleared" | "Partially Cleared" | "Open";
 
@@ -95,6 +91,8 @@ export interface ApiAllocatedRow {
 }
 
 export interface ApiPreviewRow {
+  /** Visible in Tracking, not eligible for the existing prepaid workflow. */
+  trackingOnly?: boolean;
   id: number;
   containerNumber: string;
   companyId: number;
@@ -164,7 +162,7 @@ export const WARNING_META: Record<
   fuzzy_match: {
     icon: AlertTriangle,
     className:
-      "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300",
+      "bg-warning-soft border-warning-soft-border text-warning-soft-foreground",
     message:
       "Account linked by fuzzy name match — verify the ledger account is correct. Add an exact mapping in Agent Mappings to suppress this warning.",
   },
@@ -177,20 +175,20 @@ export const WARNING_META: Record<
   ledger_exceeds_containers: {
     icon: AlertTriangle,
     className:
-      "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300",
+      "bg-warning-soft border-warning-soft-border text-warning-soft-foreground",
     message:
       "Ledger balance exceeds total offloaded duty — there may be payments not matched to any container in this list.",
   },
   allocation_gap: {
     icon: AlertTriangle,
-    className: "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800 text-red-800 dark:text-red-300",
+    className: "bg-destructive-soft border-destructive-soft-border text-destructive-soft-foreground",
     message:
       "Allocation gap detected — the sum of open remaining amounts does not match the account balance. Check for missing or duplicate container rows.",
   },
   no_open_balance: {
     icon: CheckCircle2,
     className:
-      "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800 text-green-800 dark:text-green-300",
+      "bg-success-soft border-success-soft-border text-success-soft-foreground",
     message: "Account balance is zero — all offloaded containers are fully cleared by payments.",
   },
 };

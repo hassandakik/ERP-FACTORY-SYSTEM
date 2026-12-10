@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Calculator, Loader2, Lock, LockOpen, MessageCircle, RefreshCw, Save } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { NumericInput } from "@/components/ui/numeric-input";
+import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/formatNumber";
 import { queryClient } from "@/lib/queryClient";
 import type { RawStockRow } from "./RawStockTable";
@@ -11,7 +13,7 @@ import { FixedProductionPlannerImage } from "./FixedProductionPlannerImage";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import type { FixedProductionPlannerDialogProps } from "./FixedProductionPlannerDialogTypes";
 import { useFixedProductionPlannerDialogState } from "./useFixedProductionPlannerDialogState";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { API } from "@/lib/api/endpoints";
 
 function displayKg(value: number): string {
   return formatNumber(value, 3);
@@ -53,7 +55,8 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
 
   const [coverageTonnage, setCoverageTonnage] = useState<15 | 17.5 | 20>(17.5);
   const coverageAllocation = (row: (typeof rows)[number]) =>
-    coverageTonnage === 15 ? row.allocation15 : coverageTonnage === 20 ? row.allocation20 : row.allocation175;
+    coverageTonnage === 15 ? row.allocation15 :
+    coverageTonnage === 20 ? row.allocation20 : row.allocation175;
   const coverageDays = (stockKg: number, row: (typeof rows)[number]) => {
     const daily = coverageAllocation(row);
     return daily > 0 ? (stockKg / daily).toFixed(2) : "0.00";
@@ -70,14 +73,14 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
         <DialogContent className="flex max-h-[92vh] w-[98vw] max-w-[1680px] flex-col gap-3 overflow-hidden p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
-              <Calculator className="h-5 w-5 text-amber-500" /> {tr("title")}
+              <Calculator className="h-5 w-5 text-warning-soft-foreground" /> {tr("title")}
             </DialogTitle>
             <DialogDescription>{tr("description")}</DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              {locked ? <Lock className="h-4 w-4 text-amber-500" /> : <LockOpen className="h-4 w-4 text-emerald-500" />}
+              {locked ? <Lock className="h-4 w-4 text-warning-soft-foreground" /> : <LockOpen className="h-4 w-4 text-success-soft-foreground" />}
               <span className="font-semibold">{locked ? tr("savedAndLocked") : tr("unlockedForEditing")}</span>
               {planQuery.data?.updatedAt && (
                 <span className="text-muted-foreground">
@@ -123,15 +126,15 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
                   void (async () => {
                     try {
                       await Promise.all([
-                        queryClient.refetchQueries({ queryKey: ["/api/factory/raw-stock"], exact: true }),
-                        queryClient.refetchQueries({ queryKey: ["/api/factory/suppliers"], exact: true }),
+                        queryClient.refetchQueries({ queryKey: [API.factory.rawStock.path], exact: true }),
+                        queryClient.refetchQueries({ queryKey: [API.factory.suppliers.path], exact: true }),
                         planQuery.refetch(),
                         otwQuery.refetch(),
                         categoryQuery.refetch(),
                       ]);
-                      const latestStock = queryClient.getQueryData<RawStockRow[]>(["/api/factory/raw-stock"]);
+                      const latestStock = queryClient.getQueryData<RawStockRow[]>([API.factory.rawStock.path]);
                       const latestSuppliers = queryClient.getQueryData<OffloadSupplierOption[]>([
-                        "/api/factory/suppliers",
+                        API.factory.suppliers.path,
                       ]);
                       if (latestStock) setStockSnapshot(latestStock);
                       if (latestSuppliers) setSupplierSnapshot(latestSuppliers);
@@ -164,9 +167,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <label htmlFor="fixed-production-coverage-column" className="font-medium">
-              Coverage calculated for:
-            </label>
+            <label htmlFor="fixed-production-coverage-column" className="font-medium">Coverage calculated for:</label>
             <select
               id="fixed-production-coverage-column"
               data-testid="fixed-production-coverage-column"
@@ -178,9 +179,7 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
               <option value="17.5">17.5 tons (kg)</option>
               <option value="20">20 tons (kg)</option>
             </select>
-            <span className="text-muted-foreground">
-              With OTW and Without OTW update for the chosen tonnage. Edit allocations in 20 tons.
-            </span>
+            <span className="text-muted-foreground">With OTW and Without OTW update for the chosen tonnage. Edit allocations in 20 tons.</span>
           </div>
           {planQuery.isError || otwQuery.isError || categoryQuery.isError || snapshotError ? (
             <div role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">
@@ -190,94 +189,81 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
           {!ready && !planQuery.isError && !otwQuery.isError && !categoryQuery.isError && !snapshotError ? (
             <p className="py-6 text-center text-sm text-muted-foreground">{tr("loading")}</p>
           ) : (
-            <div className="min-h-0 overflow-auto rounded-lg border">
-              <MobileCardsTable className="w-full min-w-[1470px] border-collapse text-sm tabular-nums">
-                <thead className="sticky top-0 z-10 bg-muted text-xs uppercase">
-                  <tr>
-                    <th className="border-b p-3 text-left">{tr("origin")}</th>
-                    <th className="border-b p-3 text-right">{tr("inHand")}</th>
-                    <th className="border-b p-3 text-right">{tr("otw")}</th>
-                    <th className="border-b p-3 text-right">{tr("total")}</th>
-                    <th className="border-b bg-sky-500/10 p-3 text-right">{tr("fifteenTons")}</th>
-                    <th className="border-b bg-blue-500/10 p-3 text-right">{tr("seventeenTons")}</th>
-                    <th className="border-b bg-amber-500/10 p-3 text-right">{tr("twentyTons")}</th>
-                    <th className="border-b bg-emerald-500/10 p-3 text-right">
-                      {tr("withOtw")
-                        .replace("17.5", String(coverageTonnage))
-                        .replace("17,5", String(coverageTonnage).replace(".", ","))}
-                    </th>
-                    <th className="border-b bg-slate-500/10 p-3 text-right">
-                      {tr("withoutOtw")
-                        .replace("17.5", String(coverageTonnage))
-                        .replace("17,5", String(coverageTonnage).replace(".", ","))}
-                    </th>
-                    <th className="border-b bg-lime-500/10 p-3 text-right">{tr("containersToOrder")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id} className="border-b hover:bg-muted/30">
-                      <td className="px-3 py-2 font-medium">{row.name}</td>
-                      <td className="px-3 py-2 text-right">{displayKg(row.inHand)}</td>
-                      <td className="px-3 py-2 text-right">{displayKg(row.otw)}</td>
-                      <td className="px-3 py-2 text-right font-semibold">{displayKg(row.total)}</td>
-                      <td className="bg-sky-500/5 px-3 py-2 text-right">{displayKg(row.allocation15)}</td>
-                      <td className="bg-blue-500/5 px-3 py-2 text-right">{displayKg(row.allocation175)}</td>
-                      <td className="bg-amber-500/5 px-3 py-1.5 text-right">
-                        {locked || !recordChanges.allowed ? (
-                          <span className="font-semibold">{displayKg(row.allocation20)}</span>
-                        ) : (
-                          <Input
-                            type="number"
-                            inputMode="decimal"
-                            min="0"
-                            step="0.001"
-                            aria-label={tr("allocationLabel", { name: row.name })}
-                            data-testid={`fixed-production-20t-${row.id}`}
-                            className="ml-auto h-8 w-32 text-right font-mono"
-                            value={inputs[row.id] ?? ""}
-                            placeholder="0"
-                            onChange={(event) => {
-                              setInputs((prev) => ({ ...prev, [row.id]: event.target.value }));
-                              setHasEdits(true);
-                            }}
-                            disabled={pending}
-                          />
-                        )}
-                      </td>
-                      <td className="bg-emerald-500/5 px-3 py-2 text-right">{coverageDays(row.total, row)}</td>
-                      <td className="bg-slate-500/5 px-3 py-2 text-right">{coverageDays(row.inHand, row)}</td>
-                      <td className="bg-lime-500/5 px-3 py-2 text-right">{row.containersToOrder.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                  {rows.length === 0 ? (
-                    <tr>
-                      <td colSpan={10} className="p-6 text-center text-muted-foreground">
-                        {tr("noSuppliers")}
-                      </td>
-                    </tr>
-                  ) : null}
-                </tbody>
-                <tfoot className="sticky bottom-0 bg-muted font-bold">
-                  <tr>
-                    <td className="px-3 py-3">{tr("planFor")}</td>
-                    <td className="px-3 py-3 text-right">{displayKg(totals.inHand)}</td>
-                    <td className="px-3 py-3 text-right">{displayKg(totals.otw)}</td>
-                    <td className="px-3 py-3 text-right">{displayKg(totals.total)}</td>
-                    <td className="bg-sky-500/10 px-3 py-3 text-right">{displayKg(totals.allocation15)}</td>
-                    <td className="bg-blue-500/10 px-3 py-3 text-right">{displayKg(totals.allocation175)}</td>
-                    <td className="bg-amber-500/10 px-3 py-3 text-right">{displayKg(totals.allocation20)}</td>
-                    <td className="bg-emerald-500/10 px-3 py-3 text-right">
-                      {rows.reduce((sum, row) => sum + Number(coverageDays(row.total, row)), 0).toFixed(2)}
-                    </td>
-                    <td className="bg-slate-500/10 px-3 py-3 text-right">
-                      {rows.reduce((sum, row) => sum + Number(coverageDays(row.inHand, row)), 0).toFixed(2)}
-                    </td>
-                    <td className="bg-lime-500/10 px-3 py-3 text-right">{totals.containersToOrder.toFixed(2)}</td>
-                  </tr>
-                </tfoot>
-              </MobileCardsTable>
-            </div>
+            <DataTable
+              className="tabular-nums"
+              minimumWidth="1470px"
+              wrapperClassName="min-h-0"
+              emptyMessage={tr("noSuppliers")}
+              columns={[
+                { id: "origin", header: tr("origin"), className: "font-medium", cell: (row) => row.name, footer: tr("planFor") },
+                kgColumn("inHand", tr("inHand"), (row) => row.inHand, displayKg(totals.inHand)),
+                kgColumn("otw", tr("otw"), (row) => row.otw, displayKg(totals.otw)),
+                { ...kgColumn("total", tr("total"), (row) => row.total, displayKg(totals.total)), className: "font-semibold" },
+                tinted(kgColumn("a15", tr("fifteenTons"), (row) => row.allocation15, displayKg(totals.allocation15)), "sky"),
+                tinted(kgColumn("a175", tr("seventeenTons"), (row) => row.allocation175, displayKg(totals.allocation175)), "blue"),
+                tinted(
+                  {
+                    id: "a20",
+                    header: tr("twentyTons"),
+                    numeric: true,
+                    footer: displayKg(totals.allocation20),
+                    cell: (row) =>
+                      locked || !recordChanges.allowed ? (
+                        <span className="font-semibold">{displayKg(row.allocation20)}</span>
+                      ) : (
+                        <NumericInput
+                          inputMode="decimal"
+                          min="0"
+                          step="0.001"
+                          aria-label={tr("allocationLabel", { name: row.name })}
+                          data-testid={`fixed-production-20t-${row.id}`}
+                          className="ms-auto h-8 w-32 text-end font-mono"
+                          value={inputs[row.id] ?? ""}
+                          placeholder="0"
+                          onChange={(event) => {
+                            setInputs((prev) => ({ ...prev, [row.id]: event.target.value }));
+                            setHasEdits(true);
+                          }}
+                          disabled={pending}
+                        />
+                      ),
+                  },
+                  "amber"
+                ),
+                tinted(
+                  {
+                    id: "withOtw",
+                    header: tr("withOtw").replace("17.5", String(coverageTonnage)).replace("17,5", String(coverageTonnage).replace(".", ",")),
+                    numeric: true,
+                    cell: (row) => coverageDays(row.total, row),
+                    footer: rows.reduce((sum, row) => sum + Number(coverageDays(row.total, row)), 0).toFixed(2),
+                  },
+                  "emerald"
+                ),
+                tinted(
+                  {
+                    id: "withoutOtw",
+                    header: tr("withoutOtw").replace("17.5", String(coverageTonnage)).replace("17,5", String(coverageTonnage).replace(".", ",")),
+                    numeric: true,
+                    cell: (row) => coverageDays(row.inHand, row),
+                    footer: rows.reduce((sum, row) => sum + Number(coverageDays(row.inHand, row)), 0).toFixed(2),
+                  },
+                  "slate"
+                ),
+                tinted(
+                  {
+                    id: "containers",
+                    header: tr("containersToOrder"),
+                    numeric: true,
+                    cell: (row) => row.containersToOrder.toFixed(2),
+                    footer: totals.containersToOrder.toFixed(2),
+                  },
+                  "lime"
+                ),
+              ]}
+              rows={rows}
+              rowKey={(row) => row.id}
+            />
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>{tr("footerFormula").replace(/17[.,]5/g, String(coverageTonnage))}</span>
@@ -296,4 +282,24 @@ export function FixedProductionPlannerDialog(props: FixedProductionPlannerDialog
       )}
     </>
   );
+}
+
+type PlannerRow = ReturnType<typeof useFixedProductionPlannerDialogState>["rows"][number];
+type PlannerColumn = DataTableColumn<PlannerRow>;
+const TINTS = {
+  sky: ["bg-sky-500/5", "bg-sky-500/10"],
+  blue: ["bg-blue-500/5", "bg-blue-500/10"],
+  amber: ["bg-warning-soft", "bg-warning-soft"],
+  emerald: ["bg-success-soft", "bg-success-soft"],
+  slate: ["bg-muted", "bg-muted"],
+  lime: ["bg-lime-500/5", "bg-lime-500/10"],
+} as const;
+
+function tinted(column: PlannerColumn, tint: keyof typeof TINTS): PlannerColumn {
+  const [cell, head] = TINTS[tint];
+  return { ...column, className: cell, headerClassName: head, footerClassName: cn(head, "font-bold") };
+}
+
+function kgColumn(id: string, header: string, read: (row: PlannerRow) => number, footer: string): PlannerColumn {
+  return { id, header, numeric: true, cell: (row) => displayKg(read(row)), footer, footerClassName: "font-bold" };
 }

@@ -1,6 +1,6 @@
 import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 // Extracted from ./with-entries.ts
-import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambiaVoucherRatePolicy";
+import { assertResolvedZmwVoucherEntriesTx } from "../../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../../lib/httpHandlers";
 import { db, type DbTransaction } from "../../../db";
@@ -27,12 +27,14 @@ import {
   replacementErrorStatus,
   type ReplacementEntryInput,
   type ReplacementEntryTargets,
-} from "../../../services/accounting/voucherEntryReplacement";
+} from "../../../services/accounting/voucher/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../../services/accounting/perpetualInventory/stockAdjustments";
 import { redateSaleCogsTx } from "../../../services/accounting/perpetualInventory/saleCogs";
 import { validateVoucherWithEntriesUpdate } from "./validateVoucherWithEntriesUpdate";
 import { guardVoucherWithEntriesCorrection } from "./guardVoucherWithEntriesCorrection";
 import { updateVoucherWithEntriesInput, type VoucherUpdate } from "./with-entries-helpers";
+import { sendRequestRefusal } from "../../../lib/requestRefusal";
+import { sendIntercompanyTransferLegRefusal } from "../../../services/accounting/intercompanyTransferLegGuard";
 
 export function registerVoucherWithEntriesRoutes(app: Express) {
   // Update a voucher with all entries (completely replace entries)
@@ -42,9 +44,12 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
     validateRequest(updateVoucherWithEntriesInput),
     async (req, res) => {
       try {
-        const voucherWithEntriesUpdateResult = await validateVoucherWithEntriesUpdate(req, res);
-        if (voucherWithEntriesUpdateResult.done) return voucherWithEntriesUpdateResult.value;
-        const { id, voucher, entries, existingVoucher, nextVoucherType } = voucherWithEntriesUpdateResult;
+        const { id, voucher, entries, existingVoucher, nextVoucherType } = await validateVoucherWithEntriesUpdate({
+          voucherIdParam: req.params.id,
+          companyId: req.session.currentCompanyId,
+          role: req.session.currentRole,
+          body: req.body,
+        });
 
         // Exact validation of the replacement set: every line posts to exactly one
         // account, amounts are well-formed, and active balanced vouchers balance.
@@ -72,13 +77,8 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
             : MoneyDecimal.max(totalDebits, totalCredits).toFixed(2);
 
         let updatedVoucher!: typeof vouchers.$inferSelect;
-        const voucherWithEntriesCorrectionResult = await guardVoucherWithEntriesCorrection(
-          { existingVoucher, voucher, id },
-          res,
-          req
-        );
-        if (voucherWithEntriesCorrectionResult.done) return voucherWithEntriesCorrectionResult.value;
-        const { createdEntries } = voucherWithEntriesCorrectionResult;
+        await guardVoucherWithEntriesCorrection({ existingVoucher, voucher, id, username: req.session.username });
+        const createdEntries: (typeof voucherEntries.$inferSelect)[] = [];
 
         // Header, lines and the factory daybook mirror change together or not at
         // all. This used to run as separate autocommit writes with a best-effort
@@ -293,6 +293,7 @@ export function registerVoucherWithEntriesRoutes(app: Express) {
 
         res.json({ voucher: updatedVoucher, entries: createdEntries });
       } catch (error: unknown) {
+        if (sendRequestRefusal(res, error) || sendIntercompanyTransferLegRefusal(res, error)) return;
         if (sendVoucherCorrectionRefusal(res, error)) return;
         res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }

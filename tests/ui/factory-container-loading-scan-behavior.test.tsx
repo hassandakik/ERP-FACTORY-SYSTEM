@@ -257,7 +257,7 @@ class FakeAudioContext {
   }
 }
 
-import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
+import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
 
 const reply = (body: unknown) => ({ ok: true, json: async () => body, text: async () => "" }) as unknown as Response;
 

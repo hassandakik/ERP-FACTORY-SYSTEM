@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   server: null as any,
+  options: null as any,
 }));
 
 vi.mock("../server/lib/observabilityBootstrap", () => ({}));
@@ -43,8 +44,9 @@ vi.mock("ws", () => {
     clients = new Set<any>();
     private handlers = new Map<string, Array<(...args: any[]) => void>>();
 
-    constructor(_options: unknown) {
+    constructor(options: unknown) {
       harness.server = this;
+      harness.options = options;
     }
 
     on(event: string, handler: (...args: any[]) => void) {
@@ -87,6 +89,17 @@ describe("Phase 33F websocket auth and broadcast scoping", () => {
     expect(response.status).toBe(426);
     expect(response.headers.upgrade).toBe("websocket");
     expect(response.text).toBe("");
+  });
+
+  it("refuses upgrades from another site's origin and allows the app's own origins", () => {
+    setupWS({} as any);
+    const verify = (origin: string | undefined, host = "erp.example.com") =>
+      harness.options.verifyClient({ origin, req: { headers: { host } }, secure: true });
+    expect(verify("https://attacker.example")).toBe(false);
+    expect(verify("null")).toBe(false);
+    expect(verify("https://erp.example.com")).toBe(true);
+    expect(verify("capacitor://localhost")).toBe(true);
+    expect(verify(undefined)).toBe(true);
   });
 
   it("marks an authenticated socket ready only after session company/user scope resolves", async () => {

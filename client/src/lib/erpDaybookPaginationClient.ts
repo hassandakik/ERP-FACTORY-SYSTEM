@@ -4,6 +4,7 @@ import {
   withContinuousCursor,
   type ContinuousChunk,
 } from "./continuousListClient";
+import { API } from "@/lib/api/endpoints";
 
 export type ErpDaybookRow =
   { _type: "voucher"; data: Record<string, unknown> } | { _type: "offload"; data: Record<string, unknown> };
@@ -13,7 +14,7 @@ export interface ErpDaybookChunk extends ContinuousChunk<ErpDaybookRow> {
   asOf?: string;
 }
 
-const ENDPOINT = "/api/daybook";
+const ENDPOINT = API.daybook.root.path;
 const EXPORT_CHUNK_SIZE = 250;
 
 function continuousBaseUrl(baseParams: URLSearchParams): string {

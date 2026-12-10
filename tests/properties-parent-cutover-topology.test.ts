@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planPropertiesParentTopology, assertAcyclicCompanyTopology, type ParentCompany } from "../server/services/intercompany/parentCutoverTopology";
+import { planPropertiesParentTopology, assertAcyclicCompanyTopology, type ParentCompany } from "../server/services/intercompany/prepare-parent-cutover-plan/parentCutoverTopology";
 
 const company=(id:number,type="erp",parentCompanyId:number|null=null,active=true):ParentCompany=>({id,name:"Company "+id,companyType:type,parentCompanyId,active,baseCurrency:"USD"});
 const companies=[company(1),company(7,"erp",1),company(8,"erp",1),company(10,"supplier_partner",1),company(13,"properties"),company(17),company(18,"retail",null,false)];

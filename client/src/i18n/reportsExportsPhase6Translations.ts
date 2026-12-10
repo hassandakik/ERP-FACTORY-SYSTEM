@@ -1,4 +1,5 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
+import { isUsableTranslationEntry } from "./translationTemplateSafety";
 import type { Phase6ReportsExportsEntry } from "./reportsExportsPhase6TranslationTypes";
 import reportsExportsPhase6TranslationData from "./data/reportsExportsPhase6Translations.json";
 
@@ -64,6 +65,7 @@ const exactEntryByVisibleText = new Map<string, Phase6ReportsExportsEntry>();
 const compiledTemplates: CompiledTemplate[] = [];
 
 for (const entry of reportsExportsPhase6Translations) {
+  if (!isUsableTranslationEntry(entry.en, [entry.ar, entry.fr])) continue;
   resetTemplateRegexes();
   const dynamic = languages.some((language) => hasTemplate(entry[language], language));
   resetTemplateRegexes();

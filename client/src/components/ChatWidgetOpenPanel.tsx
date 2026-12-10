@@ -47,7 +47,7 @@ export function ChatWidgetOpenPanel({
       className={cn(
         "shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] transition-all duration-200 flex flex-col overflow-hidden",
         m.isFullscreen
-          ? "w-screen h-screen sm:w-[90vw] sm:h-[90vh] sm:max-w-6xl rounded-none sm:rounded-3xl"
+          ? "w-screen h-dvh sm:w-[90vw] sm:h-[90dvh] sm:max-w-6xl rounded-none sm:rounded-3xl"
           : "w-[calc(100vw-24px)] h-[calc(100dvh-24px)] sm:w-[580px] sm:h-[80vh] sm:max-h-[760px] rounded-3xl"
       )}
     >
@@ -59,7 +59,7 @@ export function ChatWidgetOpenPanel({
           <div>
             <CardTitle className="text-sm font-medium">ERP Assistant</CardTitle>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <Circle className="h-1.5 w-1.5 fill-green-500 text-green-500" />
+              <Circle className="h-1.5 w-1.5 fill-green-500 text-success-soft-foreground" />
               <p className="text-xs text-muted-foreground">Online</p>
             </div>
           </div>
@@ -197,7 +197,11 @@ export function ChatWidgetOpenPanel({
               className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-1"
               onClick={() => m.setShowSessionFiles((v) => !v)}
             >
-              {m.showSessionFiles ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+              {m.showSessionFiles ? (
+                <ChevronDown className="h-3 w-3" />
+              ) : (
+                <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />
+              )}
               <FileCode className="h-3 w-3" />
               {m.sessionReadFiles.length} file{m.sessionReadFiles.length !== 1 ? "s" : ""} read this session
             </button>

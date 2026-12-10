@@ -6,6 +6,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import {
   Dialog,
   DialogContent,
@@ -88,20 +89,8 @@ export function NonBalePriorityManager() {
           </DialogHeader>
           <div className="grid gap-2 sm:grid-cols-3">
             <Input placeholder="Search name or code" value={search} onChange={(e) => setSearch(e.target.value)} />
-            <Input
-              type="number"
-              min="0"
-              placeholder="Minimum KG"
-              value={minKg}
-              onChange={(e) => setMinKg(e.target.value)}
-            />
-            <Input
-              type="number"
-              min="0"
-              placeholder="Maximum KG"
-              value={maxKg}
-              onChange={(e) => setMaxKg(e.target.value)}
-            />
+            <NumericInput min="0" placeholder="Minimum KG" value={minKg} onChange={(e) => setMinKg(e.target.value)} />
+            <NumericInput min="0" placeholder="Maximum KG" value={maxKg} onChange={(e) => setMaxKg(e.target.value)} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -135,7 +124,7 @@ export function NonBalePriorityManager() {
           ) : isError ? (
             <Button onClick={() => void refetch()}>Retry</Button>
           ) : (
-            <div className="border rounded-md max-h-[45vh] overflow-y-auto divide-y">
+            <div className="border rounded-md max-h-[45vh] overflow-y-auto divide-y max-sm:max-h-none max-sm:overflow-visible">
               {filtered.map((item) => (
                 <label key={item.id} className="flex items-center gap-3 p-2 cursor-pointer">
                   <input

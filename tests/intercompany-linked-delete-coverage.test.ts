@@ -13,7 +13,7 @@ import {
   deletePristineLinkedTrade,
   deletionVoucherIds,
   findLinkedTradeForPo,
-} from "../server/services/intercompany/linkedTradePhysicalDelete";
+} from "../server/services/intercompany/linked-trade-physical-delete/linkedTradePhysicalDelete";
 
 type Trade = Awaited<ReturnType<IntercompanyTradeWorld["trade"]>>;
 

@@ -1,7 +1,7 @@
 // Extracted from ./statsReportsRoutes.ts (opening vs closing stock summaries by group and by item).
 import type Decimal from "decimal.js";
 import { addInventoryValues, divideInventoryValues, toInventoryDecimal } from "../../lib/inventoryMath";
-import { countedStockRowValue } from "../../services/inventory/stockValuation";
+import { countedStockRowValue } from "../../services/inventory/stock-valuation/stockValuation";
 import type { stockGroups, stockItems } from "@shared/schema";
 
 type CountedStock = { quantity: Decimal; totalValue: Decimal };

@@ -3,7 +3,7 @@
  * and route guards and by the server (training video access), so both apply
  * the same rule.
  */
-import { ROUTE_TO_FEATURE, type FeatureKey } from "./schema";
+import { ROUTE_TO_FEATURE, type FeatureKey } from "./erpFeatureCatalog";
 
 export const ERP_COMPOSITE_ROUTE_FEATURES: Record<string, readonly FeatureKey[]> = {
   "/financial-overview": ["dashboard"],

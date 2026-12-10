@@ -60,7 +60,7 @@ describe("Permanent Properties transfer test-only authority",()=>{
   });
 });
 
-import { withCommittedHistoricalLifecycleTx,hasCommittedHistoricalLifecycleAuthority } from "../server/services/intercompany/committedHistoricalLifecycleAuthority";
+import { withCommittedHistoricalLifecycleTx,hasCommittedHistoricalLifecycleAuthority } from "../server/services/intercompany/historical-receipt/committedHistoricalLifecycleAuthority";
 import { createTenantDatabaseScope,runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
 import type { Trade } from "../server/services/intercompany/tradeSyncLoadTradeTx";
 

@@ -17,7 +17,7 @@
 
 ### Excel imports (cash and credit)
 - `client/src/pages/pos/posimport/usePosImportModel.ts`, `PosImportForm.tsx`: selectable ZMW/ USD for Zambia, preserving USD/CFA for Mali. A selected import sale date uses an approved, company-specific ZMW rate. The sheet's native ZMW price is transmitted alongside its USD conversion (6dp) and rate.
-- `server/routes/posImportRoutes.ts`, `server/routes/creditSalesImportRoutes.ts`: require the matching rate, verify converted item prices against their original ZMW price, and post USD revenue/receivable/cash amounts while preserving the voucher's original currency/rate and native transaction amounts on the sale entries. Both respond with an actionable 409 for missing/mismatched ZMW rate.
+- `server/routes/import/posImportRoutes.ts`, `server/routes/import/creditSalesImportRoutes.ts`: require the matching rate, verify converted item prices against their original ZMW price, and post USD revenue/receivable/cash amounts while preserving the voucher's original currency/rate and native transaction amounts on the sale entries. Both respond with an actionable 409 for missing/mismatched ZMW rate.
 - No historical imports or sales were reprocessed. Existing Mali two-decimal CFA import conversion remains as before.
 
 ### Receipts and PDFs
@@ -27,7 +27,7 @@
 
 ### Credit-note refunds and stock returns
 - `client/src/components/vouchers/CreditNoteTab.tsx`: supports Kwacha refund-rate input when Zambia's ZMW display mode is selected, uses a valid rate for the note date, displays refund totals in K, and keeps inventory cost/variance in USD. Edits restore ZMW amounts from the saved note rate. Changing currency before posting clears staged native prices rather than silently reinterpreting them.
-- `server/routes/creditNoteRoutes.ts`: locks the credit/debit note's ZMW date/rate on create; validates the original native refund price against its converted USD rate; persists ZMW currency and rate on the note; labels the cash/bank refund entry with original native amount and historical rate, while inventory and cost entries remain USD. Updates retain the locked ZMW rate and reject date/currency changes requiring reversal. Existing USD notes keep their previous posting paths.
+- `server/routes/credit-note/creditNoteRoutes.ts`: locks the credit/debit note's ZMW date/rate on create; validates the original native refund price against its converted USD rate; persists ZMW currency and rate on the note; labels the cash/bank refund entry with original native amount and historical rate, while inventory and cost entries remain USD. Updates retain the locked ZMW rate and reject date/currency changes requiring reversal. Existing USD notes keep their previous posting paths.
 - Existing independent credit notes are not automatically linked to an original sales voucher. A standalone refund uses the rate effective on the REFUND NOTE DATE. Correcting an original sale's historical currency/date requires the existing reversal/rebook workflow, not applying today's rate retroactively.
 
 ## IMPORTANT limitations / follow-ups

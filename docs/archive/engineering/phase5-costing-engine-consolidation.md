@@ -4,7 +4,7 @@ Phase 5 establishes one factory costing policy for container landed cost, suppli
 
 ## One precision policy
 
-`server/services/factory/factoryCostingEngine.ts` is the pure arithmetic boundary for factory costing. It defines one precision policy:
+`server/services/factory/costing-engine/factoryCostingEngine.ts` is the pure arithmetic boundary for factory costing. It defines one precision policy:
 
 - quantity: 3 decimal places;
 - normal cost/rate: 6 decimal places;

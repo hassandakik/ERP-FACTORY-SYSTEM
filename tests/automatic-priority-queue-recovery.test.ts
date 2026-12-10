@@ -12,8 +12,8 @@ import {
   PRIORITY_SCAN_LOCK_NAMESPACE,
   reactivateAutoCompletedPriorityLoadingsLockedTx,
   resolvePriorityScanArticleTarget,
-} from "../server/routes/factory/customer-orders/priorityScanQueue";
-import { reversePriorityAllocationForDeletedBaleTx } from "../server/routes/factory/customer-orders/priorityAutoAllocation";
+} from "../server/routes/factory/customer-orders/priority-scan-queue/priorityScanQueue";
+import { reversePriorityAllocationForDeletedBaleTx } from "../server/routes/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import { closeTestServer, cleanupTestData, seedTestData, type TestContext } from "./setup";
 
 const PREFIX = "autoque7";
@@ -21,7 +21,7 @@ const ARTICLE = "AUTOQUEUE-JOGGER";
 const QUEUE_PATH = "/api/factory/customer-orders/loading-list/priority-scan-configs";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let customerId: number;
 let proformaId: number;
 let red: number;

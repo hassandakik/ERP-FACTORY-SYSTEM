@@ -1,6 +1,6 @@
 /** Shared fixtures and mount helpers for the Factory containers screens. */
 import React from "react";
-import FactoryContainers from "@/pages/factory/FactoryContainers";
+import FactoryContainers from "@/pages/factory/factory-containers/FactoryContainers";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import type { FactoryContainer, FactorySupplier } from "@shared/schema";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";

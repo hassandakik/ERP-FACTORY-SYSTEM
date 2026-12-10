@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq } from "drizzle-orm";
 import { userCompanyRoles, userLocations } from "@shared/schema";
 import { companyBusinessDate } from "../../accounting/companyBusinessDate";
@@ -11,7 +12,7 @@ export async function validateLockedPosDaybookEdit(
   voucher: VoucherRow,
   params: UpdatePosSaleParams
 ): Promise<HandlerErrorResult | null> {
-  if (params.userRole !== "POS") return null;
+  if (!hasRolePermission(params.userRole, "pos.terminal")) return null;
   if (!params.posDaybookEditAuthorization) {
     return {
       status: 403,
@@ -32,7 +33,7 @@ export async function validateLockedPosDaybookEdit(
       eq(userCompanyRoles.userId, params.userId)
     ))
     .limit(1);
-  if (!role || role.role !== "POS" || role.viewOnly) {
+  if (!role || !hasRolePermission(role.role, "pos.terminal") || role.viewOnly) {
     return {
       status: 403,
       body: { code: "POS_SALE_EDIT_ROLE_REVOKED", message: posDaybookEditMessages.viewOnly },

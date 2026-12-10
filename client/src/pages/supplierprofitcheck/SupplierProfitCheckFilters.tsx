@@ -26,17 +26,17 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className={`rounded-lg gap-1.5 ${model.activeStatuses.length > 0 ? "border-amber-500/50 bg-amber-500/10 text-amber-600 dark:text-amber-400" : ""}`}
+            className={`rounded-lg gap-1.5 ${model.activeStatuses.length > 0 ? "border-warning-soft-border bg-warning-soft text-warning-soft-foreground" : ""}`}
             data-testid="button-status-filter"
           >
             <Filter className="w-3.5 h-3.5" />
             {model.statusFilterLabel}
             {model.activeStatuses.length > 0 && (
-              <Badge className="bg-amber-500 text-white ml-1 px-1.5 py-0 h-4 text-[11px]">
+              <Badge className="bg-amber-500 text-white ms-1 px-1.5 py-0 h-4 text-[11px]">
                 {model.activeStatuses.length}
               </Badge>
             )}
-            <ChevronDown className="w-3.5 h-3.5 ml-auto opacity-60" />
+            <ChevronDown className="w-3.5 h-3.5 ms-auto opacity-60" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-52 p-2" align="start">
@@ -94,7 +94,7 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
               onClick={model.resetCols}
               data-testid="button-reset-columns"
             >
-              <RotateCcw className="w-3 h-3 mr-1" /> Reset
+              <RotateCcw className="w-3 h-3 me-1" /> Reset
             </Button>
           </div>
           <div className="space-y-0.5">

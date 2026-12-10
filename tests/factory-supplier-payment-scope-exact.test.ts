@@ -16,7 +16,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "fsuppay";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId: number;
 let foreignCompanyId: number;
 let foreignSupplierId: number;

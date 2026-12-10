@@ -9,6 +9,7 @@ import {
   getErrorMessage,
   getErrorStack,
   getAuthenticatedUserId,
+  errorBody,
   sendHttpError,
   translateDatabaseError,
 } from "../server/lib/httpHandlers";
@@ -59,6 +60,7 @@ describe("getAuthenticatedUserId", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(HttpError);
       expect((err as HttpError).statusCode).toBe(401);
+      expect(errorBody(err)).toEqual({ code: "NOT_AUTHENTICATED", message: "Not authenticated" });
     }
   });
 });
@@ -116,6 +118,20 @@ describe("sendHttpError", () => {
     sendHttpError(res as never, new HttpError(422, "invalid"));
     expect(res.statusCode).toBe(422);
     expect(res.body).toEqual({ message: "invalid" });
+  });
+
+  it("sends { code, params, message } for a coded HttpError, with the catalogue's English", () => {
+    const res = fakeRes();
+    sendHttpError(res as never, HttpError.coded(400, "FACTORY_COMPANY_REQUIRED"));
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({ code: "FACTORY_COMPANY_REQUIRED", message: "Factory company required" });
+
+    const withParams = new HttpError(404, "Voucher 7 not found", "VOUCHER_NOT_FOUND", { id: 7 });
+    expect(errorBody(withParams)).toEqual({
+      code: "VOUCHER_NOT_FOUND",
+      params: { id: 7 },
+      message: "Voucher 7 not found",
+    });
   });
 
   it("maps database uniqueness conflicts to 409 without leaking constraint details", () => {

@@ -6,6 +6,7 @@ import { db } from "../../../db";
 import { hasCurrentBaleOrder } from "../../../services/factory/baleCurrentOrderState";
 import { factoryBaleProducts, factoryBales, factoryCategories, factorySettings } from "@shared/schema";
 import { and, eq, inArray, isNull, not } from "drizzle-orm";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export async function loadLocationInventoryExcelData(req: Request, res: Response) {
   const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
@@ -15,7 +16,7 @@ export async function loadLocationInventoryExcelData(req: Request, res: Response
 
   if (locationId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
   if (isNaN(locationId))
-    return { done: true as const, value: res.status(400).json({ message: "Invalid location ID" }) };
+    return { done: true as const, value: res.status(400).json(apiError("INVALID_LOCATION_ID")) };
 
   const [fCfg] = await db
     .select({ hideAvgCost: factorySettings.hideAvgCost, hideSellingPrice: factorySettings.hideSellingPrice })

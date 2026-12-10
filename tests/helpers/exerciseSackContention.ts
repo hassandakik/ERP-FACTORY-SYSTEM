@@ -2,12 +2,12 @@ import { expect } from "vitest";
 import { db, pool } from "../../server/db";
 import { companyBusinessDate } from "../../server/services/accounting/companyBusinessDate";
 import { saveSackIntakeDraft } from "../../server/services/retail/retailSackIntakeDraft";
-import { changeSackContents } from "../../server/services/retail/changeSackContents";
-import { confirmSackIntake } from "../../server/services/retail/confirmSackIntake";
+import { changeSackContents } from "../../server/services/retail/change-sack-contents/changeSackContents";
+import { confirmSackIntake } from "../../server/services/retail/confirm-sack-intake/confirmSackIntake";
 import { previewSackSubmission } from "../../server/services/retail/planSackSubmission";
 import { submitPendingSack } from "../../server/services/retail/submitPendingSack";
 import { readOffloadSource, offloadSubmittedSacks } from "../../server/services/retail/offloadSubmittedSack";
-import { createRetailSaleInTx } from "../../server/services/retail/createRetailSaleInTx";
+import { createRetailSaleInTx } from "../../server/services/retail/retail-sale/createRetailSaleInTx";
 import { readSackLocationInventory } from "../../server/services/retail/readSackLocationInventory";
 
 export async function exerciseSackContention() {

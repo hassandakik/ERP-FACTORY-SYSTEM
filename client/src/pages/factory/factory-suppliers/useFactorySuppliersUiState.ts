@@ -23,15 +23,17 @@ import {
   type SupplierFormData,
 } from "./useFactorySuppliersModelTypes";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useFactorySuppliersUiState() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = toIsoLocalDate(new Date());
   const recordChanges = useExistingRecordChangeAccess();
-  const canCreateSupplier = recordChanges.canCreate("POST", "/api/factory/suppliers");
+  const canCreateSupplier = recordChanges.canCreate("POST", API.factory.suppliers.path);
   const canRecordSupplierPayment = recordChanges.canCreate("POST", "/api/factory/supplier-payments");
   const canRecordFxTransfer = recordChanges.canCreate("POST", "/api/factory/supplier-fx-transfers");
 
@@ -146,7 +148,7 @@ export function useFactorySuppliersUiState() {
     isLoading: statementLoading,
     isError: statementError,
   } = useQuery<StatementResponse>({
-    queryKey: ["/api/factory/suppliers", statementSupplierId, "statement", supplierIncludeOtw, companyId],
+    queryKey: [API.factory.suppliers.path, statementSupplierId, "statement", supplierIncludeOtw, companyId],
     queryFn: (context) =>
       getQueryFn<StatementResponse>({ on401: "throw" })({
         ...context,
@@ -157,7 +159,7 @@ export function useFactorySuppliersUiState() {
   });
 
   const { data: brokerOverviewStatement, isLoading: brokerOverviewLoading } = useQuery<unknown>({
-    queryKey: ["/api/factory/suppliers", parentViewSupplierId, "broker-statement", brokerIncludeOtw, companyId],
+    queryKey: [API.factory.suppliers.path, parentViewSupplierId, "broker-statement", brokerIncludeOtw, companyId],
     queryFn: (context) =>
       getQueryFn<unknown>({ on401: "throw" })({
         ...context,

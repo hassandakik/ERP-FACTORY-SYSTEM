@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditDigest, exactAmount, historicalParentLinks, supplierIdentityCandidates, validateSupplierMappings, validCutoverDate } from "../server/services/intercompany/cutoverAuditCore";
+import { auditDigest, exactAmount, historicalParentLinks, supplierIdentityCandidates, validateSupplierMappings, validCutoverDate } from "../server/services/intercompany/payment-core/cutoverAuditCore";
 
 const source = { id: 1, companyId: 10, code: "EURO", name: "Euro Gulf", taxId: "A", active: true, deleted: false };
 const target = { ...source, id: 2, companyId: 20 };

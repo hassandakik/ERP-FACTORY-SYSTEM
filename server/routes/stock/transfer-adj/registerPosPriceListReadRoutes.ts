@@ -1,4 +1,5 @@
 // Extracted from ./price-list.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
@@ -13,6 +14,7 @@ import {
   locationPriceGroups,
 } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
+import { apiError } from "@shared/i18n/serverMessages";
 
 type PriceListRow = {
   stockItemId: number;
@@ -48,7 +50,7 @@ export function registerPosPriceListReadRoutes(app: Express) {
         return res.status(400).json({ message: "locationId query parameter is required" });
       }
 
-      const isPOS = req.user?.role === "POS";
+      const isPOS = hasRolePermission(req.user?.role, "pos.terminal");
       const isPrivileged = ["Admin", "Owner", "Manager", "Developer"].includes(req.user?.role || "");
       const fromDate = typeof req.query.fromDate === "string" ? req.query.fromDate : "";
       const toDate = typeof req.query.toDate === "string" ? req.query.toDate : "";
@@ -59,7 +61,7 @@ export function registerPosPriceListReadRoutes(app: Express) {
       }
 
       if (showAll && isPOS) {
-        return res.status(403).json({ message: "Forbidden" });
+        return res.status(403).json(apiError("ROLE_FORBIDDEN"));
       }
 
       if (!showAll) {

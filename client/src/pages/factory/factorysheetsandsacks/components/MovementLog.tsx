@@ -45,7 +45,7 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
           onChange={setPeriod}
           shortcuts={["today", "yesterday", "last_7_days", "this_month"]}
         />
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
           {/* Direction filter */}
           <Select
             value={direction}
@@ -109,37 +109,37 @@ export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
       {/* Period summary cards */}
       {logEntries.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div className="rounded-lg border bg-green-50 dark:bg-green-950/20 px-3 py-2.5">
-            <div className="flex items-center gap-1.5 text-xs text-green-700 dark:text-green-400 mb-1">
+          <div className="rounded-lg border bg-success-soft px-3 py-2.5">
+            <div className="flex items-center gap-1.5 text-xs text-success-soft-foreground mb-1">
               <ArrowUpCircle className="h-3.5 w-3.5" />
               <span className="font-medium">Total In</span>
             </div>
-            <p className="font-mono font-bold text-sm text-green-700 dark:text-green-300">
+            <p className="font-mono font-bold text-sm text-success-soft-foreground">
               {totals.inPcs.toLocaleString()} pcs
             </p>
-            <p className="text-xs text-green-600 dark:text-green-500 mt-0.5">{usd(totals.inVal)}</p>
+            <p className="text-xs text-success-soft-foreground mt-0.5">{usd(totals.inVal)}</p>
           </div>
-          <div className="rounded-lg border bg-red-50 dark:bg-red-950/20 px-3 py-2.5">
-            <div className="flex items-center gap-1.5 text-xs text-red-700 dark:text-red-400 mb-1">
+          <div className="rounded-lg border bg-destructive-soft px-3 py-2.5">
+            <div className="flex items-center gap-1.5 text-xs text-destructive-soft-foreground mb-1">
               <ArrowDownCircle className="h-3.5 w-3.5" />
               <span className="font-medium">Total Out</span>
             </div>
-            <p className="font-mono font-bold text-sm text-red-700 dark:text-red-300">
+            <p className="font-mono font-bold text-sm text-destructive-soft-foreground">
               {totals.outPcs.toLocaleString()} pcs
             </p>
-            <p className="text-xs text-red-600 dark:text-red-500 mt-0.5">{usd(totals.outVal)}</p>
+            <p className="text-xs text-destructive-soft-foreground mt-0.5">{usd(totals.outVal)}</p>
           </div>
           <div
-            className={`rounded-lg border px-3 py-2.5 ${totals.net >= 0 ? "bg-blue-50 dark:bg-blue-950/20" : "bg-amber-50 dark:bg-amber-950/20"}`}
+            className={`rounded-lg border px-3 py-2.5 ${totals.net >= 0 ? "bg-blue-50 dark:bg-blue-950/20" : "bg-warning-soft"}`}
           >
             <div
-              className={`flex items-center gap-1.5 text-xs mb-1 ${totals.net >= 0 ? "text-blue-700 dark:text-blue-400" : "text-amber-700 dark:text-amber-400"}`}
+              className={`flex items-center gap-1.5 text-xs mb-1 ${totals.net >= 0 ? "text-blue-700 dark:text-blue-400" : "text-warning-soft-foreground"}`}
             >
               {totals.net >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
               <span className="font-medium">Net Change</span>
             </div>
             <p
-              className={`font-mono font-bold text-sm ${totals.net >= 0 ? "text-blue-700 dark:text-blue-300" : "text-amber-700 dark:text-amber-300"}`}
+              className={`font-mono font-bold text-sm ${totals.net >= 0 ? "text-blue-700 dark:text-blue-300" : "text-warning-soft-foreground"}`}
             >
               {totals.net >= 0 ? "+" : ""}
               {totals.net.toLocaleString()} pcs

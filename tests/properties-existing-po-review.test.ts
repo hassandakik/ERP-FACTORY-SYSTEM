@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyExistingPo, type ExistingPoEvidence } from "../server/services/intercompany/existingPoReview";
+import { classifyExistingPo, type ExistingPoEvidence } from "../server/services/intercompany/list-existing-po-review/existingPoReview";
 
 const sample: ExistingPoEvidence = {
   hasTradeHistory: false,

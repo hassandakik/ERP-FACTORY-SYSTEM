@@ -2,6 +2,7 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -42,7 +43,7 @@ export function SpOffloadLandedCharges({
           <p className="text-xs text-muted-foreground">Added to base cost to compute final unit cost</p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={costs.addCharge} data-testid="button-sp-add-charge">
-          <Plus className="h-3.5 w-3.5 mr-1" />
+          <Plus className="h-3.5 w-3.5 me-1" />
           Add Charge
         </Button>
       </div>
@@ -106,8 +107,7 @@ export function SpOffloadLandedCharges({
           {/* Amount */}
           <div className="col-span-1 sm:col-span-2">
             <Label className="text-xs">Amount (USD)</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="0.01"
               value={charge.amountUsd}
               onChange={(e) => costs.updateCharge(idx, "amountUsd", e.target.value)}
@@ -183,6 +183,7 @@ export function SpOffloadLandedCharges({
           {/* Remove */}
           <div className="col-span-1 justify-self-end sm:col-span-1 flex items-end justify-end pb-0.5">
             <Button
+              aria-label="Remove"
               type="button"
               variant="ghost"
               size="icon"

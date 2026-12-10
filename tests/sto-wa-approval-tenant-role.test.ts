@@ -8,8 +8,8 @@
 import { describe, expect, it } from "vitest";
 
 import { PgDialect } from "drizzle-orm/pg-core";
-import { createStockTransferOrderApprovalDraft } from "../server/services/stockTransferOrderWhatsAppApprovalBatch";
-import { stockTransferOrderIntegerIdArray } from "../server/services/stockTransferOrderWhatsAppApprovalBatchHelpers";
+import { createStockTransferOrderApprovalDraft } from "../server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch";
+import { stockTransferOrderIntegerIdArray } from "../server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatchHelpers";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createStoWaFixture } from "./helpers/stockTransferOrderWaFixture";
 

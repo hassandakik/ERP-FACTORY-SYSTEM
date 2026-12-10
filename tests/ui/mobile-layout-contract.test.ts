@@ -25,6 +25,10 @@ const baseline = JSON.parse(readFileSync(path.join(__dirname, "mobile-layout-bas
   fixedGrids: string[];
   fixedWidths: string[];
   hoverOnly: string[];
+  tinyText: string[];
+  bottomBars: string[];
+  dragOnly: string[];
+  cappedCards: string[];
 };
 
 function sourceFiles(dir: string): string[] {
@@ -72,6 +76,38 @@ function lineMatch(file: string, pattern: RegExp, exempt: RegExp): boolean {
     .some((line) => pattern.test(line) && !exempt.test(line));
 }
 
+// Text under 11px is unreadable on a phone; print templates are already exempt by file name.
+const TINY_TEXT = /(?<![\w:-])text-\[(?:[5-9]|10)px\]/;
+const TINY_TEXT_EXEMPT_LINE = /print:|sr-only/;
+// A bar pinned to the bottom edge must clear the home indicator and the shell's bottom nav.
+const BOTTOM_BAR = /(?<![\w:-])fixed\b[^"`]*(?<![\w:-])bottom-0\b|(?<![\w:-])bottom-0\b[^"`]*(?<![\w:-])fixed\b/;
+const BOTTOM_BAR_EXEMPT_LINE =
+  /safe-area|safe-bottom|env\(|mobile-bottom-nav-height|phoneActionBarClasses|inset-0|sm:bottom|md:bottom|top-\d|hidden (?:sm|md|lg):/;
+// Reordering by drag alone is impossible on touch; offer MoveButtons or a touch sensor too.
+const DRAGGABLE = /\bdraggable(?:=\{(?!false\})|: |\s*$)/m;
+const TOUCH_REORDER = /MoveButtons|InlineOrderButtons|TouchSensor|PointerSensor|useSortable|moveItem|onMove(?:Up|Down)/;
+// A desktop scroll cap around card rows traps a page of cards in a small inner scroller on phones.
+const SCROLL_CAP = /(?<![\w:-])max-h-\[\d+(?:px|rem|vh|dvh)\][^"`]*overflow-(?:auto|y-auto|y-scroll)/;
+const SCROLL_CAP_RELEASED = /max-sm:max-h-none|max-md:max-h-none|sm:max-h-|md:max-h-/;
+const CARD_TABLE = /mobileLayout="cards"|<MobileCardsTable/;
+
+function cappedCards(file: string): boolean {
+  const lines = readFileSync(path.join(ROOT, file), "utf8").split("\n");
+  return lines.some(
+    (line, i) =>
+      SCROLL_CAP.test(line) &&
+      !SCROLL_CAP_RELEASED.test(line) &&
+      lines.slice(i, i + 4).some((next) => CARD_TABLE.test(next))
+  );
+}
+
+const tinyText = (file: string) => lineMatch(file, TINY_TEXT, TINY_TEXT_EXEMPT_LINE);
+const bottomBar = (file: string) => lineMatch(file, BOTTOM_BAR, BOTTOM_BAR_EXEMPT_LINE);
+function dragOnly(file: string): boolean {
+  const source = readFileSync(path.join(ROOT, file), "utf8");
+  return DRAGGABLE.test(source) && !TOUCH_REORDER.test(source);
+}
+
 const fixedWidth = (file: string) => lineMatch(file, FIXED_WIDTH, FIXED_WIDTH_EXEMPT_LINE);
 const hoverOnly = (file: string) => lineMatch(file, HOVER_ONLY, HOVER_ONLY_EXEMPT_LINE);
 
@@ -100,6 +136,30 @@ describe("mobile layout contract", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("text is at least 11px outside print templates", () => {
+    const allowed = new Set(baseline.tinyText);
+    const offenders = files.filter((file) => tinyText(file) && !allowed.has(file));
+    expect(offenders).toEqual([]);
+  });
+
+  it("fixed bottom bars clear the safe area and the bottom nav", () => {
+    const allowed = new Set(baseline.bottomBars);
+    const offenders = files.filter((file) => bottomBar(file) && !allowed.has(file));
+    expect(offenders).toEqual([]);
+  });
+
+  it("drag-to-reorder has a touch alternative", () => {
+    const allowed = new Set(baseline.dragOnly);
+    const offenders = files.filter((file) => dragOnly(file) && !allowed.has(file));
+    expect(offenders).toEqual([]);
+  });
+
+  it("card tables are not trapped in a desktop scroll cap on phones", () => {
+    const allowed = new Set(baseline.cappedCards);
+    const offenders = files.filter((file) => cappedCards(file) && !allowed.has(file));
+    expect(offenders).toEqual([]);
+  });
+
   it("phone dialogs keep 16px inputs and 44px buttons", () => {
     const css = readFileSync(path.join(ROOT, "client/src/styles/mobile/mobile-browser-compat-layout.css"), "utf8");
     expect(css).toMatch(/\[role="dialog"\]\[role="dialog"\][\s\S]*?font-size: 16px/);
@@ -114,6 +174,10 @@ describe("mobile layout contract", () => {
       ...baseline.hoverOnly.filter((file) => !files.includes(file) || !hoverOnly(file)),
       ...baseline.tables.filter((file) => !files.includes(file) || !undeclaredTables(file)),
       ...baseline.fixedGrids.filter((file) => !files.includes(file) || !fixedGrid(file)),
+      ...baseline.tinyText.filter((file) => !files.includes(file) || !tinyText(file)),
+      ...baseline.bottomBars.filter((file) => !files.includes(file) || !bottomBar(file)),
+      ...baseline.dragOnly.filter((file) => !files.includes(file) || !dragOnly(file)),
+      ...baseline.cappedCards.filter((file) => !files.includes(file) || !cappedCards(file)),
     ];
     expect(stale).toEqual([]);
   });

@@ -6,7 +6,7 @@ import {
   firstRecurringRunDate,
   nextMonthEndIso,
   renderRecurringDescription,
-} from "../server/services/accounting/recurringJournalService";
+} from "../server/services/accounting/recurring-journal/recurringJournalService";
 
 describe("recurring journal scheduling", () => {
   it("schedules a source-month voucher for the following month end", () => {

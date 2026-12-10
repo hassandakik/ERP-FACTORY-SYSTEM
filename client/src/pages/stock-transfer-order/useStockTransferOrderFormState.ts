@@ -14,6 +14,7 @@ import type {
   StockItemData,
 } from "../stocktransferorder/types";
 import { SESSION_STATE_KEY, STORAGE_KEY } from "../stocktransferorder/utils";
+import { API } from "@/lib/api/endpoints";
 
 export function useStockTransferOrderFormState() {
   const [, navigate] = useLocation();
@@ -103,11 +104,11 @@ export function useStockTransferOrderFormState() {
   const [detailMonthName, setDetailMonthName] = useState("");
   const [detailDirection, setDetailDirection] = useState<"in" | "out">("out");
 
-  const { data: locations = [] } = useQuery<Location[]>({ queryKey: ["/api/locations"] });
+  const { data: locations = [] } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
 
   const { data: historyData, isLoading: historyLoading } = useQuery<unknown>({
     queryKey: [
-      "/api/locations",
+      API.locations.list.path,
       historyLocation?.id,
       "stock-items",
       historyItem?.id,
@@ -127,7 +128,7 @@ export function useStockTransferOrderFormState() {
 
   const { data: detailData, isLoading: detailLoading } = useQuery<unknown>({
     queryKey: [
-      "/api/locations",
+      API.locations.list.path,
       historyLocation?.id,
       "stock-items",
       historyItem?.id,
@@ -146,7 +147,7 @@ export function useStockTransferOrderFormState() {
   });
 
   const { data: existingTransfer } = useQuery<ExistingStockTransfer | undefined>({
-    queryKey: ["/api/stock-transfers", editVoucherId],
+    queryKey: [API.stockTransfers.root.path, editVoucherId],
     queryFn: async () => {
       const response = await fetch(`/api/stock-transfers?voucherId=${editVoucherId}`, {
         credentials: "include",

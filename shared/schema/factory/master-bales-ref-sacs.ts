@@ -14,7 +14,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { companies, locations } from "../common";
-import { factoryBaleProducts } from "../factoryBilingualTablesHelpers";
+import { factoryBaleProducts } from "./suppliers-containers-helpers";
 import { factoryPosSales } from "./pos-transport";
 
 // Independent physical stock; not a factory_bales row and no accounting cost.

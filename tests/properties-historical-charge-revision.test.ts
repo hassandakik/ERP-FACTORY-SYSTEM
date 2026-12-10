@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {planHistoricalCostSplit,normalizeHistoricalCharges} from "../server/services/intercompany/historicalPoCostAdjustment";
+import {planHistoricalCostSplit,normalizeHistoricalCharges} from "../server/services/intercompany/historical-linked-trade-edit/historicalPoCostAdjustment";
 
 const before={freight:"9230.71",surcharge:"0.00",fumigation:"0.00",documentCharges:"70.00",discount:"0.00",otherCharges:"0.00"};
 describe("Historical PO creditor split",()=>{

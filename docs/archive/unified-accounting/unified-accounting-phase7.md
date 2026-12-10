@@ -31,11 +31,11 @@ Existing source files preserved and reused:
   Dr Cost of Goods Sold and Cr Factory Finished Goods at the bales'
   recorded USD cost. Existing Factory FX-rate-on-date and matched charge
   deductions remain authoritative.
-- `server/routes/factory/customer-orders/orderChargeLedger.ts`
+- `server/routes/factory/customer-orders/shared/orderChargeLedger.ts`
   — CHARGE voucher writer refuses a non-FINALIZED order, preventing
   early Freight/Charges from being posted to customers. Financial amounts
   update under its existing transaction and permissions.
-- `server/services/factory/baleCostBasis.ts` — USD-only source rates, locked
+- `server/services/factory/bale-cost-basis/baleCostBasis.ts` — USD-only source rates, locked
   supplier moving average or container USD landed cost, and pressing cost.
   Missing cost is a refusal after cutover, not arbitrary zero/native cost.
 - `server/services/accounting/perpetualInventory/cutover.ts`
@@ -130,7 +130,7 @@ endpoint is added.
 
 ### UI and navigation
 
-New shared screen: `client/src/pages/FactoryProductionAccounting.tsx`.
+New shared screen: `client/src/pages/factory-production/FactoryProductionAccounting.tsx`.
 
 - **ERP:** `/accounting/factory-production`
 - **Factory:** `/factory/accounting/production`

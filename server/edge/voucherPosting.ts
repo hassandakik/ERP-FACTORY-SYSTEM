@@ -12,7 +12,7 @@ import * as schema from "@shared/schema";
 import { ledgerAccounts } from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { postBalancedVoucherTx } from "../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { buildGenericVoucherPostingRequest } from "../services/accounting/genericVoucherPosting";
 import { Phase8ApplyRefusal } from "./applyStore.mjs";
 import { approvedPhase8JournalShape } from "./voucherPolicy.mjs";

@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { CalendarRange, AlertTriangle, CheckCircle } from "lucide-react";
@@ -20,6 +20,7 @@ import {
   type FiscalPeriodTabProps,
 } from "./useFiscalPeriodTabState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
   const {
@@ -64,12 +65,12 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
 
       {/* Authorization Warning */}
       {!isAuthorized && (
-        <Card className="p-4 border-amber-500/50 bg-amber-500/10">
+        <Card className="p-4 border-warning-soft-border bg-warning-soft">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-500 mt-0.5" />
+            <AlertTriangle className="h-5 w-5 text-warning-soft-foreground mt-0.5" />
             <div>
-              <p className="font-medium text-amber-900 dark:text-amber-200">Read-Only Access</p>
-              <p className="text-sm text-amber-800 dark:text-amber-300">
+              <p className="font-medium text-warning-soft-foreground">Read-Only Access</p>
+              <p className="text-sm text-warning-soft-foreground">
                 Only Admins and Owners can close fiscal periods. You can view the closure history below.
               </p>
             </div>
@@ -97,85 +98,97 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
         ) : closures.length === 0 ? (
           <EmptyState title="No fiscal periods have been closed yet." className="py-8" />
         ) : (
-          <Table mobileLayout="cards">
-            <TableHeader>
-              <TableRow>
-                <TableHead data-testid="header-period">Period</TableHead>
-                <TableHead data-testid="header-closed-date">Closed Date</TableHead>
-                <TableHead data-testid="header-total-income">Total Income</TableHead>
-                <TableHead data-testid="header-total-expense">Total Expense</TableHead>
-                <TableHead data-testid="header-net-income">Net Income</TableHead>
-                <TableHead data-testid="header-status">Status</TableHead>
-                <TableHead data-testid="header-notes">Notes</TableHead>
-                {canReopen && <TableHead data-testid="header-actions">Actions</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {closures.map((closure, index) => {
-                const netIncome = parseFloat(closure.netIncome || "0");
-                const isProfit = netIncome > 0;
-
-                return (
-                  <TableRow key={closure.id} data-testid={`row-closure-${closure.id}`}>
-                    <TableCell data-testid={`text-period-${closure.id}`}>
-                      {formatDisplayDate(closure.periodStartDate)} - {formatDisplayDate(closure.periodEndDate)}
-                    </TableCell>
-                    <TableCell data-testid={`text-closed-date-${closure.id}`}>
-                      {formatDisplayDate(closure.createdAt)}
-                    </TableCell>
-                    <TableCell data-testid={`text-total-income-${closure.id}`}>
-                      $
-                      {parseFloat(closure.totalIncome || "0").toLocaleString(undefined, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      })}
-                    </TableCell>
-                    <TableCell data-testid={`text-total-expense-${closure.id}`}>
-                      $
-                      {parseFloat(closure.totalExpense || "0").toLocaleString(undefined, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      })}
-                    </TableCell>
-                    <TableCell
-                      className={isProfit ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}
-                      data-testid={`text-net-income-${closure.id}`}
+          <DataTable
+            rows={closures}
+            rowKey={(closure) => closure.id}
+            rowProps={(closure) => ({ "data-testid": `row-closure-${closure.id}` })}
+            columns={[
+              {
+                id: "period",
+                header: "Period",
+                phone: "title",
+                headerProps: { "data-testid": "header-period" },
+                cellProps: (closure) => ({ "data-testid": `text-period-${closure.id}` }),
+                cell: (closure) => (
+                  <>
+                    {formatDisplayDate(closure.periodStartDate)} - {formatDisplayDate(closure.periodEndDate)}
+                  </>
+                ),
+              },
+              {
+                id: "closed",
+                header: "Closed Date",
+                headerProps: { "data-testid": "header-closed-date" },
+                cellProps: (closure) => ({ "data-testid": `text-closed-date-${closure.id}` }),
+                cell: (closure) => formatDisplayDate(closure.createdAt),
+              },
+              {
+                id: "income",
+                header: "Total Income",
+                headerProps: { "data-testid": "header-total-income" },
+                cellProps: (closure) => ({ "data-testid": `text-total-income-${closure.id}` }),
+                cell: (closure) => `$${closureAmount(closure.totalIncome)}`,
+              },
+              {
+                id: "expense",
+                header: "Total Expense",
+                headerProps: { "data-testid": "header-total-expense" },
+                cellProps: (closure) => ({ "data-testid": `text-total-expense-${closure.id}` }),
+                cell: (closure) => `$${closureAmount(closure.totalExpense)}`,
+              },
+              {
+                id: "net",
+                header: "Net Income",
+                headerProps: { "data-testid": "header-net-income" },
+                cellProps: (closure) => ({ "data-testid": `text-net-income-${closure.id}` }),
+                className: (closure) =>
+                  parseFloat(closure.netIncome || "0") > 0
+                    ? "text-success-soft-foreground"
+                    : "text-destructive-soft-foreground",
+                cell: (closure) =>
+                  `${parseFloat(closure.netIncome || "0") > 0 ? "+" : ""}$${closureAmount(closure.netIncome)}`,
+              },
+              {
+                id: "status",
+                header: "Status",
+                headerProps: { "data-testid": "header-status" },
+                cellProps: (closure) => ({ "data-testid": `text-status-${closure.id}` }),
+                cell: (closure) => (
+                  <Badge
+                    variant="outline"
+                    className="bg-success-soft text-success-soft-foreground border-success-soft-border"
+                  >
+                    <CheckCircle className="h-3 w-3 me-1" />
+                    {closure.status}
+                  </Badge>
+                ),
+              },
+              {
+                id: "notes",
+                header: "Notes",
+                headerProps: { "data-testid": "header-notes" },
+                cellProps: (closure) => ({ "data-testid": `text-notes-${closure.id}` }),
+                cell: (closure) => closure.notes || "-",
+              },
+              canReopen && {
+                id: "actions",
+                header: "Actions",
+                phone: "actions",
+                headerProps: { "data-testid": "header-actions" },
+                cell: (closure, index) =>
+                  index === 0 ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setReopenTarget(closure)}
+                      data-testid={`button-reopen-${closure.id}`}
                     >
-                      {isProfit ? "+" : ""}$
-                      {netIncome.toLocaleString(undefined, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      })}
-                    </TableCell>
-                    <TableCell data-testid={`text-status-${closure.id}`}>
-                      <Badge
-                        variant="outline"
-                        className="bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/50"
-                      >
-                        <CheckCircle className="h-3 w-3 mr-1" />
-                        {closure.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell data-testid={`text-notes-${closure.id}`}>{closure.notes || "-"}</TableCell>
-                    {canReopen && (
-                      <TableCell>
-                        {index === 0 && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setReopenTarget(closure)}
-                            data-testid={`button-reopen-${closure.id}`}
-                          >
-                            Reopen
-                          </Button>
-                        )}
-                      </TableCell>
-                    )}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      Reopen
+                    </Button>
+                  ) : null,
+              },
+            ]}
+          />
         )}
       </Card>
 
@@ -191,7 +204,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Reopen fiscal period</AlertDialogTitle>
-            <AlertDialogDescription className="text-left">
+            <AlertDialogDescription className="text-start">
               Reopening removes the closing journal, restores the income and expense opening balances, and unlocks the
               books for this period. Enter a reason; it is recorded in the audit log.
             </AlertDialogDescription>
@@ -223,10 +236,10 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
         <AlertDialogContent data-testid="dialog-confirm-close">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
+              <AlertTriangle className="h-5 w-5 text-warning-soft-foreground" />
               Confirm Fiscal Period Closing
             </AlertDialogTitle>
-            <AlertDialogDescription className="space-y-3 text-left">
+            <AlertDialogDescription className="space-y-3 text-start">
               <p>
                 This action will close the fiscal period and create closing vouchers that transfer all Income and
                 Expense account balances to Retained Earnings. This operation cannot be undone.
@@ -272,4 +285,8 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
       </AlertDialog>
     </div>
   );
+}
+
+function closureAmount(value: string | null | undefined) {
+  return formatNumber(parseFloat(value || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }

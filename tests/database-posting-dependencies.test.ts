@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectPostingTargetIds } from "../server/services/accounting/databasePostingDependencies";
+import { collectPostingTargetIds } from "../server/services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { PostingValidationError } from "../server/services/accounting/centralPostingEngine";
 
 describe("collectPostingTargetIds", () => {

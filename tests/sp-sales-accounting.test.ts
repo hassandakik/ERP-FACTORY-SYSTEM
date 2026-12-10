@@ -21,7 +21,7 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "spsalestest";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let payableAcctId: number;
 let salesAcctId: number;
 let cogsAcctId: number;

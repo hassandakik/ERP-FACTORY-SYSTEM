@@ -12,37 +12,38 @@ import {
   insertStockItemSchema,
 } from "@shared/schema";
 import type { AccountingFormValues, EntityType } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 export const entityConfig = {
   location: {
     label: "Location",
-    endpoint: "/api/locations",
+    endpoint: API.locations.list.path,
     schema: insertLocationSchema.omit({ companyId: true }),
   },
   ledger: {
     label: "Ledger Account",
-    endpoint: "/api/ledger-accounts",
+    endpoint: API.ledgerAccounts.list.path,
     schema: insertLedgerAccountSchema.omit({ companyId: true }),
   },
   employee: {
     label: "Employee",
-    endpoint: "/api/employees",
+    endpoint: API.employees.list.path,
     schema: insertEmployeeSchema.omit({ companyId: true }),
   },
   supplier: {
     label: "Supplier",
-    endpoint: "/api/suppliers",
+    endpoint: API.suppliers.list.path,
     schema: insertSupplierSchema,
   },
   stockGroup: {
     label: "Stock Group",
-    endpoint: "/api/stock-groups",
+    endpoint: API.stockGroups.list.path,
     // Code is derived from the entered name on submit; it is not a second user input.
     schema: insertStockGroupSchema.omit({ companyId: true, code: true }),
   },
   stockItem: {
     label: "Stock Item",
-    endpoint: "/api/stock-items",
+    endpoint: API.stockItems.list.path,
     schema: insertStockItemSchema.omit({ companyId: true }),
   },
 };

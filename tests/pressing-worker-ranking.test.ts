@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankPressingWorkers, type PressingWorkerTotal } from "../client/src/pages/factory/pressingWorkerRanking";
+import { rankPressingWorkers, type PressingWorkerTotal } from "../client/src/pages/factory/bale-stock-entry/pressingWorkerRanking";
 
 const workers: PressingWorkerTotal[] = [
   { userId: "p3", name: "ISSA", totalBales: 28, totalKg: "1140" },

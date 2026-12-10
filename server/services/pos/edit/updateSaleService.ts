@@ -9,7 +9,7 @@ import { offlineEdgeText } from "../../../i18n/offlineEdgeMessages";
 import { db, type DbTransaction } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { storage } from "../../../storage";
-import { recalculateIntercompanyForDate } from "../../../routes/_helpers";
+import { recalculateIntercompanyForDate } from "../../../routes/helpers/_helpers";
 import { writePosSaleUpdateAuditTx } from "./posSaleUpdateAudit";
 import { salesItems, voucherEntries, stockItems, vouchers } from "@shared/schema";
 import { eq } from "drizzle-orm";

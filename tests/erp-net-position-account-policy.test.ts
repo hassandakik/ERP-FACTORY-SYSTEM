@@ -4,7 +4,7 @@ import {
   selectErpNetPositionAccounts,
   type ErpNetPositionPolicyContext,
   type ErpNetPositionReport,
-} from "../server/services/accounting/erpNetPositionAccountPolicy";
+} from "../server/services/accounting/netPositionRules";
 import { OCTOBER_2026_PAYROLL_OVERPAYMENT_ACCOUNT } from "../server/lib/payrollOverpaymentReporting";
 
 const context = (report: ErpNetPositionReport, overrides: Partial<ErpNetPositionPolicyContext> = {}) => ({

@@ -9,8 +9,8 @@ import bcrypt from "bcryptjs";
 const TEST_PREFIX = "permtest";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
-let posUserAgent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
+let posUserAgent: ReturnType<typeof request.agent>;
 let posLocationId: number;
 
 function accountsFromResponse(body: any): any[] {

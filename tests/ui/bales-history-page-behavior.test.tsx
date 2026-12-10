@@ -118,7 +118,7 @@ vi.mock("@/lib/labelHtml", () => ({
 vi.mock("@/hooks/useLabelDesignColors", () => ({ useLabelDesignColors: () => ({ colors: [] }) }));
 vi.mock("@/components/BaleWeightEditDialog", () => ({ BaleWeightEditDialog: () => null }));
 
-import BalesHistory from "@/pages/factory/BalesHistory";
+import BalesHistory from "@/pages/factory/baleshistory/BalesHistory";
 
 describe("factory bales history behavior", () => {
   beforeEach(() => {

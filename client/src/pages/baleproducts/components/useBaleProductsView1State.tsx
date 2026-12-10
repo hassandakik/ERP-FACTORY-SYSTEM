@@ -6,6 +6,7 @@ import { activeBaleProductColumns, hiddenBaleProductColumns } from "../baleProdu
 import { X } from "lucide-react";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useBaleProductsModel } from "../useBaleProductsModel";
+import { API } from "@/lib/api/endpoints";
 
 export type Model = ReturnType<typeof useBaleProductsModel>;
 
@@ -157,7 +158,7 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
   const selectedActiveIds = Array.from(selectedIds).filter((id) => displayedActiveProducts.some((p) => p.id === id));
   const selectedHiddenIds = Array.from(selectedIds).filter((id) => displayedHiddenProducts.some((p) => p.id === id));
   const canEditProducts = isAdmin && canChangeExistingRecords;
-  const openCreateDialog = canCreate("POST", "/api/factory/bale-products")
+  const openCreateDialog = canCreate("POST", API.factory.baleProducts.path)
     ? () => setCreateDialogOpen(true)
     : undefined;
   return {
@@ -214,8 +215,8 @@ export function BaleProductsView1TableHeaderSection({
   hideSellingPriceBP,
 }: Pick<ReturnType<typeof useBaleProductsView1State>, "hideAvgRate" | "hideSellingPriceBP">) {
   return (
-    <TableHeader className="sticky top-0 z-30 bg-slate-100 dark:bg-[#1b2c4d]">
-      <TableRow className="border-b border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
+    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-[#1b2c4d]">
+      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
         <TableHead className="w-8"></TableHead>
         <TableHead className="w-8"></TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
@@ -224,20 +225,20 @@ export function BaleProductsView1TableHeaderSection({
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Name</TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Category</TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Source</TableHead>
-        <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           Wt/Bale (kg)
         </TableHead>
         {!hideAvgRate && (
-          <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Prod. Price
           </TableHead>
         )}
         {!hideSellingPriceBP && (
-          <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             Sell Price
           </TableHead>
         )}
-        <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
           Count
         </TableHead>
         <TableHead className="w-[60px]"></TableHead>

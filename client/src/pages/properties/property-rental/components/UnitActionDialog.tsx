@@ -98,11 +98,11 @@ function UnitActionDialog({
                   title={recordChangeReason}
                   data-testid={`tab-${testIdPrefix}-unit-info`}
                 >
-                  <UserCog className="h-4 w-4 mr-1" />
+                  <UserCog className="h-4 w-4 me-1" />
                   Edit Info
                 </TabsTrigger>
                 <TabsTrigger value="contract" data-testid={`tab-${testIdPrefix}-new-contract`}>
-                  <Plus className="h-4 w-4 mr-1" />
+                  <Plus className="h-4 w-4 me-1" />
                   New Contract
                 </TabsTrigger>
                 <TabsTrigger value="documents" data-testid={`tab-${testIdPrefix}-documents`}>
@@ -146,7 +146,7 @@ function UnitActionDialog({
             <TabsList aria-label="Rental unit actions">
               {showPaymentTab && (
                 <TabsTrigger value="payment" data-testid={`tab-${testIdPrefix}-payment`}>
-                  <DollarSign className="h-4 w-4 mr-1" />
+                  <DollarSign className="h-4 w-4 me-1" />
                   Payment
                 </TabsTrigger>
               )}

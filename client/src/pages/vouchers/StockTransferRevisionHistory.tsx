@@ -63,14 +63,14 @@ export function StockTransferRevisionHistory({
     <div className="mt-4 border rounded-xl overflow-hidden">
       <button
         type="button"
-        className="w-full flex items-center justify-between gap-2 px-4 py-3 bg-muted/40 hover:bg-muted/60 transition-colors text-left cursor-pointer select-none"
+        className="w-full flex items-center justify-between gap-2 px-4 py-3 bg-muted/40 hover:bg-muted/60 transition-colors text-start cursor-pointer select-none"
         onClick={() => setTransferRevisionsExpanded((v: boolean) => !v)}
       >
         <div className="flex items-center gap-2">
           <GitBranch className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm font-semibold">Revision History</span>
           {transferRevisions.length > 0 && (
-            <Badge variant="secondary" className="ml-1 text-xs no-default-active-elevate">
+            <Badge variant="secondary" className="ms-1 text-xs no-default-active-elevate">
               {transferRevisions.length}
             </Badge>
           )}
@@ -117,7 +117,7 @@ export function StockTransferRevisionHistory({
                     </span>
                     {rev.note && <span className="text-xs italic text-muted-foreground">"{rev.note}"</span>}
                   </div>
-                  <div className="text-xs text-muted-foreground text-right">
+                  <div className="text-xs text-muted-foreground text-end">
                     <div>
                       {rev.sourceLocationName || rev.items?.[0]?.sourceLocationName || "Unknown"}
                       {" → "}
@@ -136,11 +136,11 @@ export function StockTransferRevisionHistory({
                     <MobileCardsTable className="w-full text-sm">
                       <thead className="bg-muted/30">
                         <tr>
-                          <th className="text-left p-2 font-medium">Item</th>
-                          <th className="text-left p-2 font-medium hidden sm:table-cell">From</th>
-                          <th className="text-right p-2 font-medium">Was</th>
-                          <th className="text-right p-2 font-medium">Change</th>
-                          <th className="text-right p-2 font-medium">Now</th>
+                          <th className="text-start p-2 font-medium">Item</th>
+                          <th className="text-start p-2 font-medium hidden sm:table-cell">From</th>
+                          <th className="text-end p-2 font-medium">Was</th>
+                          <th className="text-end p-2 font-medium">Change</th>
+                          <th className="text-end p-2 font-medium">Now</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -154,19 +154,19 @@ export function StockTransferRevisionHistory({
                                 <td className="p-2 hidden sm:table-cell text-muted-foreground">
                                   {item.sourceLocationName || "—"}
                                 </td>
-                                <td className="p-2 text-right font-mono text-muted-foreground">
+                                <td className="p-2 text-end font-mono text-muted-foreground">
                                   {formatNumber(parseFloat(item.originalQuantity ?? "0"), 0)}
                                 </td>
                                 <td
                                   className={cn(
-                                    "p-2 text-right font-mono font-semibold",
-                                    delta > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                                    "p-2 text-end font-mono font-semibold",
+                                    delta > 0 ? "text-success-soft-foreground" : "text-destructive"
                                   )}
                                 >
                                   {delta > 0 ? "+" : ""}
                                   {formatNumber(delta, 0)}
                                 </td>
-                                <td className="p-2 text-right font-mono font-semibold">
+                                <td className="p-2 text-end font-mono font-semibold">
                                   {formatNumber(parseFloat(item.newQuantity ?? "0"), 0)}
                                 </td>
                               </tr>

@@ -1,18 +1,12 @@
 // Extracted from ./buildNetPositionExcel.ts
-import { classifyLegacyExcelNetPosition } from "./classifyLegacyExcelNetPosition";
-import { erpNetPositionPartyOptions } from "../../services/accounting/erpNetPositionPartyOptions";
-import {
-  classifyStandardErpNetPosition,
-  standardNetPositionPartyOptions,
-  usesStandardErpNetPosition,
-} from "../../services/accounting/standardNetPosition";
+import { erpNetPositionPartyOptions, isSupplierPartnerCompany } from "../../services/accounting/netPositionRules";
+import { classifyErpNetPosition } from "../../services/accounting/erpNetPositionClassifier";
+import { loadNetPositionLedgerBalances } from "../../services/accounting/balances/netPositionLedgerBalances";
 import type { Request, Response } from "express";
-import { pool } from "../../db";
 import { storage } from "../../storage";
-import { sumMoney } from "../../lib/money";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
 import { resolveErpNetPositionStock } from "../../services/accounting/erpNetPositionStockSource";
-import { readErpNetPositionOtw } from "../../services/accounting/erpNetPositionOtw";
+import { readErpNetPositionOtw } from "../../services/accounting/erp-net-position-otw/erpNetPositionOtw";
 import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNetPositionTransit";
 
 export async function computeNetPositionFigures(req: Request, res: Response) {
@@ -34,89 +28,30 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   // ── 1. Accounts & voucher entries (cumulative up to toDate) ──────────
   const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
 
-  // Ledger accounts: this company's vouchers on its own accounts (engine
-  // rule 4, wave 17 A; they were read by the account's company, so another
-  // company's lines on these accounts counted here). Lines of this
-  // company's vouchers on another company's or a missing account are the
-  // engine's missingAccount lines below. Vouchers count from
-  // COALESCE(effective_date, voucher_date). COALESCE(base_debit_amount,
-  // debit_amount): the historical USD base when available. Customers,
-  // suppliers and employees come from the balance engine below.
-  const _npExcelParams = toDate ? [companyId, toDate] : [companyId];
-  const _npExcelDateClause = toDate ? "AND COALESCE(v.effective_date, v.voucher_date) <= $2" : "";
+  // Ledger accounts: the balance engine's ledger rows as of toDate (historical
+  // USD base, effective-date basis, this company's own live vouchers on its
+  // own accounts).
+  const accountBalances = await loadNetPositionLedgerBalances(companyId, toDate);
 
-  const ledgerAccEntriesRaw = await pool.query<{
-    ledger_account_id: string;
-    debit_amount: string;
-    credit_amount: string;
-  }>(
-    `SELECT ve.ledger_account_id,
-                COALESCE(ve.base_debit_amount,  ve.debit_amount)  AS debit_amount,
-                COALESCE(ve.base_credit_amount, ve.credit_amount) AS credit_amount
-         FROM voucher_entries ve
-         JOIN vouchers        v  ON ve.voucher_id        = v.id
-         JOIN ledger_accounts la ON ve.ledger_account_id = la.id
-         WHERE la.company_id = $1
-           AND v.company_id  = $1
-           AND v.optional    = false
-           AND v.deleted_at IS NULL
-           ${_npExcelDateClause}`,
-    _npExcelParams
-  );
-  const ledgerAccEntries = ledgerAccEntriesRaw.rows;
-
-  // Sum each id's debits and credits exactly, then hand numbers to the classifiers.
-  const exactBalances = (rows: Array<{ id: string | null; debit_amount: string; credit_amount: string }>) => {
-    const grouped = new Map<number, { debits: string[]; credits: string[] }>();
-    for (const e of rows) {
-      if (!e.id) continue;
-      const id = parseInt(e.id);
-      const cur = grouped.get(id) || { debits: [], credits: [] };
-      cur.debits.push(e.debit_amount);
-      cur.credits.push(e.credit_amount);
-      grouped.set(id, cur);
-    }
-    const balances = new Map<number, { debit: number; credit: number }>();
-    for (const [id, { debits, credits }] of Array.from(grouped)) {
-      balances.set(id, { debit: sumMoney(debits).toNumber(), credit: sumMoney(credits).toNumber() });
-    }
-    return balances;
-  };
-  const accountBalances = exactBalances(ledgerAccEntries.map((e) => ({ ...e, id: e.ledger_account_id })));
-
-  // ── 2. Classify accounts ──────────────────────────────────────────────
-  // One supplier-inclusion rule (wave 13, owner decision 2): supplier payables
-  // count in the posting company; the global parentCompanyId setting no longer gates them.
+  // ── 2. Classify accounts (netPositionRules.ts, "excel" profile) ──────
   // SP formula: Cash + Customer A/R + Stock (inventory) → What We Have; sp_payable and Loan/Loans → What We Owe.
-  const isSupplierPartner = company?.companyType === "supplier_partner";
-  const useSharedNetPosition = usesStandardErpNetPosition(company?.companyType);
+  const isSupplierPartner = isSupplierPartnerCompany(company?.companyType);
   // Customers, suppliers and employees from the one balance engine (as the
   // live /api/stats/net-profit); supplier-partner companies exclude
   // customers by design. Amounts not in the ledger are listed separately.
   const parties = await loadNetPositionParties(
     companyId,
-    useSharedNetPosition
-      ? standardNetPositionPartyOptions(toDate, "excel")
-      : erpNetPositionPartyOptions("excel", toDate, isSupplierPartner)
+    erpNetPositionPartyOptions("excel", toDate, isSupplierPartner)
   );
-  const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
-    ? await classifyStandardErpNetPosition({
-        companyId,
-        companyType: company?.companyType,
-        toDate,
-        companyAccounts,
-        accountBalances,
-        customerLedgerIds: parties.customerLedgerIds,
-        report: "excel",
-      })
-    : await classifyLegacyExcelNetPosition({
-        companyId,
-        companyType: company?.companyType,
-        toDate,
-        companyAccounts,
-        accountBalances,
-        parties,
-      });
+  const { classified, equity, ledgerStock, retailStock } = await classifyErpNetPosition({
+    companyId,
+    companyType: company?.companyType,
+    toDate,
+    companyAccounts,
+    accountBalances,
+    customerLedgerIds: parties.customerLedgerIds,
+    report: "excel",
+  });
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
   const forUsAccounts = [...classified.forUsAccounts];

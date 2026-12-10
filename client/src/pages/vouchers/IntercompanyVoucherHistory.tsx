@@ -12,6 +12,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { intercompanyVoucherDetailPath } from "./intercompanyTransferPolicy";
 import { useCompany } from "@/contexts/CompanyContext";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 type PaymentHistory = {
   id: number;
   status: string;
@@ -29,7 +31,7 @@ const makeKey = () =>
   typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
     ? crypto.randomUUID()
     : `ic-reversal-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-const today = () => new Date().toLocaleDateString("en-CA");
+const today = () => toIsoLocalDate(new Date());
 
 /** History and coordinated reversal stay accessible inside the normal voucher.
  * No separate intercompany payment form/tab can create a second cash movement.
@@ -100,12 +102,12 @@ export default function IntercompanyVoucherHistory({
           queryKey: companyQueryKey(`${BASE}/pairs/${relationshipId}/history`, companyId),
         }),
         ...[
-          "/api/vouchers",
+          API.vouchers.root.path,
           "/api/accounts",
-          "/api/ledger-accounts",
-          "/api/suppliers",
-          "/api/daybook",
-          "/api/bank-accounts",
+          API.ledgerAccounts.list.path,
+          API.suppliers.list.path,
+          API.daybook.root.path,
+          API.bankAccounts.list.path,
           "/api/net-position",
         ].map((key) => invalidateApiFamily(queryClient, key)),
       ]);

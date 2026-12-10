@@ -8,6 +8,7 @@ import { deleteVariantWithSupplierCredit, refreshRetailCatalog } from "./retailI
 import type { RetailInventoryToast } from "./retailInventoryLabelSelection";
 import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
 import type { RetailInventoryViewState } from "./useRetailInventoryViewState";
+import { retailText } from "@/i18n/catalog/retail";
 
 export interface RetailRecordActionsContext {
   recordChanges: ExistingRecordChangeAccess;
@@ -46,11 +47,15 @@ async function deleteRetailVariant(ctx: RetailRecordActionsContext, product: Ret
     await refreshRetailCatalog();
     await queryClient.invalidateQueries();
     toast({
-      title: "Item deleted",
+      title: retailText("retail.retailInventoryRecordActions.itemDeleted"),
       description: "Supplier balance reduced by " + deleted.credit + " · Original invoice #" + deleted.voucherId,
     });
   } catch (error) {
-    toast({ title: "Could not delete item", description: (error as Error).message, variant: "destructive" });
+    toast({
+      title: retailText("retail.retailInventoryRecordActions.couldNotDeleteItem"),
+      description: (error as Error).message,
+      variant: "destructive",
+    });
   } finally {
     deletingVariants.current.delete(variant.id);
   }
@@ -67,7 +72,11 @@ async function setRetailVariantActive(ctx: RetailRecordActionsContext, variant: 
       description: `${variant.color} / ${variant.size}`,
     });
   } catch (error) {
-    toast({ title: "Could not update variant", description: (error as Error).message, variant: "destructive" });
+    toast({
+      title: retailText("retail.retailInventoryRecordActions.couldNotUpdateVariant"),
+      description: (error as Error).message,
+      variant: "destructive",
+    });
   }
 }
 
@@ -90,7 +99,11 @@ export function createRetailRecordActions(ctx: RetailRecordActionsContext) {
       await refreshCatalog();
       toast({ title: active ? "Style restored" : "Style archived" });
     } catch (error) {
-      toast({ title: "Could not update style", description: (error as Error).message, variant: "destructive" });
+      toast({
+        title: retailText("retail.retailInventoryRecordActions.couldNotUpdateStyle"),
+        description: (error as Error).message,
+        variant: "destructive",
+      });
     }
   };
   const handleVariantAction = async (action: RetailVariantAction, product: RetailProduct, variant: RetailVariant) => {

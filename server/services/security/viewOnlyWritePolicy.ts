@@ -4,6 +4,7 @@
  * company role. Only transport/session lifecycle and personal notification
  * operations are exempt; their handlers still enforce recipient ownership.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isPersonalNotificationWrite } from "@shared/personalNotificationWritePolicy";
 
 const AUTH_LIFECYCLE_WRITES = new Set([
@@ -34,7 +35,7 @@ function isPassiveScreenControlResponse(method: string, path: string): boolean {
 }
 
 export function isViewOnlyWriteBlocked(role: string | null | undefined, methodInput: string, path: string): boolean {
-  if (role !== "View Only") return false;
+  if (!hasRolePermission(role, "restricted.view_only")) return false;
   const method = methodInput.toUpperCase();
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
   if (path !== "/api" && !path.startsWith("/api/")) return false;

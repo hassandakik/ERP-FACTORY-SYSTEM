@@ -14,6 +14,7 @@ import {
 import { useFactorySuppliersDataModel } from "./useFactorySuppliersDataModel";
 import { useFactorySupplierContainerMutations } from "./useFactorySupplierContainerMutations";
 import { deriveFactorySuppliersDirectory } from "./deriveFactorySuppliersDirectory";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactorySuppliersMutations({
   activeFilter,
@@ -82,7 +83,7 @@ export function useFactorySuppliersMutations({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       setFxConversionOpen(false);
       toast({ title: "FX Transfer recorded" });
     },
@@ -107,7 +108,7 @@ export function useFactorySuppliersMutations({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       setPaymentDialogSupplier(null);
       toast({ title: "Payment recorded" });
     },
@@ -118,28 +119,28 @@ export function useFactorySuppliersMutations({
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return factoryApiRequest("DELETE", `/api/factory/supplier-payments/${id}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] }),
   });
   const deleteFxTransferMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return factoryApiRequest("DELETE", `/api/factory/supplier-fx-transfers/${id}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] }),
   });
   const deleteObCommissionMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return factoryApiRequest("DELETE", `/api/factory/raw-stock/opening-balance/${id}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] }),
   });
   const createMutation = useMutation({
-    mutationFn: async (data: SupplierFormData) => factoryApiRequest("POST", "/api/factory/suppliers", data),
+    mutationFn: async (data: SupplierFormData) => factoryApiRequest("POST", API.factory.suppliers.path, data),
     onSuccess: () => {
       setCreateOpen(false);
       resetForm();
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({ title: "Supplier created" });
     },
     onError: (error: Error) =>
@@ -152,7 +153,7 @@ export function useFactorySuppliersMutations({
     },
     onSuccess: () => {
       setEditingSupplier(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
     },
@@ -168,7 +169,7 @@ export function useFactorySuppliersMutations({
     },
     onSuccess: () => {
       setObEditSupplier(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
     },
   });
   const deactivateMutation = useMutation({
@@ -177,7 +178,7 @@ export function useFactorySuppliersMutations({
       const { method, url } = factorySupplierStatusRequest(id, false);
       return factoryApiRequest(method, url);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] }),
   });
   const reactivateMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -185,14 +186,14 @@ export function useFactorySuppliersMutations({
       const { method, url } = factorySupplierStatusRequest(id, true);
       return factoryApiRequest(method, url);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] }),
   });
   const permanentDeleteMutation = useMutation({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return factoryApiRequest("DELETE", `/api/factory/suppliers/${id}`);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] }),
   });
   const renameSupplierMutation = useMutation({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
@@ -200,8 +201,8 @@ export function useFactorySuppliersMutations({
       return factoryApiRequest("PATCH", `/api/factory/suppliers/${id}`, { name });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers", statementSupplierId, "statement"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path, statementSupplierId, "statement"] });
     },
   });
   const makeBrokerMutation = useMutation({
@@ -212,7 +213,7 @@ export function useFactorySuppliersMutations({
       return response.json();
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({ title: variables.isBroker ? "Supplier marked as Broker" : "Broker flag removed" });
     },
     onError: (error: Error) => toast({ title: "Failed", description: error.message, variant: "destructive" }),

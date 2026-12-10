@@ -1,10 +1,10 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import { containers } from "@shared/schema";
 
 /** Correlated predicate: the sale belongs to the receiving company and the
  * immutable audit event binds it to this exact physical container and trade.
  * Never expose the destination customer's data through Properties. */
-export function linkedDestinationSaleExists(companyId: number) {
+export function linkedDestinationSaleExists(companyId: number | SQL<number>) {
   return sql<boolean>`EXISTS (
     SELECT 1 FROM intercompany_trades t
     JOIN intercompany_audit_events a ON a.event_key='ic-linked-container-sold:'||t.id

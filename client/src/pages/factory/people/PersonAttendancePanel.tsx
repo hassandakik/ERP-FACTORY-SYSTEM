@@ -101,7 +101,7 @@ export function PersonAttendancePanel({ endpoint, personName, kind, formatDate }
     <div className="space-y-4" data-testid="person-attendance-panel">
       <div className="flex flex-wrap items-center gap-3">
         <PeriodFilter value={period} onChange={setPeriod} data-testid="filter-person-attendance-period" />
-        <div className="ml-auto">
+        <div className="ms-auto">
           <ReportExportMenu
             busy={busy}
             disabled={!records.length}

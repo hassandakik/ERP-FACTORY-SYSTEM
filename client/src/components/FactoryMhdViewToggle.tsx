@@ -77,7 +77,7 @@ function MhdToggleInner() {
         )}
       </div>
       {error && (
-        <span role="alert" className="max-w-72 text-right text-xs text-destructive">
+        <span role="alert" className="max-w-72 text-end text-xs text-destructive">
           {error}
         </span>
       )}

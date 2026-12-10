@@ -3,7 +3,7 @@ import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 import { type DatabaseOrTransaction, db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { companyStockValuationAsOf } from "../../inventory/stockValuation";
+import { companyStockValuationAsOf } from "../../inventory/stock-valuation/stockValuation";
 import { ledgerBalancesByCode } from "./linkedJournal";
 import { factoryStockValuation, type UnvaluedRow } from "./factoryValuation";
 import { DEFAULT_PERPETUAL_INVENTORY_FROM, getInventoryCutover, PERPETUAL_INVENTORY_POSTING_READY } from "./cutover";

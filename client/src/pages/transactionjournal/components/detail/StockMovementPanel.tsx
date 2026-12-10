@@ -28,9 +28,9 @@ export function StockTransferPanel({
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead>Item Name</TableHead>
-              <TableHead className="text-right">Qty</TableHead>
-              <TableHead className="text-right">Rate</TableHead>
-              <TableHead className="text-right">Total Amount</TableHead>
+              <TableHead className="text-end">Qty</TableHead>
+              <TableHead className="text-end">Rate</TableHead>
+              <TableHead className="text-end">Total Amount</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -42,16 +42,16 @@ export function StockTransferPanel({
                     <div className="text-xs text-muted-foreground">{r.stockItemCode}</div>
                   )}
                 </TableCell>
-                <TableCell className="text-right font-mono">{fmtNum(r.quantity)}</TableCell>
-                <TableCell className="text-right font-mono">{fmt(r.rate)}</TableCell>
-                <TableCell className="text-right font-mono">{fmt(r.totalAmount)}</TableCell>
+                <TableCell className="text-end font-mono">{fmtNum(r.quantity)}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(r.rate)}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(r.totalAmount)}</TableCell>
               </TableRow>
             ))}
             <TableRow className="font-bold bg-muted/50">
               <TableCell>Total</TableCell>
-              <TableCell className="text-right font-mono">{fmtNum(grandQty)}</TableCell>
+              <TableCell className="text-end font-mono">{fmtNum(grandQty)}</TableCell>
               <TableCell />
-              <TableCell className="text-right font-mono">{fmt(grandTotal)}</TableCell>
+              <TableCell className="text-end font-mono">{fmt(grandTotal)}</TableCell>
             </TableRow>
           </TableBody>
         </Table>
@@ -83,9 +83,9 @@ export function StockAdjustmentPanel({
             <TableRow>
               <TableHead>Item Name</TableHead>
               {isMixed && <TableHead>Type</TableHead>}
-              <TableHead className="text-right">Qty</TableHead>
-              <TableHead className="text-right">Rate</TableHead>
-              <TableHead className="text-right">Total Amount</TableHead>
+              <TableHead className="text-end">Qty</TableHead>
+              <TableHead className="text-end">Rate</TableHead>
+              <TableHead className="text-end">Total Amount</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -104,18 +104,16 @@ export function StockAdjustmentPanel({
                     </Badge>
                   </TableCell>
                 )}
-                <TableCell className="text-right font-mono">{fmtNum(r.quantity)}</TableCell>
-                <TableCell className="text-right font-mono">{fmt(r.rate)}</TableCell>
-                <TableCell className="text-right font-mono">
-                  {fmt(Math.abs(parseFloat(r.totalAmount || "0")))}
-                </TableCell>
+                <TableCell className="text-end font-mono">{fmtNum(r.quantity)}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(r.rate)}</TableCell>
+                <TableCell className="text-end font-mono">{fmt(Math.abs(parseFloat(r.totalAmount || "0")))}</TableCell>
               </TableRow>
             ))}
             <TableRow className="font-bold bg-muted/50">
               <TableCell colSpan={isMixed ? 2 : 1}>Total</TableCell>
-              <TableCell className="text-right font-mono">{fmtNum(grandQty)}</TableCell>
+              <TableCell className="text-end font-mono">{fmtNum(grandQty)}</TableCell>
               <TableCell />
-              <TableCell className="text-right font-mono">{fmt(grandTotal)}</TableCell>
+              <TableCell className="text-end font-mono">{fmt(grandTotal)}</TableCell>
             </TableRow>
           </TableBody>
         </Table>

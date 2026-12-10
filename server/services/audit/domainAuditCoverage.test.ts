@@ -20,7 +20,7 @@ const AUDITED = [
 
 const UNAUDITED = [
   // No reference to logAudit at all.
-  "server/routes/inventoryRoutes.ts",
+  "server/routes/inventory/inventoryRoutes.ts",
   // Imports logAudit but never calls it - the import is the only trace of the
   // intent, so it is asserted here to stop the module drifting further away.
   "server/routes/containers/offload",

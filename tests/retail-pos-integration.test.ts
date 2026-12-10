@@ -10,7 +10,7 @@ const TEST_PREFIX = "retailposwave2";
 const describeWithDatabase = process.env.DATABASE_URL ? describe : describe.skip;
 
 let app: Awaited<ReturnType<typeof setupTestApp>>;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let companyId = 0;
 let locationId = 0;
 let variantId = 0;

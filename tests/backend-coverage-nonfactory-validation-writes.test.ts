@@ -39,7 +39,7 @@ const EXCLUDED: RegExp[] = [
 ];
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let companies: Record<Mode, number>;
 let routes: RouteCase[] = [];
 let before: Record<Mode, Fingerprint>;

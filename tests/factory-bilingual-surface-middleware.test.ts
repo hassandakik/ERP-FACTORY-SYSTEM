@@ -20,7 +20,7 @@ vi.mock("../server/services/factoryBilingualSurfaceResolver", () => ({
   resolveFactoryBilingualSurfacePayload: resolver.resolve,
 }));
 
-import { registerFactoryBilingualSurfaceRoutes } from "../server/routes/factory/factoryBilingualSurfaceRoutes";
+import { registerFactoryBilingualSurfaceRoutes } from "../server/routes/factory/bilingual-snapshot/factoryBilingualSurfaceRoutes";
 
 type Session = { factoryCompanyId?: number; currentCompanyId?: number };
 

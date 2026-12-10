@@ -1,4 +1,5 @@
 // Extracted from ./containerTradingImport.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
@@ -20,7 +21,7 @@ import {
   getCompanyRequestRuntimeContext,
   runWithCompanyRequestRuntimeContext,
 } from "../security/companyRequestRuntimeContext";
-import { assert, TradingImportError } from "./containerTradingWorkbook";
+import { assert, TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import { resolveIntercompanyImportLines, type IntercompanyImportTxContext } from "./resolveIntercompanyImportLines";
 export {
   IMPORT_LOCK,
@@ -53,7 +54,7 @@ export function withinTrustedPair<T>(source: number, destinations: number[], ope
 
 export async function eligibleDestinations(sourceCompanyId: number, userId: string, role: string, allowAdminImport = false) {
   const [source] = await db.select().from(companies).where(eq(companies.id, sourceCompanyId));
-  const adminImport = allowAdminImport && role === "Admin";
+  const adminImport = allowAdminImport && hasRolePermission(role, "company.admin");
   if (adminImport && (source?.companyType !== "properties" || !source.active)) {
     throw new TradingImportError(403, "Trading is available only from an active Properties company");
   }
@@ -61,16 +62,16 @@ export async function eligibleDestinations(sourceCompanyId: number, userId: stri
     source?.companyType === "properties" && source.active,
     "Trading is available only from an active Properties company"
   );
-  assert(role === "Developer" || role === "Owner" || adminImport, "Only Owners and Developers, or authorized Admins, may import containers");
+  assert(hasRolePermission(role, "company.owner_or_developer") || adminImport, "Only Owners and Developers, or authorized Admins, may import containers");
   const memberships = await db.select().from(userCompanyRoles).where(eq(userCompanyRoles.userId, userId));
-  if (adminImport && !memberships.some((m) => m.companyId === sourceCompanyId && m.role === "Admin")) {
+  if (adminImport && !memberships.some((m) => m.companyId === sourceCompanyId && hasRolePermission(m.role, "company.admin"))) {
     throw new TradingImportError(403, "An active Properties Admin assignment is required");
   }
   const ids = memberships
-    .filter((m) => m.role === "Owner" || m.role === "Developer" || (adminImport && m.role === "Admin"))
+    .filter((m) => hasRolePermission(m.role, "company.owner_or_developer") || (adminImport && hasRolePermission(m.role, "company.admin")))
     .map((m) => m.companyId);
   const candidates =
-    role === "Developer"
+    hasRolePermission(role, "system.developer")
       ? await db.select().from(companies).where(eq(companies.active, true))
       : await db
           .select()
@@ -122,7 +123,7 @@ export async function getTradingSetup(sourceCompanyId: number, userId: string, r
             )
           ),
       ]);
-      if (role === "Admin") {
+      if (hasRolePermission(role, "company.admin")) {
         const authorizedIds = new Set(destinations.map((destination) => destination.id));
         const enabled = policies.filter((policy) => policy.tradeEnabled && authorizedIds.has(policy.destinationCompanyId));
         const configuredIds = new Set(enabled.map((policy) => policy.destinationCompanyId));

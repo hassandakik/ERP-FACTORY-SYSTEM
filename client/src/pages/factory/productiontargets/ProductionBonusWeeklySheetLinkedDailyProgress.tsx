@@ -220,21 +220,21 @@ export function ProductionBonusWeeklySheetSection({
   return (
     <tfoot>
       <tr className="bg-muted/50 font-semibold tabular-nums">
-        <th scope="row" className="sticky left-0 z-10 border-r border-border/50 bg-muted px-4 py-4 text-left">
+        <th scope="row" className="sticky start-0 z-10 border-e border-border/50 bg-muted px-4 py-4 text-start">
           {t("total")}
         </th>
         {dayTotals.map((value, index) => (
-          <td key={dates[index]} className="border-r border-border/40 px-3 py-4 text-center">
+          <td key={dates[index]} className="border-e border-border/40 px-3 py-4 text-center">
             {value}
           </td>
         ))}
-        <td className="border-r border-border/40 px-3 py-3 text-right">
+        <td className="border-e border-border/40 px-3 py-3 text-end">
           <strong className="block text-lg">{totalProduced}</strong>
           <span className="text-[11px] font-normal text-muted-foreground">
             {t("target")}: {totalTarget} · +{totalExtra} {t("extra")}
           </span>
         </td>
-        <td className="px-3 py-3 text-right">
+        <td className="px-3 py-3 text-end">
           {dollars(displayedTotal)}
           {includesWeekly && (
             <span className="block text-[10px] font-normal text-muted-foreground">
@@ -256,7 +256,7 @@ export function ProductionBonusWeeklySheetDateHeader({
       <tr className="bg-muted/45 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         <th
           scope="col"
-          className="sticky left-0 top-0 z-40 min-w-[240px] border-b border-r border-border/60 bg-muted px-4 py-4 text-left sm:px-5"
+          className="sticky start-0 top-0 z-40 min-w-[240px] border-b border-e border-border/60 bg-muted px-4 py-4 text-start sm:px-5"
         >
           {t("worker")}
         </th>
@@ -264,20 +264,20 @@ export function ProductionBonusWeeklySheetDateHeader({
           <th
             key={date}
             scope="col"
-            className="sticky top-0 z-30 min-w-[152px] border-b border-r border-border/50 bg-muted px-2 py-4 text-center"
+            className="sticky top-0 z-30 min-w-[152px] border-b border-e border-border/50 bg-muted px-2 py-4 text-center"
           >
             {dayLabel(date)}
           </th>
         ))}
         <th
           scope="col"
-          className="sticky top-0 z-30 min-w-[205px] border-b border-r border-border/50 bg-muted px-3 py-4 text-right"
+          className="sticky top-0 z-30 min-w-[205px] border-b border-e border-border/50 bg-muted px-3 py-4 text-end"
         >
           {t("sheetTotal")}
         </th>
         <th
           scope="col"
-          className="sticky top-0 z-30 min-w-[150px] border-b border-border/50 bg-muted px-3 py-4 text-right"
+          className="sticky top-0 z-30 min-w-[150px] border-b border-border/50 bg-muted px-3 py-4 text-end"
         >
           {t("bonus")}
         </th>

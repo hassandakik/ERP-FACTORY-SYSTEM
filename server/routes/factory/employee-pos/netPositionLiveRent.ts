@@ -14,7 +14,7 @@ import {
   getRentalPeriodDueDate,
   rentalBillingTerms,
 } from "../../../services/rental/rentalPeriodService";
-import { sumRentalContractPositions } from "../../../services/factory/netPositionHistoricalAssets";
+import { sumRentalContractPositions } from "../../../services/factory/netpositionhistoricalassets/netPositionHistoricalAssets";
 
 type LiveRentContract = typeof propertyContracts.$inferSelect;
 type LiveRentLedgerRow = { year: number; month: number; expectedAmount: unknown };

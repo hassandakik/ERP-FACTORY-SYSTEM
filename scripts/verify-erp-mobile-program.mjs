@@ -24,12 +24,13 @@
  *   ERP_SMOKE_USERNAME=... ERP_SMOKE_PASSWORD=... \
  *   node scripts/verify-erp-mobile-program.mjs [--routes=/a,/b] [--viewports=phone-320,desktop-1440] \
  *     [--languages=en,fr,ar] [--screenshots] [--company=PHASE9-ERP]
- *     [--detail-routes=false] [--properties-company=CODE] [--pos-company=CODE]
+ *     [--detail-routes=false] [--properties-company=CODE] [--pos-company=CODE] [--retail-company=CODE]
  *
  * Unless --routes is given, record detail pages (ledger, stock item history, container,
  * supplier edit, stock group and voucher detail) are resolved from the fixture company and
  * appended. --properties-company / ERP_MOBILE_PROPERTIES_COMPANY adds a Properties shell sweep,
- * --pos-company / ERP_MOBILE_POS_COMPANY a POS shell sweep (scripts/lib/erp-mobile-extra-routes.mjs).
+ * --pos-company / ERP_MOBILE_POS_COMPANY a POS shell sweep, and --retail-company /
+ * ERP_MOBILE_RETAIL_COMPANY a Retail sweep (scripts/lib/erp-mobile-extra-routes.mjs).
  *
  * The report is written to artifacts/erp-mobile-program/report.json. The exit
  * code is non-zero when any blocking layout failure is found.
@@ -41,7 +42,7 @@ import puppeteer from "puppeteer";
 
 import { awaitAuthenticatedShell, signInWithOneRetry, watchSignInResponses } from "./lib/browser-smoke-signin.mjs";
 import { runErpMobileWorkflows } from "./lib/erp-mobile-workflows.mjs";
-import { POS_SHELL_ROUTES, PROPERTIES_ROUTES, resolveErpDetailRoutes } from "./lib/erp-mobile-extra-routes.mjs";
+import { POS_SHELL_ROUTES, PROPERTIES_ROUTES, RETAIL_ROUTES, resolveErpDetailRoutes } from "./lib/erp-mobile-extra-routes.mjs";
 
 const args = Object.fromEntries(
   process.argv.slice(2).map((arg) => {
@@ -489,6 +490,8 @@ try {
   if (propertiesCompany && !args.routes) suites.push({ name: "properties", company: propertiesCompany, routes: PROPERTIES_ROUTES });
   const posCompany = args["pos-company"] || process.env.ERP_MOBILE_POS_COMPANY;
   if (posCompany && !args.routes) suites.push({ name: "pos", company: posCompany, routes: POS_SHELL_ROUTES });
+  const retailCompany = args["retail-company"] || process.env.ERP_MOBILE_RETAIL_COMPANY;
+  if (retailCompany && !args.routes) suites.push({ name: "retail", company: retailCompany, routes: RETAIL_ROUTES });
 
   for (const suite of suites) {
   if (suite.company !== COMPANY_CODE) await selectCompany(page, suite.company);

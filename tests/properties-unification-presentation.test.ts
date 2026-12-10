@@ -5,12 +5,12 @@ import {
   paymentDayKey,
   rentalPeriodStart,
   rentalReportingFigure,
-} from "../client/src/properties/config/rentalReportingPresentation";
+} from "../client/src/pages/properties/config/rentalReportingPresentation";
 import {
   HISTORICAL_RENT_CUTOFF,
   belongsToHistoricalRentSnapshot,
 } from "../client/src/pages/properties/property-rental/historicalRentSnapshot";
-import { hasHassanPropertiesHistoricalReportingPolicy } from "../client/src/properties/config/historicalRentReportingPolicy";
+import { hasHassanPropertiesHistoricalReportingPolicy } from "../client/src/pages/properties/config/historicalRentReportingPolicy";
 import {
   paymentHistoryTsv,
   reconciledHistoryTsv,

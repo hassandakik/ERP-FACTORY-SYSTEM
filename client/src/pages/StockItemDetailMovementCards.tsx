@@ -2,12 +2,12 @@
 import { EmptyState } from "@/components/ui/page-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MapPin, Package, TrendingUp } from "lucide-react";
+import { Package, TrendingUp } from "lucide-react";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import { formatSmartNumber, type InventoryLocation, type Sale } from "./useStockItemDetailState";
+import { formatSmartNumber, StockItemDetailCardSection, type InventoryLocation, type Sale } from "./useStockItemDetailState";
 import type { StockItemDetails } from "@/pages/useStockItemDetailStateTypes";
 import type { useStockItemDetailState } from "./useStockItemDetailState";
-import { locationColumns, purchaseColumns, saleColumns } from "./stockItemDetailColumnHeaders";
+import { purchaseColumns, saleColumns } from "./stockItemDetailColumnHeaders";
 import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFilterParts";
 
 type FormatAmount = ReturnType<typeof useStockItemDetailState>["formatAmount"];
@@ -34,15 +34,8 @@ export function StockItemDetailMovementCards({
 }) {
   const purchases = useLoadedTableColumnMenus(itemDetails.purchases, purchaseColumns, filterScope, "stock-detail-purchases");
   const sales = useLoadedTableColumnMenus(filteredSales, saleColumns, filterScope, "stock-detail-sales");
-  const locations = useLoadedTableColumnMenus(
-    filteredInventoryLocations,
-    locationColumns,
-    filterScope,
-    "stock-detail-locations"
-  );
   const purchaseRows = purchases.filteredRows;
   const saleRows = sales.filteredRows;
-  const locationRows = locations.filteredRows;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
@@ -73,8 +66,8 @@ export function StockItemDetailMovementCards({
                   <TableHeader className="sticky top-0 bg-background">
                     <TableRow>
                       <TableHead>Container {purchases.render("container", "desktop")}</TableHead>
-                      <TableHead className="text-right">Qty {purchases.render("quantity", "desktop")}</TableHead>
-                      <TableHead className="text-right">Rate</TableHead>
+                      <TableHead className="text-end">Qty {purchases.render("quantity", "desktop")}</TableHead>
+                      <TableHead className="text-end">Rate</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -84,10 +77,10 @@ export function StockItemDetailMovementCards({
                         <TableCell className="text-sm font-mono">
                           {purchase.containerNumber || purchase.supplierName || "-"}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">
                           {formatSmartNumber(purchase.quantity)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">
                           {formatAmount(parseFloat(purchase.rate))}
                         </TableCell>
                       </TableRow>
@@ -97,20 +90,20 @@ export function StockItemDetailMovementCards({
                     {purchases.active && (
                       <TableRow className="text-muted-foreground" data-testid="stock-detail-purchases-shown-total">
                         <TableCell>Shown</TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatSmartNumber(sum(purchaseRows, (row) => row.quantity))}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatAmount(sum(purchaseRows, (row) => row.amount))}
                         </TableCell>
                       </TableRow>
                     )}
                     <TableRow className="font-semibold">
                       <TableCell>Total</TableCell>
-                      <TableCell className="text-right font-mono">
+                      <TableCell className="text-end font-mono">
                         {formatSmartNumber(sum(itemDetails.purchases, (row) => row.quantity))}
                       </TableCell>
-                      <TableCell className="text-right font-mono">
+                      <TableCell className="text-end font-mono">
                         {formatAmount(sum(itemDetails.purchases, (row) => row.amount))}
                       </TableCell>
                     </TableRow>
@@ -154,8 +147,8 @@ export function StockItemDetailMovementCards({
                     <TableRow>
                       <TableHead>Date {sales.render("date", "desktop")}</TableHead>
                       <TableHead>Location {sales.render("location", "desktop")}</TableHead>
-                      <TableHead className="text-right">Qty {sales.render("quantity", "desktop")}</TableHead>
-                      <TableHead className="text-right">Rate {sales.render("rate", "desktop")}</TableHead>
+                      <TableHead className="text-end">Qty {sales.render("quantity", "desktop")}</TableHead>
+                      <TableHead className="text-end">Rate {sales.render("rate", "desktop")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -169,8 +162,8 @@ export function StockItemDetailMovementCards({
                       >
                         <TableCell className="text-sm">{formatDisplayDate(new Date(sale.saleDate))}</TableCell>
                         <TableCell className="text-sm">{sale.locationName || "-"}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">{formatSmartNumber(sale.quantity)}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">
+                        <TableCell className="text-end font-mono text-sm">{formatSmartNumber(sale.quantity)}</TableCell>
+                        <TableCell className="text-end font-mono text-sm">
                           {formatAmount(parseFloat(sale.sellingPrice))}
                         </TableCell>
                       </TableRow>
@@ -181,10 +174,10 @@ export function StockItemDetailMovementCards({
                       <TableRow className="text-muted-foreground" data-testid="stock-detail-sales-shown-total">
                         <TableCell>Shown</TableCell>
                         <TableCell />
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatSmartNumber(sum(saleRows, (row) => row.quantity))}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
+                        <TableCell className="text-end font-mono">
                           {formatAmount(sum(saleRows, (row) => row.totalSales))}
                         </TableCell>
                       </TableRow>
@@ -192,10 +185,10 @@ export function StockItemDetailMovementCards({
                     <TableRow className="font-semibold">
                       <TableCell>Total</TableCell>
                       <TableCell />
-                      <TableCell className="text-right font-mono">
+                      <TableCell className="text-end font-mono">
                         {formatSmartNumber(sum(filteredSales, (row) => row.quantity))}
                       </TableCell>
-                      <TableCell className="text-right font-mono">
+                      <TableCell className="text-end font-mono">
                         {formatAmount(sum(filteredSales, (row) => row.totalSales))}
                       </TableCell>
                     </TableRow>
@@ -209,89 +202,11 @@ export function StockItemDetailMovementCards({
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-2 flex flex-col">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <MapPin className="h-4 w-4" />
-            Current Inventory Locations
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-hidden">
-          {filteredInventoryLocations.length ? (
-            <>
-              <MobileFilters testId="stock-detail-locations-mobile-filters">
-                {locations.render("location", "mobile")}
-                {locations.render("quantity", "mobile")}
-              </MobileFilters>
-              {locations.active && (
-                <FilteredNote
-                  shown={locationRows.length}
-                  total={filteredInventoryLocations.length}
-                  clear={locations.clear}
-                  testId="stock-detail-locations-filtered"
-                />
-              )}
-              <div className="h-64 overflow-y-auto">
-                <Table mobileLayout="cards">
-                  <TableHeader className="sticky top-0 bg-background">
-                    <TableRow>
-                      <TableHead>Location {locations.render("location", "desktop")}</TableHead>
-                      <TableHead className="text-right">Quantity {locations.render("quantity", "desktop")}</TableHead>
-                      <TableHead className="text-right">Avg Rate</TableHead>
-                      <TableHead className="text-right">Total Value</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {locationRows.length === 0 && <NoMatches colSpan={4} />}
-                    {locationRows.map((location) => (
-                      <TableRow key={location.locationId} data-testid="row-stock-detail-location">
-                        <TableCell className="text-sm">{location.locationName}</TableCell>
-                        <TableCell className="text-right font-mono text-sm">
-                          {formatSmartNumber(location.quantity)}
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
-                          {formatAmount(parseFloat(location.averageRate))}
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-sm">
-                          {formatAmount(parseFloat(location.totalValue))}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                  <TableFooter>
-                    {locations.active && (
-                      <TableRow className="text-muted-foreground" data-testid="stock-detail-locations-shown-total">
-                        <TableCell>Shown</TableCell>
-                        <TableCell className="text-right font-mono">
-                          {formatSmartNumber(sum(locationRows, (row) => row.quantity))}
-                        </TableCell>
-                        <TableCell />
-                        <TableCell className="text-right font-mono">
-                          {formatAmount(sum(locationRows, (row) => row.totalValue))}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    <TableRow className="font-semibold">
-                      <TableCell>Total</TableCell>
-                      <TableCell className="text-right font-mono">
-                        {formatSmartNumber(sum(filteredInventoryLocations, (row) => row.quantity))}
-                      </TableCell>
-                      <TableCell />
-                      <TableCell className="text-right font-mono">
-                        {formatAmount(sum(filteredInventoryLocations, (row) => row.totalValue))}
-                      </TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </Table>
-              </div>
-            </>
-          ) : (
-            <div className="h-64 flex items-center justify-center text-muted-foreground">
-              No inventory at this location
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <StockItemDetailCardSection
+        filteredInventoryLocations={filteredInventoryLocations}
+        formatAmount={formatAmount}
+        filterScope={filterScope}
+      />
     </div>
   );
 }

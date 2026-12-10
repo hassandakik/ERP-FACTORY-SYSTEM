@@ -14,11 +14,12 @@ import { userPresence } from "@shared/schema";
 import { getPageLabel } from "./pageLabels";
 import { RemoteSupportWatchDialog } from "./RemoteSupportWatchDialog";
 import type { AuthMe } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function ActiveUsersSection() {
   const [watchingUser, setWatchingUser] = useState<{ userId: string; username: string } | null>(null);
 
-  const { data: currentUser } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
+  const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const canWatchUsers = ["Admin", "Owner", "Developer"].includes(currentUser?.role ?? "");
 
   type PresenceRow = typeof userPresence.$inferSelect;
@@ -34,7 +35,7 @@ export function ActiveUsersSection() {
   });
 
   const { data: companies } = useQuery<{ id: number; name: string }[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
   });
 
   const formatTimeAgo = (dateStr: string | Date) => {
@@ -92,7 +93,7 @@ export function ActiveUsersSection() {
                   <h3 className="font-medium">
                     {companyId === "unassigned" ? "No Company Selected" : getCompanyName(Number(companyId))}
                   </h3>
-                  <Badge variant="secondary" className="ml-2">
+                  <Badge variant="secondary" className="ms-2">
                     {users.length}
                   </Badge>
                 </div>
@@ -130,7 +131,7 @@ export function ActiveUsersSection() {
                                 setWatchingUser({ userId: String(presence.userId), username: presence.username })
                               }
                             >
-                              <Eye className="h-3.5 w-3.5 mr-1" />
+                              <Eye className="h-3.5 w-3.5 me-1" />
                               Watch
                             </Button>
                           </TableCell>
@@ -161,7 +162,7 @@ export function ActiveUsersSection() {
                               setWatchingUser({ userId: String(presence.userId), username: presence.username })
                             }
                           >
-                            <Eye className="h-3.5 w-3.5 mr-1" />
+                            <Eye className="h-3.5 w-3.5 me-1" />
                             Watch
                           </Button>
                         )}

@@ -4,9 +4,9 @@ import { act, render, renderHook, screen, waitFor } from "@testing-library/react
 vi.mock("@/contexts/CompanyContext", () => ({
   useCompany: () => ({ selectedCompany: { id: 1, companyType: "erp" } }),
 }));
-vi.mock("@/pages/StockItems", () => ({ default: () => <div>Stock items content</div> }));
+vi.mock("@/pages/stock-hub/StockItems", () => ({ default: () => <div>Stock items content</div> }));
 vi.mock("@/pages/StockQuery", () => ({ default: () => <div>Stock query content</div> }));
-vi.mock("@/pages/OffloadItemSearch", () => ({ default: () => <div>Offload content</div> }));
+vi.mock("@/pages/stock-hub/OffloadItemSearch", () => ({ default: () => <div>Offload content</div> }));
 vi.mock("@/pages/LocationInventory", () => ({
   default: ({ stockQueryEnabled }: { stockQueryEnabled?: boolean }) => (
     <div data-testid="location-inventory-content" data-stock-query-enabled={String(stockQueryEnabled)}>
@@ -14,8 +14,8 @@ vi.mock("@/pages/LocationInventory", () => ({
     </div>
   ),
 }));
-vi.mock("@/pages/StockOTW", () => ({ default: () => <div>On the way content</div> }));
-vi.mock("@/pages/ContainersPage", () => ({ default: () => <div>Containers content</div> }));
+vi.mock("@/pages/stockotw/StockOTW", () => ({ default: () => <div>On the way content</div> }));
+vi.mock("@/pages/containers-page/ContainersPage", () => ({ default: () => <div>Containers content</div> }));
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ t: (key: string) => key }),
 }));

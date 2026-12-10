@@ -17,6 +17,7 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import type { RefObject } from "react";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 const FILE_INPUT = { "aria-label": "Choose File", "data-testid": "input-file-upload" } as const;
 const removeDocButton = (id: number) => ({ "aria-label": "Remove", "data-testid": `button-remove-doc-${id}` });
@@ -120,7 +121,9 @@ export function DocumentsModalDialog({
                               size="icon"
                               variant="ghost"
                               disabled={deleteMutation.isPending}
-                              onClick={() => deleteMutation.mutate(doc.id)}
+                              onClick={async () => {
+                                if (await confirmDestructive("Delete")) deleteMutation.mutate(doc.id);
+                              }}
                               {...removeDocButton(doc.id)}
                             >
                               <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -172,10 +175,12 @@ export function DocumentsModalDialog({
                                 size="icon"
                                 variant="ghost"
                                 disabled={deleteMutation.isPending}
-                                onClick={() => deleteMutation.mutate(doc.id)}
+                                onClick={async () => {
+                                  if (await confirmDestructive("Delete")) deleteMutation.mutate(doc.id);
+                                }}
                                 {...removeDocButton(doc.id)}
                               >
-                                <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                                <Trash2 className="h-3.5 w-3.5 text-destructive-soft-foreground" />
                               </Button>
                             )}
                           </div>
@@ -219,14 +224,14 @@ export function DocumentsModalDialog({
                       data-testid="button-confirm-upload"
                     >
                       {uploadMutation.isPending ? (
-                        <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
                       ) : (
-                        <Check className="h-3.5 w-3.5 mr-1" />
+                        <Check className="h-3.5 w-3.5 me-1" />
                       )}
                       Upload Document
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setPendingFile(null)}>
-                      <X className="h-3.5 w-3.5 mr-1" /> Cancel
+                      <X className="h-3.5 w-3.5 me-1" /> Cancel
                     </Button>
                   </div>
                 </div>
@@ -237,7 +242,7 @@ export function DocumentsModalDialog({
                   onClick={() => fileInputRef.current?.click()}
                   data-testid="button-upload-doc"
                 >
-                  <Upload className="h-3.5 w-3.5 mr-1" /> Choose File
+                  <Upload className="h-3.5 w-3.5 me-1" /> Choose File
                 </Button>
               )}
             </div>

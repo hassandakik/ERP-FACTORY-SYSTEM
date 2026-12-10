@@ -10,6 +10,8 @@ import {
   type ProfitFilterKey,
   type ProfitFilters,
 } from "./retailSackProfitabilityFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 type Props = {
   applied: ProfitFilters;
@@ -31,6 +33,8 @@ export function RetailSackProfitFilters({
   locations,
   onApply,
 }: Props) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const [draft, setDraft] = useState(applied);
   const [error, setError] = useState("");
   const change = (key: ProfitFilterKey, value: string) => {
@@ -72,7 +76,7 @@ export function RetailSackProfitFilters({
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm">
           <Search className="h-4 w-4" />
-          Apply filters
+          {t("retail.retailSackProfitFilters.applyFilters")}
         </Button>
         <Button
           type="button"
@@ -86,9 +90,13 @@ export function RetailSackProfitFilters({
             onApply(empty);
           }}
         >
-          Clear filters
+          {t("retail.retailSackProfitFilters.clearFilters")}
         </Button>
-        {dirty && <span className="text-sm text-muted-foreground">Filter changes haven’t been applied.</span>}
+        {dirty && (
+          <span className="text-sm text-muted-foreground">
+            {t("retail.retailSackProfitFilters.filterChangesHavenTBeenApplied")}
+          </span>
+        )}
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -100,15 +108,17 @@ export function RetailSackProfitFilters({
 }
 
 function SupplierFilter({ draft, suppliers, change }: FilterProps & Pick<Props, "suppliers">) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <label className="grid gap-1 text-sm">
-      Supplier
+      {t("retail.retailSackProfitFilters.supplier")}
       <select
         className={selectClass}
         value={draft.supplierId}
         onChange={(event) => change("supplierId", event.target.value)}
       >
-        <option value="">All suppliers</option>
+        <option value="">{t("retail.retailSackProfitFilters.allSuppliers")}</option>
         {draft.supplierId && !suppliers.some((s) => s.key === draft.supplierId) && (
           <option value={draft.supplierId}>Supplier #{draft.supplierId}</option>
         )}
@@ -131,19 +141,23 @@ function BaleTypeFilter({
   baleTypes: SackProfitGroup[];
   onChange: (selection: string) => void;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <label className="grid gap-1 text-sm">
-      Bale type
+      {t("retail.retailSackProfitFilters.baleType")}
       <select
         className={selectClass}
         value={draft.baleTypeMissing ? "missing" : draft.baleType ? "name:" + draft.baleType : ""}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">All bale types</option>
+        <option value="">{t("retail.retailSackProfitFilters.allBaleTypes")}</option>
         {draft.baleType && !baleTypes.some((b) => b.key === draft.baleType) && (
           <option value={"name:" + draft.baleType}>{draft.baleType}</option>
         )}
-        {draft.baleTypeMissing && !baleTypes.some((b) => !b.key) && <option value="missing">Unspecified</option>}
+        {draft.baleTypeMissing && !baleTypes.some((b) => !b.key) && (
+          <option value="missing">{t("retail.retailSackProfitFilters.unspecified")}</option>
+        )}
         {baleTypes.map((b) => (
           <option key={b.key} value={b.key ? "name:" + b.key : "missing"}>
             {b.label}
@@ -160,16 +174,18 @@ function LocationFilter({
   assignedLocationId,
   change,
 }: FilterProps & Pick<Props, "locations" | "assignedLocationId">) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <label className="grid gap-1 text-sm">
-      Location
+      {t("retail.retailSackProfitFilters.location")}
       <select
         className={selectClass}
         disabled={Boolean(assignedLocationId)}
         value={draft.locationId}
         onChange={(event) => change("locationId", event.target.value)}
       >
-        {!assignedLocationId && <option value="">All locations</option>}
+        {!assignedLocationId && <option value="">{t("retail.retailSackProfitFilters.allLocations")}</option>}
         {draft.locationId && !locations.some((l) => String(l.id) === draft.locationId) && (
           <option value={draft.locationId}>Location #{draft.locationId}</option>
         )}
@@ -186,6 +202,8 @@ function LocationFilter({
 }
 
 function AdditionalFields({ draft, change }: FilterProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const field = (key: ProfitFilterKey, label: string, type: "text" | "date" | "number" = "text", step?: string) => (
     <label className="grid gap-1 text-sm">
       {label}
@@ -200,7 +218,9 @@ function AdditionalFields({ draft, change }: FilterProps) {
   );
   return (
     <details>
-      <summary className="cursor-pointer text-sm font-medium">Item, date, quantity and price filters</summary>
+      <summary className="cursor-pointer text-sm font-medium">
+        {t("retail.retailSackProfitFilters.itemDateQuantityAndPriceFilters")}
+      </summary>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {field("articleCode", "Article code")}
         {field("category", "Item category")}
@@ -218,12 +238,14 @@ function AdditionalFields({ draft, change }: FilterProps) {
 }
 
 function SearchFilter({ draft, change }: FilterProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <label className="grid gap-1 text-sm">
-      Search
+      {t("retail.retailSackProfitFilters.search")}
       <Input
         type="search"
-        placeholder="Sack, item, SKU or barcode"
+        placeholder={t("retail.retailSackProfitFilters.sackItemSkuOrBarcode")}
         value={draft.search}
         maxLength={191}
         onChange={(event) => change("search", event.target.value)}

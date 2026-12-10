@@ -10,7 +10,7 @@ import { RawStockMobileRowSummary } from "./RawStockMobileRowSummary";
 import { RawStockMobileRowActions } from "./RawStockMobileRowActions";
 import { RawStockDesktopCategoryRow } from "./RawStockDesktopCategoryRow";
 import { RawStockDesktopRowActions } from "./RawStockDesktopRowActions";
-import { ActionsTableHead } from "../ActionsTableHead";
+import { ActionsTableHead } from "../shared/ActionsTableHead";
 
 interface RawStockTableProps {
   rawStock: RawStockRow[];
@@ -155,16 +155,16 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                 <TableHead className="w-[300px] py-3 text-[11px] font-bold uppercase tracking-wide">
                   Source / Supplier
                 </TableHead>
-                <TableHead className="py-3 text-right text-[11px] font-bold uppercase tracking-wide">
+                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
                   Total Received
                 </TableHead>
-                <TableHead className="py-3 text-right text-[11px] font-bold uppercase tracking-wide">
+                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
                   Total Used
                 </TableHead>
-                <TableHead className="py-3 text-right text-[11px] font-bold uppercase tracking-wide text-foreground">
+                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide text-foreground">
                   Available (Free)
                 </TableHead>
-                <TableHead className="py-3 text-right text-[11px] font-bold uppercase tracking-wide">
+                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
                   Value (USD)
                 </TableHead>
                 <ActionsTableHead className="w-[120px] py-3" />
@@ -209,10 +209,10 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                             className="group even:bg-muted/15 transition-colors hover:bg-blue-50/50 dark:hover:bg-blue-400/5"
                             data-testid={`row-raw-stock-${row.supplierId}`}
                           >
-                            <TableCell className="pl-12 py-3">
+                            <TableCell className="ps-12 py-3">
                               <div className="flex flex-col">
                                 <button
-                                  className="w-fit cursor-pointer text-left text-sm font-semibold text-foreground hover:text-blue-600 hover:underline dark:hover:text-blue-400"
+                                  className="w-fit cursor-pointer text-start text-sm font-semibold text-foreground hover:text-blue-600 hover:underline dark:hover:text-blue-400"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     openHistory(row);
@@ -231,16 +231,16 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                                 </span>
                               </div>
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs text-muted-foreground py-3">
+                            <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
                               {formatNumber(parseFloat(row.receivedKg))}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs text-muted-foreground py-3">
+                            <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
                               {formatNumber(parseFloat(row.usedKg))}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-sm py-3 font-medium text-foreground">
+                            <TableCell className="text-end font-mono text-sm py-3 font-medium text-foreground">
                               {formatNumber(parseFloat(row.freeKg || "0"))}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-xs text-muted-foreground py-3">
+                            <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
                               <div className="flex flex-col items-end">
                                 <span>${formatNumber(parseFloat(row.valueRemainingUsd))}</span>
                                 <span className="text-[11px] opacity-60">

@@ -15,7 +15,7 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "invtest2";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function loginAsTestUser() {
   const loginRes = await agent.post("/api/auth/login").send({
@@ -319,6 +319,7 @@ describe("Container Offload Inventory Tests", () => {
     const [supplier] = await db
       .insert(schema.suppliers)
       .values({
+        companyId: ctx.companyId,
         code: supplierCode,
         legalName: `${TEST_PREFIX} Test Supplier`,
         email: "supplier@test.com",

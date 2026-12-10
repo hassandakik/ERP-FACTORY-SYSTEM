@@ -28,7 +28,9 @@ describe("sidebar Stock label", () => {
   });
 
   it("still translates the Inventory label", () => {
+    // The terminology glossary (client/src/i18n/glossary/terminology.json) makes
+    // Inventory "Inventaire" in every catalog, so it no longer shares a word with Stock.
     expect(translateApplicationLiteral("Inventory", "en")).toBe("Inventory");
-    expect(translateApplicationLiteral("Inventory", "fr")).toBe("Stock");
+    expect(translateApplicationLiteral("Inventory", "fr")).toBe("Inventaire");
   });
 });

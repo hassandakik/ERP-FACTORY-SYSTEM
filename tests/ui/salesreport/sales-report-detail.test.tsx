@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
-import SalesReportDetail from "@/pages/SalesReportDetail";
+import SalesReportDetail from "@/pages/salesreportdetail/SalesReportDetail";
 import { SALES } from "./salesReportFixtures";
 
 const PERIOD = "startDate=2026-11-28&endDate=2026-11-28";
@@ -54,7 +54,7 @@ describe("Sales Report detail by item", () => {
     expect(kpi("Total Sales")).toHaveTextContent("$ 70");
     // Losses are shown unsigned; only the red colour marks them (reported in the PR).
     expect(kpi("Hassan's Profit")).toHaveTextContent("$ 10");
-    expect(kpi("Hassan's Profit")).toHaveClass("text-red-600");
+    expect(kpi("Hassan's Profit")).toHaveClass("text-destructive-soft-foreground");
     await page.user.click(screen.getByTestId("button-filter-gaining"));
     expect(screen.queryByTestId("row-item-102")).toBeNull();
     expect(kpi("Total Sales")).toHaveTextContent("$ 265");
@@ -159,6 +159,22 @@ describe("Sales Report detail states", () => {
     );
     await screen.findByTestId("row-item-101");
     expect(page.api.callsTo("GET", "/api/dashboard/sales-report-all")[0].query.get("companyFilter")).toBe("2");
+  });
+
+  it("scopes an all-companies drill-down to the stock group by name", async () => {
+    const page = open(`${PERIOD}&allCompanies=true&stockGroupId=7&stockGroupName=Shirts`, (a) =>
+      a.get("/api/dashboard/sales-report-all", SALES)
+    );
+    await screen.findByTestId("row-item-101");
+    const request = page.api.callsTo("GET", "/api/dashboard/sales-report-all")[0].query;
+    expect(request.get("stockGroupName")).toBe("Shirts");
+    expect(request.get("stockGroupId")).toBe("7");
+  });
+
+  it("does not send a stock group name for the current company's report", async () => {
+    const page = open(`${PERIOD}&stockGroupId=7&stockGroupName=Shirts`);
+    await screen.findByTestId("row-item-101");
+    expect(page.api.callsTo("GET", "/api/sales-report")[0].query.has("stockGroupName")).toBe(false);
   });
 
   it("goes back to the Sales Report", async () => {

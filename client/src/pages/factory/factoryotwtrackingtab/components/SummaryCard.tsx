@@ -34,7 +34,7 @@ export function SummaryCard({
         </div>
       </div>
       {helper && (
-        <p className="truncate pl-0.5 text-[11px] text-muted-foreground" title={helper}>
+        <p className="truncate ps-0.5 text-[11px] text-muted-foreground" title={helper}>
           {helper}
         </p>
       )}

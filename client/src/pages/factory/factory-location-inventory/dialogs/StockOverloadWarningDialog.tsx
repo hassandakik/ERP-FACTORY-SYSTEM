@@ -47,14 +47,14 @@ export function StockOverloadWarningDialog({
             than currently in stock.
           </DialogDescription>
         </DialogHeader>
-        <div className="overflow-auto max-h-[300px]">
+        <div className="overflow-auto max-h-[300px] max-sm:max-h-none max-sm:overflow-visible">
           <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Code</TableHead>
                 <TableHead>Product</TableHead>
-                <TableHead className="text-right">Requested</TableHead>
-                <TableHead className="text-right">Available</TableHead>
+                <TableHead className="text-end">Requested</TableHead>
+                <TableHead className="text-end">Available</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -62,10 +62,10 @@ export function StockOverloadWarningDialog({
                 <TableRow key={item.articleCode} data-testid={`row-overload-${item.articleCode}`}>
                   <TableCell className="font-mono text-xs">{item.articleCode}</TableCell>
                   <TableCell className="text-sm">{item.productName}</TableCell>
-                  <TableCell className="text-right font-mono font-semibold text-destructive">
+                  <TableCell className="text-end font-mono font-semibold text-destructive">
                     {item.requested}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-muted-foreground">{item.available}</TableCell>
+                  <TableCell className="text-end font-mono text-muted-foreground">{item.available}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

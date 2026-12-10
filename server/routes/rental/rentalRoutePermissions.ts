@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 import {
   ActiveCompanyPermissionContextError,
@@ -10,8 +11,14 @@ import {
  * or a non-POS user explicitly granted canDeleteRecords.
  */
 export function mayDeleteRentalRecords(role: string, canDeleteRecords: boolean): boolean {
-  if (role === "Developer" || role === "Admin" || role === "Owner") return true;
-  if (role === "POS" || role === "View Only" || role === "Create Only" || role === "ERP Tester") return false;
+  if (hasRolePermission(role, "company.privileged")) return true;
+  if (
+    hasRolePermission(role, "pos.terminal") ||
+    hasRolePermission(role, "restricted.view_only") ||
+    hasRolePermission(role, "restricted.create_only") ||
+    hasRolePermission(role, "restricted.erp_tester")
+  )
+    return false;
   return canDeleteRecords;
 }
 
@@ -36,7 +43,7 @@ export async function requireRentalDeletePermission(req: Request, res: Response,
 export async function requireRentalReconciliationPermission(req: Request, res: Response, next: NextFunction) {
   try {
     const context = await getActiveCompanyPermissionContext(req);
-    if (context.role !== "Admin" && context.role !== "Developer") {
+    if (!hasRolePermission(context.role, "system.admin")) {
       return res.status(403).json({ message: "Administrator or Developer role required" });
     }
     next();

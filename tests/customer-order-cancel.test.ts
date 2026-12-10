@@ -23,7 +23,7 @@ vi.mock("../server/auth", () => ({
   },
 }));
 
-vi.mock("../server/routes/factory/_helpers", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   writeDaybookEntry: harness.writeDaybookEntry,
   recalculateOrderTotals: harness.recalculateOrderTotals,
 }));

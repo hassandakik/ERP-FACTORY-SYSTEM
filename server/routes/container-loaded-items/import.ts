@@ -11,7 +11,7 @@ import { db } from "../../db";
 import { parseId } from "../../lib/parseId";
 import { buildAliasMap, resolveBarcode } from "../helpers/proformaBarcodeHelpers";
 import { supplierContainerLoadedItems } from "@shared/schema";
-import { readContainerPoItems } from "./containerItemsSource";
+import { readContainerPoItems } from "../../services/containers/containerItemsSource";
 
 import { verifyContainerOwnership } from "./_helpers";
 import { z } from "zod";

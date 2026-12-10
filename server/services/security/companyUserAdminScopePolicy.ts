@@ -1,3 +1,5 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+
 export interface CompanyUserRoleRow {
   userId: string;
   companyId: number;
@@ -5,7 +7,9 @@ export interface CompanyUserRoleRow {
 }
 
 export function visibleUserIdsForCompany(rows: readonly CompanyUserRoleRow[], activeCompanyId: number): Set<string> {
-  const developerUserIds = new Set(rows.filter((row) => row.role === "Developer").map((row) => row.userId));
+  const developerUserIds = new Set(
+    rows.filter((row) => hasRolePermission(row.role, "system.developer")).map((row) => row.userId)
+  );
 
   return new Set(
     rows
@@ -22,7 +26,7 @@ export function filterRolesForCompany<T extends { companyId: number }>(
 }
 
 export function isDeveloperTarget(rows: readonly CompanyUserRoleRow[], targetUserId: string): boolean {
-  return rows.some((row) => row.userId === targetUserId && row.role === "Developer");
+  return rows.some((row) => row.userId === targetUserId && hasRolePermission(row.role, "system.developer"));
 }
 
 export function canAccessTargetUser(
@@ -34,7 +38,7 @@ export function canAccessTargetUser(
   const targetRows = rows.filter((row) => row.userId === targetUserId);
   if (!targetRows.some((row) => row.companyId === activeCompanyId)) return false;
 
-  return actorRole === "Developer" || !isDeveloperTarget(targetRows, targetUserId);
+  return hasRolePermission(actorRole, "system.developer") || !isDeveloperTarget(targetRows, targetUserId);
 }
 
 export function canMutateGlobalUserAccount(
@@ -43,7 +47,7 @@ export function canMutateGlobalUserAccount(
   activeCompanyId: number,
   actorRole: string
 ): boolean {
-  if (actorRole === "Developer") return true;
+  if (hasRolePermission(actorRole, "system.developer")) return true;
 
   const targetRows = rows.filter((row) => row.userId === targetUserId);
   if (targetRows.length === 0) return false;
@@ -57,15 +61,15 @@ export function canAssignExistingTargetUser(
   targetUserId: string,
   actorRole: string
 ): boolean {
-  return actorRole === "Developer" || !isDeveloperTarget(rows, targetUserId);
+  return hasRolePermission(actorRole, "system.developer") || !isDeveloperTarget(rows, targetUserId);
 }
 
 export function canAssignRole(actorRole: string, requestedRole: unknown): boolean {
-  return requestedRole !== "Developer" || actorRole === "Developer";
+  return !hasRolePermission(requestedRole, "system.developer") || hasRolePermission(actorRole, "system.developer");
 }
 
 export function canAssignCompany(actorRole: string, requestedCompanyId: unknown, activeCompanyId: number): boolean {
-  if (actorRole === "Developer") return true;
+  if (hasRolePermission(actorRole, "system.developer")) return true;
   const parsedCompanyId = Number(requestedCompanyId);
   return Number.isInteger(parsedCompanyId) && parsedCompanyId > 0 && parsedCompanyId === activeCompanyId;
 }

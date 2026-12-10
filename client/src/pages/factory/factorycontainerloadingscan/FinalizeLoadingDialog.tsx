@@ -8,36 +8,36 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "../customerLoadingFormat";
+import { formatNumber } from "../shared/customerLoadingFormat";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 
 function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
   const { proformaProgress, extraArticles, groupedBalesMap, loadedByArticle } = model;
   return (
-    <div className="max-h-[340px] overflow-y-auto rounded-xl border">
+    <div className="max-h-[340px] overflow-y-auto rounded-xl border max-sm:max-h-none max-sm:overflow-visible">
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
             <TableHead>
               {model.tr("article")} / {model.tr("product")}
             </TableHead>
-            <TableHead className="text-right">{model.tr("proforma")}</TableHead>
-            <TableHead className="text-right">{model.tr("loadedKpi")}</TableHead>
-            <TableHead className="text-right">{model.tr("remaining")}</TableHead>
-            <TableHead className="text-right">{model.tr("status")}</TableHead>
+            <TableHead className="text-end">{model.tr("proforma")}</TableHead>
+            <TableHead className="text-end">{model.tr("loadedKpi")}</TableHead>
+            <TableHead className="text-end">{model.tr("remaining")}</TableHead>
+            <TableHead className="text-end">{model.tr("status")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {proformaProgress.map((line) => {
             const rowClass =
               line.status === "fulfilled"
-                ? "bg-green-50 dark:bg-green-950/40"
+                ? "bg-success-soft"
                 : line.status === "overloaded"
-                  ? "bg-orange-50 dark:bg-orange-950/30"
+                  ? "bg-warning-soft"
                   : line.status === "short"
-                    ? "bg-yellow-50 dark:bg-yellow-950/30"
+                    ? "bg-warning-soft"
                     : line.status === "none"
-                      ? "bg-red-50 dark:bg-red-950/30"
+                      ? "bg-destructive-soft"
                       : "";
             return (
               <TableRow key={line.id} className={rowClass}>
@@ -45,27 +45,27 @@ function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
                   <div className="font-mono text-xs">{line.articleCode}</div>
                   <div className="text-muted-foreground text-xs">{line.productName}</div>
                 </TableCell>
-                <TableCell className="text-right font-mono text-sm">{line.quantity}</TableCell>
-                <TableCell className="text-right font-mono text-sm">{line.totalLoaded}</TableCell>
-                <TableCell className="text-right font-mono text-sm">{line.remaining}</TableCell>
-                <TableCell className="text-right text-sm">
+                <TableCell className="text-end font-mono text-sm">{line.quantity}</TableCell>
+                <TableCell className="text-end font-mono text-sm">{line.totalLoaded}</TableCell>
+                <TableCell className="text-end font-mono text-sm">{line.remaining}</TableCell>
+                <TableCell className="text-end text-sm">
                   {line.status === "fulfilled" && (
-                    <span className="text-green-600 dark:text-green-400 font-semibold">{model.tr("loaded")}</span>
+                    <span className="text-success-soft-foreground font-semibold">{model.tr("loaded")}</span>
                   )}
                   {line.status === "overloaded" && (
-                    <span className="text-orange-600 dark:text-orange-400 font-semibold flex items-center justify-end gap-1">
+                    <span className="text-warning-soft-foreground font-semibold flex items-center justify-end gap-1">
                       <AlertTriangle className="h-3 w-3" />
                       {model.tr("overloaded")} +{line.excess}
                     </span>
                   )}
                   {line.status === "short" && (
-                    <span className="text-yellow-700 dark:text-yellow-300 font-semibold flex items-center justify-end gap-1">
+                    <span className="text-warning-soft-foreground font-semibold flex items-center justify-end gap-1">
                       <AlertTriangle className="h-3 w-3" />
                       {model.tr("lessLoaded")}
                     </span>
                   )}
                   {line.status === "none" && (
-                    <span className="text-red-600 dark:text-red-400 font-semibold flex items-center justify-end gap-1">
+                    <span className="text-destructive-soft-foreground font-semibold flex items-center justify-end gap-1">
                       <AlertTriangle className="h-3 w-3" />
                       {model.tr("missing")}
                     </span>
@@ -85,10 +85,10 @@ function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
                 )}
                 <div className="text-muted-foreground text-xs">{model.tr("notOnProformaAllowed")}</div>
               </TableCell>
-              <TableCell className="text-right font-mono text-sm text-muted-foreground">—</TableCell>
-              <TableCell className="text-right font-mono text-sm font-semibold">{loadedByArticle[code]}</TableCell>
-              <TableCell className="text-right font-mono text-sm text-muted-foreground">—</TableCell>
-              <TableCell className="text-right text-sm">
+              <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
+              <TableCell className="text-end font-mono text-sm font-semibold">{loadedByArticle[code]}</TableCell>
+              <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
+              <TableCell className="text-end text-sm">
                 <Badge variant="outline" className="text-xs text-muted-foreground">
                   {model.tr("notOnProformaAllowed")}
                 </Badge>
@@ -110,21 +110,21 @@ function ReviewTotals({ model }: { model: FactoryContainerLoadingScanModel }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 gap-y-1 rounded-xl border bg-muted/20 px-3 py-2.5 text-sm">
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-green-600 dark:text-green-400 font-medium">
+        <span className="text-success-soft-foreground font-medium">
           {loaded} {model.tr("loaded").toLowerCase()}
         </span>
         {overloaded > 0 && (
-          <span className="text-orange-600 dark:text-orange-400 font-medium">
+          <span className="text-warning-soft-foreground font-medium">
             {overloaded} {model.tr("overloaded").toLowerCase()}
           </span>
         )}
         {lessLoaded > 0 && (
-          <span className="text-yellow-700 dark:text-yellow-300 font-medium">
+          <span className="text-warning-soft-foreground font-medium">
             {lessLoaded} {model.tr("lessLoaded").toLowerCase()}
           </span>
         )}
         {missing > 0 && (
-          <span className="text-red-600 dark:text-red-400 font-medium">
+          <span className="text-destructive-soft-foreground font-medium">
             {missing} {model.tr("missing").toLowerCase()}
           </span>
         )}
@@ -213,7 +213,7 @@ export function FinalizeLoadingDialog({ model }: { model: FactoryContainerLoadin
               disabled={finalizeMutation.isPending || !hasValidDate}
               data-testid="button-confirm-finalize"
             >
-              <CheckCircle className="mr-2 h-4 w-4" />
+              <CheckCircle className="me-2 h-4 w-4" />
               {finalizeMutation.isPending ? model.tr("finalizing") : model.tr("finalizeOnly")}
             </Button>
             {hasRemaining && (

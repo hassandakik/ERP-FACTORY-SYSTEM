@@ -115,7 +115,7 @@ export function LocationWhatsappScheduleDialog({
 
           {scheduleQuery.isLoading ? (
             <div className="py-10 flex items-center justify-center text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin mr-2" />
+              <Loader2 className="h-5 w-5 animate-spin me-2" />
               <span>{releaseDebtEnglish("Loading schedule…")}</span>
             </div>
           ) : scheduleQuery.isError ? (
@@ -138,7 +138,7 @@ export function LocationWhatsappScheduleDialog({
                     (location.whatsappGroupChatId ? "Linked WhatsApp group" : "No group linked")}
                 </p>
                 {!whatsappReady && (
-                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                  <p className="text-xs text-warning-soft-foreground">
                     Link and enable a WhatsApp group from the location WhatsApp settings before turning automatic
                     sending on.
                   </p>
@@ -276,7 +276,7 @@ export function LocationWhatsappScheduleDialog({
               title={recordChanges.reason ?? undefined}
               data-testid="button-save-location-stock-schedule"
             >
-              {saveMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
               Save Schedule
             </Button>
           </DialogFooter>

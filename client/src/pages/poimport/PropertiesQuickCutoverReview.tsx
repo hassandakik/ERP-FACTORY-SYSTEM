@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { PropertiesTestCutoverPanel, reviewedTestLandedTotal, type TestOtwReview, type TestParentReview } from "./PropertiesTestCutoverPanel";
+import { downloadJson } from "@/lib/downloadBlob";
 
 type Props={companyId:number;erpCompanyId:number};
 type Company={id:number;name:string;companyType:string;active:boolean;baseCurrency:string|null;parentCompanyId:number|null};
@@ -55,12 +56,11 @@ function loadDraft(p:Props):Draft{
   catch{return fresh(p);}
 }
 function saveJson(filename:string,value:unknown){
-  const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"}));
-  const a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+  downloadJson(value,filename);
 }
 function positive(value:string,label:string){
   const n=Number(value);
-  if(!/^\d+$/.test(value.trim())||!Number.isSafeInteger(n)||n<=0||n>2147483647)throw new Error("Enter a valid "+label);
+  if(!/^\d+$/.test(value.trim())||!Number.isSafeInteger(n)||n<=0||n>2147483647)throw new Error(`Enter a valid ${label}`);
   return n;
 }
 
@@ -124,7 +124,7 @@ export function PropertiesQuickCutoverReview(props:Props){
         if(old===null)return [];
         const match=data.phase2Review.creditReview.find(x=>x.companyId===c.id);
         if(!match||match.childCreditAccountId!==old||match.heldReasons.length||match.originalParentReceivableAccountId===null)
-          throw new Error("Unresolved former credit pair for "+c.name+"; use detailed review");
+          throw new Error(`Unresolved former credit pair for ${c.name}; use detailed review`);
         return [{companyId:c.id,formerParentReceivableAccountId:match.originalParentReceivableAccountId,
           evidence:"Operator reviewed original child #"+old+" and parent #"+match.originalParentReceivableAccountId+" in baseline "+baseline.digest}];
       });
@@ -132,11 +132,11 @@ export function PropertiesQuickCutoverReview(props:Props){
         const raw=draft.proofs[keyFor(c)];
         if(!raw||!proofFields.some(f=>raw[f].trim()))return {containerId:c.containerId,cost:c.cost!,evidence};
         const localCorrectionVoucherIds=raw.correctionIds.trim()?raw.correctionIds.split(",").map(v=>positive(v.trim(),"correction voucher ID")):[];
-        if(localCorrectionVoucherIds.length>2||new Set(localCorrectionVoucherIds).size!==localCorrectionVoucherIds.length)throw new Error("Use one or two distinct correction IDs for "+c.containerNumber);
+        if(localCorrectionVoucherIds.length>2||new Set(localCorrectionVoucherIds).size!==localCorrectionVoucherIds.length)throw new Error(`Use one or two distinct correction IDs for ${c.containerNumber}`);
         const previousContainerNumber=raw.previousNumber.trim().toUpperCase();
         if(previousContainerNumber&&(!/^[A-Z]{4}\d{7}$/.test(previousContainerNumber)||localCorrectionVoucherIds.length!==1))
-          throw new Error("Previous container number requires one correction journal for "+c.containerNumber);
-        if(raw.evidence.trim().length<8)throw new Error("Review evidence required for "+c.containerNumber);
+          throw new Error(`Previous container number requires one correction journal for ${c.containerNumber}`);
+        if(raw.evidence.trim().length<8)throw new Error(`Review evidence required for ${c.containerNumber}`);
         return {containerId:c.containerId,cost:c.cost!,evidence,parentProof:{
           voucherId:positive(raw.voucherId,"parent voucher ID"),receivableAccountId:positive(raw.receivableId,"receivable account ID"),
           evidence:raw.evidence.trim(),...(localCorrectionVoucherIds.length?{localCorrectionVoucherIds}:{}),...(previousContainerNumber?{previousContainerNumber}:{})}};
@@ -216,7 +216,7 @@ export function PropertiesQuickCutoverReview(props:Props){
               onChange={e=>edit({proofs:{...draft.proofs,[key]:{...p,[f]:e.target.value}}})}/></label>)}</div>
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={()=>{const proofs={...draft.proofs};delete proofs[key];edit({proofs});setExtra(old=>old.filter(x=>x!==key));}}>Clear exception</Button>
         </div>})}
-        <label className="text-sm">Add another parent-journal exception<select value="" className="ml-2 max-w-full rounded border bg-background p-2" disabled={busy}
+        <label className="text-sm">Add another parent-journal exception<select value="" className="ms-2 max-w-full rounded border bg-background p-2" disabled={busy}
           onChange={e=>{if(e.target.value)setExtra(old=>[...new Set([...old,e.target.value])]);}}>
           <option value="">Choose container (optional)</option>{exceptionCandidates.filter(c=>!visibleExceptions.some(v=>v.containerId===c.containerId)).map(c=><option key={keyFor(c)} value={keyFor(c)}>{c.containerNumber} — {name(c.companyId)}</option>)}</select></label>
       </div>

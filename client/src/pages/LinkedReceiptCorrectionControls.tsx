@@ -1,85 +1,85 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { z } from "zod";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { API } from "@/lib/api/endpoints";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { OffloadDetailData } from "./OffloadDetailChargeRow";
+import type { OffloadDetailData } from "./offload-detail/OffloadDetailChargeRow";
 
 type Action = "suspend" | "restore" | "correct-date";
-const titles: Record<Action,string> = {suspend:"Suspend",restore:"Restore", "correct-date":"Edit Offload Date"};
+
+const dateCorrectionSchema = z.object({
+  date: requiredText(),
+  reason: z.string().trim().min(3, "Enter at least 3 characters."),
+});
 
 export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetailData}) {
-  const [action,setAction]=useState<Action | null>(null);
-  const [date,setDate]=useState("");
-  const [reason,setReason]=useState("");
+  const [dateOpen,setDateOpen]=useState(false);
+  const submitting=useRef(false);
+  const form=useFormDialogForm(dateCorrectionSchema,{date:"",reason:""});
   const {toast}=useToast();
   const version=offload.linkedReceiptLifecycleVersion;
   const originalDay=String(offload.offloadedAt).slice(0,10);
-  const onPick=(intent:Action)=>{
-    // Suspend and Restore run straight away; only a date edit needs the dialog.
-    if(intent!=="correct-date"){
-      mutation.mutate({intent,reason:intent==="suspend"?"Suspended from offload page":"Restored from offload page"});
-      return;
-    }
-    setDate(intent==="correct-date"?originalDay:"");
-    setReason("");
-    setAction(intent);
-  };
   const mutation=useMutation({
-    mutationFn:async({intent,reason}:{intent:Action;reason:string})=>{
-      const response=await apiRequest("POST",`/api/offloads/${offload.id}/toggle-optional`,{
+    mutationFn:async({intent,reason,postingDate}:{intent:Action;reason:string;postingDate?:string})=>{
+      const response=await apiRequest("POST",`${API.offloads.root.path}/${offload.id}/toggle-optional`,{
         linkedReceipt:{action:intent,expectedVersion:version,expectedPostingDate:originalDay,
-          ...(intent==="correct-date"?{postingDate:date}:{}),reason},
+          ...(intent==="correct-date"?{postingDate}:{}),reason},
       });
       return response.json();
     },
     onSuccess:async(data)=>{
-      setAction(null);
+      setDateOpen(false);
       await queryClient.invalidateQueries({predicate:({queryKey})=>
-        /^\/api\/(offloads|containers|daybook|tracking)(\/|$)/.test(String(queryKey[0]))});
+        /^\/api\/(offloads|containers|daybook|tracking|stats|inventory|stock|vouchers|ledger-accounts|accounts|account-statement)(\/|$)/.test(String(queryKey[0]))});
       toast({title:data.optional?"Linked offload suspended":"Linked offload updated"});
     },
     onError:(error:Error)=>toast({title:"Linked offload not changed",description:error.message,variant:"destructive"}),
+    onSettled:()=>{submitting.current=false;},
   });
+  const submit=(intent:Action, auditReason:string, postingDate?:string)=>{
+    if(submitting.current) return;
+    submitting.current=true;
+    mutation.mutate({intent,reason:auditReason,postingDate});
+  };
+  const openDate=()=>setDateOpen(true);
+  const date=form.watch("date");
   const canHold=!!offload.linkedReceiptHoldAvailable && typeof version==="number";
   // A legacy stock-compensated suspension (version 2, not a hold) still restores through its verified path.
   const canRestore=!!offload.optional && (offload.linkedReceiptHold ? canHold
     : !!offload.linkedReceiptCorrectionAvailable && version===2);
-  const canEditDate=!offload.optional && !!offload.linkedReceiptCorrectionAvailable && version===1;
-  if(!canRestore && !(canHold && !offload.optional) && !canEditDate) return null;
+  const canEditDate=!offload.optional && (
+    offload.linkedReceiptPeriodic ? canHold && (version===1 || !!offload.linkedReceiptHold)
+      : (!!offload.linkedReceiptCorrectionAvailable || !!offload.linkedReceiptGitDateOnlyAvailable) && version===1
+  );
+  const canCompleteStockHold=canHold && !!offload.optional && !!offload.linkedReceiptHold &&
+    !!offload.linkedReceiptPeriodic && !offload.linkedReceiptStockSuspended;
+  if(!canRestore && !canCompleteStockHold && !(canHold && !offload.optional) && !canEditDate) return null;
   return <>
-    {offload.optional ? (canRestore && <Button variant="outline" disabled={mutation.isPending} onClick={()=>onPick("restore")}>Restore</Button>) : <>
-      {canHold && <Button variant="outline" disabled={mutation.isPending} onClick={()=>onPick("suspend")}>Suspend</Button>}
-      {canEditDate && <Button variant="outline" onClick={()=>onPick("correct-date")}>Edit Offload Date</Button>}
+    {offload.optional ? <>
+      {canRestore && <Button variant="outline" disabled={mutation.isPending} onClick={()=>submit("restore","Restored from offload page")}>Restore</Button>}
+      {canCompleteStockHold && <Button variant="outline" disabled={mutation.isPending} onClick={()=>submit("suspend","Completed stock suspension from offload page")}>Complete stock suspension</Button>}
+    </> : <>
+      {canHold && <Button variant="outline" disabled={mutation.isPending} onClick={()=>submit("suspend","Suspended from offload page")}>Suspend</Button>}
+      {canEditDate && <Button variant="outline" disabled={mutation.isPending} onClick={openDate}>Edit Offload Date</Button>}
     </>}
-    <Dialog open={action!==null} onOpenChange={open=>{if(!open&&!mutation.isPending)setAction(null);}}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{action?titles[action]:"Offload correction"}</DialogTitle>
-          <DialogDescription>
-            {action==="suspend" ? "Put this container on hold and return it to Tracking. Its local charges become optional; stock is not changed."
-              : action==="restore" ? (offload.linkedReceiptHold
-                ? "Return this container to Offloaded on its original offload date and post its local charges again. Stock is not changed."
-                : "Restore the verified stock and journals as of today.")
-              : "Move the effective offload and related journal postings to the selected date."}
-          </DialogDescription>
-        </DialogHeader>
-        {action==="correct-date" && <div>
-          <Label htmlFor="linked-offload-date">New offload date</Label>
-          <Input id="linked-offload-date" type="date" value={date} onChange={event=>setDate(event.target.value)} />
-        </div>}
-        <div><Label htmlFor="linked-offload-reason">Reason</Label><Input id="linked-offload-reason" value={reason}
-          maxLength={1000} onChange={event=>setReason(event.target.value)} /></div>
-        <DialogFooter>
-          <Button variant="outline" disabled={mutation.isPending} onClick={()=>setAction(null)}>Cancel</Button>
-          <Button disabled={!action||reason.trim().length<3||mutation.isPending||
-            (action==="correct-date"&&(!date||date===originalDay))}
-            onClick={()=>{if(action)mutation.mutate({intent:action,reason:reason.trim()});}}>Confirm</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog open={dateOpen} onOpenChange={setDateOpen} form={form} title="Edit Offload Date"
+      description={offload.linkedReceiptGitDateOnlyAvailable
+        ? "Move the offload and its journal to a different date in the same month. This one-time correction does not change stock, sales, or journal amounts."
+        : offload.linkedReceiptPeriodic
+          ? "Move the offload and its charge vouchers in Daybook. Stock and sales will not be changed."
+          : "Move the effective offload and related journal postings to the selected date."}
+      resetValues={{date:originalDay,reason:""}}
+      onSubmit={values=>submit("correct-date",values.reason.trim(),values.date)}
+      pending={mutation.isPending} submitDisabled={!date||date===originalDay}
+      submitLabel="Confirm" otherErrors="caller">
+      <FormTextField control={form.control} name="date" label="New offload date" inputProps={{type:"date"}} />
+      <FormTextField control={form.control} name="reason" label="Reason" inputProps={{maxLength:1000}} />
+    </FormDialog>
   </>;
 }

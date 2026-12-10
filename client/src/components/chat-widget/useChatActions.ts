@@ -2,6 +2,7 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { StockAdjustmentDraft, StockItemDraft, PriceUpdateDraft, FilePatchDraft } from "./chatWidgetTypes";
 import { useChatSendAndConfirmActions, type ChatActionsState } from "./useChatSendAndConfirmActions";
+import { API } from "@/lib/api/endpoints";
 
 export function useChatActions(state: ChatActionsState) {
   const {
@@ -53,14 +54,14 @@ export function useChatActions(state: ChatActionsState) {
   const handleConfirmStockItem = async (resolved: StockItemDraft) => {
     if (!resolved.stockGroupId) return;
     try {
-      await apiRequest("POST", "/api/stock-items", {
+      await apiRequest("POST", API.stockItems.list.path, {
         name: resolved.name,
         code: resolved.code,
         uom: resolved.uom,
         stockGroupId: resolved.stockGroupId,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       setPendingStockItem(null);
       sendMutation.mutate(
         `Stock item "${resolved.name}" (${resolved.code}) created successfully in group "${resolved.stockGroupName}".`

@@ -51,14 +51,14 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
       <div className="mx-3 mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-violet-200 bg-gradient-to-r from-violet-100 via-indigo-50 to-violet-100 dark:border-violet-500/35 dark:from-violet-950/80 dark:via-indigo-950/70 dark:to-violet-950/80">
         <button
           onClick={() => setShowActive((v) => !v)}
-          className="flex min-h-11 min-w-0 flex-1 items-center justify-start gap-2 px-3 py-2 text-left text-xs transition-colors hover:text-violet-700 dark:hover:text-violet-200"
+          className="flex min-h-11 min-w-0 flex-1 items-center justify-start gap-2 px-3 py-2 text-start text-xs transition-colors hover:text-violet-700 dark:hover:text-violet-200"
           data-testid={`button-toggle-active-${agentName}`}
         >
           <Truck className="h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" aria-hidden="true" />
-          <span className="font-semibold tracking-wide text-slate-800 dark:text-violet-100 text-[11px] sm:text-xs">
+          <span className="font-semibold tracking-wide text-foreground dark:text-violet-100 text-[11px] sm:text-xs">
             In Transit — {remainingTransitRows.length} container{remainingTransitRows.length !== 1 ? "s" : ""}
             {prepaidTransitRows.length > 0 && (
-              <span className="ml-1 text-emerald-600 dark:text-emerald-400">({prepaidTransitRows.length} prepaid)</span>
+              <span className="ms-1 text-success-soft-foreground">({prepaidTransitRows.length} prepaid)</span>
             )}{" "}
             ·{" "}
             {formatUsd(
@@ -68,14 +68,14 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
             upcoming duty
           </span>
           {showActive ? (
-            <ChevronUp className="h-3.5 w-3.5 text-slate-500" />
+            <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
           ) : (
-            <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
           )}
         </button>
         {transitTransporters.length > 1 && (
-          <StopRowActivation className="flex items-center gap-1 pr-2">
-            <Filter className="h-3 w-3 text-slate-400 shrink-0" />
+          <StopRowActivation className="flex items-center gap-1 pe-2">
+            <Filter className="h-3 w-3 text-muted-foreground shrink-0" />
             <Select
               value={transitTransporterFilter || "__all__"}
               onValueChange={(v) => setTransitTransporterFilter(v === "__all__" ? null : v)}
@@ -104,7 +104,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
         <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
           <table className="w-full text-xs whitespace-nowrap border-collapse" {...tableProps}>
             <thead>
-              <tr className="border-b border-violet-500/20 bg-slate-100 text-slate-700 dark:bg-violet-950/60 dark:text-violet-100">
+              <tr className="border-b border-violet-500/20 bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
                 {["CONTAINER", "SUPPLIER", "PLATE", "BORDER DATE", "TRANSPORTER", "LOCATION", "DUTY", ""].map((h) => (
                   <th
                     key={h}
@@ -127,16 +127,18 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
               ) : (
                 filteredTransitRows.map((r) => {
                   const canDesignate =
-                    prepaidBudget > 0 && designatedPrepaidSum + Number(r.dutyFee ?? 0) - 0.01 <= prepaidBudget;
+                    !r.trackingOnly &&
+                    prepaidBudget > 0 &&
+                    designatedPrepaidSum + Number(r.dutyFee ?? 0) - 0.01 <= prepaidBudget;
                   return (
                     <tr key={r.id} className="border-b bg-sky-50/30 dark:bg-sky-950/10 text-muted-foreground">
                       <td className="py-0.5 px-2 font-mono text-center">{r.containerNumber}</td>
                       <td className="py-0.5 px-2 text-center">{r.supplierCode ?? r.supplierName ?? "—"}</td>
-                      <td className="py-0.5 px-2 font-mono text-center">{r.numberPlate ?? "—"}</td>
+                      <td className="py-0.5 px-2 font-mono text-center">{r.numberPlate?.trim() || "—"}</td>
                       <td className="py-0.5 px-2 text-center">{fmtD(r.borderDate)}</td>
                       <td className="py-0.5 px-2 text-center">{r.transporter ?? "—"}</td>
                       <td className="py-0.5 px-2 text-center">{r.location ?? "—"}</td>
-                      <td className="py-0.5 px-2 text-right">{formatUsd(r.dutyFee, 0)}</td>
+                      <td className="py-0.5 px-2 text-end">{formatUsd(r.dutyFee, 0)}</td>
                       <td className="py-0.5 px-1 text-center">
                         {canDesignate && (
                           <button
@@ -148,7 +150,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
                             }}
                             title="Designate as prepaid"
                             data-testid={`button-designate-prepaid-${r.id}`}
-                            className="text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                            className="text-muted-foreground hover:text-success-soft-foreground transition-colors"
                           >
                             <ArrowUp className="h-3 w-3" />
                           </button>

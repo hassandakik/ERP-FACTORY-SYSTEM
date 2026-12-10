@@ -32,7 +32,7 @@ export function StatusColumnsMenu({
           data-testid="sb-button-columns"
           aria-label="Choose visible columns"
         >
-          <Columns3 className="mr-1.5 h-4 w-4 text-blue-500" />
+          <Columns3 className="me-1.5 h-4 w-4 text-blue-500" />
           Columns
         </Button>
       </DropdownMenuTrigger>

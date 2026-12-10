@@ -19,7 +19,7 @@ export function FactoryInvoiceDetailFinalizeDialog({ model, isFinalized }: { mod
         <DialogHeader>
           <DialogTitle className="text-base">
             {baleRefArticle?.name}
-            <span className="ml-2 font-mono text-sm text-muted-foreground">({baleRefArticle?.code})</span>
+            <span className="ms-2 font-mono text-sm text-muted-foreground">({baleRefArticle?.code})</span>
           </DialogTitle>
         </DialogHeader>
         {baleRefArticle &&
@@ -35,7 +35,7 @@ export function FactoryInvoiceDetailFinalizeDialog({ model, isFinalized }: { mod
                 <p className="text-xs text-muted-foreground">
                   {balesForArticle.length} bale{balesForArticle.length !== 1 ? "s" : ""} loaded
                   {canExchange && (
-                    <span className="ml-1">
+                    <span className="ms-1">
                       — hover a chip to remove <Trash2 className="inline h-3 w-3" /> or exchange{" "}
                       <ArrowLeftRight className="inline h-3 w-3" />
                     </span>
@@ -52,7 +52,7 @@ export function FactoryInvoiceDetailFinalizeDialog({ model, isFinalized }: { mod
                       {canExchange && (
                         <>
                           <button
-                            className="absolute -top-1.5 -left-1.5 opacity-0 group-hover:opacity-100 touch:opacity-100 bg-background border rounded-full p-0.5 hover-elevate transition-opacity"
+                            className="absolute -top-1.5 -start-1.5 opacity-0 group-hover:opacity-100 touch:opacity-100 bg-background border rounded-full p-0.5 hover-elevate transition-opacity"
                             onClick={() => setRemoveBaleState({ orderBaleId: b.id, reference: b.baleReference })}
                             data-testid={`button-remove-bale-${b.id}`}
                             title="Remove this bale and return to stock"
@@ -60,7 +60,7 @@ export function FactoryInvoiceDetailFinalizeDialog({ model, isFinalized }: { mod
                             <Trash2 className="h-3 w-3 text-destructive" />
                           </button>
                           <button
-                            className="absolute -top-1.5 -right-1.5 opacity-0 group-hover:opacity-100 touch:opacity-100 bg-background border rounded-full p-0.5 hover-elevate transition-opacity"
+                            className="absolute -top-1.5 -end-1.5 opacity-0 group-hover:opacity-100 touch:opacity-100 bg-background border rounded-full p-0.5 hover-elevate transition-opacity"
                             onClick={() => {
                               setExchangeBale({ orderBaleId: b.id, reference: b.baleReference });
                               setNewRefInput("");

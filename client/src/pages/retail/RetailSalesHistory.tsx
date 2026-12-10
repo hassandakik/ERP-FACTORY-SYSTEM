@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { MobileFilters } from "@/components/ui/mobile-filters";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { PeriodFilter } from "@/components/ui/period-filter";
@@ -16,12 +17,16 @@ import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
 import { PaginationBar } from "@/components/PaginationBar";
 import { RetailSalesHistoryColumnFilter } from "./RetailSalesHistoryColumnFilter";
 import { retailSalesHistoryHeaderFields } from "@shared/retailSalesHistoryHeaderFilters";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 /**
  * Retail history workspace: find any past sale by receipt number, customer, item/barcode or date,
  * and inspect one customer's purchases, receipts, returns and exchanges.
  */
 export default function RetailSalesHistory() {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const state = useRetailSalesHistoryState();
   const {
     retailEnabled,
@@ -46,11 +51,24 @@ export default function RetailSalesHistory() {
 
   const sales = historyQuery.data?.items ?? [];
 
+  const receiptField = (
+    <div>
+      <Label htmlFor="retail-history-receipt">{t("retail.retailSalesHistory.receipt")}</Label>
+      <Input
+        id="retail-history-receipt"
+        value={filters.receipt}
+        onChange={(event) => setFilters((current) => ({ ...current, receipt: event.target.value }))}
+        placeholder="123, #123, R-000123"
+        data-testid="retail-history-receipt"
+      />
+    </div>
+  );
+
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 p-3 pb-24 md:p-5 xl:pb-5">
       <RetailNav />
       <PageHeader
-        title="Sales & customer history"
+        title={t("retail.retailSalesHistory.salesCustomerHistory")}
         icon={<History className="h-6 w-6" />}
         subtitle="Search old receipts by number, customer, barcode/item or date. Returns and exchanges are refunded from the amount the customer actually paid."
       />
@@ -58,7 +76,7 @@ export default function RetailSalesHistory() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
-            <UserRound className="h-5 w-5" /> Customer
+            <UserRound className="h-5 w-5" /> {t("retail.retailSalesHistory.customer")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -80,7 +98,7 @@ export default function RetailSalesHistory() {
               <SearchField
                 value={customerTerm}
                 onValueChange={setCustomerTerm}
-                placeholder="Search customer by name, phone or code"
+                placeholder={t("retail.retailSalesHistory.searchCustomerByNamePhoneOr")}
                 data-testid="retail-history-customer-search"
               />
               <div className="space-y-1">
@@ -88,12 +106,12 @@ export default function RetailSalesHistory() {
                   <button
                     key={entry.id}
                     type="button"
-                    className="flex w-full items-center justify-between rounded-sm border px-2 py-1.5 text-left text-sm hover:bg-muted/50"
+                    className="flex w-full items-center justify-between rounded-sm border px-2 py-1.5 text-start text-sm hover:bg-muted/50"
                     onClick={() => setCustomer(entry)}
                     data-no-translate
                   >
                     <span className="truncate">{entry.legalName}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">{entry.code}</span>
+                    <span className="ms-2 text-xs text-muted-foreground">{entry.code}</span>
                   </button>
                 ))}
               </div>
@@ -104,19 +122,19 @@ export default function RetailSalesHistory() {
             <div className="mt-2 space-y-2">
               <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                 <div className="rounded-sm border p-2">
-                  <div className="text-muted-foreground">Purchases</div>
+                  <div className="text-muted-foreground">{t("retail.retailSalesHistory.purchases")}</div>
                   <strong>{customerHistoryQuery.data.summary.saleCount}</strong>
                 </div>
                 <div className="rounded-sm border p-2">
-                  <div className="text-muted-foreground">Total spent</div>
+                  <div className="text-muted-foreground">{t("retail.retailSalesHistory.totalSpent")}</div>
                   <strong>{money(customerHistoryQuery.data.summary.totalSpent)}</strong>
                 </div>
                 <div className="rounded-sm border p-2">
-                  <div className="text-muted-foreground">Refunded</div>
+                  <div className="text-muted-foreground">{t("retail.retailSalesHistory.refunded")}</div>
                   <strong>{money(customerHistoryQuery.data.summary.totalRefunded)}</strong>
                 </div>
                 <div className="rounded-sm border p-2">
-                  <div className="text-muted-foreground">Last purchase</div>
+                  <div className="text-muted-foreground">{t("retail.retailSalesHistory.lastPurchase")}</div>
                   <strong>
                     {customerHistoryQuery.data.summary.lastPurchaseAt
                       ? new Date(customerHistoryQuery.data.summary.lastPurchaseAt).toLocaleDateString()
@@ -126,7 +144,7 @@ export default function RetailSalesHistory() {
               </div>
               {customerHistoryQuery.data.returns.length > 0 && (
                 <div className="space-y-1 rounded-sm border p-2 text-xs">
-                  <div className="font-medium">Returns</div>
+                  <div className="font-medium">{t("retail.retailSalesHistory.returns")}</div>
                   {customerHistoryQuery.data.returns.map((entry) => (
                     <div key={entry.id} className="flex justify-between gap-2" data-no-translate>
                       <span>
@@ -139,7 +157,7 @@ export default function RetailSalesHistory() {
               )}
               {customerHistoryQuery.data.exchanges.length > 0 && (
                 <div className="space-y-1 rounded-sm border p-2 text-xs">
-                  <div className="font-medium">Exchanges</div>
+                  <div className="font-medium">{t("retail.retailSalesHistory.exchanges")}</div>
                   {customerHistoryQuery.data.exchanges.map((entry) => (
                     <div key={entry.id} className="flex justify-between gap-2" data-no-translate>
                       <span>
@@ -157,76 +175,90 @@ export default function RetailSalesHistory() {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-lg">Find a sale</CardTitle>
+          <CardTitle className="text-lg">{t("retail.retailSalesHistory.findASale")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
-            <div>
-              <Label htmlFor="retail-history-receipt">Receipt #</Label>
-              <Input
-                id="retail-history-receipt"
-                value={filters.receipt}
-                onChange={(event) => setFilters((current) => ({ ...current, receipt: event.target.value }))}
-                placeholder="123, #123, R-000123"
-                data-testid="retail-history-receipt"
-              />
-            </div>
-            <div>
-              <Label htmlFor="retail-history-item">Item / name / SKU</Label>
-              <SearchField
-                id="retail-history-item"
-                value={filters.search}
-                onValueChange={(value) => setFilters((current) => ({ ...current, search: value }))}
-                placeholder="Search items..."
-              />
-            </div>
-            <div>
-              <Label htmlFor="retail-history-barcode">Barcode</Label>
-              <Input
-                id="retail-history-barcode"
-                value={filters.barcode}
-                onChange={(event) => setFilters((current) => ({ ...current, barcode: event.target.value }))}
-              />
-            </div>
-            <div className="lg:col-span-2">
-              <Label>Period</Label>
-              <PeriodFilter
-                value={{
-                  fromDate: filters.dateFrom,
-                  toDate: filters.dateTo,
-                  preset: filters.dateFrom || filters.dateTo ? "custom" : "all_time",
-                }}
-                onChange={(v) => setFilters((current) => ({ ...current, dateFrom: v.fromDate, dateTo: v.toDate }))}
-                data-testid="retail-history-period"
-              />
-            </div>
-            <div>
-              <Label htmlFor="retail-history-location">Location</Label>
-              <Select
-                value={filters.locationId === "" ? "__all__" : String(filters.locationId)}
-                onValueChange={(v) =>
-                  setFilters((current) => ({
-                    ...current,
-                    locationId: v !== "__all__" ? Number(v) : "",
-                  }))
-                }
-              >
-                <SelectTrigger id="retail-history-location" className="h-10 w-full px-2 text-sm">
-                  <SelectValue placeholder="All locations" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__all__">All locations</SelectItem>
-                  {(locationsQuery.data ?? [])
-                    .filter((location) => location.id > 0)
-                    .map((location) => (
-                      <SelectItem key={location.id} value={String(location.id)}>
-                        {location.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <MobileFilters
+            label={t("retail.retailSalesHistory.findASale")}
+            quick={receiptField}
+            activeCount={
+              [filters.search, filters.barcode, filters.dateFrom || filters.dateTo, filters.locationId !== ""].filter(
+                Boolean
+              ).length
+            }
+            onClear={() =>
+              setFilters((current) => ({
+                ...current,
+                search: "",
+                barcode: "",
+                dateFrom: "",
+                dateTo: "",
+                locationId: "",
+              }))
+            }
+            data-testid="retail-history-filters"
+          >
+            {(layout) => (
+              <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-6">
+                {layout === "inline" && receiptField}
+                <div>
+                  <Label htmlFor="retail-history-item">{t("retail.retailSalesHistory.itemNameSku")}</Label>
+                  <SearchField
+                    id="retail-history-item"
+                    value={filters.search}
+                    onValueChange={(value) => setFilters((current) => ({ ...current, search: value }))}
+                    placeholder={t("retail.retailSalesHistory.searchItems")}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="retail-history-barcode">{t("retail.retailSalesHistory.barcode")}</Label>
+                  <Input
+                    id="retail-history-barcode"
+                    value={filters.barcode}
+                    onChange={(event) => setFilters((current) => ({ ...current, barcode: event.target.value }))}
+                  />
+                </div>
+                <div className="lg:col-span-2">
+                  <Label>{t("retail.retailSalesHistory.period")}</Label>
+                  <PeriodFilter
+                    value={{
+                      fromDate: filters.dateFrom,
+                      toDate: filters.dateTo,
+                      preset: filters.dateFrom || filters.dateTo ? "custom" : "all_time",
+                    }}
+                    onChange={(v) => setFilters((current) => ({ ...current, dateFrom: v.fromDate, dateTo: v.toDate }))}
+                    data-testid="retail-history-period"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="retail-history-location">{t("retail.retailSalesHistory.location")}</Label>
+                  <Select
+                    value={filters.locationId === "" ? "__all__" : String(filters.locationId)}
+                    onValueChange={(v) =>
+                      setFilters((current) => ({
+                        ...current,
+                        locationId: v !== "__all__" ? Number(v) : "",
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="retail-history-location" className="h-10 w-full px-2 text-sm">
+                      <SelectValue placeholder={t("retail.retailSalesHistory.allLocations")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__all__">{t("retail.retailSalesHistory.allLocations")}</SelectItem>
+                      {(locationsQuery.data ?? [])
+                        .filter((location) => location.id > 0)
+                        .map((location) => (
+                          <SelectItem key={location.id} value={String(location.id)}>
+                            {location.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+          </MobileFilters>
           <RetailHistoryActions {...historyActions} />
         </CardContent>
       </Card>
@@ -235,7 +267,7 @@ export default function RetailSalesHistory() {
         <div
           className="flex flex-wrap gap-1 rounded-md border bg-card p-2"
           role="toolbar"
-          aria-label="Sales history column controls"
+          aria-label={t("retail.retailSalesHistory.salesHistoryColumnControls")}
         >
           {retailSalesHistoryHeaderFields.map((field) => (
             <RetailSalesHistoryColumnFilter key={field} state={state} field={field} />
@@ -273,7 +305,9 @@ export default function RetailSalesHistory() {
         ) : (
           submittedFilters &&
           !historyQuery.isLoading &&
-          !sales.length && <EmptyState title="No sales match those filters." className="p-6 lg:col-span-2" />
+          !sales.length && (
+            <EmptyState title={t("retail.retailSalesHistory.noSalesMatchThoseFilters")} className="p-6 lg:col-span-2" />
+          )
         )}
       </div>
       {historyQuery.data && historyQuery.data.totalPages > 1 && (

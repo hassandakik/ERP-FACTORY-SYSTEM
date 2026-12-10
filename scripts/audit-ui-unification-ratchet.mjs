@@ -5,7 +5,7 @@
  * Guard rails for the UI unification program (docs/ui-unification/plan.md,
  * phase 10). Phases 1–9 moved the client onto shared pieces; this ratchet keeps
  * new code from reintroducing the patterns they replaced. It scans client/src
- * (tests excluded) and counts, per file, five patterns:
+ * (tests excluded) and counts, per file, seven patterns:
  *
  *   native-confirm         window.confirm( / bare confirm( calls.
  *                          Fix: `await confirmAction(...)` from @/lib/confirmAction.
@@ -26,10 +26,28 @@
  *                          tab list (a dialog, a card) may carry the comment
  *                          `ui-unification-local-tabs: <reason>` within the three
  *                          lines above the `<Tabs`; such tab lists are not counted.
- *   hand-built-usd         A "$" literal joined to a .toFixed( / .toLocaleString( call:
+ *   hand-built-usd         A "$" literal joined to a .toFixed( / .toLocaleString( call
+ *                          (or to the shared formatNumber( from client/src/lib/format):
  *                          `$${n.toFixed(2)}`, "$" + n.toFixed(2), or JSX text `$`
  *                          followed by {n.toFixed(2)}. Found through the TypeScript AST.
  *                          Fix: formatUsd / formatMoneyDisplay from @/lib/moneyDisplay.
+ *   icon-button-name       An icon-only <Button>/<button> (size="icon…", or only an
+ *                          icon inside) with no aria-label / aria-labelledby / title
+ *                          and no sr-only text (scripts/lib/iconButtonNames.mjs).
+ *                          Fix: aria-label="Delete" (plain English: the interface
+ *                          translator translates aria-label at runtime).
+ *   raw-table              A JSX <table> or kit <Table> element outside the shared table
+ *                          components listed in tableComponentAllowlist (found through the
+ *                          TypeScript AST, so HTML strings in print builders are not counted).
+ *                          Fix: DataTable from @/components/ui/data-table (columns as
+ *                          configuration, phone card layout built in).
+ *   ad-hoc-dialog-form     A .tsx/.jsx file that renders `<DialogContent` and a form
+ *                          control (`<Input`, `<Textarea`, `<Select`, `<NumericInput`,
+ *                          `<DecimalInput`, `<MoneyInput`, `<input`, `<textarea`,
+ *                          `<select`) but no `<FormDialog`. At most 1 per file.
+ *                          Fix: build the dialog with FormDialog
+ *                          (@/components/form-dialog/FormDialog), system audit
+ *                          2026-12-09 item 2.16.
  *
  * The ui-unification-ratchet section of config/ratchets.json holds the exact per-file count of each
  * check. The gate fails when a file's count rises above its baseline or a file
@@ -50,6 +68,7 @@ import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 
+import { findUnnamedIconButtons } from "./lib/iconButtonNames.mjs";
 import { readRatchet, writeRatchet } from "./lib/ratchets.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -80,6 +99,24 @@ export const CHECKS = {
   "hand-built-usd": {
     title: 'Hand-built "$" money string',
     fix: "Use formatUsd(amount, decimals) or formatMoneyDisplay(amount, { currency: \"USD\" }) from @/lib/moneyDisplay.",
+  },
+  "icon-button-name": {
+    title: "Icon-only button without an accessible name",
+    fix:
+      'Add aria-label="<what it does>" (for example aria-label="Delete") to the button. Use plain English: ' +
+      "the interface translator translates aria-label at runtime; add the phrase to a translation file if it is new.",
+  },
+  "raw-table": {
+    title: "Hand-built <table> / <Table>",
+    fix:
+      "Render the rows with <DataTable columns={...} rows={...} rowKey={...} /> from @/components/ui/data-table. " +
+      "It keeps test ids (rowProps / cellProps), sorts, shows empty/loading/error states and turns rows into cards on phones.",
+  },
+  "ad-hoc-dialog-form": {
+    title: "Dialog form not built with FormDialog",
+    fix:
+      "Build the dialog with <FormDialog> from @/components/form-dialog/FormDialog: useFormDialogForm(schema, defaults), " +
+      "fields from @/components/form-dialog/FormDialogFields, and keep each data-testid on the field (testId=...).",
   },
 };
 
@@ -214,8 +251,24 @@ function countComponentStateTabs(source, relativePath, scan) {
 }
 
 const DOLLAR_AT_END = /\$\s*$/;
+const SHARED_FORMAT_MODULE = /^@\/lib\/format(\/numbers)?$/;
 
-function mentionsNumberFormat(node) {
+// Local names bound to formatNumber imported from the shared format module.
+function sharedFormatterNamesOf(file) {
+  const names = new Set();
+  for (const statement of file.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    if (!SHARED_FORMAT_MODULE.test(statement.moduleSpecifier.text)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const element of bindings.elements) {
+      if ((element.propertyName ?? element.name).text === "formatNumber") names.add(element.name.text);
+    }
+  }
+  return names;
+}
+
+function mentionsNumberFormat(node, sharedFormatterNames = new Set()) {
   let found = false;
   const visit = (current) => {
     if (found) return;
@@ -223,6 +276,16 @@ function mentionsNumberFormat(node) {
       ts.isCallExpression(current) &&
       ts.isPropertyAccessExpression(current.expression) &&
       ["toFixed", "toLocaleString"].includes(current.expression.name.text)
+    ) {
+      found = true;
+      return;
+    }
+    // formatNumber from client/src/lib/format still yields a bare number, so
+    // "$" + formatNumber(n) is as hand-built as "$" + n.toFixed(2).
+    if (
+      ts.isCallExpression(current) &&
+      ts.isIdentifier(current.expression) &&
+      sharedFormatterNames.has(current.expression.text)
     ) {
       found = true;
       return;
@@ -248,16 +311,17 @@ function flattenPlus(node, out = []) {
 }
 
 function countHandBuiltUsd(source, relativePath) {
-  if (!/\$/.test(source) || !/\.(toFixed|toLocaleString)\(/.test(source)) return 0;
+  if (!/\$/.test(source) || !/\.(toFixed|toLocaleString)\(|@\/lib\/format["/]/.test(source)) return 0;
   const kind = relativePath.endsWith(".tsx") || relativePath.endsWith(".jsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const file = ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true, kind);
+  const sharedFormatterNames = sharedFormatterNamesOf(file);
   let hits = 0;
 
   const visit = (node) => {
     if (ts.isTemplateExpression(node)) {
       node.templateSpans.forEach((span, index) => {
         const before = index === 0 ? node.head.text : node.templateSpans[index - 1].literal.text;
-        if (DOLLAR_AT_END.test(before) && mentionsNumberFormat(span.expression)) hits += 1;
+        if (DOLLAR_AT_END.test(before) && mentionsNumberFormat(span.expression, sharedFormatterNames)) hits += 1;
       });
     } else if (
       ts.isBinaryExpression(node) &&
@@ -272,7 +336,7 @@ function countHandBuiltUsd(source, relativePath) {
         const isDollarLiteral =
           (ts.isStringLiteral(operand) || ts.isNoSubstitutionTemplateLiteral(operand)) &&
           DOLLAR_AT_END.test(operand.text);
-        if (isDollarLiteral && mentionsNumberFormat(operands[index + 1])) hits += 1;
+        if (isDollarLiteral && mentionsNumberFormat(operands[index + 1], sharedFormatterNames)) hits += 1;
       }
     } else if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
       const children = node.children;
@@ -284,7 +348,7 @@ function countHandBuiltUsd(source, relativePath) {
           DOLLAR_AT_END.test(text.text) &&
           ts.isJsxExpression(next) &&
           next.expression &&
-          mentionsNumberFormat(next.expression)
+          mentionsNumberFormat(next.expression, sharedFormatterNames)
         ) {
           hits += 1;
         }
@@ -296,6 +360,34 @@ function countHandBuiltUsd(source, relativePath) {
   return hits;
 }
 
+const TABLE_TAGS = new Set(["table", "Table"]);
+
+function countRawTables(source, relativePath) {
+  if (!/\.[jt]sx$/.test(relativePath) || !/<[tT]able[\s>]/.test(source)) return 0;
+  const file = ts.createSourceFile(relativePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let hits = 0;
+  const visit = (node) => {
+    if (
+      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      ts.isIdentifier(node.tagName) &&
+      TABLE_TAGS.has(node.tagName.text)
+    ) {
+      hits += 1;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return hits;
+}
+
+const DIALOG_FORM_CONTROL = /<(?:Input|Textarea|Select|NumericInput|DecimalInput|MoneyInput|input|textarea|select)(?=[\s>/])/;
+
+function countAdHocDialogForms(source) {
+  const code = stripLineComments(source);
+  if (!/<DialogContent(?=[\s>/])/.test(code) || /<FormDialog(?=[\s>/])/.test(code)) return 0;
+  return DIALOG_FORM_CONTROL.test(code) ? 1 : 0;
+}
+
 // --------------------------------------------------------------------------
 // Audit
 // --------------------------------------------------------------------------
@@ -304,6 +396,7 @@ export function measureUiUnification({ root = projectRoot, config }) {
   const scan = config.scan;
   const exportAllowlist = new Set(config.exportHelperAllowlist ?? []);
   const usdAllowlist = new Set(config.moneyHelperAllowlist ?? []);
+  const tableAllowlist = new Set(config.tableComponentAllowlist ?? []);
   const measured = Object.fromEntries(CHECK_IDS.map((id) => [id, {}]));
   const files = collectFiles(root, scan);
 
@@ -315,6 +408,9 @@ export function measureUiUnification({ root = projectRoot, config }) {
       "bare-page-title": relativePath.startsWith(scan.pagesRoot) ? countBarePageTitles(source) : 0,
       "component-state-tabs": countComponentStateTabs(source, relativePath, scan),
       "hand-built-usd": usdAllowlist.has(relativePath) ? 0 : countHandBuiltUsd(source, relativePath),
+      "icon-button-name": /\.[jt]sx$/.test(relativePath) ? findUnnamedIconButtons(source).length : 0,
+      "raw-table": tableAllowlist.has(relativePath) ? 0 : countRawTables(source, relativePath),
+      "ad-hoc-dialog-form": /\.[jt]sx$/.test(relativePath) ? countAdHocDialogForms(source) : 0,
     };
     for (const id of CHECK_IDS) {
       if (counts[id] > 0) measured[id][relativePath] = counts[id];
@@ -323,6 +419,7 @@ export function measureUiUnification({ root = projectRoot, config }) {
   return { files: files.length, measured };
 }
 
+/** @param {{ root?: string; configPath?: string }} [options] */
 export function auditUiUnificationRatchet({ root = projectRoot, configPath } = {}) {
   // Fixtures pass their own standalone config file; the repository's baseline
   // lives in its section of config/ratchets.json.

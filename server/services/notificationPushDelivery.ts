@@ -1,5 +1,6 @@
 import { and, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { db } from "../db";
+import { clusterSingletonTick } from "../lib/clusterJobLease";
 import { logger } from "../lib/logger";
 import {
   notifications,
@@ -187,12 +188,8 @@ export function startWebPushRetryWorker(): void {
   void processPendingWebPush().catch((error: unknown) =>
     logger.error("[WebPush] startup retry failed", { message: String(error) })
   );
-  retryTimer = setInterval(
-    () =>
-      void processPendingWebPush().catch((error: unknown) =>
-        logger.error("[WebPush] retry worker error", { message: String(error) })
-      ),
-    60_000
-  );
+  // One instance retries at a time (audit 4.8); each attempt is still claimed atomically.
+  const tick = clusterSingletonTick("webPushRetry", processPendingWebPush);
+  retryTimer = setInterval(() => void tick(), 60_000);
   retryTimer.unref?.();
 }

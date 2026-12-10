@@ -10,7 +10,7 @@ import {
   type MixCostAccumulator,
   rawSourceUsdRate,
   supplierLockedUsdRate,
-} from "../../../services/factory/baleCostBasis";
+} from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import {

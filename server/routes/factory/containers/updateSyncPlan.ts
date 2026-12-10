@@ -1,6 +1,6 @@
 // Extracted from ./update.ts: works out which freight, goods and commission vouchers a container update must re-sync.
 import { db } from "../../../db";
-import { getOrCreateLedgerAccount } from "../_helpers";
+import { getOrCreateLedgerAccount } from "../helpers/_helpers";
 import { factorySuppliers, vouchers } from "@shared/schema";
 import { eq, and, or, ilike, isNull } from "drizzle-orm";
 import { toMoney } from "../../../lib/money";

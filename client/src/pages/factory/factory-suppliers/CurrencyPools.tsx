@@ -49,7 +49,7 @@ export function CurrencyPools({
       <div className="flex items-center justify-between gap-2 flex-wrap px-4 py-3 border-b bg-muted/20">
         <button
           type="button"
-          className="flex items-center gap-2 cursor-pointer hover-elevate rounded-sm px-1 py-0.5 flex-1 text-left"
+          className="flex items-center gap-2 cursor-pointer hover-elevate rounded-sm px-1 py-0.5 flex-1 text-start"
           onClick={() => toggleStmtSection("currencyPools")}
         >
           <span className="text-sm font-semibold">Currency Pools</span>
@@ -80,7 +80,7 @@ export function CurrencyPools({
               }}
               data-testid="button-fx-convert"
             >
-              <ArrowRightLeft className="h-3.5 w-3.5 mr-1.5" />
+              <ArrowRightLeft className="h-3.5 w-3.5 me-1.5" />
               {statementData.supplier.parentId ? "Settle FX to Broker" : "Settle FX to EUR"}
             </Button>
           )}
@@ -108,21 +108,21 @@ export function CurrencyPools({
                     <TableRow key={group.currencyCode}>
                       <TableCell className="font-semibold">
                         <Badge variant="outline">{group.currencyCode}</Badge>
-                        {isCommissionOnly && <span className="ml-2 text-xs text-muted-foreground">Commission</span>}
+                        {isCommissionOnly && <span className="ms-2 text-xs text-muted-foreground">Commission</span>}
                         {isCrossFreightPool && hasCommission && !isAutoSettled && (
-                          <span className="ml-2 text-xs text-muted-foreground">Freight + Commission</span>
+                          <span className="ms-2 text-xs text-muted-foreground">Freight + Commission</span>
                         )}
                         {isAutoSettled && (
-                          <span className="ml-2 text-xs text-muted-foreground">Freight · In broker pool</span>
+                          <span className="ms-2 text-xs text-muted-foreground">Freight · In broker pool</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right text-sm tabular-nums">
+                      <TableCell className="text-end text-sm tabular-nums">
                         {isCrossFreightPool ? "—" : group.containers.length}
                       </TableCell>
-                      <TableCell className="text-right text-sm tabular-nums">
+                      <TableCell className="text-end text-sm tabular-nums">
                         {isCrossFreightPool ? "—" : formatKg(group.totalKg)}
                       </TableCell>
-                      <TableCell className="text-right text-sm tabular-nums font-medium">
+                      <TableCell className="text-end text-sm tabular-nums font-medium">
                         {isCrossFreightPool
                           ? (() => {
                               const totalFreight = parseFloat(group.totalFreight || "0");
@@ -138,12 +138,12 @@ export function CurrencyPools({
                               const remainingFreight = Math.max(0, netPay - remComm);
                               const freightSettled = remainingFreight < totalFreight - 0.005;
                               return (
-                                <span className="text-orange-600 dark:text-orange-400">
+                                <span className="text-warning-soft-foreground">
                                   {freightSettled ? (
                                     <>
                                       {ccPrefix}
                                       {formatNum(String(remainingFreight.toFixed(2)))}
-                                      <span className="text-xs text-muted-foreground ml-1 line-through">
+                                      <span className="text-xs text-muted-foreground ms-1 line-through">
                                         {formatNum(String(totalFreight.toFixed(2)))}
                                       </span>
                                     </>
@@ -158,14 +158,14 @@ export function CurrencyPools({
                             })()
                           : `${ccPrefix}${formatNum(group.totalValue)}`}
                       </TableCell>
-                      <TableCell className="text-right text-sm tabular-nums text-destructive">
+                      <TableCell className="text-end text-sm tabular-nums text-destructive">
                         {parseFloat(group.totalCommission) > 0 ? (
                           <span>
                             {ccPrefix}
                             {formatNum(group.remainingCommission ?? group.totalCommission)}
                             {group.remainingCommission != null &&
                               parseFloat(group.remainingCommission) < parseFloat(group.totalCommission) && (
-                                <span className="text-xs text-muted-foreground ml-1 line-through">
+                                <span className="text-xs text-muted-foreground ms-1 line-through">
                                   {formatNum(group.totalCommission)}
                                 </span>
                               )}
@@ -174,11 +174,11 @@ export function CurrencyPools({
                           "—"
                         )}
                       </TableCell>
-                      <TableCell className="text-right text-sm tabular-nums font-bold">
+                      <TableCell className="text-end text-sm tabular-nums font-bold">
                         {isAutoSettled ? (
                           <span className="text-muted-foreground text-sm font-normal">In broker pool</span>
                         ) : isOverpaid ? (
-                          <span className="text-green-600 dark:text-green-400">
+                          <span className="text-success-soft-foreground">
                             {ccPrefix}
                             {formatNum(String(Math.abs(netPay)))} CR
                           </span>
@@ -195,7 +195,7 @@ export function CurrencyPools({
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="ml-2 h-6 px-2 text-xs"
+                              className="ms-2 h-6 px-2 text-xs"
                               onClick={() => {
                                 const hasBalance = netPay > 0;
                                 const netPayStr = hasBalance ? group.netPayable : "0";
@@ -239,7 +239,7 @@ export function CurrencyPools({
                               }}
                               data-testid={`button-convert-${group.currencyCode}`}
                             >
-                              <ArrowRightLeft className="h-3 w-3 mr-1" />
+                              <ArrowRightLeft className="h-3 w-3 me-1" />
                               {group.currencyCode === "USD" ? "Transfer" : "Settle"}
                             </Button>
                           )}
@@ -263,19 +263,19 @@ function CurrencyPoolsTableHeader() {
         <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Currency
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Containers
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Total Weight
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Gross Value
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Commission
         </TableHead>
-        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
+        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
           Net Payable
         </TableHead>
       </TableRow>

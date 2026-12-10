@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { resultRows } from "../../../lib/queryResult";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import type { loadFactoryNetPositionEmployees } from "../../../services/factory/netPositionEmployees";
-import type { computeHistoricalFactoryAssetLiabilityOperations } from "../../../services/factory/netPositionHistoricalAssets";
+import type { computeHistoricalFactoryAssetLiabilityOperations } from "../../../services/factory/netpositionhistoricalassets/netPositionHistoricalAssets";
 import type { computeNetPositionSupplierBalances } from "./netPositionSupplierBalances";
 import type { loadNetPositionLedgerBalances } from "./netPositionLedgerBalances";
 import type { classifyFactoryNetPositionLedger } from "./netPositionLedgerClassification";

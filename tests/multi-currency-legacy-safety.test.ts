@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { getCashBankRevaluation } from "../server/services/accounting/cashBankRevaluationService";
+import { getCashBankRevaluation } from "../server/services/accounting/cash-bank-revaluation/cashBankRevaluationService";
 
 async function books(w: FactoryWorld) {
   await w.q(`UPDATE companies SET company_type = 'erp' WHERE id = $1`, [w.companyId]);

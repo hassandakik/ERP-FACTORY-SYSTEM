@@ -2,6 +2,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
 
 import { sumLinkedAmounts } from "@shared/linkedPurchaseOrderAmounts";
 import { useContainerDetailMutations, saleFormSchema } from "./useContainerDetailMutations";
@@ -64,7 +65,7 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
         const containerCost = sumLinkedAmounts([linked.received.landedCost ?? "0", linked.received.localChargeTotal ?? "0"]);
         const totalAmount = containerCost === null ? null : sumLinkedAmounts([containerCost, data.commission || "0"]);
         if (containerCost === null || totalAmount === null) throw new Error("Enter exact USD cents");
-        await apiRequest("POST", "/api/container-sales", {
+        await apiRequest("POST", API.containerSales.root.path, {
           containerId: Number(d.containerId), customerId: Number(data.customerId), saleDate: data.saleDate,
           containerCost, commission: data.commission || "0", commissionAccountId: data.commissionAccountId ? Number(data.commissionAccountId) : undefined,
           totalAmount, currency: "USD", linkedTrade: { tradeId: linked.id, expectedVersion: linked.version, receiptId: linked.received.id },

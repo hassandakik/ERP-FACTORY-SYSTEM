@@ -7,7 +7,7 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
-import { requireAuth } from "../../../auth";
+import { requireAuth, requireNonPOS } from "../../../auth";
 import { snapshotPinnedAccounts } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
@@ -53,6 +53,7 @@ export function registerSnapshotPinnedAccountRoutes(app: Express) {
   app.post(
     "/api/snapshot-pinned-accounts/:cardKey",
     requireAuth,
+    requireNonPOS,
     validateRequest(pinAccountInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {
@@ -85,6 +86,7 @@ export function registerSnapshotPinnedAccountRoutes(app: Express) {
   app.delete(
     "/api/snapshot-pinned-accounts/:cardKey/:accountId",
     requireAuth,
+    requireNonPOS,
     validateRequest(unpinAccountInput),
     async (req: import("express").Request, res: import("express").Response) => {
       try {

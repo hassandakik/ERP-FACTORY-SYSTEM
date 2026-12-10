@@ -17,6 +17,7 @@ import {
   type SummaryParams,
   type SummaryGroup,
 } from "./salesReportBandwidthRoutesHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 
 function parseIdList(value: unknown): number[] {
   if (typeof value !== "string" || !value.trim()) return [];
@@ -185,7 +186,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
   app.get("/api/dashboard/sales-report-all/summary", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const userId = req.session.userId;
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
       const accessibleCompanies = await getAccessibleCompanies(userId);
       const selectedCompanies = filterCompaniesByCodes(accessibleCompanies, req.query.companyFilter);
       // The pooled database connection defaults to the active company under FORCE RLS.
@@ -218,7 +219,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
   app.get("/api/dashboard/sales-report-comparison", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const userId = req.session.userId;
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
+      if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));
       const accessibleCompanies = await getAccessibleCompanies(userId);
       const selectedCompanies = filterCompaniesByCodes(accessibleCompanies, req.query.companyFilter);
       const authorizedIds = accessibleCompanies.map((company) => company.id);

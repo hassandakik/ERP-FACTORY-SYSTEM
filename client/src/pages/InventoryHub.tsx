@@ -4,8 +4,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import LocationInventory from "@/pages/LocationInventory";
-import StockOTW from "@/pages/StockOTW";
-import Containers from "@/pages/ContainersPage";
+import StockOTW from "@/pages/stockotw/StockOTW";
+import Containers from "@/pages/containers-page/ContainersPage";
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 

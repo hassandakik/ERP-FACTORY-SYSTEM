@@ -19,7 +19,7 @@ export function RawStockDesktopRowActions({
   onAddToBatch: (row: RawStockRow) => void;
 }) {
   return (
-    <TableCell className="py-3 text-right pr-4">
+    <TableCell className="py-3 text-end pe-4">
       {recordChanges.allowed && (
         <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100">
           <Button
@@ -45,7 +45,7 @@ export function RawStockDesktopRowActions({
           <Button
             size="icon"
             variant="ghost"
-            className="h-8 w-8 text-emerald-600 hover:bg-emerald-50"
+            className="h-8 w-8 text-success-soft-foreground hover:bg-success-soft"
             onClick={() => onAddToBatch(row)}
             title="Add to mix batch"
             data-testid={`button-batch-${row.supplierId}`}

@@ -8,18 +8,11 @@ import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 const ROOT = process.cwd();
 const read = (relativePath) => fs.readFile(path.join(ROOT, relativePath), "utf8");
 
-const [client, plugin, source] = await Promise.all([
+const [client, source] = await Promise.all([
   readModuleFamily(path.join(ROOT, "client/src/lib/daybookPaginationClient.ts")),
-  read("build/viteHeavyListPaginationPlugin.ts"),
-  read("client/src/pages/factory/FactoryDaybook.tsx"),
+  read("client/src/pages/factory/daybook/FactoryDaybook.tsx"),
 ]);
-
-assert.match(
-  plugin,
-  /import \{ fetchAllDaybookEntries \} from "@\/lib\/daybookPaginationClient";/,
-  "the Daybook transform must install its complete-data client"
-);
-assert.match(client, /const ENDPOINT = "\/api\/factory\/daybook";/, "Daybook endpoint must be targeted");
+assert.match(client, /const ENDPOINT = API\.factory\.daybook\.path;/, "Daybook endpoint must be targeted");
 assert.match(client, /const DEFAULT_LIMIT = 100;/, "Daybook initial page size must remain 100");
 assert.match(client, /fetchAllDaybookEntries/, "complete export loader is required");
 assert.match(client, /for \(let page = 2; page <= totalPages; page \+= 1\)/, "complete loader must fetch every page");
@@ -37,53 +30,19 @@ assert.doesNotMatch(client, /factory-daybook-page-next/, "manual Next pagination
 assert.doesNotMatch(client, /factory-daybook-page-size/, "manual page-size pagination must stay removed");
 assert.match(client, /handleRouteState/, "route changes must clear transient paging state");
 
-assert.match(
-  plugin,
-  /FACTORY_DAYBOOK_MODEL_SUFFIX|FACTORY_DAYBOOK_SHELL_SUFFIX/,
-  "Vite plugin must target the split FactoryDaybook implementation"
-);
-assert.match(plugin, /queryParams\.set\("startDate", startDate\)/, "startDate must always be present");
-assert.match(plugin, /queryParams\.set\("endDate", endDate\)/, "endDate must always be present");
-assert.match(plugin, /All Time/, "empty dates must preserve All Time instead of backend today defaults");
-assert.match(plugin, /optionalStatus/, "optional-status filtering must be sent to the server");
-assert.match(plugin, /debouncedSearchQuery\.trim\(\)/, "debounced search must be sent to the server");
-assert.match(plugin, /queryParams\.set\("minAmount"/, "minimum amount must be sent to the server");
-assert.match(plugin, /queryParams\.set\("maxAmount"/, "maximum amount must be sent to the server");
-assert.match(plugin, /queryParams\.set\("sortOrder"/, "sort direction must be sent to the server");
-assert.match(plugin, /fetchAllDaybookEntries/, "both export modes must use the complete loader");
-assert.match(
-  plugin,
-  /exportFactoryDaybookSummary\(exportEntries, formatDisplayDate\)/,
-  "summary export must use complete entries"
-);
-assert.match(
-  plugin,
-  /exportFactoryDaybookDetailed\(exportEntries, formatDisplayDate\)/,
-  "detailed export must use complete entries"
-);
-assert.match(plugin, /entry\.txType !== "WORKER_EDITED"/, "existing worker-edit exclusion must be preserved");
-assert.match(plugin, /Missing transform target/, "source drift must fail loudly");
-assert.match(plugin, /Ambiguous transform target/, "ambiguous replacements must fail loudly");
-
-const exactMarkers = [
-  'import { queryClient } from "@/lib/queryClient";',
-  'queryParams.set("startDate", startDate || "");',
-  'queryParams.set("endDate", endDate || "");',
-  'queryKey: ["/api/factory/daybook", startDate, endDate, txTypeFilter, currencyFilter],',
-  'const handleExportToExcel = async () => {',
-  'const handleExportDetailedToExcel = async () => {',
-  "exportFactoryDaybookDetailed(filteredEntries, formatDisplayDate)",
-];
 const sourceWithModel = `${source}\n${readModuleFamily(path.join(ROOT, "client/src/pages/factory/daybook/useFactoryDaybookModel.ts"))}`;
-// The model now carries the transform's output in source (the plugin skips it
-// there); its markers replace the pre-transform ones in that case.
+// The complete-data exports and server-side filters live in source (they were
+// once applied by a build-time rewrite, build/viteHeavyListPaginationPlugin.ts).
 const modelDir = "client/src/pages/factory/daybook/";
 const [filterState, exportActions, daybookActions] = await Promise.all([
   read(modelDir + "useFactoryDaybookFilterState.ts"),
   read(modelDir + "factoryDaybookExportActions.ts"),
   read(modelDir + "useFactoryDaybookActions.ts"),
 ]);
-const sharedExport = daybookActions.includes("factoryDaybookExportActions(fd)");
+assert.ok(
+  daybookActions.includes("factoryDaybookExportActions(fd)"),
+  "Daybook exports must go through the shared complete-data export actions"
+);
 assert.match(
   sourceWithModel,
   /return fetchAllDaybookEntries\(new URLSearchParams\(queryParams\), signal\);/,
@@ -99,11 +58,15 @@ function expectUniqueMarker(text, marker) {
   assert.ok(first >= 0, `Missing exact Daybook source marker: ${marker}`);
   assert.equal(text.indexOf(marker, first + marker.length), -1, `Ambiguous Daybook source marker: ${marker}`);
 }
-if (sharedExport) {
+{
   for (const marker of [
     'queryParams.set("startDate", startDate);',
     'queryParams.set("endDate", endDate);',
     'if (statusFilter !== "all") queryParams.set("optionalStatus", statusFilter);',
+    'if (debouncedSearchQuery.trim()) queryParams.set("search", debouncedSearchQuery.trim());',
+    'if (minAmount.trim()) queryParams.set("minAmount", minAmount.trim());',
+    'if (maxAmount.trim()) queryParams.set("maxAmount", maxAmount.trim());',
+    'queryParams.set("sortOrder", sortOrder);',
   ]) expectUniqueMarker(filterState, marker);
   for (const marker of [
     'import { fetchAllDaybookEntries } from "@/lib/daybookPaginationClient";',
@@ -114,8 +77,6 @@ if (sharedExport) {
     "handleExportToExcel: () => exportWorkbook(false)",
     "handleExportDetailedToExcel: () => exportWorkbook(true)",
   ]) expectUniqueMarker(exportActions, marker);
-} else {
-  for (const marker of exactMarkers) expectUniqueMarker(sourceWithModel, marker);
 }
 
 console.log(
@@ -136,7 +97,6 @@ console.log(
         "complete detailed export",
         "worker-edit exclusion preservation",
         "route-state reset",
-        "fail-loud source transforms",
       ],
     },
     null,

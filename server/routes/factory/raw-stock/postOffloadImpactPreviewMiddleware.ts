@@ -6,7 +6,7 @@ import {
   StalePostOffloadImpactPreviewError,
   verifyPostOffloadImpactPreview,
   type PostOffloadImpactPreviewSummary,
-} from "../../../services/factory/postOffloadImpactPreview";
+} from "../../../services/factory/post-offload-impact-preview/postOffloadImpactPreview";
 
 const CREATE_PATH = /\/api\/factory\/containers\/(\d+)\/post-offload-charges\/?(?:\?.*)?$/;
 

@@ -47,7 +47,7 @@ describe("privileged operation enforcement adapter", () => {
     const h = harness({ dryRun: false });
     await middleware(h.req, h.res, h.next);
     expect(h.status).toHaveBeenCalledWith(403);
-    expect(h.json).toHaveBeenCalledWith({ message: "Forbidden" });
+    expect(h.json).toHaveBeenCalledWith({ code: "ROLE_FORBIDDEN", message: "Forbidden" });
     expect(h.next).not.toHaveBeenCalled();
   });
 
@@ -61,7 +61,7 @@ describe("privileged operation enforcement adapter", () => {
         idempotencyKey: "inventory-rebuild:10:2026-07-18:v1",
         sourceId: "inventory-diagnostic-2026-07-18",
       },
-      { passwordConfirmedAt: now - 1_000 },
+      { passwordConfirmedAt: now - 1_000 }
     );
     await middleware(h.req, h.res, h.next);
     expect(h.next).toHaveBeenCalledOnce();
@@ -78,7 +78,7 @@ describe("privileged operation enforcement adapter", () => {
     });
     await middleware(h.req, h.res, h.next);
     expect(h.status).toHaveBeenCalledWith(403);
-    expect(h.json).toHaveBeenCalledWith({ message: "Forbidden" });
+    expect(h.json).toHaveBeenCalledWith({ code: "ROLE_FORBIDDEN", message: "Forbidden" });
   });
 
   it("denies explicit permission sets that omit the route permission", async () => {
@@ -90,7 +90,7 @@ describe("privileged operation enforcement adapter", () => {
         idempotencyKey: "inventory-rebuild:10:v1",
         sourceId: "diagnostic-1",
       },
-      { securityPermissions: ["security.anomalies.read"], securityPermissionsCompanyId: 10 },
+      { securityPermissions: ["security.anomalies.read"], securityPermissionsCompanyId: 10 }
     );
     await middleware(h.req, h.res, h.next);
     expect(h.status).toHaveBeenCalledWith(403);

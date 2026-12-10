@@ -10,7 +10,7 @@ import {
   factoryContainerTrackingChecks,
 } from "../../../shared/schema";
 import { getFactoryTrackingProgress } from "../../services/factory-container-tracking";
-import { getFactoryEtaTrackingSummary } from "../../services/factoryJsonCargoTrackingService";
+import { getFactoryEtaTrackingSummary } from "../../services/factory-json-cargo-tracking/factoryJsonCargoTrackingService";
 import { requireNonPOS } from "../../auth";
 import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 

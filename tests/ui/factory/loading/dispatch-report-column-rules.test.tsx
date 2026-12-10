@@ -7,8 +7,8 @@ import {
   dispatchBaleColumns,
   dispatchReportScope,
   type DispatchArticleRow,
-} from "@/pages/factory/dispatchReportTableColumns";
-import type { Report } from "@/pages/factory/useFactoryLoadingDispatchReportStateTypes";
+} from "@/pages/factory/loading-dispatch/dispatchReportTableColumns";
+import type { Report } from "@/pages/factory/loading-dispatch/useFactoryLoadingDispatchReportStateTypes";
 
 it("finds late article matches without mistaking an unknown expected quantity for zero", () => {
   const columns = dispatchArticleColumns;

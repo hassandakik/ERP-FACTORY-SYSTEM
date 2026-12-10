@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, Response } from "express";
 import { and, eq, isNull } from "drizzle-orm";
 import { userLocations, vouchers } from "@shared/schema";
@@ -26,7 +27,7 @@ export async function requirePosSaleEditWindow(req: Request, res: Response, next
       req.user.role = context.role;
       req.user.canSellNegativeStock = context.canSellNegativeStock;
     }
-    if (context.role !== "POS") {
+    if (!hasRolePermission(context.role, "pos.terminal")) {
       canModifyDate("voucherDate")(req, res, next);
       return;
     }

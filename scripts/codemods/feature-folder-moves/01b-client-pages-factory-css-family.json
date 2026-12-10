@@ -1,0 +1,7 @@
+{
+  "directory": "client/src/pages/factory",
+  "generatedBy": "hand-written fix for batch 1: the stylesheet split family (FactoryLocationInventoryRedesign.css @imports its extracted base) must stay in one folder",
+  "moves": {
+    "client/src/pages/factory/shared/FactoryLocationInventoryRedesignBase.css": "client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryRedesignBase.css"
+  }
+}

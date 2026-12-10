@@ -86,10 +86,10 @@ export function ApproveRevisionDialog({
               <MobileCardsTable className="w-full text-sm">
                 <thead className="bg-muted/40">
                   <tr>
-                    <th className="text-left p-2 font-medium">Item</th>
-                    <th className="text-right p-2 font-medium">Was</th>
-                    <th className="text-right p-2 font-medium">Change</th>
-                    <th className="text-right p-2 font-medium">Now</th>
+                    <th className="text-start p-2 font-medium">Item</th>
+                    <th className="text-end p-2 font-medium">Was</th>
+                    <th className="text-end p-2 font-medium">Change</th>
+                    <th className="text-end p-2 font-medium">Now</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -100,16 +100,16 @@ export function ApproveRevisionDialog({
                       return (
                         <tr key={idx} className="border-t">
                           <td className="p-2 font-medium">{item.stockItemName}</td>
-                          <td className="p-2 text-right font-mono text-muted-foreground">
+                          <td className="p-2 text-end font-mono text-muted-foreground">
                             {formatNumber(parseFloat(item.originalQuantity as string), 0)}
                           </td>
                           <td
-                            className={`p-2 text-right font-mono font-semibold ${delta > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}
+                            className={`p-2 text-end font-mono font-semibold ${delta > 0 ? "text-success-soft-foreground" : "text-destructive"}`}
                           >
                             {delta > 0 ? "+" : ""}
                             {formatNumber(delta, 0)}
                           </td>
-                          <td className="p-2 text-right font-mono font-semibold">
+                          <td className="p-2 text-end font-mono font-semibold">
                             {formatNumber(parseFloat(item.newQuantity as string), 0)}
                           </td>
                         </tr>
@@ -138,7 +138,7 @@ export function ApproveRevisionDialog({
           >
             {approveRevisionMutation.isPending ? (
               <>
-                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                <Loader2 className="h-4 w-4 me-1.5 animate-spin" />
                 Applying…
               </>
             ) : (

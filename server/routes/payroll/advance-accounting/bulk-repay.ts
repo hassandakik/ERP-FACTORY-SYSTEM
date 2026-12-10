@@ -16,7 +16,7 @@ import { factoryWorkers, factoryWorkerAdvances, factoryAdvanceRepayments, ledger
 import { getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
-import { postErpVoucherTx } from "../../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { z } from "zod";
 import {
   emptyQuery,

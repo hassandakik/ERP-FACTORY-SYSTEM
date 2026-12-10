@@ -1,4 +1,5 @@
 // Extracted from ./patches.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -11,6 +12,7 @@ import fs from "fs";
 import { logAIAction } from "../../lib/aiActionPermission";
 import { resolveWorkspacePath, readProjectFileRaw } from "../../lib/codeAgentTools";
 import { z } from "zod";
+import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { emptyBody, emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // filePath and newContent stay optional: the handler answers its own 400 without them.
@@ -36,6 +38,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
   app.post(
     "/api/chatbot/apply-patch",
     requireAuth,
+    requireCodeAgentEnabled,
     requireNonPOS,
     requireRole("Admin", "Owner"),
     validateRequest(applyPatchInput),
@@ -128,7 +131,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       const userRole = req.session.currentRole;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
         return res.status(403).json({ message: "Access denied" });
       }
       const rows = await db
@@ -156,6 +159,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
   app.post(
     "/api/chatbot/revert-patch/:id",
     requireAuth,
+    requireCodeAgentEnabled,
     requireNonPOS,
     requireRole("Admin", "Owner"),
     validateRequest(revertPatchInput),

@@ -31,8 +31,8 @@ describe("Factory customer price list", () => {
   it("lists the first destination's agreed prices and switches destination", async () => {
     const page = await openPrices();
     expect(await screen.findByTestId("row-price-A1")).toHaveTextContent("Alpha Bale");
-    expect(screen.getByTestId("input-price-A1")).toHaveValue(120);
-    expect(screen.getByTestId("input-price-B2")).toHaveValue(95.5);
+    expect(screen.getByTestId("input-price-A1")).toHaveValue("120.00");
+    expect(screen.getByTestId("input-price-B2")).toHaveValue("95.50");
     expect(screen.getByRole("tab", { name: /Price List/ })).toHaveTextContent("Price List2");
     expect(
       screen.getByText("Only L'SHI prices will change here. Existing proforma line prices remain unchanged.")
@@ -75,7 +75,13 @@ describe("Factory customer price list", () => {
     await page.user.type(screen.getByTestId("input-new-price-value"), "0");
     await page.user.click(screen.getByTestId("button-add-price"));
     expect(await screen.findByText("Enter a valid positive new price")).toBeInTheDocument();
+    // The price field drops a typed minus sign (min 0), so a negative price arrives as its digits.
     await page.user.type(screen.getByTestId("input-price-B2"), "-1", {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 5,
+    });
+    expect(screen.getByTestId("input-price-B2")).toHaveValue("1");
+    await page.user.type(screen.getByTestId("input-price-B2"), "0", {
       initialSelectionStart: 0,
       initialSelectionEnd: 5,
     });
@@ -85,8 +91,10 @@ describe("Factory customer price list", () => {
   });
 
   it("removes a price from the selected destination", async () => {
-    const page = await openPrices({ api: (api) => api.delete(`${PRICES}/:code`, { ok: true }) });
+    const page = await openPrices({ confirmHost: true, api: (api) => api.delete(`${PRICES}/:code`, { ok: true }) });
     await page.user.click(await screen.findByRole("button", { name: "Delete A1" }));
+    expect(writeUrls(page)).toEqual([]);
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Price removed from selected destination")).toBeInTheDocument();
     expect(writeUrls(page)).toEqual([
       { method: "DELETE", url: "/api/factory/customer-price-lists/42/A1?destination=L'SHI", body: {} },
@@ -95,6 +103,7 @@ describe("Factory customer price list", () => {
 
   it("reports refused saves and removals", async () => {
     const page = await openPrices({
+      confirmHost: true,
       api: (api) => api.put(PRICES, respond(500, { message: "x" })).delete(`${PRICES}/:code`, respond(500, {})),
     });
     await page.user.type(await screen.findByTestId("input-new-price-code"), "C3");
@@ -102,6 +111,7 @@ describe("Factory customer price list", () => {
     await page.user.click(screen.getByTestId("button-add-price"));
     expect(await screen.findByText("Failed to save destination prices")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Delete B2" }));
+    await page.user.click(await screen.findByTestId("button-confirm-confirm"));
     expect(await screen.findByText("Failed to remove destination price")).toBeInTheDocument();
   });
 

@@ -1,5 +1,5 @@
 /** Builds a historical sales-cost repair movement with test defaults for every field not overridden. */
-import type { HistoricalSalesRepairMovement } from "../../server/services/inventory/historicalSalesCostRepairEngine";
+import type { HistoricalSalesRepairMovement } from "../../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 
 export function movement(
   overrides: Partial<HistoricalSalesRepairMovement> &

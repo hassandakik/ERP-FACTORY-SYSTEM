@@ -1,4 +1,5 @@
 // Extracted from ./DashboardFinancePanelSection.tsx
+import { MoveButtons } from "@/components/ui/move-buttons";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -89,7 +90,7 @@ export function DashboardFinancePanelSectionContent({
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm" variant="outline" disabled={isViewer} data-testid="button-add-cash-account">
-              <Plus className="h-3.5 w-3.5 mr-1" />
+              <Plus className="h-3.5 w-3.5 me-1" />
               Add
             </Button>
           </DialogTrigger>
@@ -113,7 +114,7 @@ export function DashboardFinancePanelSectionContent({
                         ? availableCashAccounts.find((acc) => acc.accountId === selectedAccountId)?.name ||
                           "Select account..."
                         : "Search accounts..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-full p-0" align="start">
@@ -133,7 +134,7 @@ export function DashboardFinancePanelSectionContent({
                             >
                               <Check
                                 className={cn(
-                                  "mr-2 h-4 w-4",
+                                  "me-2 h-4 w-4",
                                   selectedAccountId === account.accountId ? "opacity-100" : "opacity-0"
                                 )}
                               />
@@ -173,7 +174,7 @@ export function DashboardFinancePanelSectionContent({
         <EmptyState title="No accounts added yet" className="min-h-0 py-6" />
       ) : (
         <div className="space-y-1">
-          {displayedCashAccounts.map((dca) => {
+          {displayedCashAccounts.map((dca, index, list) => {
             const balance = parseFloat(String(dca.account.balance || dca.account.currentBalance || 0));
             return (
               <div
@@ -188,8 +189,29 @@ export function DashboardFinancePanelSectionContent({
                 className="flex items-center gap-2 py-2 px-2 rounded-sm hover-elevate group cursor-grab active:cursor-grabbing"
                 data-testid={`cash-account-row-${dca.id}`}
               >
-                <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0" />
+                <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0 max-sm:hidden pointer-coarse:hidden" />
                 <span className="flex-1 text-sm font-medium truncate">{dca.account.name}</span>
+                {!isViewer && (
+                  <MoveButtons
+                    label={dca.account.name}
+                    onMoveUp={
+                      index > 0
+                        ? () => {
+                            dragCashRef.current = dca.id;
+                            handleCashDrop(list[index - 1].id);
+                          }
+                        : undefined
+                    }
+                    onMoveDown={
+                      index < list.length - 1
+                        ? () => {
+                            dragCashRef.current = dca.id;
+                            handleCashDrop(list[index + 1].id);
+                          }
+                        : undefined
+                    }
+                  />
+                )}
                 <span
                   className="text-sm font-bold font-mono text-chart-2 shrink-0"
                   data-testid={`text-balance-${dca.id}`}
@@ -197,9 +219,10 @@ export function DashboardFinancePanelSectionContent({
                   {formatCashAmount(balance)}
                 </span>
                 <Button
+                  aria-label="Remove"
                   size="icon"
                   variant="ghost"
-                  className="ml-1 opacity-100 md:opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0"
+                  className="ms-1 opacity-100 md:opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0"
                   onClick={() => !isViewer && removeAccountMutation.mutate(dca.id)}
                   disabled={isViewer}
                   data-testid={`button-remove-cash-account-${dca.id}`}

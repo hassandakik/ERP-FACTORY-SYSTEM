@@ -4,8 +4,8 @@
  * or sold, with links to its batch and invoice; unknown references say so.
  */
 import { screen, waitFor } from "@testing-library/react";
-import FactoryBaleTracking from "@/pages/factory/FactoryBaleTracking";
-import type { BaleSearchResult } from "@/pages/factory/FactoryBaleTrackingDetailsCard";
+import FactoryBaleTracking from "@/pages/factory/bale-tracking/FactoryBaleTracking";
+import type { BaleSearchResult } from "@/pages/factory/bale-tracking/FactoryBaleTrackingDetailsCard";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 

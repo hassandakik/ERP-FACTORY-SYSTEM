@@ -14,7 +14,7 @@ import {
   reverseFactorySackPayment,
 } from "../../server/services/retail/factorySackSettlement";
 import { readFactorySackTripForIntake } from "../../server/services/retail/readFactorySackTripReconciliation";
-import { postErpVoucherTx } from "../../server/services/accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 export async function checkPairedSackCash(
   w: FactoryWorld,

@@ -99,7 +99,7 @@ function FlagRow({
               disabled={!note.trim() || resolve.isPending}
               data-testid={`negative-stock-flag-close-${flag.id}`}
             >
-              <CheckCircle className="mr-1 h-4 w-4" />
+              <CheckCircle className="me-1 h-4 w-4" />
               {t("negativeStockFlags.close")}
             </Button>
             {resolve.isError && (
@@ -140,7 +140,7 @@ export function NegativeStockFlagsCard() {
     <Card data-testid="negative-stock-flags">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <AlertTriangle className="h-4 w-4 text-amber-500" />
+          <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
           {t("negativeStockFlags.title")}
         </CardTitle>
         <CardDescription>{t("negativeStockFlags.intro")}</CardDescription>

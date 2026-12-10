@@ -6,8 +6,10 @@ import type {
   SackProfitRow,
 } from "@shared/retailSackProfitability";
 import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function reportNumber(value: string | number) {
   const [whole, fraction] = String(value).split(".");
@@ -18,9 +20,9 @@ const dollars = (value: string) =>
 const pct = (value: string | null) => (value === null ? "—" : reportNumber(value) + "%");
 const profitColour = (value: string) =>
   Number(value) > 0
-    ? "text-emerald-700 dark:text-emerald-400"
+    ? "text-success-soft-foreground"
     : Number(value) < 0
-      ? "text-red-700 dark:text-red-400"
+      ? "text-destructive-soft-foreground"
       : undefined;
 
 export function ProfitSummary({ totals }: { totals: SackProfitMetrics }) {
@@ -65,18 +67,10 @@ const measures: [string, keyof SackProfitMetrics][] = [
   ["Loss cost", "lossCost"],
 ];
 
-function measuresFor(row: SackProfitMetrics) {
-  return measures.map(([, key]) => (
-    <td
-      key={key}
-      className={cn(
-        "whitespace-nowrap p-2 text-right tabular-nums",
-        key === "grossProfit" && profitColour(row.grossProfit)
-      )}
-    >
-      {key === "sellThroughPct" || key === "grossMarginPct" ? pct(row[key]) : reportNumber(row[key] as string | number)}
-    </td>
-  ));
+function measureText(metrics: SackProfitMetrics, key: keyof SackProfitMetrics) {
+  return key === "sellThroughPct" || key === "grossMarginPct"
+    ? pct(metrics[key])
+    : reportNumber(metrics[key] as string | number);
 }
 
 type DataRow = { key: string; label: ReactNode; metrics: SackProfitMetrics };
@@ -91,41 +85,35 @@ function ProfitTable({
   rows: DataRow[];
   totals: SackProfitMetrics;
 }) {
+  const columns: DataTableColumn<DataRow>[] = [
+    {
+      id: "label",
+      header: column,
+      rowHeader: true,
+      className: "min-w-48",
+      cell: (row) => row.label,
+      footer: "Filtered total",
+      footerClassName: "whitespace-nowrap font-semibold",
+    },
+    ...measures.map(([label, key]): DataTableColumn<DataRow> => ({
+      id: key,
+      header: label,
+      numeric: true,
+      className: (row) => (key === "grossProfit" ? profitColour(row.metrics.grossProfit) : undefined),
+      cell: (row) => measureText(row.metrics, key),
+      footer: measureText(totals, key),
+      footerClassName: cn("font-semibold", key === "grossProfit" && profitColour(totals.grossProfit)),
+    })),
+  ];
   return (
-    <div className="max-h-[62vh] overflow-auto rounded-lg border">
-      <MobileCardsTable aria-label={title} className="w-full border-separate border-spacing-0 text-left text-sm">
-        <thead className="sticky top-0 z-10 bg-muted">
-          <tr>
-            <th scope="col" className="sticky left-0 z-10 min-w-48 bg-muted p-2">
-              {column}
-            </th>
-            {measures.map(([label]) => (
-              <th scope="col" className="whitespace-nowrap p-2 text-right" key={label}>
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key} className="[&>td]:border-t [&>th]:border-t">
-              <th scope="row" className="sticky left-0 bg-card p-2 font-medium">
-                {row.label}
-              </th>
-              {measuresFor(row.metrics)}
-            </tr>
-          ))}
-        </tbody>
-        <tfoot className="sticky bottom-0 bg-muted font-semibold">
-          <tr>
-            <th scope="row" className="sticky left-0 whitespace-nowrap border-t bg-muted p-2">
-              Filtered total
-            </th>
-            {measuresFor(totals)}
-          </tr>
-        </tfoot>
-      </MobileCardsTable>
-    </div>
+    <DataTable
+      aria-label={title}
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.key}
+      maxHeight="62vh"
+      stickyFirstColumn
+    />
   );
 }
 
@@ -142,9 +130,11 @@ export function SackComparison({
   onSelect: (id: number) => void;
   onOpen: (id: number) => void;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <ProfitTable
-      title="Profit by sack"
+      title={t("retail.retailSackProfitTables.profitBySack")}
       column="Sack"
       totals={totals}
       rows={rows.map((row) => ({
@@ -162,7 +152,7 @@ export function SackComparison({
             <div>
               <button
                 type="button"
-                className="text-left font-semibold text-primary underline underline-offset-2"
+                className="text-start font-semibold text-primary underline underline-offset-2"
                 onClick={() => onOpen(row.sackId)}
               >
                 {row.sackReference}
@@ -200,7 +190,7 @@ export function GroupComparison({
         label: (
           <button
             type="button"
-            className="text-left text-primary underline underline-offset-2"
+            className="text-start text-primary underline underline-offset-2"
             onClick={() => onOpen(row.key)}
           >
             {row.label}
@@ -212,9 +202,11 @@ export function GroupComparison({
 }
 
 export function ItemProfit({ items, totals }: { items: SackProfitItem[]; totals: SackProfitMetrics }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <ProfitTable
-      title="Profit by item and location"
+      title={t("retail.retailSackProfitTables.profitByItemAndLocation")}
       column="Item / location"
       totals={totals}
       rows={items.map((item) => ({
@@ -254,16 +246,22 @@ export function ReportPagination({
   total: number;
   onPage: (offset: number) => void;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="flex flex-wrap items-center justify-end gap-3 text-sm">
       <span className="text-muted-foreground">
-        {offset + 1}–{offset + count} of {reportNumber(total)}
+        {tNode("retail.retailSackProfitTables.of", {
+          value: offset + 1,
+          value2: offset + count,
+          reportNumber: reportNumber(total),
+        })}
       </span>
       <Button size="sm" variant="outline" disabled={!offset} onClick={() => onPage(Math.max(0, offset - 40))}>
-        Previous
+        {t("retail.retailSackProfitTables.previous")}
       </Button>
       <Button size="sm" variant="outline" disabled={next === null} onClick={() => next !== null && onPage(next)}>
-        Next
+        {t("retail.retailSackProfitTables.next")}
       </Button>
     </div>
   );

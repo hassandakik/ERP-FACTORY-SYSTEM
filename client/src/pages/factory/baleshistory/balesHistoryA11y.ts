@@ -2,7 +2,7 @@
  * Accessible names for the Bales history toolbar and table controls, spread
  * together with each control's test id so the components keep their length.
  */
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 
 export const PREV_DATE_BUTTON = labelled("Previous day", "button-prev-date");
 export const NEXT_DATE_BUTTON = labelled("Next day", "button-next-date");

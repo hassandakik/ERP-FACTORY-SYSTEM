@@ -9,14 +9,14 @@ import {
   sanitizeRemoteMouseFrameViewport,
   subscribeRemoteMouseCommands,
   subscribeRemoteMouseResults,
-} from "../server/services/remoteControlCommandService";
+} from "../server/services/remote-control-command/remoteControlCommandService";
 import {
   getRemoteControlSession,
   registerRemoteControlTab,
   resetRemoteControlSessionStateForTests,
   startRemoteControlSession,
-} from "../server/services/remoteControlSessionService";
-import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remoteSupportRuntime";
+} from "../server/services/remote-control-session/remoteControlSessionService";
+import { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } from "../server/services/remote-support-runtime/remoteSupportRuntime";
 import { resetRemoteSupportRolloutForTests, updateRemoteSupportRollout } from "../server/services/remoteSupportRollout";
 
 function buildSession() {

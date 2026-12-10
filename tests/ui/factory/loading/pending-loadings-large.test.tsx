@@ -7,9 +7,9 @@
  */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
-import FactoryPendingLoadings from "@/pages/factory/FactoryPendingLoadings";
-import type { PendingLoad } from "@/pages/factory/FactoryPendingLoadingsTypes";
-import * as priorityScanLoadingControl from "@/pages/factory/PriorityScanLoadingControl";
+import FactoryPendingLoadings from "@/pages/factory/pendingloadings/FactoryPendingLoadings";
+import type { PendingLoad } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
+import * as priorityScanLoadingControl from "@/pages/factory/pendingloadings/PriorityScanLoadingControl";
 import { renderPage } from "../../pageHarness";
 
 const renders = vi.hoisted(() => ({ cards: 0 }));

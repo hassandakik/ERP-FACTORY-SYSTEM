@@ -54,15 +54,15 @@ export function ChangeLinkedProductDialog({
                 <button
                   key={product.id}
                   type="button"
-                  className={`w-full text-left px-3 py-2 text-sm hover-elevate ${model.selectedNewProductId === product.id ? "bg-muted font-semibold" : ""}`}
+                  className={`w-full text-start px-3 py-2 text-sm hover-elevate ${model.selectedNewProductId === product.id ? "bg-muted font-semibold" : ""}`}
                   onClick={() => model.setSelectedNewProductId(product.id)}
                   data-testid={`item-product-${product.id}`}
                 >
                   <span className="font-medium">{product.name}</span>
                   {product.articleCode && (
-                    <span className="ml-2 text-muted-foreground font-mono text-xs">{product.articleCode}</span>
+                    <span className="ms-2 text-muted-foreground font-mono text-xs">{product.articleCode}</span>
                   )}
-                  <span className="ml-2 text-muted-foreground font-mono text-xs">{product.code}</span>
+                  <span className="ms-2 text-muted-foreground font-mono text-xs">{product.code}</span>
                 </button>
               ))
             )}

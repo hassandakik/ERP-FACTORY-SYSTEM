@@ -1,6 +1,7 @@
 import type { RowsExportColumn, RowsExportSheet } from "@/components/export/RowsExportMenu";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import type { StockGroupSummary } from "./locationInventoryTypes";
+import { formatNumber } from "@/lib/format/numbers";
 
 const fields = ["name", "items", "quantity"] as const;
 type Field = (typeof fields)[number];
@@ -19,7 +20,7 @@ export const stockGroupOverviewColumns = defineLoadedTableColumns<StockGroupSumm
 );
 
 export const formatStockGroupQuantity = (quantity: number, exact: boolean) =>
-  (exact ? quantity : Math.floor(quantity)).toLocaleString(undefined, { maximumFractionDigits: 6 });
+  formatNumber((exact ? quantity : Math.floor(quantity)), { maximumFractionDigits: 6 });
 
 type ExportRow = { name: string; items: number; quantity: number };
 const columns: readonly RowsExportColumn<ExportRow>[] = [

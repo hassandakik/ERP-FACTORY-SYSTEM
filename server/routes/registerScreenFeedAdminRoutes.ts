@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { requireAuth } from "../auth";
 import { logger } from "../lib/logger";
 import { screenFeedCursorStore, screenFeedFailureStore, watcherPollStore } from "../screenFeedStore";
-import { stopAllRemoteControlSessions } from "../services/remoteControlSessionService";
+import { stopAllRemoteControlSessions } from "../services/remote-control-session/remoteControlSessionService";
 import { getRemoteSupportCommandAuditHealth } from "../services/remoteSupportCommandAuditQueue";
 import { screenFeedLiveHub } from "../services/screenFeedLiveHub";
 
@@ -13,8 +13,8 @@ import {
   resetRemoteSupportMetrics,
   restoreRemoteSupportBootDefaults,
   updateRemoteSupportFlags,
-} from "../services/remoteSupportRuntime";
-import { screenFeedValidators as validate } from "./screenFeedRoutesSchemas";
+} from "../services/remote-support-runtime/remoteSupportRuntime";
+import { screenFeedValidators as validate } from "./screen-feed/screenFeedRoutesSchemas";
 import { requireDeveloper, runtimeActor } from "./screenFeedRoutesHelpers";
 
 export function registerScreenFeedAdminRoutes(app: Express) {

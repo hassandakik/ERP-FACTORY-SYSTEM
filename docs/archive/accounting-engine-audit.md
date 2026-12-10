@@ -14,7 +14,7 @@ grep -rn "customerBalances.*insert\|insert.*customerBalances" server/ --include=
 grep -rn "syncEmployeeBalancesFromEntries\|addCustomerBalanceEntry" server/
 grep -rn "BEGIN\|COMMIT\|ROLLBACK\|db\.transaction\|pool\.connect" server/
 grep -rn "daybookEntries.*insert\|insert.*daybookEntries" server/
-wc -l server/routes/_helpers.ts server/storage/accounting.ts server/routes/vouchers/*.ts
+wc -l server/routes/helpers/_helpers.ts server/storage/accounting.ts server/routes/vouchers/*.ts
 ```
 
 ---
@@ -25,16 +25,16 @@ These are the accounting helpers already factored out in the codebase:
 
 | Helper | File | Purpose |
 |--------|------|---------|
-| `logAudit()` | `server/routes/_helpers.ts:68` | Write to audit_log |
-| `snapshotVoucherEntries()` | `server/routes/_helpers.ts:108` | Resolve party names for audit |
-| `buildVoucherChangesForCreate/Delete/Update()` | `server/routes/_helpers.ts:221-264` | Build audit change objects |
-| `syncEmployeeBalancesFromEntries()` | `server/routes/_helpers.ts:880` | Update employee balance/deposits/withdrawals |
-| `runIntercompanyPosTransfer()` | `server/routes/_helpers.ts:282` | Auto-post intercompany cash transfer |
-| `upsertIntercompanyVoucher()` | `server/routes/_helpers.ts:439` | Upsert a daily interco voucher + entries |
-| `recalculateIntercompanyForDate()` | `server/routes/_helpers.ts:367` | Rebuild interco vouchers for a date |
-| `getCurrentExchangeRate()` | `server/routes/_helpers.ts:267` | Get latest FX rate |
-| `writeDaybookEntry()` | `server/routes/factory/_helpers.ts:41` | Insert factory daybook entry |
-| `getOrCreateLedgerAccount()` (factory) | `server/routes/factory/_helpers.ts:146` | Find or create ledger acct by code |
+| `logAudit()` | `server/routes/helpers/_helpers.ts:68` | Write to audit_log |
+| `snapshotVoucherEntries()` | `server/routes/helpers/_helpers.ts:108` | Resolve party names for audit |
+| `buildVoucherChangesForCreate/Delete/Update()` | `server/routes/helpers/_helpers.ts:221-264` | Build audit change objects |
+| `syncEmployeeBalancesFromEntries()` | `server/routes/helpers/_helpers.ts:880` | Update employee balance/deposits/withdrawals |
+| `runIntercompanyPosTransfer()` | `server/routes/helpers/_helpers.ts:282` | Auto-post intercompany cash transfer |
+| `upsertIntercompanyVoucher()` | `server/routes/helpers/_helpers.ts:439` | Upsert a daily interco voucher + entries |
+| `recalculateIntercompanyForDate()` | `server/routes/helpers/_helpers.ts:367` | Rebuild interco vouchers for a date |
+| `getCurrentExchangeRate()` | `server/routes/helpers/_helpers.ts:267` | Get latest FX rate |
+| `writeDaybookEntry()` | `server/routes/factory/helpers/_helpers.ts:41` | Insert factory daybook entry |
+| `getOrCreateLedgerAccount()` (factory) | `server/routes/factory/helpers/_helpers.ts:146` | Find or create ledger acct by code |
 | `addCustomerBalanceEntry()` | `server/storage/accounting.ts:1257` | Insert running-balance customer ledger row |
 | `getOrCreateLedgerAccount()` (storage) | `server/storage/accounting.ts:76` | Full version with deleted-at recovery |
 | `createVoucher()` | `server/storage/accounting.ts:530` | Single-row insert into vouchers |
@@ -136,7 +136,7 @@ These are the accounting helpers already factored out in the codebase:
 - **Risk**: **NEEDS VERIFICATION / LEAVE ALONE** — multi-company legs, settlement logic
 
 ### F07 — POS Sale
-- **File**: `server/routes/posRoutes.ts`
+- **File**: `server/routes/pos/posRoutes.ts`
 - **Routes**: `POST /api/pos/sales`, `PUT /api/vouchers/:id/sales`
 - **Business action**: Record a point-of-sale cash or credit sale
 - **Creates vouchers**: YES (Sales type)
@@ -152,7 +152,7 @@ These are the accounting helpers already factored out in the codebase:
 - **Risk**: **NEEDS VERIFICATION / LEAVE ALONE** — dual mode (standard ERP / SP partner), stock + accounting in same tx
 
 ### F08 — Credit Note
-- **File**: `server/routes/creditNoteRoutes.ts`
+- **File**: `server/routes/credit-note/creditNoteRoutes.ts`
 - **Business action**: Issue a credit note against a sale, reverse stock
 - **Creates vouchers**: YES
 - **Creates voucherEntries**: YES (12 inserts in this file)
@@ -177,7 +177,7 @@ These are the accounting helpers already factored out in the codebase:
 - **Risk**: **NEEDS VERIFICATION / LEAVE ALONE** — unique SP voucher numbering (SP-OTW-REV-*, SP-STOCK-*, SP-OPNSTK-*), filtered from normal ledger views, intercompany IC posting
 
 ### F10 — Employee Accounting
-- **File**: `server/routes/employeeRoutes.ts`
+- **File**: `server/routes/employee/employeeRoutes.ts`
 - **Business action**: Employee salary advances, deductions, manual journal entries for employees
 - **Creates vouchers**: YES (1 direct `db.insert(vouchers)` at line 2157 + many via entries)
 - **Creates voucherEntries**: YES (22 inserts)
@@ -299,7 +299,7 @@ These are the accounting helpers already factored out in the codebase:
 - **Risk**: **MODERATE** — stock + voucher paired; keep together
 
 ### F21 — Factory Customer Order Charges
-- **File**: `server/routes/factory/customer-orders/orderChargesRoutes.ts`
+- **File**: `server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts`
 - **Business action**: Add charges (freight, misc) to customer orders
 - **Creates vouchers**: YES
 - **Creates voucherEntries**: YES (8 inserts)
@@ -420,12 +420,12 @@ All business logic (balance sync, audit log, notifications, daybook) stays in th
 
 ### Pattern B — `getOrCreateLedgerAccount` Duplication
 - `server/storage/accounting.ts:76` — full version with deletedAt recovery and race-condition retry
-- `server/routes/factory/_helpers.ts:146` — simpler version (code lookup only, no name fallback)
+- `server/routes/factory/helpers/_helpers.ts:146` — simpler version (code lookup only, no name fallback)
 
 These have different signatures and behavior. **Decision: leave both in place. Document only.**
 
 ### Pattern C — `syncEmployeeBalancesFromEntries` Already Centralized
-Already in `server/routes/_helpers.ts`. Called from:
+Already in `server/routes/helpers/_helpers.ts`. Called from:
 - `voucherCreateRoutes.ts`, `voucherPaymentRoutes.ts`, `voucherJournalRoutes.ts`,
   `voucherSalesUpdateRoutes.ts`, `voucherPurchaseUpdateRoutes.ts`, `voucherTransferRoutes.ts`,
   `importRoutes.ts`, `balanceRepairRoutes.ts`
@@ -437,7 +437,7 @@ Already in `server/storage/accounting.ts`. Called from multiple routes.
 No further extraction needed.
 
 ### Pattern E — `writeDaybookEntry` Already Centralized
-Already in `server/routes/factory/_helpers.ts`. Called by all factory flows that need daybook.
+Already in `server/routes/factory/helpers/_helpers.ts`. Called by all factory flows that need daybook.
 No further extraction needed.
 
 ---
@@ -460,10 +460,10 @@ No further extraction needed.
 
 ## Target Output — Service Layer
 
-### `server/services/accounting/accountingTypes.ts`
+### `server/services/accounting/account/accountingTypes.ts`
 Shared TypeScript types for entry payloads and the voucher+entries insert result.
 
-### `server/services/accounting/voucherPostingService.ts`
+### `server/services/accounting/voucher/voucherPostingService.ts`
 Exports `insertVoucherWithEntriesTx()` — the safe Pattern A extraction.
 Thin wrapper: accepts a Drizzle tx handle, voucher fields, and entry fields. Returns `{ voucher, entries }`.
 No business logic. No balance sync. No audit log. No side effects.
@@ -476,7 +476,7 @@ Re-exports from the above two files.
 ## Files Intentionally NOT Changed
 
 - `server/routes/spRoutes.ts`
-- `server/routes/posRoutes.ts`
+- `server/routes/pos/posRoutes.ts`
 - `server/routes/fiscalTransferRoutes.ts`
 - `server/routes/vouchers/voucherTransferRoutes.ts`
 - `server/routes/vouchers/voucherSalesUpdateRoutes.ts`
@@ -492,7 +492,7 @@ Re-exports from the above two files.
 - `server/routes/rental/_rentalShared.ts`
 - `shared/schema.ts`
 - `server/inventoryHelper.ts`
-- `server/routes/_helpers.ts` (except additive only)
+- `server/routes/helpers/_helpers.ts` (except additive only)
 - `server/storage/accounting.ts` (except additive only)
 
 ---

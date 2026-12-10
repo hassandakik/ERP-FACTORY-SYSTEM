@@ -15,7 +15,7 @@ const TEST_PREFIX = "w3integ";
 const DATE = "2026-09-15";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let assetId: number;
 
 // The voucher and its lines go in one transaction: the voucher balance guard

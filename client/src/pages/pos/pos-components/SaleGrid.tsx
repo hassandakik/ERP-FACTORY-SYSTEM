@@ -4,6 +4,8 @@ import type { PosToast, SaleRow } from "./posTypes";
 import { PosCartCell, PosCartGrid, PosCartRow, PosCartSummary } from "./PosCartGrid";
 import type { POSColumn } from "../utils/posCalculations";
 import { SaleGridProfitCell } from "./SaleGridProfitCell";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export interface SaleGridProps {
   rows: SaleRow[];
@@ -55,6 +57,8 @@ export function SaleGrid({
   toast,
   isEditMode = false,
 }: SaleGridProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const validCount = rows.filter((r) => r.amount > 0).length;
   const qty = rows.reduce((s, r) => s + (r.quantity || 0), 0);
   const total = rows.reduce((s, r) => s + (r.amount || 0), 0);
@@ -83,8 +87,8 @@ export function SaleGrid({
                   // Show warning but do NOT call e.preventDefault() — that
                   // would block focus on every input and lock the entire grid.
                   toast({
-                    title: "Select an item first",
-                    description: `Row ${invalidIdx + 1} has an incomplete item. Please choose an item from the list.`,
+                    title: t("pos.saleGrid.selectAnItemFirst"),
+                    description: t("pos.saleGrid.rowHasAnIncompleteItemPlease", { value: String(invalidIdx + 1) }),
                     variant: "destructive",
                   });
                   focusCell(invalidIdx, 0);
@@ -99,7 +103,7 @@ export function SaleGrid({
                       size="icon"
                       onClick={() => handleDeleteRow(rowIndex)}
                       className="h-8 w-8"
-                      aria-label={`Remove line ${rowIndex + 1}`}
+                      aria-label={t("pos.saleGrid.removeLine", { value: String(rowIndex + 1) })}
                       data-testid={`button-delete-row-${rowIndex}`}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
@@ -162,8 +166,8 @@ export function SaleGrid({
                       !row.stockItemId
                     ) {
                       toast({
-                        title: "Invalid item",
-                        description: "Please select an item from the list.",
+                        title: t("pos.saleGrid.invalidItem"),
+                        description: t("pos.saleGrid.pleaseSelectAnItemFromThe"),
                         variant: "destructive",
                       });
                       setTimeout(() => {
@@ -185,12 +189,12 @@ export function SaleGrid({
                   }}
                   readOnly={col.key === "amount"}
                   className={`w-full h-full px-1.5 sm:px-3 bg-transparent outline-hidden focus:bg-accent/20 text-xs sm:text-sm ${
-                    col.key === "quantity" || col.key === "rate" || col.key === "amount" ? "font-mono text-right" : ""
+                    col.key === "quantity" || col.key === "rate" || col.key === "amount" ? "font-mono text-end" : ""
                   } ${col.key === "amount" ? "cursor-not-allowed" : ""} ${
                     col.key === "quantity" && getStockWarning(row) ? "text-destructive font-bold" : ""
                   }`}
                   placeholder={col.key === "itemName" ? "Type to search..." : ""}
-                  aria-label={`${col.label}, line ${rowIndex + 1}`}
+                  aria-label={t("pos.saleGrid.line", { label: String(col.label), value: String(rowIndex + 1) })}
                   data-testid={`input-${col.key}-${rowIndex}`}
                 />
               )}

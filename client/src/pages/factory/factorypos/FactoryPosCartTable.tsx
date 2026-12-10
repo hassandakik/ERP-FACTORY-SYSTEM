@@ -9,6 +9,7 @@
 import { Plus, Trash2, CreditCard, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { COLUMNS, formatNum } from "./utils";
 import type { FactoryPosModel } from "./useFactoryPosModel";
@@ -58,7 +59,7 @@ function CreditSaleSummary({ model }: { model: FactoryPosModel }) {
 function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
   const { ccPrefix, totalExpenseAmount, netTotal } = model;
   return (
-    <div className="sm:max-w-lg ml-auto space-y-2">
+    <div className="sm:max-w-lg ms-auto space-y-2">
       {model.expenseRows.map((exp, idx) => (
         <div key={exp.id} className="flex gap-2 items-center">
           <Select value={exp.accountId} onValueChange={(v) => model.updateExpenseRow(idx, "accountId", v)}>
@@ -80,16 +81,16 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
             className="w-28 shrink-0"
             data-testid={`input-expense-description-${idx}`}
           />
-          <Input
-            type="number"
+          <NumericInput
             inputMode="decimal"
             placeholder="Amount"
             value={exp.amount}
             onChange={(e) => model.updateExpenseRow(idx, "amount", e.target.value)}
-            className="w-24 shrink-0 text-right font-mono"
+            className="w-24 shrink-0 text-end font-mono"
             data-testid={`input-expense-amount-${idx}`}
           />
           <Button
+            aria-label="Remove"
             variant="ghost"
             size="icon"
             onClick={() => model.removeExpenseRow(idx)}
@@ -104,10 +105,10 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
           variant="outline"
           size="sm"
           onClick={model.addExpenseRow}
-          className="rounded-xl border-orange-500/40 text-orange-600 hover:border-orange-500 hover:bg-orange-500/10 dark:text-orange-400"
+          className="rounded-xl border-warning-soft-border text-warning-soft-foreground hover:border-warning hover:bg-warning-soft"
           data-testid="button-add-deduction"
         >
-          <Plus className="h-3.5 w-3.5 mr-1" />
+          <Plus className="h-3.5 w-3.5 me-1" />
           Add Deduction
         </Button>
         {totalExpenseAmount > 0 && (
@@ -137,18 +138,19 @@ function ExpenseDeductions({ model }: { model: FactoryPosModel }) {
 function CartRows({ model }: { model: FactoryPosModel }) {
   const { ccPrefix } = model;
   return (
-    <div className="max-h-[calc(100vh-24rem)] min-h-[215px] overflow-y-auto">
+    <div className="max-h-[calc(100dvh-24rem)] min-h-[215px] overflow-y-auto">
       {model.rows.map((row, idx) => (
         <div key={row.id} className="flex border-b border-muted/50 hover-elevate">
-          <div className="w-10 flex items-center justify-center border-r border-muted/50 h-10 text-xs text-muted-foreground">
+          <div className="w-10 flex items-center justify-center border-e border-muted/50 h-10 text-xs text-muted-foreground">
             {row.productId ? idx + 1 : ""}
           </div>
           {COLUMNS.map((col) => (
-            <div key={col.key} className={`${col.width} border-r h-10 ${col.key === "amount" ? "bg-muted/30" : ""}`}>
+            <div key={col.key} className={`${col.width} border-e h-10 ${col.key === "amount" ? "bg-muted/30" : ""}`}>
               {col.key === "delete" ? (
                 row.productId ? (
                   <div className="flex items-center justify-center h-full">
                     <Button
+                      aria-label="Delete"
                       variant="ghost"
                       size="icon"
                       onClick={() => model.deleteRow(idx)}
@@ -187,7 +189,7 @@ function CartRows({ model }: { model: FactoryPosModel }) {
                     row.productId && model.updateRow(idx, col.key as "quantity" | "unitPrice", e.target.value)
                   }
                   readOnly={!row.productId || !!row.refSacReference}
-                  className={`w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 text-sm font-mono text-right ${!row.productId ? "cursor-default" : ""}`}
+                  className={`w-full h-full px-3 bg-transparent outline-hidden focus:bg-accent/20 text-sm font-mono text-end ${!row.productId ? "cursor-default" : ""}`}
                   data-testid={`input-${col.key}-${idx}`}
                 />
               )}
@@ -196,8 +198,11 @@ function CartRows({ model }: { model: FactoryPosModel }) {
         </div>
       ))}
       {model.validRows.length === 0 && (
-        <div className="flex min-h-44 flex-col items-center justify-center gap-2 px-4 py-7 text-center" data-testid="pos-empty-state">
-          <span className="rounded-2xl bg-orange-500/10 p-4 text-orange-500">
+        <div
+          className="flex min-h-44 flex-col items-center justify-center gap-2 px-4 py-7 text-center"
+          data-testid="pos-empty-state"
+        >
+          <span className="rounded-2xl bg-warning-soft p-4 text-warning-soft-foreground">
             <ShoppingCart className="h-9 w-9" aria-hidden="true" />
           </span>
           <p className="text-base font-semibold">Add products to the POS</p>
@@ -217,14 +222,14 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
       <div className="table-responsive">
         <div className="min-w-[400px]">
           {/* Header */}
-          <div className="sticky top-0 z-30 flex border-b border-orange-500/25 bg-orange-500/10 dark:bg-orange-500/15">
-            <div className="w-10 flex items-center justify-center border-r border-muted h-10 text-xs text-muted-foreground">
+          <div className="sticky top-0 z-30 flex border-b border-warning-soft-border bg-warning-soft">
+            <div className="w-10 flex items-center justify-center border-e border-muted h-10 text-xs text-muted-foreground">
               #
             </div>
             {COLUMNS.map((col) => (
               <div
                 key={col.key}
-                className={`${col.width} flex items-center px-3 border-r border-muted h-10 text-xs text-muted-foreground`}
+                className={`${col.width} flex items-center px-3 border-e border-muted h-10 text-xs text-muted-foreground`}
               >
                 {col.label}
               </div>
@@ -237,19 +242,19 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
       </div>
 
       {/* Total Section */}
-      <div className="space-y-3 border-t border-orange-500/15 bg-gradient-to-r from-orange-500/5 via-card to-orange-500/10 p-4">
+      <div className="space-y-3 border-t border-warning-soft-border bg-gradient-to-r from-orange-500/5 via-card to-orange-500/10 p-4">
         {/* Summary row */}
-        <div className="flex flex-col sm:flex-row sm:justify-end items-stretch sm:items-center gap-2 sm:gap-6 sm:max-w-lg ml-auto">
+        <div className="flex flex-col sm:flex-row sm:justify-end items-stretch sm:items-center gap-2 sm:gap-6 sm:max-w-lg ms-auto">
           <div className="flex items-center justify-between sm:justify-start gap-2 text-sm flex-wrap">
             <span className="text-muted-foreground">Items:</span>
             <span className="font-mono">{validRows.length}</span>
-            <span className="text-muted-foreground ml-2">Qty:</span>
+            <span className="text-muted-foreground ms-2">Qty:</span>
             <span className="font-mono" data-testid="text-total-qty">
               {totalQty}
             </span>
             {totalWeight > 0 && (
               <>
-                <span className="text-muted-foreground ml-2">Wt:</span>
+                <span className="text-muted-foreground ms-2">Wt:</span>
                 <span className="font-mono" data-testid="text-total-weight">
                   {formatNum(totalWeight)} kg
                 </span>
@@ -258,7 +263,10 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
           </div>
           <div className="flex items-center justify-between sm:justify-start gap-2">
             <span className="text-lg font-medium">Total:</span>
-            <span className="rounded-xl bg-orange-600 px-4 py-2 font-mono text-xl font-bold tabular-nums text-white shadow-sm dark:bg-orange-500 sm:text-2xl" data-testid="text-grand-total">
+            <span
+              className="rounded-xl bg-orange-600 px-4 py-2 font-mono text-xl font-bold tabular-nums text-white shadow-sm dark:bg-orange-500 sm:text-2xl"
+              data-testid="text-grand-total"
+            >
               {ccPrefix}
               {formatNum(total)}
             </span>

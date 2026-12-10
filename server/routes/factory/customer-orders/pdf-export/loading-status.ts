@@ -10,7 +10,7 @@ import { logger } from "../../../../lib/logger";
 import { contentDisposition } from "../../../../lib/contentDisposition";
 import { requireAuth } from "../../../../auth";
 
-import { buildExportFilename } from "../orderHelpers";
+import { buildExportFilename } from "../shared/orderHelpers";
 import { loadOrderLoadingStatus } from "./loadOrderLoadingStatus";
 import { buildLoadingStatusRows } from "./buildLoadingStatusRows";
 import { writeLoadingStatusWorkbook } from "./writeLoadingStatusWorkbook";

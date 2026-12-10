@@ -15,7 +15,7 @@ import { eq, and, inArray, isNull } from "drizzle-orm";
 
 export const rebuildInventoryInput = {
   query: emptyQuery,
-  // client/src/pages/InventoryRepair.tsx sends { dryRun: boolean }; absent means a dry run. The other
+  // client/src/pages/inventory-repair/InventoryRepair.tsx sends { dryRun: boolean }; absent means a dry run. The other
   // fields are read by the requireValidatedUnsafeInput / requirePrivilegedOperation layer in adminRoutes.ts.
   body: z.strictObject({
     dryRun: z.boolean().optional(),

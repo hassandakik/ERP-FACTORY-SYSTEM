@@ -34,7 +34,8 @@ for (const p of files) {
   byModule[moduleName] = (byModule[moduleName] ?? 0) + 1;
   const lines = raw.split(/\r?\n/).length - Number(raw.endsWith("\n"));
   const sf=ts.createSourceFile(p,raw,ts.ScriptTarget.Latest,true,p.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-  let funcs=0, branches=0, specs=[];
+  let funcs=0, branches=0;
+  const specs=[];
   const visit=node=>{
     if (ts.isFunctionDeclaration(node)||ts.isFunctionExpression(node)||ts.isArrowFunction(node)||ts.isMethodDeclaration(node)||ts.isConstructorDeclaration(node)||ts.isGetAccessorDeclaration(node)||ts.isSetAccessorDeclaration(node)) funcs++;
     if (ts.isIfStatement(node)||ts.isConditionalExpression(node)||ts.isCaseClause(node)||ts.isCatchClause(node)||ts.isForStatement(node)||ts.isForInStatement(node)||ts.isForOfStatement(node)||ts.isWhileStatement(node)||ts.isDoStatement(node)) branches++;

@@ -38,7 +38,7 @@ the tests, so they are listed rather than removed:
 | `server/services/accounting/financialCloseService.ts` | Period-close service with two test suites; not wired to a route. |
 | `server/services/accounting/historicalReconciliationCorruptionAudit.ts` | Audit routine; test-only. |
 | `server/services/audit/auditCoverageSource.ts` | Used by audit-coverage tests only. |
-| `server/services/factory/mixBatchCostingIntegrityService.ts`, `rawStockCostingIntegrityService.ts`, `mixSourceInventoryOwnership.ts` | Costing integrity checks; test-only. |
+| `server/services/factory/mix-batch-costing-integrity/mixBatchCostingIntegrityService.ts`, `rawStockCostingIntegrityService.ts`, `mixSourceInventoryOwnership.ts` | Costing integrity checks; test-only. |
 | `server/services/inventory/stockMovementReversal.ts` | Exact stock reversal; test-only. |
 | `server/services/sp-sales-form-v2/buildSummarySheet.ts`, `buildSummaryItemwiseSheet.ts`, `buildAgeingSheet.ts` | The live `spSalesFormExportV2.ts` no longer adds these sheets; restored by the 2026-09-01 tree restore. |
 | `server/services/syncSalesItemCosts.ts` | Pinned by `tests/container-offload-historical-cost-immutability.test.ts` and `config/write-evidence-baseline.json`. |

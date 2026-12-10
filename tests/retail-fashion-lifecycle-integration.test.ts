@@ -16,8 +16,8 @@ const TEST_PREFIX = "retailfashionlife";
 const describeWithDatabase = process.env.DATABASE_URL ? describe : describe.skip;
 
 let app: Awaited<ReturnType<typeof setupTestApp>>;
-let manager: request.SuperAgentTest;
-let cashier: request.SuperAgentTest;
+let manager: ReturnType<typeof request.agent>;
+let cashier: ReturnType<typeof request.agent>;
 let companyId = 0;
 let otherCompanyId = 0;
 let mainId = 0;

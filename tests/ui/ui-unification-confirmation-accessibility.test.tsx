@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import Agents from "@/pages/Agents";
+import Agents from "@/pages/agents/Agents";
 import { DaybookFilterBar } from "@/components/daybook/DaybookFilterBar";
 import { FactoryDaybookDialogs } from "@/pages/factory/daybook/FactoryDaybookDialogs";
 import type { FactoryDaybookModel } from "@/pages/factory/daybook/useFactoryDaybookModel";

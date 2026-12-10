@@ -8,7 +8,7 @@ const TEST_PREFIX = "ctplan6";
 const ARTICLE_A = "CTP6-A";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let planId: number | null = null;
 let containerId = 0;
 let baleSequence = 0;

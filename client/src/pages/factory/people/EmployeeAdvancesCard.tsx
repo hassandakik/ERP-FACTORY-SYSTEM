@@ -83,8 +83,8 @@ export function EmployeeAdvancesCard({
             <TableHeader className="sticky top-0 z-30 bg-background">
               <TableRow>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right">Remaining</TableHead>
+                <TableHead className="text-end">Amount</TableHead>
+                <TableHead className="text-end">Remaining</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Notes</TableHead>
               </TableRow>
@@ -95,10 +95,8 @@ export function EmployeeAdvancesCard({
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                     {formatDate(adv.advanceDate)}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm tabular-nums">
-                    {formatAmount(adv.amount)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-sm tabular-nums">
+                  <TableCell className="text-end font-mono text-sm tabular-nums">{formatAmount(adv.amount)}</TableCell>
+                  <TableCell className="text-end font-mono text-sm tabular-nums">
                     {formatAmount(adv.remainingBalance)}
                   </TableCell>
                   <TableCell>

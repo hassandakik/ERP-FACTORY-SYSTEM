@@ -33,8 +33,8 @@ export function PurchaseAccountingEntries({
         <TableHeader>
           <TableRow>
             <TableHead>Account</TableHead>
-            <TableHead className="text-right">Debit</TableHead>
-            <TableHead className="text-right">Credit</TableHead>
+            <TableHead className="text-end">Debit</TableHead>
+            <TableHead className="text-end">Credit</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -48,18 +48,18 @@ export function PurchaseAccountingEntries({
                   </div>
                 )}
               </TableCell>
-              <TableCell className="text-right font-mono tabular-nums whitespace-nowrap py-2">
+              <TableCell className="text-end font-mono tabular-nums whitespace-nowrap py-2">
                 {displaySide(entry.debitAmount)}
               </TableCell>
-              <TableCell className="text-right font-mono tabular-nums whitespace-nowrap py-2">
+              <TableCell className="text-end font-mono tabular-nums whitespace-nowrap py-2">
                 {displaySide(entry.creditAmount)}
               </TableCell>
             </TableRow>
           ))}
           <TableRow className="bg-muted/30 font-semibold">
             <TableCell className="py-2">Total</TableCell>
-            <TableCell className="text-right font-mono tabular-nums py-2">{formatUsd(debit.toFixed(2))}</TableCell>
-            <TableCell className="text-right font-mono tabular-nums py-2">{formatUsd(credit.toFixed(2))}</TableCell>
+            <TableCell className="text-end font-mono tabular-nums py-2">{formatUsd(debit.toFixed(2))}</TableCell>
+            <TableCell className="text-end font-mono tabular-nums py-2">{formatUsd(credit.toFixed(2))}</TableCell>
           </TableRow>
         </TableBody>
       </Table>

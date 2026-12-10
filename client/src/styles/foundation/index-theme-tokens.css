@@ -92,6 +92,27 @@
   --color-info-soft: hsl(var(--info-soft));
   --color-info-soft-foreground: hsl(var(--info-soft-foreground));
 
+  /*
+   * Semantic colour tokens. Pages use these instead of raw palette utilities
+   * (bg-green-500/10 text-green-700 dark:text-green-400 ...): each token has a
+   * light and a dark value in index-color-variables.css, so no dark: variant is
+   * needed. scripts/codemod-semantic-colour-tokens.mjs applies the mapping and
+   * the theme-token ratchet (scripts/audit-theme-tokens.mjs) keeps the count of
+   * raw palette utilities falling.
+   *   surface        bg-background, bg-card, bg-muted (subtle fill)
+   *   text           text-foreground, text-muted-foreground
+   *   line           border-border
+   *   accent         bg-primary / text-primary, bg-accent
+   *   status (solid) bg-success | bg-warning | bg-info | bg-destructive
+   *   status (tint)  bg-*-soft, text-*-soft-foreground, border-*-soft-border
+   */
+  --color-destructive-soft: hsl(var(--destructive-soft));
+  --color-destructive-soft-foreground: hsl(var(--destructive-soft-foreground));
+  --color-success-soft-border: hsl(var(--success) / 0.35);
+  --color-warning-soft-border: hsl(var(--warning) / 0.35);
+  --color-info-soft-border: hsl(var(--info) / 0.35);
+  --color-destructive-soft-border: hsl(var(--destructive) / 0.35);
+
   --color-ring: hsl(var(--ring));
 
   --color-chart-1: hsl(var(--chart-1));

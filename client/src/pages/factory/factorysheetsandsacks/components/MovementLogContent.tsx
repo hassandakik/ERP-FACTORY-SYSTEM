@@ -23,14 +23,14 @@ const itemTypeTone = (itemType: MovementEntry["itemType"]) =>
   itemType === "Sheet"
     ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
     : itemType === "Sack"
-      ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+      ? "bg-warning-soft text-warning-soft-foreground"
       : "bg-muted text-muted-foreground";
 
 const actionTone = (action: MovementEntry["action"]) =>
   action === "IN"
-    ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400 border-green-200"
+    ? "bg-success-soft text-success-soft-foreground border-success-soft-border"
     : action === "OUT"
-      ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400 border-red-200"
+      ? "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border"
       : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400 border-blue-200";
 
 const actionLabel = (action: MovementEntry["action"]) =>
@@ -42,17 +42,17 @@ function MovementDayHeader({ day, dt }: { day: string; dt: DayTotals }) {
       <span className="text-sm font-semibold">{fmtDate(day + "T12:00:00")}</span>
       <div className="flex items-center gap-3 text-xs font-mono">
         {dt.inPcs > 0 && (
-          <span className="text-green-600 dark:text-green-400 flex items-center gap-1">
+          <span className="text-success-soft-foreground flex items-center gap-1">
             <ArrowUpCircle className="h-3 w-3" />+{dt.inPcs.toLocaleString()}
           </span>
         )}
         {dt.outPcs > 0 && (
-          <span className="text-red-600 dark:text-red-400 flex items-center gap-1">
+          <span className="text-destructive-soft-foreground flex items-center gap-1">
             <ArrowDownCircle className="h-3 w-3" />-{dt.outPcs.toLocaleString()}
           </span>
         )}
         <span
-          className={`font-semibold ${dt.net >= 0 ? "text-blue-600 dark:text-blue-400" : "text-amber-600 dark:text-amber-400"}`}
+          className={`font-semibold ${dt.net >= 0 ? "text-blue-600 dark:text-blue-400" : "text-warning-soft-foreground"}`}
         >
           Net: {dt.net >= 0 ? "+" : ""}
           {dt.net.toLocaleString()} pcs
@@ -79,10 +79,10 @@ function MovementEntryRow({ e }: { e: MovementEntry }) {
           {actionLabel(e.action)}
         </Badge>
       </TableCell>
-      <TableCell className="text-right font-mono text-sm">{e.packs != null ? e.packs.toLocaleString() : "—"}</TableCell>
-      <TableCell className="text-right font-mono text-sm font-semibold">{e.pieces.toLocaleString()}</TableCell>
-      <TableCell className="text-right font-mono text-sm text-muted-foreground">{usd(e.unitPrice)}</TableCell>
-      <TableCell className="text-right font-mono text-sm font-medium">{usd(e.totalValue)}</TableCell>
+      <TableCell className="text-end font-mono text-sm">{e.packs != null ? e.packs.toLocaleString() : "—"}</TableCell>
+      <TableCell className="text-end font-mono text-sm font-semibold">{e.pieces.toLocaleString()}</TableCell>
+      <TableCell className="text-end font-mono text-sm text-muted-foreground">{usd(e.unitPrice)}</TableCell>
+      <TableCell className="text-end font-mono text-sm font-medium">{usd(e.totalValue)}</TableCell>
       <TableCell className="text-xs text-muted-foreground max-w-[160px] truncate">{e.notes || "—"}</TableCell>
     </TableRow>
   );
@@ -95,10 +95,10 @@ function MovementDayFooter({ dt }: { dt: DayTotals }) {
       <td colSpan={5} className="px-4 py-1.5 text-muted-foreground">
         Day total
       </td>
-      <td colSpan={4} className="px-4 py-1.5 text-right font-mono">
-        {dt.inPcs > 0 && <span className="text-green-600 dark:text-green-400 mr-3">+{dt.inPcs.toLocaleString()}</span>}
-        {dt.outPcs > 0 && <span className="text-red-600 dark:text-red-400 mr-3">−{dt.outPcs.toLocaleString()}</span>}
-        <span className={dt.net >= 0 ? "text-blue-600 dark:text-blue-400" : "text-amber-600 dark:text-amber-400"}>
+      <td colSpan={4} className="px-4 py-1.5 text-end font-mono">
+        {dt.inPcs > 0 && <span className="text-success-soft-foreground me-3">+{dt.inPcs.toLocaleString()}</span>}
+        {dt.outPcs > 0 && <span className="text-destructive-soft-foreground me-3">−{dt.outPcs.toLocaleString()}</span>}
+        <span className={dt.net >= 0 ? "text-blue-600 dark:text-blue-400" : "text-warning-soft-foreground"}>
           Net {dt.net >= 0 ? "+" : ""}
           {dt.net.toLocaleString()} pcs
         </span>
@@ -130,10 +130,10 @@ function MovementLogDay({
               <TableHead className="text-xs">Item</TableHead>
               <TableHead className="text-xs">Type</TableHead>
               <TableHead className="text-xs w-20">Action</TableHead>
-              <TableHead className="text-right text-xs">Packs</TableHead>
-              <TableHead className="text-right text-xs">Pcs</TableHead>
-              <TableHead className="text-right text-xs">Unit $</TableHead>
-              <TableHead className="text-right text-xs">Value</TableHead>
+              <TableHead className="text-end text-xs">Packs</TableHead>
+              <TableHead className="text-end text-xs">Pcs</TableHead>
+              <TableHead className="text-end text-xs">Unit $</TableHead>
+              <TableHead className="text-end text-xs">Value</TableHead>
               <TableHead className="text-xs">Notes</TableHead>
             </TableRow>
           </TableHeader>

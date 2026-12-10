@@ -91,7 +91,7 @@ describe("refusals before parsing", () => {
   it("refuses a missing file and an unreadable workbook", async () => {
     expect((await admin.post(URL)).body.message).toBe("No Excel file uploaded");
     const corrupt = await upload(admin, Buffer.concat([Buffer.from("PK\u0003\u0004"), Buffer.alloc(64, 7)]));
-    expect([corrupt.status, corrupt.body.message]).toEqual([500, "Unable to import Supplier Partner tracking Excel"]);
+    expect([corrupt.status, corrupt.body.message]).toEqual([400, "The .xlsx file is damaged."]);
   });
 });
 

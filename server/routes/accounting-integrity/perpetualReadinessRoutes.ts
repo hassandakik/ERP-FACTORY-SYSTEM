@@ -24,7 +24,7 @@ import {
   applyReadinessResolution,
   planReadinessResolution,
   type ReadinessAction,
-} from "../../services/inventory/inventoryReadinessResolution";
+} from "../../services/inventory/inventory-readiness-resolution/inventoryReadinessResolution";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PLAN_HASH = /^[0-9a-f]{64}$/;

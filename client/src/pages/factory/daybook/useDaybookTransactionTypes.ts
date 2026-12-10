@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getQueryFn } from "@/lib/queryClient";
 import { formatTxType } from "./daybookUtils";
 import type { DaybookEntry } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 type Options = {
   companyId?: number;
@@ -23,7 +24,7 @@ export function useDaybookTransactionTypes(options: Options) {
   // A narrowed list needs independent choices, as does a menu opened before the list arrives.
   const useEntries = !narrowed && options.complete;
   const choices = useQuery({
-    queryKey: ["/api/factory/daybook", "filter-options", companyId, startDate, endDate, currencyFilter],
+    queryKey: [API.factory.daybook.path, "filter-options", companyId, startDate, endDate, currencyFilter],
     enabled: options.enabled && !useEntries && (narrowed || typeMenuOpen),
     queryFn: async (context) => {
       const params = new URLSearchParams({ filterOptions: "true", startDate, endDate });

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { readFromBuffer } from "@/lib/excelHelper";
 import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
-import type { MonthlyProductionExportBale } from "@/pages/factory/monthlyProductionWorkbookDrilldown";
+import type { MonthlyProductionExportBale } from "@/pages/factory/monthly-production-matrix/monthlyProductionWorkbookDrilldown";
 import { respond } from "../../fakeApi";
 import { openMatrix } from "./monthlyProductionFixtures";
 

@@ -1,5 +1,6 @@
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
+import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";
 import type { Express, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -138,6 +139,11 @@ export function registerStatsNetProfitRoutes(app: Express) {
           ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate)
           : undefined;
 
+      const stockAdjustmentNet =
+        req.query.stockAdjustments === "1" && companyRecord?.companyType === "erp"
+          ? await readStockAdjustmentNet(companyId, toDate || businessToday)
+          : undefined;
+
       // SP companies: calculate realized POS profit from salesItems.profit
       // (source of truth: totalSales − totalCost per line, stored at sale time).
       // This is displayed as an informational P&L section — it is NOT added to
@@ -236,6 +242,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
         netPositionLabel,
         netPositionBreakdown,
         ...(erpReconciliation ? { erpReconciliation } : {}),
+        ...(stockAdjustmentNet !== undefined ? { stockAdjustmentNet } : {}),
         forUsTotal: snp1.forUsTotal,
         onUsTotal: snp1.onUsTotal,
         incomeTotal: snp1.incomeTotal,
@@ -250,7 +257,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
           reportTotalsProvisional: netPositionCurrency.totalsProvisional,
         },
       };
-      if (toDate) _setCached(_cacheKey, _result);
+      if (toDate && req.query.stockAdjustments !== "1") _setCached(_cacheKey, _result);
       res.json(_result);
     } catch (error: unknown) {
       sendNetProfitError(res, error);

@@ -1,10 +1,10 @@
 /**
- * Ledger vouchers (client/src/pages/LedgerVouchers.tsx): jumping to a single day
+ * Ledger vouchers (client/src/pages/ledger-vouchers/LedgerVouchers.tsx): jumping to a single day
  * from the app-wide date jump, and the Properties copy of the screen.
  */
 import React from "react";
 import { act, screen, waitFor } from "@testing-library/react";
-import LedgerVouchers from "@/pages/LedgerVouchers";
+import LedgerVouchers from "@/pages/ledger-vouchers/LedgerVouchers";
 import { dispatchDateJump } from "@/hooks/use-date-jump";
 import { renderPage, type RenderPageOptions } from "../pageHarness";
 import { ledgerMonth } from "./voucherListFixtures";

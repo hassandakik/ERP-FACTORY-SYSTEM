@@ -24,7 +24,7 @@ import {
   getSmartTransferFeedbackSummary,
   recordSmartTransferImportFeedback,
   resetSmartTransferFeedback,
-} from "../server/services/smartTransferFeedback";
+} from "../server/services/smart-transfer-feedback/smartTransferFeedback";
 
 const NOW = new Date("2026-03-20T12:00:00Z");
 const at = (iso: string) => new Date(iso);

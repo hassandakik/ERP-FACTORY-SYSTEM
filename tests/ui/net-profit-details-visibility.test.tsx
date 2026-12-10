@@ -5,18 +5,19 @@
  * supplier-partner companies.
  */
 import React from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   company: {} as Record<string, unknown>,
   reportOptions: vi.fn(),
+  stockAdjustmentNet: undefined as number | undefined,
   fromDate: undefined as string | undefined,
   toDate: undefined as string | undefined,
 }));
 
-vi.mock("@/pages/useNetProfitDetailsState", () => ({
+vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
   useNetProfitDetailsState: (...options: unknown[]) => {
     state.reportOptions(...options);
     return {
@@ -26,6 +27,7 @@ vi.mock("@/pages/useNetProfitDetailsState", () => ({
         forUsTotal: 100,
         onUsTotal: 40,
         netPosition: 60,
+        stockAdjustmentNet: state.stockAdjustmentNet,
         forUs: { accounts: [{ name: "Customer asset", category: "Customers", value: 100 }] },
         onUs: { accounts: [{ name: "Customer liability", category: "Customers", value: 40 }] },
         equity: { total: 25, accounts: [] },
@@ -53,13 +55,13 @@ vi.mock("@/pages/useNetProfitDetailsState", () => ({
 vi.mock("@/pages/netprofitdetails/ErpOperatingReconciliation", () => ({
   ErpOperatingReconciliation: () => <div data-testid="operating-reconciliation" />,
 }));
-vi.mock("@/pages/NetProfitDetailsPageHeaderSection", () => ({
+vi.mock("@/pages/netprofitdetails/NetProfitDetailsPageHeaderSection", () => ({
   NetProfitDetailsPageHeaderSection: () => null,
   NetProfitDetailsSection: () => null,
 }));
-vi.mock("@/pages/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => null }));
+vi.mock("@/pages/netprofitdetails/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => null }));
 
-import NetProfitDetails from "@/pages/NetProfitDetails";
+import NetProfitDetails from "@/pages/netprofitdetails/NetProfitDetails";
 import * as companyContext from "@/contexts/CompanyContext";
 import * as currencyContext from "@/contexts/CurrencyContext";
 
@@ -73,6 +75,7 @@ vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  state.stockAdjustmentNet = undefined;
   state.fromDate = undefined;
   state.toDate = undefined;
 });
@@ -92,6 +95,44 @@ const reconciliation = () => screen.queryByTestId("operating-reconciliation");
 const equity = () => screen.queryByText("Partner Capital / Equity");
 
 describe("Net Position details visibility", () => {
+  it.each([
+    [-8.97, "liabilities", "assets", "Loss"],
+    [8.97, "assets", "liabilities", "Gain"],
+  ] as const)("shows the %s stock adjustment on the %s side without changing totals", (amount, side, other, label) => {
+    state.stockAdjustmentNet = amount;
+    show({ id: 1, role: "Admin" }, { role: "Admin" });
+    const panel = within(screen.getByTestId(`card-${side}`));
+    expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent(`Stock Adjustment (${label})`);
+    expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent(String(amount));
+    expect(within(screen.getByTestId(`card-${other}`)).queryByTestId("stock-adjustment-net-position")).toBeNull();
+    expect(within(screen.getByTestId("card-assets")).getByText("Total Assets").parentElement).toHaveTextContent("100");
+    expect(
+      within(screen.getByTestId("card-liabilities")).getByText("Total Liabilities").parentElement
+    ).toHaveTextContent("40");
+  });
+
+  it("expands and collapses both sets of groups without changing totals or disabling individual toggles", () => {
+    show({ id: 1, role: "Admin" }, { role: "Admin" });
+    const assets = within(screen.getByTestId("card-assets"));
+    const liabilities = within(screen.getByTestId("card-liabilities"));
+    const controls = within(screen.getByRole("group", { name: "Net Position group controls" }));
+    expect(assets.queryByText("Customer asset")).toBeNull();
+    expect(liabilities.queryByText("Customer liability")).toBeNull();
+    fireEvent.click(controls.getByRole("button", { name: "Show All" }));
+    expect(assets.getByText("Customer asset")).toBeVisible();
+    expect(liabilities.getByText("Customer liability")).toBeVisible();
+    fireEvent.click(assets.getByTestId("button-category-customers"));
+    expect(assets.queryByText("Customer asset")).toBeNull();
+    expect(liabilities.getByText("Customer liability")).toBeVisible();
+    fireEvent.click(controls.getByRole("button", { name: "Show All" }));
+    expect(assets.getByText("Customer asset")).toBeVisible();
+    fireEvent.click(controls.getByRole("button", { name: "Hide All" }));
+    expect(assets.queryByText("Customer asset")).toBeNull();
+    expect(liabilities.queryByText("Customer liability")).toBeNull();
+    expect(assets.getByText("Total Assets")).toBeVisible();
+    expect(liabilities.getByText("Total Liabilities")).toBeVisible();
+  });
+
   it("shows the operating reconciliation only for the effective Developer role", () => {
     show({ id: 1, role: "Admin" }, { role: "Admin", currentRole: "Developer" });
     expect(reconciliation()).not.toBeNull();
@@ -166,8 +207,8 @@ describe("Net Position details visibility", () => {
   });
 
   it.each([
-    ["-9.28", "liability", "-$9.28", "text-rose-600"],
-    ["9.28", "asset", "+$9.28", "text-emerald-600"],
+    ["-9.28", "liability", "-$9.28", "text-destructive-soft-foreground"],
+    ["9.28", "asset", "+$9.28", "text-success-soft-foreground"],
     ["0.00", "neutral", "$0.00", null],
     [null, "neutral", null, null],
   ])("places a %s inventory impact on the %s side, outside both totals", async (netEffectUsd, side, amount, color) => {

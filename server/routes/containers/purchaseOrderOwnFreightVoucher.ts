@@ -12,8 +12,8 @@ import { vouchers, voucherEntries } from "@shared/schema";
 import type { Container, PurchaseOrder } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { moneyString, toMoney } from "../../lib/money";
-import { retireVouchersForRequestTx } from "../../services/accounting/voucherRetirement";
-import { postFactoryVoucherTx, usdLineAmounts } from "../../services/factory/factoryVoucherPosting";
+import { retireVouchersForRequestTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import { postFactoryVoucherTx, usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../services/factory/factoryVoucherCorrection";
 
 export interface PurchaseOrderOwnFreightSyncInput {

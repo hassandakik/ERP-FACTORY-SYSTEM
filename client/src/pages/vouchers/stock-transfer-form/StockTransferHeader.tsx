@@ -168,7 +168,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
           onClick={() => setLocation(`/stock-transfer-order?edit=${voucherIdToEdit}`)}
           data-testid="button-switch-to-order-view"
         >
-          <LayoutGrid className="h-4 w-4 mr-2" />
+          <LayoutGrid className="h-4 w-4 me-2" />
           Order View
         </Button>
       )}
@@ -180,7 +180,7 @@ export function StockTransferHeader({ model }: { model: StockTransferFormModel }
         data-testid="button-open-import-dialog"
         className={isPOS ? "pos-transfer-import" : undefined}
       >
-        <Upload className="h-4 w-4 mr-2" />
+        <Upload className="h-4 w-4 me-2" />
         Import
       </Button>
     </div>

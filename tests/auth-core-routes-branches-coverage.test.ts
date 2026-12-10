@@ -188,11 +188,16 @@ describe("PATCH /api/me/password", () => {
     await withFactoryWorld(async (w) => {
       const hash = await storedHash(w);
       const cases: Array<[Record<string, unknown>, string]> = [
-        [{ currentPassword: PASSWORD, newPassword: "abcdefg" }, "All password fields are required."],
-        [{ currentPassword: PASSWORD, newPassword: "  ab  ", confirmPassword: "  ab  " }, "at least 6 characters"],
-        [{ currentPassword: PASSWORD, newPassword: "abcdefg", confirmPassword: "abcdefh" }, "do not match"],
+        [{ currentPassword: PASSWORD, newPassword: "abcdefghij" }, "All password fields are required."],
+        [{ currentPassword: PASSWORD, newPassword: "  ab  ", confirmPassword: "  ab  " }, "at least 10 characters"],
+        // Nine characters: one short of the minimum for a newly chosen password.
         [
-          { currentPassword: "wrong-pass", newPassword: "abcdefg", confirmPassword: "abcdefg" },
+          { currentPassword: PASSWORD, newPassword: "abcdefghi", confirmPassword: "abcdefghi" },
+          "at least 10 characters",
+        ],
+        [{ currentPassword: PASSWORD, newPassword: "abcdefghij", confirmPassword: "abcdefghik" }, "do not match"],
+        [
+          { currentPassword: "wrong-pass", newPassword: "abcdefghij", confirmPassword: "abcdefghij" },
           "Current password is incorrect.",
         ],
       ];
@@ -223,7 +228,7 @@ describe("PATCH /api/me/password", () => {
     await withFactoryWorld(async () => {
       const res = await request(await rolledBackApp())
         .patch("/api/me/password")
-        .send({ currentPassword: "a", newPassword: "abcdefg", confirmPassword: "abcdefg" });
+        .send({ currentPassword: "a", newPassword: "abcdefghij", confirmPassword: "abcdefghij" });
       expect(res.status).toBe(401);
     });
   });

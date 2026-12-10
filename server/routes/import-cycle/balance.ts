@@ -7,7 +7,7 @@
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import {
@@ -20,7 +20,7 @@ import {
   salaryAdvances,
 } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
-import { classifyAccountType, expenseCategory } from "../../services/accounting/accountClassification";
+import { classifyAccountType, expenseCategory } from "../../services/accounting/account/accountClassification";
 import { loadBalanceRows } from "../../services/accounting/balances/ledgerBalanceEngine";
 import { sumMoney, toMoney } from "../../lib/money";
 

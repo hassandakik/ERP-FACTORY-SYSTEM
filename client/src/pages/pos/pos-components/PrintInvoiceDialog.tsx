@@ -1,4 +1,4 @@
-// Extracted from ./POSDialogs.tsx
+// Receipt dialog shown after a POS sale is saved (print, WhatsApp, new sale).
 import {
   AlertDialog,
   AlertDialogContent,
@@ -11,38 +11,39 @@ import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Send, Plus } from "lucide-react";
 import type { Location } from "./posTypes";
+import type { PosWhatsAppSend } from "../hooks/usePosWhatsApp";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
+
+export interface PrintInvoiceDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Set while an existing receipt is edited: closing returns to the daybook instead of a new sale. */
+  editVoucherId: string | undefined;
+  onNewSale: () => void;
+  navigate: (path: string) => void;
+  activeLocation: Location | null;
+  /** False for read-only roles: WhatsApp send buttons are hidden. */
+  canSendWhatsApp: boolean;
+  invoice: PosWhatsAppSend<string>;
+  stock: PosWhatsAppSend<string>;
+  onPrint: () => void;
+}
 
 export function PrintInvoiceDialog({
-  showPrintDialog,
+  open: showPrintDialog,
+  onOpenChange: setShowPrintDialog,
   editVoucherId,
-  setShowPrintDialog,
-  handleNewSale,
+  onNewSale: handleNewSale,
   navigate,
   canSendWhatsApp,
   activeLocation,
-  invoiceWaStatus,
-  handleSendInvoiceWhatsApp,
-  sendingInvoiceWhatsApp,
-  stockWaStatus,
-  handleSendStockWhatsApp,
-  sendingWhatsApp,
-  handlePrint,
-}: {
-  showPrintDialog: boolean;
-  editVoucherId: string | undefined;
-  setShowPrintDialog: (open: boolean) => void;
-  handleNewSale: () => void;
-  navigate: (path: string) => void;
-  canSendWhatsApp: boolean;
-  activeLocation: Location | null;
-  invoiceWaStatus: string;
-  handleSendInvoiceWhatsApp: () => void;
-  sendingInvoiceWhatsApp: boolean;
-  stockWaStatus: string;
-  handleSendStockWhatsApp: () => void;
-  sendingWhatsApp: boolean;
-  handlePrint: () => void;
-}) {
+  invoice: { status: invoiceWaStatus, send: handleSendInvoiceWhatsApp, sending: sendingInvoiceWhatsApp },
+  stock: { status: stockWaStatus, send: handleSendStockWhatsApp, sending: sendingWhatsApp },
+  onPrint: handlePrint,
+}: PrintInvoiceDialogProps) {
+  const { t } = useModuleTranslation(posCatalog);
+
   return (
     <AlertDialog
       open={showPrintDialog}
@@ -55,9 +56,9 @@ export function PrintInvoiceDialog({
     >
       <AlertDialogContent className="max-w-2xl">
         <AlertDialogHeader>
-          <AlertDialogTitle>Print Invoice</AlertDialogTitle>
+          <AlertDialogTitle>{t("pos.printInvoiceDialog.printInvoice")}</AlertDialogTitle>
           <AlertDialogDescription>
-            Sale has been saved successfully. Would you like to print the invoice?
+            {t("pos.printInvoiceDialog.saleHasBeenSavedSuccessfullyWould")}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -74,12 +75,12 @@ export function PrintInvoiceDialog({
             }}
             data-testid="button-cancel-print"
           >
-            Close
+            {t("pos.printInvoiceDialog.close")}
           </Button>
           {!editVoucherId && (
             <Button variant="outline" onClick={handleNewSale} className="gap-2" data-testid="button-new-sale-print">
               <Plus className="h-4 w-4" />
-              New Sale
+              {t("pos.printInvoiceDialog.newSale")}
             </Button>
           )}
           {canSendWhatsApp &&
@@ -91,7 +92,7 @@ export function PrintInvoiceDialog({
                     <span className="animate-spin inline-block">
                       <Send className="h-4 w-4" />
                     </span>
-                    Sending Invoice…
+                    {t("pos.printInvoiceDialog.sendingInvoice")}
                   </Button>
                 );
               }
@@ -99,7 +100,7 @@ export function PrintInvoiceDialog({
                 return (
                   <Button variant="outline" disabled className="gap-2 opacity-60" data-testid="button-invoice-wa-sent">
                     <Send className="h-4 w-4" />
-                    Invoice Sent
+                    {t("pos.printInvoiceDialog.invoiceSent")}
                   </Button>
                 );
               }
@@ -126,7 +127,7 @@ export function PrintInvoiceDialog({
                     <span className="animate-spin inline-block">
                       <Send className="h-4 w-4" />
                     </span>
-                    Sending Stock…
+                    {t("pos.printInvoiceDialog.sendingStock")}
                   </Button>
                 );
               }
@@ -134,7 +135,7 @@ export function PrintInvoiceDialog({
                 return (
                   <Button variant="outline" disabled className="gap-2 opacity-60" data-testid="button-stock-wa-sent">
                     <Send className="h-4 w-4" />
-                    Stock Sent
+                    {t("pos.printInvoiceDialog.stockSent")}
                   </Button>
                 );
               }
@@ -145,10 +146,10 @@ export function PrintInvoiceDialog({
                     disabled
                     className="gap-2 opacity-60"
                     data-testid="button-stock-wa-none"
-                    title="WhatsApp group not configured for this location"
+                    title={t("pos.printInvoiceDialog.whatsappGroupNotConfiguredForThis")}
                   >
                     <Send className="h-4 w-4" />
-                    No WhatsApp Group
+                    {t("pos.printInvoiceDialog.noWhatsappGroup")}
                   </Button>
                 );
               }

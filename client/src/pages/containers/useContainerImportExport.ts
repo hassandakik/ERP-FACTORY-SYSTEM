@@ -3,7 +3,6 @@ import { useRef, useState } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { utils, writeFile, read } from "@/lib/excelHelper";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { Container } from "@shared/schema";
 import { cellVal, cellStr, cellNum, excelDateToString } from "./containerExcel";
@@ -136,6 +135,7 @@ export function useContainerImportExport({
   };
 
   const downloadImportTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const templateData = [
       {
         "Container #": "EXAMPLE123456",
@@ -165,6 +165,7 @@ export function useContainerImportExport({
   };
 
   const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const file = e.target.files?.[0];
     if (!file || !recordChanges.allowed) return;
     setIsImporting(true);

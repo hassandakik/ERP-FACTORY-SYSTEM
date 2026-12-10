@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { queryPathname } from "./frontendDataArchitecture";
+import { API } from "@/lib/api/endpoints";
 
 type JsonRecord = Record<string, unknown>;
 type ReferenceMutationKind = "list" | "object";
@@ -17,40 +18,40 @@ interface ProfiledListInvalidationRule {
 }
 
 const PROFILED_LIST_INVALIDATION_RULES: readonly ProfiledListInvalidationRule[] = [
-  { path: /^\/api\/ledger-accounts(?:\/|$)/, queryPath: "/api/ledger-accounts" },
-  { path: /^\/api\/factory\/workers(?:\/|$)/, queryPath: "/api/factory/workers" },
-  { path: /^\/api\/factory\/bale-products(?:\/|$)/, queryPath: "/api/factory/bale-products" },
-  { path: /^\/api\/factory\/mix-batches(?:\/|$)/, queryPath: "/api/factory/mix-batches" },
+  { path: /^\/api\/ledger-accounts(?:\/|$)/, queryPath: API.ledgerAccounts.list.path },
+  { path: /^\/api\/factory\/workers(?:\/|$)/, queryPath: API.factory.workers.path },
+  { path: /^\/api\/factory\/bale-products(?:\/|$)/, queryPath: API.factory.baleProducts.path },
+  { path: /^\/api\/factory\/mix-batches(?:\/|$)/, queryPath: API.factory.mixBatches.path },
 ];
 
 const REFERENCE_MUTATION_RULES: readonly ReferenceMutationRule[] = [
   {
     path: /^\/api\/locations(?:\/\d+)?\/?$/,
-    queryPath: "/api/locations",
+    queryPath: API.locations.list.path,
     kind: "list",
     payloadKeys: ["location", "item", "data"],
   },
   {
     path: /^\/api\/suppliers(?:\/\d+)?\/?$/,
-    queryPath: "/api/suppliers",
+    queryPath: API.suppliers.list.path,
     kind: "list",
     payloadKeys: ["supplier", "item", "data"],
   },
   {
     path: /^\/api\/customers(?:\/\d+)?\/?$/,
-    queryPath: "/api/customers",
+    queryPath: API.customers.list.path,
     kind: "list",
     payloadKeys: ["customer", "item", "data"],
   },
   {
     path: /^\/api\/employees(?:\/\d+)?\/?$/,
-    queryPath: "/api/employees",
+    queryPath: API.employees.list.path,
     kind: "list",
     payloadKeys: ["employee", "item", "data"],
   },
   {
     path: /^\/api\/stock-groups(?:\/\d+)?\/?$/,
-    queryPath: "/api/stock-groups",
+    queryPath: API.stockGroups.list.path,
     kind: "list",
     payloadKeys: ["stockGroup", "group", "item", "data"],
   },
@@ -68,13 +69,13 @@ const REFERENCE_MUTATION_RULES: readonly ReferenceMutationRule[] = [
   },
   {
     path: /^\/api\/factory\/workers(?:\/\d+(?:\/reactivate)?)?\/?$/,
-    queryPath: "/api/factory/workers",
+    queryPath: API.factory.workers.path,
     kind: "list",
     payloadKeys: ["worker", "item", "data"],
   },
   {
     path: /^\/api\/factory\/bale-products(?:\/\d+)?\/?$/,
-    queryPath: "/api/factory/bale-products",
+    queryPath: API.factory.baleProducts.path,
     kind: "list",
     payloadKeys: ["product", "item", "data"],
   },
@@ -92,7 +93,7 @@ const REFERENCE_MUTATION_RULES: readonly ReferenceMutationRule[] = [
   },
   {
     path: /^\/api\/factory\/settings\/?$/,
-    queryPath: "/api/factory/settings",
+    queryPath: API.factory.settings.path,
     kind: "object",
     payloadKeys: ["settings", "data"],
   },
@@ -239,8 +240,8 @@ async function refreshStockTransferEditorQueries(options: {
   // makes active editors refetch immediately and leaves inactive queries empty, so a
   // later mount must fetch instead of reusing the pre-save narration/items snapshot.
   await Promise.all([
-    options.client.resetQueries({ queryKey: ["/api/stock-transfers", voucherId], exact: true }),
-    options.client.resetQueries({ queryKey: ["/api/vouchers", voucherId], exact: true }),
+    options.client.resetQueries({ queryKey: [API.stockTransfers.root.path, voucherId], exact: true }),
+    options.client.resetQueries({ queryKey: [API.vouchers.root.path, voucherId], exact: true }),
   ]);
   return true;
 }

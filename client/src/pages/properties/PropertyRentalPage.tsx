@@ -1,8 +1,9 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { PropertyRentalUnitFiltersBar } from "./PropertyRentalUnitFiltersBar";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
-import { RENTAL_SECTION_DEFINITIONS, rentalUnitSection } from "@/properties/config/rentalSections";
+import { RENTAL_SECTION_DEFINITIONS, rentalUnitSection } from "@/pages/properties/config/rentalSections";
 import "./property-rental/propertiesRentalsPremium.css";
 
 import type { Props } from "./property-rental/types";
@@ -72,8 +73,6 @@ export default function PropertyRentalPage(props: Props) {
     renameGroup,
     renameLocationGroup,
     setRenameGroup,
-    newGroupName,
-    setNewGroupName,
     confirmDeleteUnit,
     deleteUnit,
   } = m;
@@ -126,7 +125,7 @@ export default function PropertyRentalPage(props: Props) {
           {apiBase === "/api/erp/rental" &&
             selectedCompany?.id === 1 &&
             unitType === "SHOP" &&
-            (currentRole === "Admin" || currentRole === "Developer") &&
+            hasRolePermission(currentRole, "system.admin") &&
             units.some((unit) => unit.isShared && [2, 7, 8, 29, 30].includes(unit.contract?.id ?? 0)) && (
               <HadiRentalUnlinkButton
                 onComplete={() => {
@@ -144,7 +143,7 @@ export default function PropertyRentalPage(props: Props) {
           </p>
         )}
         {!contractTotalsAvailable && (
-          <p role="status" className="text-xs text-amber-600 dark:text-amber-400">
+          <p role="status" className="text-xs text-warning-soft-foreground">
             A contract currency or exchange rate is unavailable. Combined totals are withheld rather than mixing
             currencies. Individual contracts and ledger balances remain unchanged.
           </p>
@@ -155,7 +154,7 @@ export default function PropertyRentalPage(props: Props) {
             retain their recorded currency.
           </p>
         )}
-        {currentRole === "Developer" && showHistoricalPaid && reconciledAccountTotalsReady && (
+        {hasRolePermission(currentRole, "system.developer") && showHistoricalPaid && reconciledAccountTotalsReady && (
           <p className="text-xs text-muted-foreground" data-testid="properties-rent-account-balance-explanation">
             Combined account balances:{" "}
             <span className="font-semibold tabular-nums">
@@ -171,7 +170,7 @@ export default function PropertyRentalPage(props: Props) {
               </>
             )}
             {(historicalAccountMismatch || guaranteeLedgerMismatch) && (
-              <span className="block text-amber-600 dark:text-amber-400" role="status">
+              <span className="block text-warning-soft-foreground" role="status">
                 {historicalAccountMismatch && " Payments history does not reconcile to the account balances."}
                 {guaranteeLedgerMismatch && " Unit guarantee balances differ from the Tenant Deposits ledger."} No
                 accounting entries have been changed.
@@ -274,8 +273,6 @@ export default function PropertyRentalPage(props: Props) {
             renameLocationGroup={renameLocationGroup}
             setRenameGroup={setRenameGroup}
             testIdPrefix={testIdPrefix}
-            newGroupName={newGroupName}
-            setNewGroupName={setNewGroupName}
             renameGroup={renameGroup}
           />
         )}

@@ -34,3 +34,8 @@ export function downloadBlob(blob: Blob, filename: string): void {
     window.setTimeout(() => URL.revokeObjectURL(url), BLOB_DOWNLOAD_GRACE_MS);
   }
 }
+
+/** Download a value as pretty-printed JSON (review evidence, previews). */
+export function downloadJson(value: unknown, filename: string): void {
+  downloadBlob(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }), filename);
+}

@@ -8,7 +8,7 @@ import { requireAuth, requireRole } from "../../../auth";
 import { closedPeriodErrorResponse } from "../../../lib/closedPeriodError";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { applyBaleRecost, BaleRecostRefusal, planBaleRecost } from "../../../services/factory/baleRecost";
+import { applyBaleRecost, BaleRecostRefusal, planBaleRecost } from "../../../services/factory/bale-recost/baleRecost";
 import {
   HISTORICAL_BALE_AUDIT_GROUPS,
   historicalBaleCostAuditPreview,

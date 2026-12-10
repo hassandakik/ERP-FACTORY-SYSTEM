@@ -19,6 +19,10 @@ import type {
   PosImportValidationResult,
 } from "./types";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 function createImportIdentity(scope: string): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
     return `${scope}:${globalThis.crypto.randomUUID()}`;
@@ -27,6 +31,8 @@ function createImportIdentity(scope: string): string {
 }
 
 export function usePosImportState() {
+  const { t } = useModuleTranslation(posCatalog);
+
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { displayCurrency, exchangeRate, isLoadingCompany } = useCurrencyContext();
@@ -38,7 +44,7 @@ export function usePosImportState() {
   const [selectedCashAccount, setSelectedCashAccount] = useState<string>("");
   const [selectedCustomer, setSelectedCustomer] = useState<string>("");
   const [isCreditSale, setIsCreditSale] = useState(false);
-  const [saleDate, setSaleDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [saleDate, setSaleDate] = useState<string>(toIsoLocalDate(new Date()));
   const [showWarningDialog, setShowWarningDialog] = useState(false);
   const [saleCurrency, setSaleCurrency] = useState<"USD" | "CFA" | "ZMW">("USD");
   const [showPrintDialog, setShowPrintDialog] = useState(false);
@@ -68,11 +74,11 @@ export function usePosImportState() {
   const printCurrPrefix = importedSale?.voucher?.currency === "ZMW" ? "K" : "$";
 
   const { data: locations = [] } = useQuery<Location[]>({
-    queryKey: ["/api/locations"],
+    queryKey: [API.locations.list.path],
   });
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker"],
+    queryKey: [API.ledgerAccounts.picker.path],
   });
 
   const { data: customers = [] } = useQuery<Customer[]>({
@@ -81,7 +87,7 @@ export function usePosImportState() {
   });
 
   const { data: authUser } = useQuery<{ fullName?: string; name?: string; username?: string; email?: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const printUserName = authUser?.fullName || authUser?.name || authUser?.username || authUser?.email || "Import";
 
@@ -145,14 +151,17 @@ export function usePosImportState() {
       setPreview(data);
       setValidationResult(null);
       toast({
-        title: "File parsed successfully",
-        description: `Found ${data.items.length} item(s) totaling ${formatNumber(data.totalValue)}. Click Validate to check the data.`,
+        title: t("pos.usePosImportState.fileParsedSuccessfully"),
+        description: t("pos.usePosImportState.foundItemSTotalingClickValidate", {
+          count: String(data.items.length),
+          totalValue: String(formatNumber(data.totalValue)),
+        }),
       });
     },
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Parse error",
+        title: t("pos.usePosImportState.parseError"),
         description: error.message,
         variant: "destructive",
       });
@@ -169,13 +178,13 @@ export function usePosImportState() {
       const errorCount = data.errors?.length || 0;
       if (errorCount === 0) {
         toast({
-          title: "Validation passed",
-          description: "All items validated successfully. You can now import the data.",
+          title: t("pos.usePosImportState.validationPassed"),
+          description: t("pos.usePosImportState.allItemsValidatedSuccessfullyYouCan"),
         });
       } else {
         toast({
-          title: "Validation failed",
-          description: `Found ${errorCount} error(s). Scroll down to see the full list.`,
+          title: t("pos.usePosImportState.validationFailed"),
+          description: t("pos.usePosImportState.foundErrorSScrollDownTo", { errorCount: String(errorCount) }),
           variant: "destructive",
         });
         // Auto-scroll to the error list so the user sees them immediately
@@ -187,7 +196,7 @@ export function usePosImportState() {
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Validation error",
+        title: t("pos.usePosImportState.validationError"),
         description: error.message,
         variant: "destructive",
       });
@@ -196,7 +205,7 @@ export function usePosImportState() {
 
   const handlePrint = useReactToPrint({
     contentRef: printRef,
-    documentTitle: `${(importedSale?.location?.name || "POS").replace(/\s+/g, "_")}_${new Date().toLocaleDateString("en-CA")}`,
+    documentTitle: `${(importedSale?.location?.name || "POS").replace(/\s+/g, "_")}_${toIsoLocalDate(new Date())}`,
     onAfterPrint: () => {
       setShowPrintDialog(false);
       navigate("/vouchers");
@@ -210,10 +219,13 @@ export function usePosImportState() {
     },
     onSuccess: (data) => {
       toast({
-        title: "Import successful",
-        description: `${data.itemsCount} items imported. Total sales: ${data.totalSales}`,
+        title: t("pos.usePosImportState.importSuccessful"),
+        description: t("pos.usePosImportState.itemsImportedTotalSales", {
+          itemsCount: String(data.itemsCount),
+          totalSales: String(data.totalSales),
+        }),
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));
       const itemsForPrint =
@@ -235,7 +247,7 @@ export function usePosImportState() {
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Import error",
+        title: t("pos.usePosImportState.importError"),
         description: error.message,
         variant: "destructive",
       });

@@ -119,21 +119,14 @@ vi.mock("@/components/ERPRunPayroll", () => ({ default: () => <div>Run payroll m
 vi.mock("@/pages/payroll/EmployeesTab", () => ({
   EmployeesTab: (props: any) => (
     <div>
-      <div data-testid="employee-count">{props.filteredEmployeeStaff.length}</div>
-      <button onClick={() => props.handleDeposit(props.employeeStaff[0])}>Deposit Alice</button>
-      <button onClick={() => props.handleWithdrawal(props.employeeStaff[0])}>Withdraw Alice</button>
-      <button onClick={() => props.handleBonus(props.employeeStaff[0])}>Bonus Alice</button>
-      <button onClick={() => props.setStatementEmployee(props.employeeStaff[0])}>Statement Alice</button>
-      <button
-        onClick={() => {
-          props.setEditingEmployee(props.employeeStaff[0]);
-          props.setEditEmployeeDialogOpen(true);
-        }}
-      >
-        Edit Alice
-      </button>
-      <button onClick={() => props.setEmpSearch("missing")}>Filter missing</button>
-      <button onClick={() => props.handleDeleteEmployee(props.employeeStaff[0])}>Delete Alice</button>
+      <div data-testid="employee-count">{props.filter.filteredEmployeeStaff.length}</div>
+      <button onClick={() => props.actions.openDeposit(props.employeeStaff[0])}>Deposit Alice</button>
+      <button onClick={() => props.actions.openWithdrawal(props.employeeStaff[0])}>Withdraw Alice</button>
+      <button onClick={() => props.actions.openBonus(props.employeeStaff[0])}>Bonus Alice</button>
+      <button onClick={() => props.actions.openStatement(props.employeeStaff[0])}>Statement Alice</button>
+      <button onClick={() => props.actions.openEditEmployee(props.employeeStaff[0])}>Edit Alice</button>
+      <button onClick={() => props.filter.setEmpSearch("missing")}>Filter missing</button>
+      <button onClick={() => props.actions.deleteEmployee(props.employeeStaff[0])}>Delete Alice</button>
     </div>
   ),
 }));
@@ -141,9 +134,9 @@ vi.mock("@/pages/payroll/WorkersTab", () => ({
   WorkersTab: (props: any) => (
     <div>
       <div data-testid="worker-count">{props.workerStaff.length}</div>
-      <button onClick={() => props.handleToggleWorker(2, true)}>Select worker</button>
-      <button onClick={() => props.handleUpdateAmount(2, "725")}>Set worker amount</button>
-      <button onClick={() => props.setWorkerDeductionTarget(props.workerStaff[0])}>Deduct worker</button>
+      <button onClick={() => props.rowActions.toggleWorker(2)}>Select worker</button>
+      <button onClick={() => props.rowActions.updateAmount(2, "725")}>Set worker amount</button>
+      <button onClick={() => props.rowActions.openDeduction(props.workerStaff[0])}>Deduct worker</button>
     </div>
   ),
 }));
@@ -219,11 +212,11 @@ vi.mock("@/pages/payroll/PayrollDialogs", () => ({
     ) : null,
 }));
 vi.mock("@/pages/payroll/BulkDialogs", () => ({
-  BulkDialogs: ({ handleSelectAllEmployees, bulkDepositTotal, handlePrintBulkBonus }: any) => (
+  BulkDialogs: ({ deposit, bonus }: any) => (
     <div>
-      <span data-testid="bulk-total">{bulkDepositTotal}</span>
-      <button onClick={() => handleSelectAllEmployees(true)}>Select all salaries</button>
-      <button onClick={handlePrintBulkBonus}>Print bulk bonus</button>
+      <span data-testid="bulk-total">{deposit.bulkDepositTotal}</span>
+      <button onClick={() => deposit.handleSelectAllEmployees(true)}>Select all salaries</button>
+      <button onClick={bonus.handlePrintBulkBonus}>Print bulk bonus</button>
     </div>
   ),
 }));
@@ -237,7 +230,7 @@ vi.mock("@/pages/payroll/BulkPaymentDialog", () => ({
 vi.mock("@/pages/payroll/WorkerDialogs", () => ({ WorkerDialogs: () => null }));
 vi.mock("@/pages/payroll/EmployeeCrudDialogs", () => ({ EmployeeCrudDialogs: () => null }));
 
-import Payroll from "@/pages/Payroll";
+import Payroll from "@/pages/payroll/Payroll";
 
 describe("ERP payroll page behavior", () => {
   beforeEach(() => {

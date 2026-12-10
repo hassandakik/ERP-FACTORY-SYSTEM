@@ -10,7 +10,7 @@ import {
   type IntercompanyPosConfig,
 } from "@shared/schema";
 import { eq, and, sql, isNull, inArray } from "drizzle-orm";
-import { retireVouchersByNumberTx, retireVouchersTx } from "../../services/accounting/voucherRetirement";
+import { retireVouchersByNumberTx, retireVouchersTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   ZERO,
   INTERCO_POS_SOURCE_TYPE,

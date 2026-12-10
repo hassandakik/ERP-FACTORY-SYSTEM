@@ -37,7 +37,7 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
     >
       <div
         className={cn(
-          "pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full blur-3xl",
+          "pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full blur-3xl",
           blue ? "bg-blue-400/15" : "bg-violet-400/15"
         )}
       />
@@ -55,16 +55,16 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
               <CalendarDays className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-100">{label}</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">{label}</h3>
               <p className="mt-0.5 truncate text-xs text-muted-foreground" title={range}>
                 {range}
               </p>
             </div>
           </div>
-          <p className="mt-5 text-3xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white sm:text-4xl">
+          <p className="mt-5 text-3xl font-extrabold tracking-tight tabular-nums text-foreground dark:text-white sm:text-4xl">
             {fmtNum(bales)} <span className="text-xl font-semibold sm:text-2xl">bales</span>
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Scale className="h-3.5 w-3.5 opacity-60" />
               {fmtKg(kilograms)} kg
@@ -92,7 +92,7 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
                   />
                 ))}
               </div>
-              <p className="mt-1.5 text-right text-[10px] text-muted-foreground">Top products by bales</p>
+              <p className="mt-1.5 text-end text-[10px] text-muted-foreground">Top products by bales</p>
             </>
           ) : (
             <div className="flex h-24 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">

@@ -4,6 +4,7 @@
  * Extracted from FactoryStatusBuilder.tsx during the Phase 4 god-file split.
  */
 import { useState, useEffect, useRef } from "react";
+import { Pencil } from "lucide-react";
 import { useActiveTabVisibility } from "@/components/ui/tabs";
 
 export function TabLabel({
@@ -84,7 +85,26 @@ export function TabLabel({
           data-testid={`sb-tab-input-${name}`}
         />
       ) : (
-        <span className="text-sm">{name}</span>
+        <>
+          <span className="text-sm">{name}</span>
+          {/* Touch screens have no double-click or F2: the active tab offers a rename button. */}
+          {active && canRename && (
+            <button
+              type="button"
+              aria-label={`Rename ${name}`}
+              data-testid={`sb-tab-rename-${name}`}
+              data-compact-control="true"
+              onClick={(event) => {
+                event.stopPropagation();
+                setEditing(true);
+                setDraft(name);
+              }}
+              className="-me-2 hidden h-8 w-8 min-w-8! items-center justify-center rounded-full text-current hover:bg-primary/10 max-sm:inline-flex pointer-coarse:inline-flex"
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </>
       )}
     </div>
   );

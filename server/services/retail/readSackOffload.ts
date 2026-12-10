@@ -3,10 +3,10 @@ import { z } from "zod";
 import { companies, locations, retailStockOperations } from "@shared/schema";
 import { db } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { pendingSackLineSchema } from "./retailPendingSackService";
-import { readOffloadSource } from "./retailSackOffloadSource";
+import { pendingSackLineSchema } from "./retail-sack-custody/retailPendingSackService";
+import { readOffloadSource } from "./retail-sack-custody/retailSackOffloadSource";
 import { sackOffloadEnabled, sackOffloadResultSchema } from "./offloadSubmittedSack";
-import { summarizeSackOffload } from "./retailSackOffloadPlan.mjs";
+import { summarizeSackOffload } from "./retail-sack-custody/retailSackOffloadPlan.mjs";
 
 const id = z.coerce.number().int().positive().max(2147483647);
 const previewQuery = z.strictObject({

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { inArray, like } from "drizzle-orm";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
-import { analyzeLastTwoMultiSourceTransfers } from "../server/services/smartTransferHistoryAnalysis";
+import { analyzeLastTwoMultiSourceTransfers } from "../server/services/smart-target-mix/smartTransferHistoryAnalysis";
 
 // Branch coverage for the smart transfer history analyzer: input validation,
 // the empty-history result, every explanation wording, the legacy voucher-level

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { NetProfitData } from "@/pages/NetProfitDetailsTypes";
+import type { NetProfitData } from "@/pages/netprofitdetails/NetProfitDetailsTypes";
 import { ErpCustomNetPositionView } from "@/pages/netprofitdetails/ErpCustomNetPositionView";
 
 const data: NetProfitData = {

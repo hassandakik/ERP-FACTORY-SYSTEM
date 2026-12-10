@@ -19,7 +19,7 @@ import type { DatabaseOrTransaction } from "../../db";
 import { logger } from "../../lib/logger";
 import { daybookAmountUsd, toMoney } from "../../lib/money";
 import { resolveStoredFxRate } from "./currencyConversion";
-import { AUTO_FILL_REF_TABLE } from "./daybookSourceIntegrity";
+import { AUTO_FILL_REF_TABLE } from "./daybook-source-integrity/daybookSourceIntegrity";
 import { findFactoryFxRateOnOrBefore } from "./factoryFxRateOnDate";
 
 export interface FactoryDaybookEntryInput {

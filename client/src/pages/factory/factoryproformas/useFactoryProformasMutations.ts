@@ -2,6 +2,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
 import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryProformasMutations({
   customerId,
@@ -131,7 +132,7 @@ export function useFactoryProformasMutations({
       invalidateCustomerProformas();
       // Both the source and destination customer may have new balances.
       // Refresh the list and any open statement immediately in this tab.
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customers") });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customers.path) });
       setTransferProforma(null);
       setTransferTargetCustomerId("");
     },

@@ -30,7 +30,7 @@ Total removed file bytes from these three tracked contents: **12,725** (GitHub r
 1. Explicit module-path repository code search for `pages/SoldContainers` and `pages/factory/FactoryProduction`.
 2. Main routing composition `ErpRoutes.tsx`, `PosRoutes.tsx`, `AppRoutes.tsx`, `FactoryRoutes.tsx`, and `AuthenticatedApp.tsx`.
 3. `client/src/lib/offlinePrep.ts` lazy preload references (does not preload either removed module).
-4. `client/src/pages/Containers.tsx` and `client/src/pages/containers/SoldContainersTable.tsx` for the live replacement.
+4. `client/src/pages/containers-page/Containers.tsx` and `client/src/pages/containers/SoldContainersTable.tsx` for the live replacement.
 5. `docs/archive/engineering/phase9-legacy-compatibility-removal.md` and `tests/duplicate-route-ownership.test.ts` documenting retirement of the old audit script.
 
 GitHub search results reference the `main` index, so changes on this branch were applied against GitHub-reported branch file SHAs rather than relying on search's indexing of new commits.

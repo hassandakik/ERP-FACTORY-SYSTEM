@@ -42,8 +42,8 @@ export function ContainerToolbar({
         ]}
       />
 
-      {canImport && !propertiesMode && (
-        <Link href="/po-import">
+      {canImport && (
+        <Link href={propertiesMode ? "/properties/po-import" : "/po-import"}>
           <Button className="gap-2" data-testid="button-add-container">
             <Plus className="h-4 w-4" />
             Import PO

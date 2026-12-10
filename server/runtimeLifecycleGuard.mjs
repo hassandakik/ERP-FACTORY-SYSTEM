@@ -55,7 +55,35 @@ if (!globalThis[FLAG]) {
   }
 
   // ── Shared graceful shutdown ──────────────────────────────────────────────
+  // This is the only SIGTERM/SIGINT path. Cleanup that needs the drained
+  // server (stopping workers, flushing audits, closing the DB pool) registers
+  // a hook here instead of its own signal handler, so it runs after in-flight
+  // requests finish rather than racing them.
   let shuttingDown = false;
+  const shutdownHooks = [];
+  globalThis.__erpRegisterShutdownHook = (name, hook) => {
+    shutdownHooks.push({ name, hook });
+  };
+
+  async function runShutdownHooks(reason) {
+    for (const { name, hook } of shutdownHooks) {
+      try {
+        await hook();
+      } catch (error) {
+        console.error(
+          JSON.stringify({
+            timestamp: new Date().toISOString(),
+            level: "WARN",
+            module: "runtime-lifecycle",
+            action: "shutdown-hook-failed",
+            hook: name,
+            reason,
+            message: error?.message ?? String(error),
+          })
+        );
+      }
+    }
+  }
 
   async function gracefulShutdown(reason, exitCode = 0, signal = null) {
     if (shuttingDown) return;
@@ -88,12 +116,16 @@ if (!globalThis[FLAG]) {
         })
       );
       process.exitCode = exitCode || 1;
+      // Stop waiting on slow requests so the cleanup hooks still run before
+      // the platform's hard kill.
+      for (const server of draining) server.closeAllConnections?.();
     }, timeoutMs);
     timeout.unref();
 
     // Close tracked HTTP servers (drains in-flight requests up to the grace period).
+    const draining = [...servers];
     await Promise.allSettled(
-      [...servers].map(
+      draining.map(
         (server) =>
           new Promise((resolve) => {
             server.closeIdleConnections?.();
@@ -103,6 +135,7 @@ if (!globalThis[FLAG]) {
     );
 
     clearTimeout(timeout);
+    await runShutdownHooks(reason);
     console.log(
       JSON.stringify({
         timestamp: new Date().toISOString(),
@@ -115,8 +148,10 @@ if (!globalThis[FLAG]) {
       })
     );
 
-    process.exitCode = exitCode;
-    // Allow Node to exit naturally once all async resources close.
+    process.exitCode = process.exitCode || exitCode;
+    // Leave a moment for logs to flush, then exit even if a stray timer or
+    // socket would keep the process alive until the platform kills it.
+    setTimeout(() => process.exit(process.exitCode ?? exitCode), 1_000).unref();
   }
 
   // Exposed for runtimeMemoryGuard.mjs and any other module that needs a

@@ -5,9 +5,13 @@ import { initial, type Preview, type Payload, type Result } from "./retailSackOf
 import { useRetailSackOffload, type OffloadProps, type OffloadView } from "./useRetailSackOffload";
 import { SackOffloadSelection } from "./RetailSackOffloadQuantities";
 import { OffloadHistory } from "./RetailSackOffloadHistory";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function RetailSackOffloadDialog(props: OffloadProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const view = useRetailSackOffload(props);
   const { canOffload, active, close, ids, companyId, locations, save, error, result } = view;
   return (
@@ -29,11 +33,11 @@ export function RetailSackOffloadDialog(props: OffloadProps) {
           </DialogDescription>
         </DialogHeader>
         {!active ? (
-          <p role="alert">Verifying active company…</p>
+          <p role="alert">{t("retail.retailSackOffloadDialog.verifyingActiveCompany")}</p>
         ) : (
           <>
             <OffloadReview view={view} />
-            {save.isPending && <p role="status">Offloading selected sacks…</p>}
+            {save.isPending && <p role="status">{t("retail.retailSackOffloadDialog.offloadingSelectedSacks")}</p>}
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}
@@ -51,6 +55,8 @@ export function RetailSackOffloadDialog(props: OffloadProps) {
 }
 
 function OffloadReview({ view }: { view: OffloadView }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { canOffload, preview, data, editable, choices, setChoices, locationName, result, total, ids } = view;
   return (
     <>
@@ -60,7 +66,7 @@ function OffloadReview({ view }: { view: OffloadView }) {
             {preview.error.message}
           </p>
         ) : preview.isLoading ? (
-          <p>Loading receiving pieces…</p>
+          <p>{t("retail.retailSackOffloadDialog.loadingReceivingPieces")}</p>
         ) : (
           data && (
             <>
@@ -77,12 +83,16 @@ function OffloadReview({ view }: { view: OffloadView }) {
               ))}
               {!result && (
                 <p className="text-sm font-medium">
-                  {total.toLocaleString()} pieces selected across {ids.length} sack{ids.length === 1 ? "" : "s"}
+                  {tNode("retail.retailSackOffloadDialog.piecesSelectedAcrossSack", {
+                    total: total.toLocaleString(),
+                    count: ids.length,
+                  })}
+                  {ids.length === 1 ? "" : "s"}
                 </p>
               )}
               {!data.offloadAvailable && (
                 <p className="text-sm text-muted-foreground">
-                  Offloading is disabled pending full stock-writer and accounting verification.
+                  {t("retail.retailSackOffloadDialog.offloadingIsDisabledPendingFullStock")}
                 </p>
               )}
               <OffloadSubmit view={view} data={data} />
@@ -95,6 +105,8 @@ function OffloadReview({ view }: { view: OffloadView }) {
 }
 
 function OffloadSubmit({ view, data }: { view: OffloadView; data: Preview }) {
+  const { tNode } = useModuleTranslation(retailCatalog);
+
   const {
     result,
     retryPayload,
@@ -141,26 +153,25 @@ function OffloadSubmit({ view, data }: { view: OffloadView; data: Preview }) {
             perform(payload);
         }}
       >
-        Offload {total.toLocaleString()} pieces
+        {tNode("retail.retailSackOffloadDialog.offloadPieces", { total: total.toLocaleString() })}
       </Button>
     )
   );
 }
 
 function RequestRetry({ view, data }: { view: OffloadView; data: Preview }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { retryPayload, result, save, busy, perform, preview, setChoices, setRetryPayload, setError } = view;
   return (
     retryPayload &&
     !result &&
     !save.isPending && (
       <div className="space-y-2 rounded border p-3">
-        <p className="text-sm">
-          The previous request did not return a confirmed result. Retry the identical request to avoid duplicate
-          movement, or reload the saved stock before making a new selection.
-        </p>
+        <p className="text-sm">{t("retail.retailSackOffloadDialog.thePreviousRequestDidNotReturn")}</p>
         <div className="flex gap-2">
           <Button disabled={busy || !data.offloadAvailable} onClick={() => perform(retryPayload)}>
-            Retry same request
+            {t("retail.retailSackOffloadDialog.retrySameRequest")}
           </Button>
           <Button
             variant="outline"
@@ -174,7 +185,7 @@ function RequestRetry({ view, data }: { view: OffloadView; data: Preview }) {
               } else setError("Could not reload current stock. Retry the original request or refresh again.");
             }}
           >
-            Reload and review stock
+            {t("retail.retailSackOffloadDialog.reloadAndReviewStock")}
           </Button>
         </div>
       </div>
@@ -183,6 +194,8 @@ function RequestRetry({ view, data }: { view: OffloadView; data: Preview }) {
 }
 
 function OffloadResult({ result, view }: { result: Result; view: OffloadView }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { close, locationName } = view;
   return (
     <section className="space-y-2 rounded-lg border p-3" role="status">
@@ -190,34 +203,43 @@ function OffloadResult({ result, view }: { result: Result; view: OffloadView }) 
         {result.replayed ? "Offload already recorded" : "Offload recorded"} · #{result.operationId}
       </h4>
       <p>
-        {result.movedQuantity.toLocaleString()} pieces · USD {result.movedValue} original cost ·{" "}
-        {locationName(result.toLocationId)}
+        {tNode("retail.retailSackOffloadDialog.piecesUsdOriginalCost", {
+          movedQuantity: result.movedQuantity.toLocaleString(),
+          movedValue: result.movedValue,
+          locationName: locationName(result.toLocationId),
+        })}
       </p>
       {result.sacks.map((s) => (
         <p className="text-sm" key={s.operationId}>
-          {s.sackReference}: {s.movedQuantity} moved, {s.remainingQuantity} receiving remaining ·{" "}
+          {tNode("retail.retailSackOffloadDialog.movedReceivingRemaining", {
+            sackReference: s.sackReference,
+            movedQuantity: s.movedQuantity,
+            remainingQuantity: s.remainingQuantity,
+          })}{" "}
           {s.voucherId ? `Voucher #${s.voucherId}` : "No separate journal"}
         </p>
       ))}
-      <Button onClick={close}>Done</Button>
+      <Button onClick={close}>{t("retail.retailSackOffloadDialog.done")}</Button>
     </section>
   );
 }
 
 function DestinationField({ view, data }: { view: OffloadView; data: Preview }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { editable, selectedDestination, setDestination } = view;
   return (
     <>
       {" "}
       <label className="text-sm">
-        Main destination
+        {t("retail.retailSackOffloadDialog.mainDestination")}
         <select
           className={fieldClass}
           disabled={!editable}
           value={selectedDestination}
           onChange={(e) => setDestination(e.target.value)}
         >
-          <option value="">Select destination</option>
+          <option value="">{t("retail.retailSackOffloadDialog.selectDestination")}</option>
           {data.destinations.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
@@ -227,7 +249,7 @@ function DestinationField({ view, data }: { view: OffloadView; data: Preview }) 
       </label>
       {!data.destinations.length && (
         <p role="alert" className="text-sm text-destructive">
-          No common active destination. Select sacks with compatible receiving locations and main destinations.
+          {t("retail.retailSackOffloadDialog.noCommonActiveDestinationSelectSacks")}
         </p>
       )}
     </>

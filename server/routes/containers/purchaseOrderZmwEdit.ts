@@ -9,8 +9,8 @@
 import type { InsertPurchaseOrder, PurchaseOrder } from "@shared/schema";
 import { HttpError } from "../../lib/httpHandlers";
 import { toMoney } from "../../lib/money";
-import { isUnsupportedNativeZmwPurchase } from "../../services/accounting/zambiaPurchaseCurrencyGuard";
-import { historicalUsdFromNativeZmw } from "../../services/accounting/zambiaPurchaseCosting";
+import { isUnsupportedNativeZmwPurchase } from "../../services/accounting/zambia/zambiaPurchaseCurrencyGuard";
+import { historicalUsdFromNativeZmw } from "../../services/accounting/zambia/zambiaPurchaseCosting";
 
 type EditBody = Record<string, unknown>;
 

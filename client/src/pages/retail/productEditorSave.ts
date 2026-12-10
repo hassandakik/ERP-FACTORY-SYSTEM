@@ -103,10 +103,11 @@ function variantPayload(variant: Draft["variants"][number], hideInitialStock: bo
 function productPayload(draft: Draft, brands: Brand[], variants: ReturnType<typeof variantPayload>[]) {
   const selectedBrandName =
     draft.brandId === "" ? NO_BRAND : brands.find((brand) => brand.id === Number(draft.brandId))?.name || NO_BRAND;
-  const internalCode = draft.code.trim() || buildInternalProductCode(draft.name, selectedBrandName);
+  const name = draft.name.trim() || draft.category.trim() || (selectedBrandName !== NO_BRAND ? selectedBrandName : "Retail item");
+  const internalCode = draft.code.trim() || buildInternalProductCode(name, selectedBrandName);
   return {
     code: internalCode,
-    name: draft.name.trim(),
+    name,
     brandId: draft.brandId === "" ? undefined : Number(draft.brandId),
     brandName: draft.brandId === "" ? NO_BRAND : undefined,
     category: draft.category.trim() || null,
@@ -132,7 +133,7 @@ export async function saveProduct({
 }) {
   const variants = draft.variants.map((variant) => variantPayload(variant, hideInitialStock));
 
-  if (!draft.name.trim()) throw new Error("Item name is required");
+  if (product && !draft.name.trim()) throw new Error("Item name is required");
   if (!variants.length || variants.some((variant) => !variant.color || !variant.size)) {
     throw new Error("Every variant needs a color and size");
   }

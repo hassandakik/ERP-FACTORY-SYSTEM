@@ -20,7 +20,7 @@ export function JournalPhoneSearch({ model }: { model: TransactionJournalModel }
         aria-label={t("mobileFilters.search")}
         enterKeyHint="search"
         showClear={false}
-        className="h-9 rounded-lg border-slate-200 bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04]"
+        className="h-9 rounded-lg border-border bg-white/85 shadow-sm dark:border-white/15 dark:bg-white/[0.04]"
         data-testid="input-search"
       />
       <Button

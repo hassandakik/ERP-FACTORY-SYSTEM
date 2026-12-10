@@ -55,7 +55,7 @@ describe("Retail inventory quick photos", () => {
     expect(anchor.contains(camera)).toBe(true);
     expect(anchor.classList.contains("absolute")).toBe(true);
     expect(anchor.classList.contains("top-2")).toBe(true);
-    expect(anchor.classList.contains("right-2")).toBe(true);
+    expect(anchor.classList.contains("end-2")).toBe(true);
     expect(camera.classList.contains("absolute")).toBe(false);
     fireEvent.click(camera);
     expect(screen.getByRole("button", { name: "Take photo" })).toBeTruthy();

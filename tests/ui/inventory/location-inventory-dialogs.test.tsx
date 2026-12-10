@@ -53,7 +53,7 @@ describe("Location Inventory – location dialogs", () => {
     await page.user.click(await screen.findByTestId(`button-rename-${WAREHOUSE.id}`));
     const name = await screen.findByTestId("input-rename-location");
     expect(name).toHaveValue("Warehouse A");
-    expect(screen.getByTestId("input-rename-deduction")).toHaveValue(1.5);
+    expect(screen.getByTestId("input-rename-deduction")).toHaveValue("1.5");
 
     await page.user.clear(name);
     await page.user.type(name, "Main Depot");

@@ -7,8 +7,8 @@ import type { DatabaseOrTransaction, DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
-import { ensureRetailAccountingSettingsTx } from "./retailFinancialService";
-import { cents, retailSystemAccountIdTx } from "./retailLedgerPosting";
+import { ensureRetailAccountingSettingsTx } from "./retail-financial/retailFinancialService";
+import { cents, retailSystemAccountIdTx } from "./retail-sack-custody/retailLedgerPosting";
 
 export const RETAIL_INVENTORY_ADJUSTMENT_ACCOUNT = "RETAIL-INVENTORY-ADJUSTMENT";
 
@@ -62,7 +62,7 @@ export async function retailInventoryOpeningTx(executor: DatabaseOrTransaction, 
 
 /** Live stock: legacy weighted average plus original booked sack cost. */
 export async function retailStockSubLedgerValue(executor: DatabaseOrTransaction, companyId: number) {
-  const { readSackAwareRetailValue } = await import("./readSackAwareRetailValue");
+  const { readSackAwareRetailValue } = await import("./retail-sack-custody/readSackAwareRetailValue");
   return readSackAwareRetailValue(executor, companyId);
 }
 

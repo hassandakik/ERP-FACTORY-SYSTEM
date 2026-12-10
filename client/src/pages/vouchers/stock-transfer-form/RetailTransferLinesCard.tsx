@@ -4,6 +4,7 @@ import { VoucherActionBar } from "../VoucherActionBar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { RetailPhotoGallery } from "@/pages/retail/RetailProductImage";
 import { type RetailPosItem } from "@/pages/pos/retailPosTypes";
@@ -64,10 +65,10 @@ export function RetailTransferLinesCard({
         <div className="grid grid-cols-[2rem_minmax(0,1fr)_5.5rem_3rem] gap-2 border-b bg-muted/50 px-3 py-3 text-xs font-semibold sm:grid-cols-[3rem_minmax(0,1fr)_8rem_3rem]">
           <span>#</span>
           <span>Item</span>
-          <span className="text-right">Qty</span>
+          <span className="text-end">Qty</span>
           <span />
         </div>
-        <div className="max-h-[56vh] overflow-auto">
+        <div className="max-h-[56vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           {lines.map((line, index) => (
             <div
               key={line.item.variantId}
@@ -91,8 +92,7 @@ export function RetailTransferLinesCard({
                   </div>
                 </div>
               </div>
-              <Input
-                type="number"
+              <NumericInput
                 min={1}
                 max={availableQty(line.item)}
                 step={1}
@@ -101,7 +101,7 @@ export function RetailTransferLinesCard({
                 disabled={saving}
                 aria-label={`Transfer quantity for ${line.item.name} ${line.item.color} ${line.item.size}`}
                 data-testid={`retail-transfer-qty-${line.item.variantId}`}
-                className="h-9 text-right"
+                className="h-9 text-end"
               />
               <Button
                 type="button"
@@ -180,19 +180,19 @@ export function RetailTransferLinesCard({
               }}
             >
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   ref={scanInput}
                   autoComplete="off"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Scan barcode or search name / SKU…"
-                  className="pl-9 pr-9"
+                  className="ps-9 pe-9"
                   disabled={!sourceId || saving}
                   data-testid="retail-transfer-search-scan"
                   aria-label="Search retail variants or scan barcode"
                 />
-                <Barcode className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Barcode className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               </div>
             </form>
             <MobileBarcodeScanner onScan={(code) => void handleScan(code)} disabled={!sourceId || saving} />
@@ -224,7 +224,7 @@ export function RetailTransferLinesCard({
                   type="button"
                   onClick={() => addItem(item)}
                   disabled={saving || scanning || availableQty(item) < 1}
-                  className="min-w-0 flex-1 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                  className="min-w-0 flex-1 rounded-sm text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                   data-testid={`retail-transfer-pick-${item.variantId}`}
                   aria-label={`Add ${item.name} ${item.color} ${item.size} to transfer`}
                 >

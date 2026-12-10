@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { invalidateCutoverLockCache } from "../server/routes/sp/spMigrationCutoverState";
+import { invalidateCutoverLockCache } from "../server/routes/sp/shared/spMigrationCutoverState";
 
 let containerSeq = 0;
 

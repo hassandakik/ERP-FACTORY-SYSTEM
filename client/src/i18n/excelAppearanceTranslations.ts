@@ -148,7 +148,7 @@ const copy = {
     sampleQuantity: "Qté",
     sampleTotal: "Total",
     sampleReport: "Rapport",
-    save: "Enregistrer",
+    save: "Enregistrer les paramètres",
     restore: "Rétablir le brouillon par défaut",
     download: "Télécharger un exemple XLSX",
     previewDisclaimer:

@@ -12,7 +12,7 @@ Status: implementation committed; CI/database execution not yet verified.
 - **Accounting source identity:** one audited ERP supplier return line and one deterministic voucher identity per offloaded source. Prior PO/offload voucher entries remain immutable.
 
 ## New financial reconciliation
-`server/routes/erpSupplierReturnFinancials.ts` validates that:
+`server/routes/debug/erpSupplierReturnFinancials.ts` validates that:
 1. Quantity actually decreased by the allocated amount and never below zero.
 2. Inventory's previous stored book value minus its new stored book value equals the negative reported `valueDelta` to the cent.
 3. Inventory relief is nonnegative; supplier purchase rate is nonnegative.
@@ -29,7 +29,7 @@ One 18-bale row split 17+1 across two offloads. If all 18 share a $65 inventory 
 The remaining stock retains its moving-average rate except for normal rounding; when the last unit is issued, the inventory helper flushes the residual stored value.
 
 ## Test cases authored
-`server/routes/erpSupplierReturnFinancials.test.ts` covers higher inventory than supplier amount, reverse variance, zero variance, last-bale residual, fractional quantity, mixed rates/locations and batch cent reconciliation, and invalid quantity/value change.
+`server/routes/debug/erpSupplierReturnFinancials.test.ts` covers higher inventory than supplier amount, reverse variance, zero variance, last-bale residual, fractional quantity, mixed rates/locations and batch cent reconciliation, and invalid quantity/value change.
 
 ## Validation still outstanding
 - Tests have been committed but **not run** (no execution environment exposed through the GitHub file connector).

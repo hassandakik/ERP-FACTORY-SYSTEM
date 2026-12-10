@@ -6,65 +6,49 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import type { AuthMe } from "@shared/apiTypes";
-import type { BankAccountRow, LedgerPickerAccount, Location } from "./posTypes";
+import { useState } from "react";
 import { PosCheckoutField, PosCheckoutPanel } from "./PosCheckoutPanel";
 import { PosLocationSelect, PosPaymentMethodSelect } from "./PosCheckoutSelects";
+import type { PosLocationChoice, PosSaleUser, PosSettlementController } from "../sale/posSaleContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
-interface PosCheckoutStripProps {
-  posUser?: AuthMe | null;
-  editVoucherId?: string;
-  activeLocation: Location | null;
-  allLocations: Location[];
-  posAssignedLocations: Location[];
-  posSelectedLocation: Location | null;
-  setPosSelectedLocation: (loc: Location) => void;
-  setSelectedLocation: (loc: Location) => void;
-  saleDate: string;
-  setSaleDate: (date: string) => void;
-  paymentAccountType: string;
-  setPaymentAccountType: (type: "bank" | "cash") => void;
-  paymentAccountId: string | null;
-  setPaymentAccountId: (id: string) => void;
-  isCreditSale: boolean;
-  setIsCreditSale: (v: boolean) => void;
-  customerComboOpen: boolean;
-  setCustomerComboOpen: (v: boolean) => void;
-  selectedCustomerId: string;
-  setSelectedCustomerId: (id: string) => void;
-  customerAccounts: LedgerPickerAccount[];
-  bankAccounts: BankAccountRow[];
-  cashLedgerAccounts: LedgerPickerAccount[];
-  /** Supplier Partner sales support cash/bank settlement like normal ERP POS — no credit option. */
-  isSpCompany?: boolean;
+export interface PosCheckoutStripProps {
+  /** Who sells and whether a receipt is edited; Supplier Partner sales have no credit option. */
+  sale: PosSaleUser;
+  location: PosLocationChoice;
+  settlement: PosSettlementController;
 }
 
+/** Desktop sale settings: shop, date, settlement account and credit customer. */
 export function PosCheckoutStrip({
-  posUser,
-  editVoucherId,
-  activeLocation,
-  allLocations,
-  posAssignedLocations,
-  posSelectedLocation,
-  setPosSelectedLocation,
-  setSelectedLocation,
-  saleDate,
-  setSaleDate,
-  paymentAccountType,
-  setPaymentAccountType,
-  paymentAccountId,
-  setPaymentAccountId,
-  isCreditSale,
-  setIsCreditSale,
-  customerComboOpen,
-  setCustomerComboOpen,
-  selectedCustomerId,
-  setSelectedCustomerId,
-  customerAccounts,
-  bankAccounts,
-  cashLedgerAccounts,
-  isSpCompany,
+  sale: { posUser, editVoucherId, isSpCompany },
+  location: {
+    active: activeLocation,
+    all: allLocations,
+    assigned: posAssignedLocations,
+    posSelected: posSelectedLocation,
+    selectForPos: setPosSelectedLocation,
+    selectForAdmin: setSelectedLocation,
+  },
+  settlement: {
+    saleDate,
+    setSaleDate,
+    paymentAccountType,
+    setPaymentAccountType,
+    paymentAccountId,
+    setPaymentAccountId,
+    isCreditSale,
+    setIsCreditSale,
+    selectedCustomerId,
+    setSelectedCustomerId,
+    customerAccounts,
+    bankAccounts,
+    cashLedgerAccounts,
+  },
 }: PosCheckoutStripProps) {
+  const { t: mt } = useModuleTranslation(posCatalog);
+
   const { t } = useApplicationLanguage();
   const lockedPosEdit = Boolean(posUser && editVoucherId);
   if (!activeLocation) return null;
@@ -80,8 +64,8 @@ export function PosCheckoutStrip({
             onChange={setSelectedLocation}
             label={t("pos.modern.location")}
             testId="select-admin-location"
-            className="w-[180px]"
-            iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
+            className="w-full sm:w-[180px]"
+            iconClassName="h-3.5 w-3.5 me-1 text-muted-foreground shrink-0"
           />
         ) : posAssignedLocations.length > 1 ? (
           <PosLocationSelect
@@ -91,8 +75,8 @@ export function PosCheckoutStrip({
             disabled={lockedPosEdit}
             label={t("pos.modern.location")}
             testId="select-pos-location-strip"
-            className="w-[180px]"
-            iconClassName="h-3.5 w-3.5 mr-1 text-muted-foreground shrink-0"
+            className="w-full sm:w-[180px]"
+            iconClassName="h-3.5 w-3.5 me-1 text-muted-foreground shrink-0"
           />
         ) : (
           <div className="flex items-center gap-1.5 h-9 px-3 rounded-md border border-input bg-muted/30 text-sm">
@@ -120,7 +104,7 @@ export function PosCheckoutStrip({
             className="rounded-md border border-input bg-muted/30 px-3 py-2 text-xs"
             data-testid="pos-edit-payment-locked"
           >
-            {isCreditSale ? "Credit" : "Original payment"} — unchanged
+            {isCreditSale ? "Credit" : "Original payment"} {mt("pos.posCheckoutStrip.unchanged")}
           </div>
         </PosCheckoutField>
       ) : (
@@ -152,7 +136,7 @@ export function PosCheckoutStrip({
                 disabled={!!posUser}
                 placeholder={paymentAccountType === "bank" ? "Select Bank" : "Select Cash"}
                 testId="select-payment-account"
-                className="w-[180px]"
+                className="w-full sm:w-[180px]"
               />
             </PosCheckoutField>
           </>
@@ -169,51 +153,68 @@ export function PosCheckoutStrip({
             data-testid="toggle-credit-sale"
           />
           <Label htmlFor="credit-sale-strip" className="text-sm cursor-pointer">
-            Credit
+            {mt("pos.posCheckoutStrip.credit")}
           </Label>
         </div>
       )}
 
       {!isSpCompany && isCreditSale && !lockedPosEdit && (
-        <Popover open={customerComboOpen} onOpenChange={setCustomerComboOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" className="gap-2 font-normal" data-testid="select-customer">
-              <User className="h-4 w-4 text-muted-foreground" />
-              <span className="truncate max-w-[140px]">
-                {selectedCustomerId
-                  ? customerAccounts.find((a) => String(a.id) === selectedCustomerId)?.name || "Customer"
-                  : "Select customer…"}
-              </span>
-              <ChevronDown className="h-4 w-4 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64 p-0" align="start">
-            <Command>
-              <CommandInput placeholder="Search customer…" data-testid="input-customer-search" />
-              <CommandList>
-                <CommandEmpty>No customer found.</CommandEmpty>
-                <CommandGroup>
-                  {customerAccounts.map((acc) => (
-                    <CommandItem
-                      key={acc.id}
-                      value={acc.name ?? ""}
-                      onSelect={() => {
-                        setSelectedCustomerId(String(acc.id));
-                        setCustomerComboOpen(false);
-                      }}
-                    >
-                      <Check
-                        className={`mr-2 h-4 w-4 shrink-0 ${selectedCustomerId === String(acc.id) ? "opacity-100" : "opacity-0"}`}
-                      />
-                      {acc.name}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        <PosCreditCustomerPicker
+          customerAccounts={customerAccounts}
+          selectedCustomerId={selectedCustomerId}
+          setSelectedCustomerId={setSelectedCustomerId}
+        />
       )}
     </PosCheckoutPanel>
+  );
+}
+
+/** The credit customer combobox; it owns its open state. */
+function PosCreditCustomerPicker({
+  customerAccounts,
+  selectedCustomerId,
+  setSelectedCustomerId,
+}: Pick<PosSettlementController, "customerAccounts" | "selectedCustomerId" | "setSelectedCustomerId">) {
+  const { t: mt } = useModuleTranslation(posCatalog);
+  const [customerComboOpen, setCustomerComboOpen] = useState(false);
+  return (
+    <Popover open={customerComboOpen} onOpenChange={setCustomerComboOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" className="gap-2 font-normal" data-testid="select-customer">
+          <User className="h-4 w-4 text-muted-foreground" />
+          <span className="truncate max-w-[140px]">
+            {selectedCustomerId
+              ? customerAccounts.find((a) => String(a.id) === selectedCustomerId)?.name || "Customer"
+              : "Select customer…"}
+          </span>
+          <ChevronDown className="h-4 w-4 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64 p-0" align="start">
+        <Command>
+          <CommandInput placeholder={mt("pos.posCheckoutStrip.searchCustomer")} data-testid="input-customer-search" />
+          <CommandList>
+            <CommandEmpty>{mt("pos.posCheckoutStrip.noCustomerFound")}</CommandEmpty>
+            <CommandGroup>
+              {customerAccounts.map((acc) => (
+                <CommandItem
+                  key={acc.id}
+                  value={acc.name ?? ""}
+                  onSelect={() => {
+                    setSelectedCustomerId(String(acc.id));
+                    setCustomerComboOpen(false);
+                  }}
+                >
+                  <Check
+                    className={`me-2 h-4 w-4 shrink-0 ${selectedCustomerId === String(acc.id) ? "opacity-100" : "opacity-0"}`}
+                  />
+                  {acc.name}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

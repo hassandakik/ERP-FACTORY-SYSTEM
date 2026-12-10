@@ -1,4 +1,7 @@
-import { and,eq } from "drizzle-orm";
+import { redateGitLinkedReceiptTx } from "./redateGitLinkedReceiptTx";
+import { redatePeriodicLinkedReceiptTx } from "./redatePeriodicLinkedReceiptTx";
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
+import { and,eq,sql } from "drizzle-orm";
 import { db } from "../../db";
 import { intercompanyDestinationReceipts } from "@shared/schema";
 import { withDurableFinancialOperation, financialOperationFingerprint } from "../accounting/durableFinancialOperation";
@@ -8,8 +11,8 @@ import { holdLinkedReceiptTx, loadLinkedReceiptHoldStateTx } from "./holdLinkedR
 import { bindLinkedReceiptCorrectionAdapters } from "./linkedReceiptCorrectionAdapters";
 import { assertTradeAccess, rejectEdit, withTradeScope, type EditIdentity } from "./tradeSync";
 import { requireReceivingPairPermission } from "./receivingAccess";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
-import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
+import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 
 export type LinkedReceiptRequest = {
   action:"suspend"|"restore"|"correct-date";expectedVersion:number;expectedPostingDate:string;
@@ -38,20 +41,47 @@ export async function runLinkedReceiptCorrection(input:LinkedReceiptRequest & {
       const dependencies=bindLinkedReceiptCorrectionAdapters(tx);
       const act={ userId:actor.actorUserId,reason:input.reason };
       const execute=async ()=>{
-        // Suspend is a status-only hold: it never touches stock or vouchers,
-        // so it works even when the stock ledger has later sales or gaps.
+        const [v2] = (await tx.execute<{ received: boolean; dateOnlyApplied: boolean }>(sql`
+          SELECT EXISTS (
+            SELECT 1 FROM public.intercompany_audit_events a
+            WHERE a.event_key='ic-destination-stock-received:'||${input.receiptId}::text
+              AND a.event_type='intercompany-destination-stock-received'
+              AND a.relationship_id=${trade.relationshipId} AND a.source_company_id=${trade.sourceCompanyId}
+              AND a.payload->>'stockEvidenceVersion'='linked-receipt-stock-v2'
+          ) AS received, EXISTS (
+            SELECT 1 FROM public.intercompany_audit_events a
+            WHERE a.event_key='ic-linked-receipt-lifecycle:'||${input.receiptId}::text||':2'
+              AND a.event_type='intercompany-linked-receipt-lifecycle'
+              AND a.relationship_id=${trade.relationshipId} AND a.source_company_id=${trade.sourceCompanyId}
+              AND a.payload->>'mode'='git-v2-date-only'
+          ) AS "dateOnlyApplied"
+        `)).rows;
+        if (v2?.dateOnlyApplied) {
+          rejectEdit("This offload already received its one-time date-only correction. Stock and holds require a separately verified workflow.","IC_RECEIPT_DATE_ONLY_COMPLETE");
+        }
+
+        // Periodic receipts use the legacy stock-and-charge suspension policy.
         if(input.action==="suspend") {
           return holdLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
-            expectedVersion:input.expectedVersion,action:"suspend",actor:act});
+            expectedVersion:input.expectedVersion,action:"suspend",businessDate:await companyBusinessDate(companyId,tx),expectedPostingDate:input.expectedPostingDate,actor:act});
         }
         if(input.action==="restore") {
           const current=await loadLinkedReceiptHoldStateTx(tx,{companyId,receiptId:input.receiptId});
           if(current.state==="suspended"&&current.hold) {
             return holdLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
-              expectedVersion:input.expectedVersion,action:"restore",actor:act});
+              expectedVersion:input.expectedVersion,action:"restore",businessDate:await companyBusinessDate(companyId,tx),expectedPostingDate:input.expectedPostingDate,actor:act});
           }
           return restoreLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
             expectedVersion:input.expectedVersion,expectedPostingDate:input.expectedPostingDate,postingDate,actor:act},dependencies);
+        }
+        const current=await loadLinkedReceiptHoldStateTx(tx,{companyId,receiptId:input.receiptId});
+        if(current.basis==="historical-periodic") {
+          return redatePeriodicLinkedReceiptTx(tx,{...intent,companyId,postingDate,
+            businessDay:await companyBusinessDate(companyId,tx),actor:act},current);
+        }
+        if(current.basis==="git" && v2?.received) {
+          return redateGitLinkedReceiptTx(tx,{...intent,companyId,postingDate,
+            businessDay:await companyBusinessDate(companyId,tx),actor:act},current);
         }
         return applyInitialLinkedReceiptCorrectionTx(tx,{...intent,action:"correct-date",companyId,
           correctionDate:intent.expectedPostingDate,replacementDate:postingDate,actor:act},dependencies);

@@ -30,8 +30,11 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("../server/storage", () => ({ storage: harness.storage }));
 vi.mock("../server/db", () => ({ db: { transaction: vi.fn() } }));
-vi.mock("../server/auth", () => ({ requireAuth: (_req: any, _res: any, next: any) => next() }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/auth", () => ({
+  requireAuth: (_req: any, _res: any, next: any) => next(),
+  requireNonPOS: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+vi.mock("../server/routes/helpers/_helpers", () => ({
   upload: { single: () => (_req: any, _res: any, next: any) => next() },
   spreadsheetUpload: {
     single: () => (_req: unknown, _res: unknown, next: () => void) => next(),
@@ -57,7 +60,7 @@ vi.mock("@shared/schema", () => ({
   },
 }));
 
-import { registerBaleProductRoutes } from "../server/routes/baleProductRoutes";
+import { registerBaleProductRoutes } from "../server/routes/bale/baleProductRoutes";
 
 type Handler = (req: any, res: any) => unknown;
 

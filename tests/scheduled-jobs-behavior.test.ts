@@ -47,8 +47,8 @@ vi.mock("../server/services/scheduler/daily-export-state", () => ({
   isTodayExportRunning: jobs.exportRunning,
 }));
 vi.mock("../server/services/rental/dueRentalPosting", () => ({ postDueRentalForCompany: jobs.postDueRental }));
-vi.mock("../server/services/accounting/recurringJournalService", () => ({ runDueRecurringJournals: jobs.recurring }));
-vi.mock("../server/services/accounting/scheduledConvergenceReconciliation", () => ({
+vi.mock("../server/services/accounting/recurring-journal/recurringJournalService", () => ({ runDueRecurringJournals: jobs.recurring }));
+vi.mock("../server/services/accounting/scheduled-convergence-reconciliation/scheduledConvergenceReconciliation", () => ({
   runScheduledConvergenceReconciliation: jobs.convergence,
 }));
 

@@ -14,7 +14,7 @@ import { eq, and, isNull, lte, gte } from "drizzle-orm";
 import type Decimal from "decimal.js";
 import { round2 } from "../netPositionHelper";
 import { MoneyDecimal, toMoney } from "../lib/money";
-import { classifyAccountType, expenseCategory } from "../services/accounting/accountClassification";
+import { classifyAccountType, expenseCategory } from "../services/accounting/account/accountClassification";
 import { voucherBookedOnSql } from "../services/accounting/balances/partyLineRules";
 import { notFiscalClosingVoucherSql } from "../services/accounting/balances/periodReportRules";
 

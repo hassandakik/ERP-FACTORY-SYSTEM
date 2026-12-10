@@ -63,7 +63,7 @@ function BarcodesTab() {
           </div>
 
           <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-barcode-template">
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4 me-2" />
             Download Template
           </Button>
 
@@ -128,10 +128,10 @@ function BarcodesTab() {
               <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b">
-                    <th className="text-left p-2 text-sm font-medium w-8">#</th>
-                    <th className="text-left p-2 text-sm font-medium">Item Code</th>
-                    <th className="text-left p-2 text-sm font-medium">Barcode</th>
-                    <th className="text-left p-2 text-sm font-medium">Status</th>
+                    <th className="text-start p-2 text-sm font-medium w-8">#</th>
+                    <th className="text-start p-2 text-sm font-medium">Item Code</th>
+                    <th className="text-start p-2 text-sm font-medium">Barcode</th>
+                    <th className="text-start p-2 text-sm font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -170,7 +170,7 @@ function BarcodesTab() {
                 disabled={isProcessing || validCount === 0 || !!result}
                 data-testid="button-import-barcodes"
               >
-                <Upload className="h-4 w-4 mr-2" />
+                <Upload className="h-4 w-4 me-2" />
                 {isProcessing ? "Importing..." : `Import ${validCount} Barcode${validCount !== 1 ? "s" : ""}`}
               </Button>
               {result && (
@@ -217,15 +217,15 @@ export default function ImportStockItems() {
       <Tabs value={tab} onValueChange={(value) => setTab(value as StockImportTab)}>
         <TabsList aria-label="Stock import sections">
           <TabsTrigger value="items" data-testid="tab-new-items">
-            <Package className="h-4 w-4 mr-2" />
+            <Package className="h-4 w-4 me-2" />
             New Items
           </TabsTrigger>
           <TabsTrigger value="barcodes" data-testid="tab-barcodes">
-            <Barcode className="h-4 w-4 mr-2" />
+            <Barcode className="h-4 w-4 me-2" />
             Barcodes
           </TabsTrigger>
           <TabsTrigger value="categories" data-testid="tab-categories">
-            <Tag className="h-4 w-4 mr-2" />
+            <Tag className="h-4 w-4 me-2" />
             Update Categories
           </TabsTrigger>
         </TabsList>

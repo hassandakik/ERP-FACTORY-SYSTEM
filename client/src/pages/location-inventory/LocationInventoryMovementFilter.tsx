@@ -25,7 +25,7 @@ export function LocationInventoryMovementFilter({
   return (
     // Phones: label row, then From | To side by side (the inline labels become field labels).
     <div className="mx-2 mt-2 grid shrink-0 grid-cols-2 items-center gap-2 rounded-2xl border border-violet-200/80 bg-gradient-to-r from-violet-50/80 to-background p-3 shadow-sm dark:border-violet-500/20 dark:from-[#10182f] dark:to-[#0d152b] sm:mx-6 sm:flex sm:flex-wrap sm:gap-3 sm:px-4 sm:py-3">
-      <div className="col-span-2 flex shrink-0 items-center gap-2 sm:col-span-1 sm:mr-2">
+      <div className="col-span-2 flex shrink-0 items-center gap-2 sm:col-span-1 sm:me-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-300"><ArrowUpDown className="h-4 w-4" /></span>
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">MOVEMENT</span>
       </div>
@@ -40,7 +40,7 @@ export function LocationInventoryMovementFilter({
           data-testid="input-from-date"
         />
       </div>
-      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 max-sm:hidden" />
+      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 max-sm:hidden rtl:-scale-x-100" />
       <span className="text-xs text-muted-foreground max-sm:hidden">To</span>
       <div className="relative">
         <Input

@@ -33,7 +33,7 @@ export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto py-1">
+        <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto py-1 max-sm:max-h-none max-sm:overflow-visible">
           {cancelledContainersQuery.isLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -77,7 +77,7 @@ export function FactoryStockAllocationV5Dialog5({ model }: { model: Model }) {
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <>
-                      <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                      <RotateCcw className="h-3.5 w-3.5 me-1.5" />
                       Restore
                     </>
                   )}

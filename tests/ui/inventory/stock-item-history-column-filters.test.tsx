@@ -8,8 +8,8 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
-import StockItemHistory from "@/pages/StockItemHistory";
-import StockItemVouchers from "@/pages/StockItemVouchers";
+import StockItemHistory from "@/pages/stock-item-history/StockItemHistory";
+import StockItemVouchers from "@/pages/stock-item-vouchers/StockItemVouchers";
 import { renderPage } from "../pageHarness";
 
 const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));

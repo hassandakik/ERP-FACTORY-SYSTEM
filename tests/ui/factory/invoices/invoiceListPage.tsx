@@ -4,7 +4,7 @@
  */
 import React from "react";
 import { screen } from "@testing-library/react";
-import FactoryInvoices from "@/pages/factory/FactoryInvoices";
+import FactoryInvoices from "@/pages/factory/factoryinvoices/FactoryInvoices";
 import type { Customer, CustomerOrder } from "@/pages/factory/factoryinvoices/types";
 import { renderPage, type RenderPageOptions } from "../../pageHarness";
 import type { FakeApi } from "../../fakeApi";

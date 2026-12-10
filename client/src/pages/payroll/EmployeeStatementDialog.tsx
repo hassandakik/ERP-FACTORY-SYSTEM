@@ -1,6 +1,6 @@
-import type { usePayrollModel } from "./usePayrollModel";
-
-type PayrollModel = ReturnType<typeof usePayrollModel>;
+import type { Dispatch, SetStateAction } from "react";
+import type { StatementEmployee } from "./payrollContracts";
+import type { EmployeeTransaction } from "./payrollTypes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,14 +9,14 @@ import { cn } from "@/lib/utils";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 
-interface EmployeeStatementDialogProps {
-  statementEmployee: PayrollModel["statementEmployee"];
-  setStatementEmployee: PayrollModel["setStatementEmployee"];
+export interface EmployeeStatementDialogProps {
+  statementEmployee: StatementEmployee | null;
+  setStatementEmployee: (employee: StatementEmployee | null) => void;
   transactionsLoading: boolean;
-  employeeTransactions: PayrollModel["employeeTransactions"];
+  employeeTransactions: EmployeeTransaction[];
   statementExpanded: boolean;
-  setStatementExpanded: PayrollModel["setStatementExpanded"];
-  cleanTxnDesc: PayrollModel["cleanTxnDesc"];
+  setStatementExpanded: Dispatch<SetStateAction<boolean>>;
+  cleanTxnDesc: (description: string) => string;
 }
 
 export function EmployeeStatementDialog({
@@ -127,8 +127,8 @@ export function EmployeeStatementDialog({
                             <TableRow>
                               <TableHead>Date</TableHead>
                               <TableHead>Description</TableHead>
-                              <TableHead className="text-right">Debit</TableHead>
-                              <TableHead className="text-right">Credit</TableHead>
+                              <TableHead className="text-end">Debit</TableHead>
+                              <TableHead className="text-end">Credit</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -136,14 +136,14 @@ export function EmployeeStatementDialog({
                               <TableCell className="text-sm text-muted-foreground" colSpan={2}>
                                 Opening Balance
                               </TableCell>
-                              <TableCell className="text-right font-mono text-sm">
+                              <TableCell className="text-end font-mono text-sm">
                                 {openingBalance < 0 ? (
                                   formatAmount(Math.abs(openingBalance))
                                 ) : (
                                   <span className="text-muted-foreground">—</span>
                                 )}
                               </TableCell>
-                              <TableCell className="text-right font-mono text-sm">
+                              <TableCell className="text-end font-mono text-sm">
                                 {openingBalance >= 0 ? (
                                   formatAmount(openingBalance)
                                 ) : (
@@ -161,14 +161,14 @@ export function EmployeeStatementDialog({
                                     txn.narration || txn.voucherDescription || txn.description || txn.voucherType || "-"
                                   )}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-sm">
+                                <TableCell className="text-end font-mono text-sm">
                                   {txn.isDebit ? (
                                     formatAmount(Number(txn.amount || 0))
                                   ) : (
                                     <span className="text-muted-foreground">—</span>
                                   )}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-sm">
+                                <TableCell className="text-end font-mono text-sm">
                                   {!txn.isDebit ? (
                                     formatAmount(Number(txn.amount || 0))
                                   ) : (
@@ -183,17 +183,15 @@ export function EmployeeStatementDialog({
                               <TableCell colSpan={2} className="text-sm">
                                 Total
                               </TableCell>
-                              <TableCell className="text-right font-mono text-sm">{formatAmount(totalDebit)}</TableCell>
-                              <TableCell className="text-right font-mono text-sm">
-                                {formatAmount(totalCredit)}
-                              </TableCell>
+                              <TableCell className="text-end font-mono text-sm">{formatAmount(totalDebit)}</TableCell>
+                              <TableCell className="text-end font-mono text-sm">{formatAmount(totalCredit)}</TableCell>
                             </TableRow>
                             <TableRow className="font-semibold bg-muted/20">
                               <TableCell colSpan={3} className="text-sm text-muted-foreground">
                                 Current Balance
                               </TableCell>
                               <TableCell
-                                className={`text-right font-mono text-sm ${currentBalance >= 0 ? "" : "text-destructive"}`}
+                                className={`text-end font-mono text-sm ${currentBalance >= 0 ? "" : "text-destructive"}`}
                               >
                                 {formatAmount(Math.abs(currentBalance))}
                                 {currentBalance < 0 ? " (Dr)" : ""}
@@ -219,13 +217,13 @@ export function EmployeeStatementDialog({
                                   )}
                                 </p>
                               </div>
-                              <div className="text-right shrink-0">
+                              <div className="text-end shrink-0">
                                 {txn.isDebit ? (
                                   <p className="font-mono text-sm font-medium">
                                     {formatAmount(Number(txn.amount || 0))}
                                   </p>
                                 ) : (
-                                  <p className="font-mono text-sm font-medium text-green-600 dark:text-green-400">
+                                  <p className="font-mono text-sm font-medium text-success-soft-foreground">
                                     {formatAmount(Number(txn.amount || 0))}
                                   </p>
                                 )}

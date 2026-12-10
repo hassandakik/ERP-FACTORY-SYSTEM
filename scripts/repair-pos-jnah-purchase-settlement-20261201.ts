@@ -10,9 +10,9 @@ import { toMoney } from "../server/lib/money";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
 import { postBalancedVoucherTx } from "../server/services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../server/services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../server/services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { infrastructurePostingIdentity } from "../server/services/accounting/infrastructureVoucherIdentity";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import { writeAuditEvent } from "../server/services/audit";
 
 const companyId = 17;

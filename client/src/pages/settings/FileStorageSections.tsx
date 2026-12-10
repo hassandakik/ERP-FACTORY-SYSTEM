@@ -51,7 +51,7 @@ function getPreviewType(file: StoredFile): PreviewType {
 function FileIcon({ fileType, fileName, className }: { fileType: string; fileName: string; className?: string }) {
   const mt = fileType.toLowerCase();
   const name = fileName.toLowerCase();
-  if (mt === "application/pdf") return <FileText className={`text-red-500 ${className}`} />;
+  if (mt === "application/pdf") return <FileText className={`text-destructive-soft-foreground ${className}`} />;
   if (mt.startsWith("image/")) return <FileImage className={`text-blue-400 ${className}`} />;
   if (
     mt.includes("spreadsheet") ||
@@ -60,7 +60,7 @@ function FileIcon({ fileType, fileName, className }: { fileType: string; fileNam
     name.endsWith(".xls") ||
     name.endsWith(".csv")
   )
-    return <FileSpreadsheet className={`text-green-500 ${className}`} />;
+    return <FileSpreadsheet className={`text-success-soft-foreground ${className}`} />;
   if (mt.includes("word") || name.endsWith(".doc") || name.endsWith(".docx"))
     return <FileText className={`text-blue-500 ${className}`} />;
   return <File className={`text-muted-foreground ${className}`} />;
@@ -90,10 +90,10 @@ export function PreviewModal({
           <DialogTitle className="truncate max-w-[80%] text-base">{visibleName(file)}</DialogTitle>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" onClick={() => onDownload(file)} data-testid="button-preview-download">
-              <Download className="h-4 w-4 mr-1" />
+              <Download className="h-4 w-4 me-1" />
               Download
             </Button>
-            <Button size="icon" variant="ghost" onClick={onClose} data-testid="button-preview-close">
+            <Button aria-label="Close" size="icon" variant="ghost" onClick={onClose} data-testid="button-preview-close">
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -131,7 +131,7 @@ export function PreviewModal({
             </div>
           )}
           {!loading && !error && (type === "csv" || type === "excel") && rows && rows.length > 0 && (
-            <div className="overflow-auto max-h-[65vh]">
+            <div className="overflow-auto max-h-[65vh] max-sm:max-h-none max-sm:overflow-visible">
               <MobileCardsTable className="text-xs w-full border-collapse" data-testid="preview-table">
                 <tbody>
                   {rows.map((row, ri) => (
@@ -142,7 +142,7 @@ export function PreviewModal({
                       {row.map((cell, ci: number) => (
                         <td
                           key={ci}
-                          className="px-2 py-1 border-r border-border/40 whitespace-nowrap max-w-[200px] truncate"
+                          className="px-2 py-1 border-e border-border/40 whitespace-nowrap max-w-[200px] truncate"
                         >
                           {cell == null ? "" : String(cell)}
                         </td>
@@ -158,7 +158,7 @@ export function PreviewModal({
           )}
           {!loading && !error && type === "text" && text !== undefined && (
             <pre
-              className="text-xs whitespace-pre-wrap font-mono bg-muted/30 p-4 rounded-sm max-h-[65vh] overflow-auto"
+              className="text-xs whitespace-pre-wrap font-mono bg-muted/30 p-4 rounded-sm max-h-[65vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
               data-testid="preview-text"
             >
               {text}

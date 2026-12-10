@@ -12,6 +12,7 @@ import { logger } from "../../lib/logger";
 import { getProfitCheckSupplierScope } from "./supplier-scope";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+import { requireNonPOS } from "../../auth";
 
 /** Ids and prices go through Number(); code and name through String(). The handler keeps its checks. */
 const numberish = z.union([z.number(), z.string()]);
@@ -33,6 +34,7 @@ export function registerSupplierProfitAddStockItemRoutes(app: Express, requireAu
   app.post(
     "/api/supplier-profit-check/add-stock-item",
     requireAuth,
+    requireNonPOS,
     validateRequest(addStockItemInput),
     async (req: Request, res: Response) => {
       const companyId = req.session.currentCompanyId;

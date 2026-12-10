@@ -1,22 +1,23 @@
 // Extracted from ./paymentSync.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { createHash } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyContainerPayments, intercompanyPaymentAllocations } from "@shared/schema";
 import { db,type DbTransaction } from "../../db";
 import { sumMoney } from "../../lib/money";
-import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { type ErpVoucherLine, postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
-import { cents } from "./tradeRevisionMath";
+import { cents } from "./payment-core/tradeRevisionMath";
+import type { PaymentCurrency } from "./payment-core/paymentMoney";
+import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, paymentAvailableTx } from "./payment-core/paymentAllocationCore";
 import { assertPairedPaymentJournalsTx } from "./verifyPairedPaymentJournals";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
 
 type PaymentMode = "regular" | "rehearsal" | "committed";
 function historicalPaymentEvidence(mode: PaymentMode) {
   return mode === "rehearsal" ? { historicalRehearsal: true as const } :
     mode === "committed" ? { historicalCommitted: true as const } : {};
 }
-import type { PaymentCurrency } from "./paymentMoney";
-import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE, paymentAvailableTx } from "./paymentAllocationCore";
 import {
   accessiblePaymentPair,
   accountTarget,
@@ -91,7 +92,7 @@ export async function confirmMirroredPayment(input: MirroredPaymentInput, actor:
  * Never apply an old supplier payment or migration clearing as cash. Caller
  * owns the disposable rollback-only transaction. No HTTP caller. */
 export async function rehearseHistoricalMirroredPaymentTx(tx:DbTransaction,input:MirroredPaymentInput,actor:EditIdentity){
-  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical payment is restricted to disposable Developer rehearsals");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(actor.actorRole, "system.developer"))throw new Error("Historical payment is restricted to disposable Developer rehearsals");
   const reviewed=reviewedPayment(input,"rehearsal");
   if(reviewed.currency!=="USD"||!input.allocations.length||!sumMoney(input.allocations.map(a=>cents(a.amount))).eq(reviewed.base))
     throw new Error("Historical payment rehearsal requires fully allocated new USD cash");

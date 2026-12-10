@@ -5,7 +5,7 @@
  */
 import ExcelJS from "exceljs";
 import { screen, waitFor } from "@testing-library/react";
-import BulkStockCorrection from "@/pages/BulkStockCorrection";
+import BulkStockCorrection from "@/pages/bulk-stock-correction/BulkStockCorrection";
 import { renderPage, respond, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
 const TOKEN = "a".repeat(64);

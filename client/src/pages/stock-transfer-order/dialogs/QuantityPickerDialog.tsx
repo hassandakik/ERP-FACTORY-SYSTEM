@@ -2,7 +2,7 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { formatNumber } from "@/lib/formatNumber";
 import type { QuantityPickerState } from "../../stocktransferorder/types";
@@ -46,15 +46,14 @@ export function QuantityPickerDialog({
             <Label htmlFor="picker-quantity">
               Quantity
               {editVoucherId ? (
-                <span className="text-muted-foreground font-normal ml-1 text-xs">(negative = reduce, e.g. -1)</span>
+                <span className="text-muted-foreground font-normal ms-1 text-xs">(negative = reduce, e.g. -1)</span>
               ) : (
                 ""
               )}
             </Label>
-            <Input
+            <NumericInput
               id="picker-quantity"
               ref={quantityInputRef}
-              type="number"
               step="0.001"
               value={pickerQuantity}
               onChange={(event) => setPickerQuantity(event.target.value)}

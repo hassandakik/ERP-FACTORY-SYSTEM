@@ -79,8 +79,8 @@ export function SupplierStatementTransfers({
                     <TableRow className="bg-muted/50">
                       <TableHead className="w-32">Date</TableHead>
                       <TableHead>Type</TableHead>
-                      <TableHead className="text-right">From</TableHead>
-                      <TableHead className="text-right">Cost (USD)</TableHead>
+                      <TableHead className="text-end">From</TableHead>
+                      <TableHead className="text-end">Cost (USD)</TableHead>
                       <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -94,23 +94,25 @@ export function SupplierStatementTransfers({
                           <TableCell className="text-sm">{formatDate(f.date)}</TableCell>
                           <TableCell className="text-sm">
                             {isSelf ? "Internal Settlement" : isIncoming ? "Transfer In" : "Transfer Out"}
-                            {f.sourceType && <span className="ml-1 opacity-60">({f.sourceType})</span>}
+                            {f.sourceType && <span className="ms-1 opacity-60">({f.sourceType})</span>}
                           </TableCell>
-                          <TableCell className="text-right text-sm tabular-nums">
+                          <TableCell className="text-end text-sm tabular-nums">
                             {f.fromCurrencyCode} {formatNum(f.fromAmount)} @ {displayRate.toFixed(4)}
                           </TableCell>
-                          <TableCell className="text-right text-sm font-bold tabular-nums">
+                          <TableCell className="text-end text-sm font-bold tabular-nums">
                             ${formatNum(f.toAmountUsd)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-end">
                             {canChangeExistingRecords && (
                               <Button
+                                aria-label="Delete"
                                 variant="ghost"
                                 size="icon"
                                 className="text-destructive"
                                 onClick={() =>
                                   wrapAdminAction(() => deleteFxTransferMutation.mutate(f.id), "Delete FX Transfer")
                                 }
+                                disabled={deleteFxTransferMutation.isPending}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>

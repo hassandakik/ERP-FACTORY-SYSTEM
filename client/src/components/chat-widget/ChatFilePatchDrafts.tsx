@@ -52,9 +52,9 @@ export function ChatFilePatchDrafts({
               disabled={patchApplying !== null || pendingFilePatches.every((p) => appliedPatchFiles.has(p.filePath))}
             >
               {patchApplying !== null ? (
-                <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                <Loader2 className="h-3 w-3 animate-spin me-1" />
               ) : (
-                <Check className="h-3 w-3 mr-1" />
+                <Check className="h-3 w-3 me-1" />
               )}
               Apply All
             </Button>

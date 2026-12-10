@@ -25,24 +25,24 @@ import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/
 import {
   LEDGER_ACCOUNT_PARENT_FK,
   LEDGER_INTEGRITY_GUARD_VERSION,
-} from "../server/services/accounting/ledgerIntegrityGuard";
+} from "../server/services/accounting/integrity/ledgerIntegrityGuard";
 import {
   installedOpeningBalanceLockVersion,
   OPENING_BALANCE_LOCK_VERSION,
-} from "../server/services/accounting/openingBalanceLock";
+} from "../server/services/accounting/fiscal-review/openingBalanceLock";
 import {
   ensureRequiredSystemAccountsForAllCompanies,
   ensureSystemAccounts,
-} from "../server/services/accounting/systemAccounts";
+} from "../server/services/accounting/system-accounts/systemAccounts";
 import {
   installedVoucherBalanceGuardVersion,
   VOUCHER_BALANCE_GUARD_VERSION,
-} from "../server/services/accounting/voucherBalanceGuard";
+} from "../server/services/accounting/integrity/voucherBalanceGuard";
 import {
   assertSalesCostTargetsInOpenPeriods,
   disableMaintenanceScope,
   enableRunCompanyScope,
-} from "../server/services/inventory/historicalSalesCostRepairLoaders";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairLoaders";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
@@ -51,7 +51,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const PREFIX = "p19bguard";
 const USERNAME = `${PREFIX}_testuser`;
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let otherCompanyId: number;
 let sequence = 0;
 const nextNumber = () => `${PREFIX}-${++sequence}`;

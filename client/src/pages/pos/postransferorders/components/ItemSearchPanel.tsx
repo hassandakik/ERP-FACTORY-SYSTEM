@@ -63,7 +63,7 @@ function ItemSearchPanel({
   return (
     <div className="flex h-full flex-col" dir={direction} data-i18n-portal>
       <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-3 py-2.5">
-        <div className={cn("min-w-0", isRtl ? "text-right" : "text-left")}>
+        <div className={cn("min-w-0", isRtl ? "text-end" : "text-start")}>
           <div className="text-sm font-semibold leading-tight" data-i18n-ui>
             {copy.addItems}
           </div>
@@ -99,10 +99,12 @@ function ItemSearchPanel({
                 type="button"
                 data-active={i === activeIdx}
                 onClick={() => onPick(item)}
-                onMouseEnter={() => onActiveChange(i)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") onActiveChange(i);
+                }}
                 className={cn(
                   "flex w-full items-center justify-between gap-3 border-b px-3 py-2.5 text-sm transition-none last:border-b-0",
-                  isRtl ? "text-right" : "text-left",
+                  isRtl ? "text-end" : "text-start",
                   i === activeIdx ? "bg-accent text-accent-foreground" : "hover-elevate"
                 )}
                 data-testid={`button-panel-item-${item.stockItemId}`}
@@ -112,7 +114,7 @@ function ItemSearchPanel({
                 </span>
                 {inStock ? (
                   <span
-                    className="shrink-0 text-xs font-bold font-mono tabular-nums text-green-600 dark:text-green-400"
+                    className="shrink-0 text-xs font-bold font-mono tabular-nums text-success-soft-foreground"
                     dir="ltr"
                     data-business-value
                   >

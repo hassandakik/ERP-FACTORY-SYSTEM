@@ -7,12 +7,12 @@ import { releaseDebtEnglish } from "../../i18n/finalCloseoutEnglish";
 import { resultRows } from "../../lib/queryResult";
 import { privilegedRequestBudget } from "../../middleware/privilegedEndpointSecurity";
 import type { CentralPostingResult } from "../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
-import { getGoldenCoastAccountDefinition } from "../../services/accounting/goldenCoastAccounts";
+import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
+import { getGoldenCoastAccountDefinition } from "../../services/accounting/golden-coast-accounts/goldenCoastAccounts";
 import type {
   GoldenCoastPhase7CashAccount,
   GoldenCoastPhase7RoleAccounts,
-} from "../../services/accounting/goldenCoastHadiTransfer";
+} from "../../services/accounting/golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import { getCompanyRequestRuntimeContext } from "../../services/security/companyRequestRuntimeContext";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
 

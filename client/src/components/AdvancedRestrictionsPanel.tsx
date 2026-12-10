@@ -68,7 +68,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
       {/* Header / helper text */}
       <div className="space-y-1">
         {isNormal ? (
-          <p className="text-xs text-muted-foreground bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md px-3 py-2">
+          <p className="text-xs text-muted-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
             <strong>Normal User</strong> has no access by default. Select what this user is allowed to access. Checked
             items are visible/accessible.
           </p>
@@ -115,7 +115,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                   {isOpen ? (
                     <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                   ) : (
-                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
                   )}
                   <span className="text-xs font-semibold">{typeLabel}</span>
                   {someChecked && !isNormal && (
@@ -155,7 +155,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
             </CollapsibleTrigger>
 
             <CollapsibleContent>
-              <div className="space-y-3 mt-1 pl-2">
+              <div className="space-y-3 mt-1 ps-2">
                 {allGroupNames.map((groupName) => {
                   const entries = byType[type][groupName];
                   const allChecked = groupAllChecked(entries);
@@ -184,7 +184,7 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
                       </div>
 
                       {/* Items */}
-                      <div className="ml-6 grid grid-cols-1 gap-1">
+                      <div className="ms-6 grid grid-cols-1 gap-1">
                         {entries.map((entry) => {
                           const checked = getChecked(entry.key);
                           return (
@@ -222,10 +222,10 @@ export function AdvancedRestrictionsPanel({ role, companyId, companyName }: Adva
             <Info className="h-3.5 w-3.5" />
             <span className="font-semibold uppercase tracking-wide">Auto-detected / Unconfigured</span>
           </div>
-          <p className="text-xs text-muted-foreground ml-5">
+          <p className="text-xs text-muted-foreground ms-5">
             These pages/routes exist in the app but haven't been formally catalogued yet.
           </p>
-          <div className="ml-5 space-y-1 mt-2">
+          <div className="ms-5 space-y-1 mt-2">
             {UNCONFIGURED_PERMISSIONS.map((entry) => {
               const checked = getChecked(entry.key);
               return (

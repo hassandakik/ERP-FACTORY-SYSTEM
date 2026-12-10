@@ -34,7 +34,7 @@ const TEST_PREFIX = "xlsexpsp";
 const BALE_FINALIZED_DATE = "2000-06-15";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let seededBaleId: number | null = null;
 // CI uses an isolated PostgreSQL database, so the seeded bale must always be
 // visible through the authenticated test company's export endpoints.
@@ -53,7 +53,7 @@ function isValidXlsxMagic(buf: Buffer): boolean {
 function getBinary(agentOrApp: any, url: string): request.Test {
   const req =
     typeof agentOrApp.get === "function"
-      ? (agentOrApp as request.SuperAgentTest).get(url)
+      ? (agentOrApp as ReturnType<typeof request.agent>).get(url)
       : request(agentOrApp).get(url);
   return req.buffer(true).parse((_res: any, fn: any) => {
     const chunks: Buffer[] = [];

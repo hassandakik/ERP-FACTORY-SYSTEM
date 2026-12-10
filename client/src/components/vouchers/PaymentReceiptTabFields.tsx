@@ -173,13 +173,13 @@ export function PaymentReceiptTabFields({
       {m.showValidation && (m.missingAccount || m.missingEntries) && (
         <div className="flex flex-col gap-1" data-testid="voucher-validation">
           {m.missingAccount && (
-            <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+            <div className="flex items-center gap-1.5 text-xs text-warning-soft-foreground">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               <span>{m.accountLabel} account is required</span>
             </div>
           )}
           {!m.missingAccount && m.missingEntries && (
-            <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
+            <div className="flex items-center gap-1.5 text-xs text-warning-soft-foreground">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               <span>Add at least one entry with an amount</span>
             </div>

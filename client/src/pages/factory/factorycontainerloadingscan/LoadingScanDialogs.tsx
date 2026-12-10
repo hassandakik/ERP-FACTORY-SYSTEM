@@ -27,7 +27,7 @@ function PendingLoadingWarning({ model }: { model: FactoryContainerLoadingScanMo
       <DialogContent className="max-w-md rounded-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-yellow-500" />
+            <AlertTriangle className="h-5 w-5 text-warning-soft-foreground" />
             {model.tr("proformaAlreadyLoading")}
           </DialogTitle>
         </DialogHeader>
@@ -42,7 +42,7 @@ function PendingLoadingWarning({ model }: { model: FactoryContainerLoadingScanMo
               <div key={order.id} className="flex items-center justify-between gap-2 rounded-md border p-3">
                 <div className="text-sm">
                   <span className="font-medium">{order.invoiceNumber || model.tr("orderNumber", { orderId: order.id })}</span>
-                  <span className="text-muted-foreground ml-2">
+                  <span className="text-muted-foreground ms-2">
                     · {order.totalQtyBales} {model.tr("balesLower")} · {order.status}
                   </span>
                 </div>
@@ -56,7 +56,7 @@ function PendingLoadingWarning({ model }: { model: FactoryContainerLoadingScanMo
                   data-testid={`button-resume-order-${order.id}`}
                 >
                   {model.tr("resume")}
-                  <ArrowRight className="h-3 w-3 ml-1" />
+                  <ArrowRight className="h-3 w-3 ms-1 rtl:-scale-x-100" />
                 </Button>
               </div>
             ))}

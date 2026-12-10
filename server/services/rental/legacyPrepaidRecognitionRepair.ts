@@ -41,7 +41,7 @@ import { propertyMonthlyLedger } from "@shared/schema";
 import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { findOrCreateLedgerAccount } from "../../routes/rental/shared/ledger";
 import { writeAuditEvent } from "../audit";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import {
   deriveLegacyPrepaidPlanBody,

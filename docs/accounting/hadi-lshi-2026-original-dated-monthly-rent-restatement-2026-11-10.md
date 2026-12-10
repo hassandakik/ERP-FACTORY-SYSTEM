@@ -74,7 +74,7 @@ One historic **STAFF HOUSE July $2,000** remains unproven/unpaid, excluded; it i
 
 ## Source-code change in this branch
 
-`server/routes/reportsLedgerRoutes.ts` correctly includes the original archived #881 voucher entries in the existing `/ledger-monthly/1007` month table and its drilldowns. This is actual posted GL display, **not a reconciliation page or a secondary preview**. It must be merged/deployed for the existing UI to reflect source-corrected monthly entries; the correction SQL by itself will not cause a report that omits legacy #881 to show the right months.
+`server/routes/reports/reportsLedgerRoutes.ts` correctly includes the original archived #881 voucher entries in the existing `/ledger-monthly/1007` month table and its drilldowns. This is actual posted GL display, **not a reconciliation page or a secondary preview**. It must be merged/deployed for the existing UI to reflect source-corrected monthly entries; the correction SQL by itself will not cause a report that omits legacy #881 to show the right months.
 
 ## Production execution certificate — 2026-11-10 16:27 UTC
 
@@ -109,9 +109,9 @@ An independent *read-only live Render Postgres check* at **2026-11-10 16:28:40 U
 
 Owner requested that the existing Rent Expense monthly summary show the **net recognized rent under Debit** instead of confusing gross Debit and Credit correction turnover (like the other rent ledgers), without adding any reconciliation section or changing the already certified voucher restatement.
 
-- `server/routes/reportsLedgerRoutes.ts` continues to return full original gross debit/credit data (and includes retired #881 original voucher entries) but now sets `presentation:"net-expense"` only for HADI company #1 account #1007 with archived #881 verified.
+- `server/routes/reports/reportsLedgerRoutes.ts` continues to return full original gross debit/credit data (and includes retired #881 original voucher entries) but now sets `presentation:"net-expense"` only for HADI company #1 account #1007 with archived #881 verified.
 - `client/src/lib/monthlyRentExpensePresentation.ts` uses cent-precision netting: each month displays `max(debit-credit,0)` under Dr and `max(credit-debit,0)` under Cr. This makes a true net-credit month visible instead of hiding it; it doesn't falsify the audit trail.
-- `client/src/pages/LedgerMonthlySummary.tsx` applies this net presentation to its existing monthly table, grand total and chart. Raw API amounts, voucher drilldown, posted original entries, cash, rent account balances and timing journal metadata remain **unchanged**. The explanatory text explicitly identifies presentation-only netting.
+- `client/src/pages/ledger-monthly-summary/LedgerMonthlySummary.tsx` applies this net presentation to its existing monthly table, grand total and chart. Raw API amounts, voucher drilldown, posted original entries, cash, rent account balances and timing journal metadata remain **unchanged**. The explanatory text explicitly identifies presentation-only netting.
 - `tests/hadi-rent-net-monthly-presentation.test.ts` covers all 11 verified 2026 gross month pairs; expected monthly displayed amounts are January $32,700 Dr through November $38,950 Dr, annual $434,350 Dr and $0 Cr. Also checks cents precision, original input immutability and negative net months.
 - Existing monthly API consumers continue receiving actual gross journal amounts; this client-only display mode cannot cause a false voucher accounting report outside the requested monthly summary.
 - **No new SQL or new vouchers required.** The PR remains unmerged/undeployed; the visible production screenshot will remain gross until deployed.

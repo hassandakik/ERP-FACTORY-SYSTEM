@@ -12,7 +12,7 @@
  *   kg the allocation divisor is the valuation kg.
  * - rawStockOffload route contains "newReceivedKg: dReceivedKg.toNumber()" and
  *   "newContainerLandedCostPerKgUsd: dCostPerKgUsd.toNumber()" -> "server
- *   offload ..." test: rawStockOffloadRoutesTx, run on an in-memory transaction,
+ *   offload ..." test: writeFirstReceiptStockTx, run on an in-memory transaction,
  *   locks the supplier at the moving average of the received kg and the landed
  *   cost per kg.
  *
@@ -32,11 +32,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../server/db";
 import { queryClient } from "@/lib/queryClient";
 import { resolveFactoryOffloadValuationKg } from "../shared/factoryOffloadValuation";
-import { computeContainerLandedCost } from "../server/services/factory/containerLandedCost";
-import { calculateMovingAverageRate, formatFactoryLockedRate } from "../server/services/factory/factoryCostingEngine";
+import { computeContainerLandedCost } from "../server/services/factory/costing-engine/containerLandedCost";
+import { calculateMovingAverageRate, formatFactoryLockedRate } from "../server/services/factory/costing-engine/factoryCostingEngine";
 import { computeEstimatedAvgCostKg } from "../client/src/pages/factory/production-raw-stock/offloadFormCalculations";
 import { invalidateChargeQueries } from "../client/src/pages/factory/factory-containers/postoffloaddialog/utils";
-import { rawStockOffloadRoutesTx } from "../server/routes/factory/raw-stock/rawStockOffloadRoutesTx";
+import { writeFirstReceiptStockTx } from "../server/services/factory/rawStockOffload/offloadStockTx";
 import { registerRawStockAdjustmentReadRoutes } from "../server/routes/factory/raw-stock/registerRawStockAdjustmentReadRoutes";
 
 /** A drizzle-style select chain that resolves to the next queued result. */
@@ -58,7 +58,7 @@ function selectFrom(queue: unknown[][]) {
 }
 
 type LandedCostContainer = Parameters<typeof computeContainerLandedCost>[0];
-type OffloadTxArgs = Parameters<typeof rawStockOffloadRoutesTx>[0];
+type OffloadTxArgs = Parameters<typeof writeFirstReceiptStockTx>;
 type RouteHandler = (req: unknown, res: unknown) => Promise<unknown>;
 
 const buildContainer = (actualReceivedKg: string) =>
@@ -185,20 +185,15 @@ describe("partial offload cost consistency", () => {
     };
 
     await expect(
-      rawStockOffloadRoutesTx({
-        rso1: {
-          isSubsequentReceipt: false,
-          companyId: 1,
-          containerId: 1,
-          container: { ...buildContainer("21340"), supplierId: 7 },
-          dReceivedKg: new Decimal("21340"),
-          dCostPerKgUsd: new Decimal(landed.costPerKgUsd),
-        } as unknown as OffloadTxArgs["rso1"],
-        offload: {},
-        tx: tx as unknown as OffloadTxArgs["tx"],
-        req: { session: {} } as OffloadTxArgs["req"],
-        writeOffloadAuditTx: vi.fn(),
-      })
+      writeFirstReceiptStockTx(
+        tx as unknown as OffloadTxArgs[0],
+        {
+          request: { companyId: 1, containerId: 1, container: { ...buildContainer("21340"), supplierId: 7 } },
+          receipt: { isSubsequentReceipt: false, dReceivedKg: new Decimal("21340") },
+          costing: { dCostPerKgUsd: new Decimal(landed.costPerKgUsd) },
+        } as unknown as OffloadTxArgs[1],
+        null
+      )
     ).rejects.toBe(stop);
 
     expect(selects).toHaveLength(0);

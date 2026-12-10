@@ -19,6 +19,7 @@ import type {
   SavedSale,
 } from "./types";
 import { emptyRow } from "./utils";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactoryPosFormState() {
   const { selectedCompany } = useCompany();
@@ -62,11 +63,11 @@ export function useFactoryPosFormState() {
 
   // Queries
   const { data: locations } = useQuery<PosLocation[]>({
-    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
+    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: allCustomers } = useQuery<PosCustomer[]>({
-    queryKey: companyQueryKey("/api/factory/customers", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const { data: inventory, isLoading: invLoading } = useQuery<InventoryItem[]>({
@@ -118,7 +119,7 @@ export function useFactoryPosFormState() {
     enabled: showHistory && Boolean(selectedCompany?.id),
   });
   const { data: authUser } = useQuery<{ fullName?: string; name?: string; username?: string; email?: string }>({
-    queryKey: ["/api/auth/me"],
+    queryKey: [API.auth.me.path],
   });
   const printUserName = authUser?.fullName || authUser?.name || authUser?.username || authUser?.email || "User";
 

@@ -5,6 +5,7 @@
  */
 
 import type { ApiSheet, Cell, CellValue, ColumnDef, SheetRow, StatusBuilderSheet } from "./types";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function makeId(): string {
   return Math.random().toString(36).slice(2, 9);
@@ -179,7 +180,7 @@ export function calcTotal(sheets: StatusBuilderSheet[], sheet: StatusBuilderShee
 export function fmt(v: CellValue | "#REF!" | "#CYCLE!" | null | undefined): string {
   if (v === null || v === undefined) return "";
   if (typeof v === "string") return v;
-  return v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 4 });
+  return formatNumber(v, { minimumFractionDigits: 0, maximumFractionDigits: 4 });
 }
 
 export function parseCellValue(s: string): CellValue {

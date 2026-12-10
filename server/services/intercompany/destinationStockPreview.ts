@@ -2,11 +2,11 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { stockItemCodeAliases, stockItems } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
-import { kinshasaEurogulfStockGroupId } from "./kinshasaEurogulfCatalog";
-import { loadKinshasaHistoricalStockProofs } from "./kinshasaHistoricalStockProof";
+import { kinshasaEurogulfStockGroupId } from "./payment-core/kinshasaEurogulfCatalog";
+import { loadKinshasaHistoricalStockProofs } from "./payment-core/kinshasaHistoricalStockProof";
 import { db } from "../../db";
 import { eligibleDestinations, withinTrustedPair } from "./containerTradingImport";
-import { type WorkbookPreview, TradingImportError } from "./containerTradingWorkbook";
+import { type WorkbookPreview, TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
 import { planDestinationStockMapping, type IncomingStockLine } from "./destinationStockMapping";
 
 export interface StockPreviewSelection {

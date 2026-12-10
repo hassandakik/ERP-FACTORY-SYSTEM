@@ -18,7 +18,7 @@ import {
   assertAccountChangeAllowed,
   countAccountLines,
   lockAccountRow,
-} from "../../../../services/accounting/accountHistoryPolicy";
+} from "../../../../services/accounting/account/accountHistoryPolicy";
 
 export class FactorySupplierWriteError extends Error {
   constructor(

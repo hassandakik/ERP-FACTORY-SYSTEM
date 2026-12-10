@@ -7,12 +7,12 @@
 import Decimal from "decimal.js";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../server/routes/factory/_helpers", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   getOrFetchFxRateToUsd: vi.fn(async () => "0.0016"),
   getOrCreateLedgerAccount: vi.fn(async () => 1),
 }));
 
-import { computeOffloadCosting, type OffloadCostingContext } from "../server/routes/factory/raw-stock/offloadCosting";
+import { computeOffloadCosting, type OffloadCostingContext } from "../server/services/factory/rawStockOffload/offloadCosting";
 
 function ctx(overrides: Partial<OffloadCostingContext> = {}): OffloadCostingContext {
   return {

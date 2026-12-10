@@ -8,12 +8,15 @@ Baseline: `1ad772b2c8169aaf46a9f2878b9e839dedbc8b7c` (27 November 2026).
   cross-file exact or identifier-normalized function clones, their locations,
   domains and risk categories. Identical location sets are listed once; exact
   matches take precedence. Matches are review leads, not confirmed bugs.
-- Live, historical and Excel net-position pre-classification for company types
-  outside the standard path (`standardNetPosition.ts`: ERP, Properties, Retail),
-  such as Supplier Partner, uses `erpNetPositionAccountPolicy.ts` and
-  `erpNetPositionPartyOptions.ts`. Account-selection decisions have
-  stable reason codes. This extraction preserves prior selection behavior,
-  order, customer-ledger exclusions and company-specific policy differences.
+- Live, historical and Excel net position use one rule set for every ERP
+  company type (audit 3.8): `services/accounting/netPositionRules.ts` holds the
+  account selection per profile, the party options and the classifier options;
+  `erpNetPositionClassifier.ts` is the one account pass (it replaced the
+  "standard" path and three per-report "legacy" copies). The dated snapshot and
+  the Excel export read ledger-account balances from the balance engine
+  (`balances/netPositionLedgerBalances.ts`). Account-selection decisions have
+  stable reason codes. The figures are pinned by
+  `tests/net-position-rules-parity.test.ts`, captured on the pre-change code.
 - The existing authenticated Admin/Owner operational-monitoring GET exposes
   a bounded `diagnosticReport` projection in compact mode suitable for controlled
   support export. It includes build, process metrics, alert codes and recent

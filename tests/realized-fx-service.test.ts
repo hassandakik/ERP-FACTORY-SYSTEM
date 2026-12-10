@@ -22,10 +22,10 @@ vi.mock("../server/services/security/transactionCompanyScope", () => ({
 vi.mock("../server/services/accounting/companyBusinessDate", () => ({
   companyBusinessDate: (...a: unknown[]) => h.businessDate(...a),
 }));
-vi.mock("../server/services/accounting/systemAccounts", () => ({
+vi.mock("../server/services/accounting/system-accounts/systemAccounts", () => ({
   ensureSystemAccounts: (...a: unknown[]) => h.systemAccounts(...a),
 }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   postErpVoucherTx: (...a: unknown[]) => h.post(...a),
 }));
 vi.mock("../server/services/audit", () => ({ writeAuditEvent: (...a: unknown[]) => h.audit(...a) }));
@@ -34,8 +34,8 @@ import {
   listRealizedFxTx,
   previewRealizedFxTx,
   recognizeRealizedFxTx,
-} from "../server/services/accounting/realizedFxService";
-import { MonetaryFxError } from "../server/services/accounting/monetaryFxRates";
+} from "../server/services/accounting/realized-fx/realizedFxService";
+import { MonetaryFxError } from "../server/services/accounting/monetary-fx/monetaryFxRates";
 
 const dialect = new PgDialect();
 type Row = Record<string, unknown>;

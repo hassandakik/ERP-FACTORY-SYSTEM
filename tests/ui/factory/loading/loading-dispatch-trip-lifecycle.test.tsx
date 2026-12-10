@@ -196,7 +196,7 @@ describe("Editing trip details", () => {
     await page.user.click(screen.getByTestId("button-edit-dispatch"));
     const dialog = await screen.findByRole("dialog", { name: "Edit dispatch details" });
     const number = within(dialog).getByLabelText("Trip number");
-    expect(number).toHaveValue(1);
+    expect(number).toHaveValue("1");
     await page.user.clear(number);
     await page.user.type(number, "4");
     await page.user.type(within(dialog).getByLabelText("Notes"), "Driver changed");

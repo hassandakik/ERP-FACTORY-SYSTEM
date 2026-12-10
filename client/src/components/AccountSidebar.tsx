@@ -72,7 +72,7 @@ export default function AccountSidebar({
               onClick={onCreateAccount}
               data-testid="button-create-new-account"
             >
-              <Plus className="h-4 w-4 mr-1" />
+              <Plus className="h-4 w-4 me-1" />
               New
             </Button>
           )}
@@ -94,9 +94,9 @@ export default function AccountSidebar({
               ? `Showing ${filteredAccounts.length} of ${_accounts.length}`
               : `${_accounts.length} accounts`}
           </p>
-          <p className="text-[11px] text-muted-foreground hidden sm:block">
+          <p className="text-[11px] text-muted-foreground hidden sm:block pointer-coarse:hidden">
             <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px]">↑↓</kbd> move{" "}
-            <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ml-1">↵</kbd> select
+            <kbd className="px-1 py-0.5 bg-muted rounded-sm text-[11px] ms-1">↵</kbd> select
           </p>
         </div>
       </div>
@@ -124,7 +124,7 @@ export default function AccountSidebar({
                     )}
                     Create "{searchValue.trim()}"
                   </Button>
-                  <p className="text-xs">
+                  <p className="text-xs pointer-coarse:hidden">
                     or press <kbd className="px-1.5 py-0.5 bg-muted rounded-sm">Enter</kbd>
                   </p>
                 </div>
@@ -160,7 +160,7 @@ export default function AccountSidebar({
                   <button
                     data-index={idx}
                     onClick={() => onSelectAccount(account)}
-                    className={`w-full text-left px-2 py-2 rounded-md hover-elevate active-elevate-2 transition-colors ${
+                    className={`w-full text-start px-2 py-2 rounded-md hover-elevate active-elevate-2 transition-colors ${
                       isSelected ? "ring-2 ring-primary" : ""
                     } ${isHighlighted ? "bg-accent" : ""} ${
                       isUsed ? "shadow-[inset_2px_0_0_hsl(var(--primary))]" : ""

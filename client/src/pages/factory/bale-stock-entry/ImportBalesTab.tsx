@@ -12,9 +12,9 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
-import * as XLSX from "@/lib/excelHelper";
 import type { Location } from "@shared/schema";
 import { IMPORT_FILE_INPUT, IMPORT_LOCATION_TRIGGER } from "./stockEntryA11y";
+import { API } from "@/lib/api/endpoints";
 
 interface ImportBaleRow {
   itemName: string;
@@ -34,7 +34,7 @@ export function ImportBalesTab() {
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
 
-  const { data: locations } = useQuery<Location[]>({ queryKey: ["/api/locations"] });
+  const { data: locations } = useQuery<Location[]>({ queryKey: [API.locations.list.path] });
   const { options: activeLocations } = useFactoryOperationalLocations(
     locations,
     selectedLocationId,
@@ -42,6 +42,7 @@ export function ImportBalesTab() {
   );
 
   const downloadTemplate = async () => {
+    const XLSX = await import("@/lib/excelHelper");
     const headers = ["ITEM NAME", "WEIGHT", "ITEM BARCODE", "QUANTITY", "PRODUCTION DATE", "REF NUMBER"];
     const sampleRows = [
       ["Cotton Bale B1", 25, "ART001", 1, "2026-03-14", "MYREF-001"],
@@ -62,6 +63,7 @@ export function ImportBalesTab() {
 
     const reader = new FileReader();
     reader.onload = async (evt) => {
+      const XLSX = await import("@/lib/excelHelper");
       try {
         const data = new Uint8Array(evt.target?.result as ArrayBuffer);
         const workbook = await XLSX.read(data, { type: "array" });
@@ -165,9 +167,9 @@ export function ImportBalesTab() {
       return await response.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"], refetchType: "active" });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path], refetchType: "active" });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({
         title: "Import Complete",
         description: `${result.imported || importRows.length} bale(s) imported successfully`,
@@ -208,16 +210,16 @@ export function ImportBalesTab() {
           <div className="flex items-center gap-2 flex-wrap">
             <input ref={fileInputRef} onChange={handleFileUpload} {...IMPORT_FILE_INPUT} />
             <Button variant="outline" onClick={() => fileInputRef.current?.click()} data-testid="button-upload-excel">
-              <Upload className="h-4 w-4 mr-2" />
+              <Upload className="h-4 w-4 me-2" />
               {fileName || "Choose File..."}
             </Button>
             <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-template">
-              <Download className="h-4 w-4 mr-2" />
+              <Download className="h-4 w-4 me-2" />
               Download Template
             </Button>
             {fileName && (
               <Badge variant="secondary" data-testid="badge-file-name">
-                <FileSpreadsheet className="h-3 w-3 mr-1" />
+                <FileSpreadsheet className="h-3 w-3 me-1" />
                 {fileName}
               </Badge>
             )}
@@ -246,7 +248,7 @@ export function ImportBalesTab() {
                   <TableRow>
                     <TableHead>#</TableHead>
                     <TableHead>Item Name</TableHead>
-                    <TableHead className="text-right">Weight</TableHead>
+                    <TableHead className="text-end">Weight</TableHead>
                     <TableHead>Barcode</TableHead>
                     <TableHead>Ref Number</TableHead>
                     <TableHead className="text-center">Qty</TableHead>
@@ -260,7 +262,7 @@ export function ImportBalesTab() {
                       <TableCell className="font-medium" data-testid={`text-import-name-${idx}`}>
                         {row.itemName}
                       </TableCell>
-                      <TableCell className="text-right" data-testid={`text-import-weight-${idx}`}>
+                      <TableCell className="text-end" data-testid={`text-import-weight-${idx}`}>
                         {row.weight}
                       </TableCell>
                       <TableCell className="font-mono text-sm" data-testid={`text-import-barcode-${idx}`}>

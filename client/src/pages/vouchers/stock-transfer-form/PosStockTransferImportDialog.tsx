@@ -113,10 +113,10 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
             onClick={downloadTemplate}
             data-testid="button-pos-transfer-import-template"
           >
-            <Download className="h-4 w-4 mr-2" /> Download Template
+            <Download className="h-4 w-4 me-2" /> Download Template
           </Button>
           {model.transferEntries.some((entry) => entry.stockItemId > 0) && (
-            <p className="text-sm text-amber-700 dark:text-amber-400">
+            <p className="text-sm text-warning-soft-foreground">
               Loading the spreadsheet will replace the item rows currently on this form.
             </p>
           )}
@@ -144,7 +144,7 @@ export function PosStockTransferImportDialog({ model }: { model: StockTransferFo
             disabled={!file || !source || loading}
             data-testid="button-pos-transfer-load-items"
           >
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <FileSpreadsheet className="h-4 w-4 me-2" />
             {loading ? "Reading..." : "Load Items into Transfer"}
           </Button>
         </DialogFooter>

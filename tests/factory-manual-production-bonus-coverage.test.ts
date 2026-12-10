@@ -11,7 +11,7 @@ import {
   parseManualBonusCommand,
   postManualProductionBonuses,
   reverseManualProductionBonus,
-} from "../server/services/factory/manualProductionBonusPaymentService";
+} from "../server/services/factory/manual-production-bonus-payment/manualProductionBonusPaymentService";
 import { isClosedPeriodError } from "../server/lib/closedPeriodError";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { closeBooksOn, createBonusWorld, type BonusWorld } from "./helpers/productionBonusFixture";

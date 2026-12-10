@@ -1,24 +1,24 @@
-import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/phase2ReviewEvidence";
+import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/payment-core/phase2ReviewEvidence";
 import { describe, expect, it } from "vitest";
 import { eq, inArray,sql } from "drizzle-orm";
 import { companies, poLineItems, purchaseOrders, propertiesPurchasingEnrollments,propertiesCutoverReportingPairs } from "@shared/schema";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
-import { collectCutoverDocuments } from "../server/services/intercompany/collectCutoverDocuments";
-import { collectCutoverCompanyControls } from "../server/services/intercompany/collectCutoverCompanyControls";
-import { analyzeCutoverEvidence } from "../server/services/intercompany/analyzeCutoverEvidence";
-import { auditDigest, BASELINE_VERSION } from "../server/services/intercompany/cutoverAuditCore";
-import type { CutoverBaseline } from "../server/services/intercompany/supplierTransferPlan";
-import { prepareHistoricalOtwPlan, type HistoricalOtwRequest } from "../server/services/intercompany/prepareHistoricalOtwPlan";
-import { preparePropertiesParentCutoverPlan } from "../server/services/intercompany/preparePropertiesParentCutoverPlan";
-import { applyPropertiesParentCutoverRehearsalTx } from "../server/services/intercompany/propertiesParentCutoverRehearsal";
-import { consolidatedAccountingReport } from "../server/services/accounting/groupConsolidationService";
-import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/applyHistoricalOtwRehearsalTx";
-import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
+import { collectCutoverDocuments } from "../server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments";
+import { collectCutoverCompanyControls } from "../server/services/intercompany/payment-core/collectCutoverCompanyControls";
+import { analyzeCutoverEvidence } from "../server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence";
+import { auditDigest, BASELINE_VERSION } from "../server/services/intercompany/payment-core/cutoverAuditCore";
+import type { CutoverBaseline } from "../server/services/intercompany/payment-core/supplierTransferPlan";
+import { prepareHistoricalOtwPlan, type HistoricalOtwRequest } from "../server/services/intercompany/payment-core/prepareHistoricalOtwPlan";
+import { preparePropertiesParentCutoverPlan } from "../server/services/intercompany/prepare-parent-cutover-plan/preparePropertiesParentCutoverPlan";
+import { applyPropertiesParentCutoverRehearsalTx } from "../server/services/intercompany/payment-core/propertiesParentCutoverRehearsal";
+import { consolidatedAccountingReport } from "../server/services/accounting/group-consolidation/groupConsolidationService";
+import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/payment-core/applyHistoricalOtwRehearsalTx";
+import { assertOriginalVoucherEvidence } from "../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 import { createTenantDatabaseScope,runWithDatabaseScopeRuntimeContext } from "../server/services/security/databaseScopeRuntimeContext";
-import { compactPropertiesCutoverBaseline,prepareQuickPropertiesCutoverPlans } from "../server/services/intercompany/historicalOtwConversionService";
+import { compactPropertiesCutoverBaseline,prepareQuickPropertiesCutoverPlans } from "../server/services/intercompany/historical-otw-conversion/historicalOtwConversionService";
 
 describe("Historical group OTW rollback-only rehearsal", () => {
   it.each(["conversion","parent-switch"] as const)("centralizes one creditor once and preserves original identities (%s)", async (operation) => {

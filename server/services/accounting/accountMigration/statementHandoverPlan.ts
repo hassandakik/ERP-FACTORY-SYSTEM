@@ -18,7 +18,7 @@
  * consolidated figure is unchanged on every date.
  */
 import { createHash } from "crypto";
-import type { VoucherEntryInsertFields } from "../accountingTypes";
+import type { VoucherEntryInsertFields } from "../account/accountingTypes";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { AccountMigrationConflict } from "./accountMigrationConflict";
 

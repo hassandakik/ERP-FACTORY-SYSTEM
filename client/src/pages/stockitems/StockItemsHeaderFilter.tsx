@@ -7,7 +7,8 @@ import {
   stockItemHeadersFit,
 } from "@shared/stockItemHeaderFilters";
 import type { HeaderSelection, StockItemHeaderField, StockItemHeaders } from "@shared/stockItemHeaderFilters";
-import type { StockItemsModel } from "./useStockItemsViewState";
+import type { StockItemsFilterState } from "./stockItemsFeatureTypes";
+import { API } from "@/lib/api/endpoints";
 
 export const stockItemHeaderLabels: Record<StockItemHeaderField, string> = {
   name: "Name",
@@ -18,9 +19,8 @@ export const stockItemHeaderLabels: Record<StockItemHeaderField, string> = {
   status: "Status",
 };
 
-type HeaderModel = Pick<
-  StockItemsModel,
-  | "selectedCompany"
+type HeaderFilters = Pick<
+  StockItemsFilterState,
   | "debouncedSearch"
   | "selectedGroupFilter"
   | "selectedGradeFilter"
@@ -31,11 +31,13 @@ type HeaderModel = Pick<
 
 export function StockItemsHeaderFilter({
   field,
-  model,
+  companyId,
+  filters: model,
   surface,
 }: {
   field: StockItemHeaderField;
-  model: HeaderModel;
+  companyId: number | undefined;
+  filters: HeaderFilters;
   surface: "table" | "toolbar";
 }) {
   const filters = parseStockItemHeaders(model.headerFilterQuery || undefined) ?? emptyStockItemHeaders;
@@ -77,9 +79,9 @@ export function StockItemsHeaderFilter({
       onApply={apply}
       onSort={(direction) => save({ ...filters, sort: direction ? { field, direction } : undefined })}
       queryKey={[
-        "/api/stock-items",
+        API.stockItems.list.path,
         "header-values",
-        model.selectedCompany?.id,
+        companyId,
         field,
         model.debouncedSearch,
         model.selectedGroupFilter,

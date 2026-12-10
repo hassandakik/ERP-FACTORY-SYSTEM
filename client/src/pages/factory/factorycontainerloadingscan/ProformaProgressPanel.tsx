@@ -5,8 +5,9 @@
  */
 import { Layers3, PackageCheck, Scale } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatNumber } from "../customerLoadingFormat";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { cn } from "@/lib/utils";
+import { formatNumber } from "../shared/customerLoadingFormat";
 import type { ProformaLineStatus, ProformaProgressLine } from "@/lib/proformaCapacity";
 import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoadingScanModel";
 import { STATUS_ORDER, BADGE_BASE, StatusBadge } from "./ProformaProgressPanelStatusBadge";
@@ -20,8 +21,8 @@ function progressRowClass(status: ProformaLineStatus) {
 }
 
 function remainingTextClass(status: ProformaLineStatus) {
-  if (status === "none") return "font-semibold text-red-600 dark:text-red-400";
-  if (status === "short") return "font-semibold text-yellow-700 dark:text-yellow-300";
+  if (status === "none") return "font-semibold text-destructive-soft-foreground";
+  if (status === "short") return "font-semibold text-warning-soft-foreground";
   return "text-muted-foreground";
 }
 
@@ -42,7 +43,7 @@ function StockCell({ model, line }: { model: FactoryContainerLoadingScanModel; l
   return (
     <button
       className={`cursor-pointer rounded px-0.5 underline underline-offset-2 hover-elevate ${
-        shortage ? "font-semibold text-amber-600 dark:text-amber-400" : "text-muted-foreground"
+        shortage ? "font-semibold text-warning-soft-foreground" : "text-muted-foreground"
       }`}
       onClick={() => model.navigate(`/factory/stock-bale-list?${listParams}`)}
       data-testid={`button-stock-detail-${line.articleCode}`}
@@ -52,78 +53,133 @@ function StockCell({ model, line }: { model: FactoryContainerLoadingScanModel; l
   );
 }
 
+type ComparisonRow =
+  | { kind: "line"; key: string; line: ProformaProgressLine }
+  | { kind: "heading"; key: string }
+  | { kind: "extra"; key: string; code: string };
+
+const muted = "text-muted-foreground";
+const dash = "—";
+
+function comparisonColumns(model: FactoryContainerLoadingScanModel): DataTableColumn<ComparisonRow>[] {
+  const { loadedByArticle, groupedBalesMap } = model;
+  // The heading row spans the table; its other cells are omitted.
+  const skipOnHeading = (row: ComparisonRow) => (row.kind === "heading" ? 0 : 1);
+  return [
+    {
+      id: "article",
+      header: model.tr("article"),
+      className: (row) =>
+        row.kind === "heading"
+          ? "py-2 text-xs font-semibold text-muted-foreground"
+          : "py-2 font-mono text-xs font-medium",
+      cellProps: (row) => (row.kind === "heading" ? { colSpan: 7 } : {}),
+      cell: (row) =>
+        row.kind === "heading"
+          ? model.tr("notOnProformaAllowed")
+          : row.kind === "line"
+            ? row.line.articleCode
+            : row.code,
+    },
+    {
+      id: "product",
+      header: model.tr("product"),
+      rowSpan: skipOnHeading,
+      className: (row) => cn("max-w-[150px] truncate py-2 text-xs", row.kind === "extra" && muted),
+      cellProps: (row) => (row.kind === "line" ? { title: row.line.productName } : {}),
+      cell: (row) =>
+        row.kind === "line"
+          ? row.line.productName
+          : row.kind === "extra"
+            ? groupedBalesMap[row.code]?.baleName || dash
+            : null,
+    },
+    {
+      id: "proforma",
+      header: model.tr("proforma"),
+      align: "end",
+      rowSpan: skipOnHeading,
+      className: (row) => cn("py-2 font-mono text-xs", row.kind === "extra" && muted),
+      cell: (row) => (row.kind === "line" ? formatNumber(row.line.quantity) : dash),
+    },
+    {
+      id: "loaded",
+      header: model.tr("loadedKpi"),
+      align: "end",
+      rowSpan: skipOnHeading,
+      className: "py-2 font-mono text-xs",
+      cell: (row) =>
+        row.kind === "line"
+          ? formatNumber(row.line.totalLoaded)
+          : row.kind === "extra"
+            ? formatNumber(loadedByArticle[row.code])
+            : null,
+    },
+    {
+      id: "remaining",
+      header: model.tr("remaining"),
+      align: "end",
+      rowSpan: skipOnHeading,
+      className: (row) =>
+        cn("py-2 font-mono text-xs", row.kind === "line" ? remainingTextClass(row.line.status) : muted),
+      cell: (row) => (row.kind === "line" ? formatNumber(row.line.remaining) : dash),
+    },
+    {
+      id: "status",
+      header: model.tr("status"),
+      rowSpan: skipOnHeading,
+      className: "py-2",
+      cell: (row) =>
+        row.kind === "line" ? (
+          <StatusBadge status={row.line.status} model={model} />
+        ) : (
+          <Badge variant="outline" className={`${BADGE_BASE} text-muted-foreground`}>
+            {model.tr("notOnProforma")}
+          </Badge>
+        ),
+    },
+    {
+      id: "stock",
+      header: model.tr("stock"),
+      align: "end",
+      rowSpan: skipOnHeading,
+      className: (row) => cn("py-2 font-mono text-xs", row.kind === "extra" && muted),
+      cellProps: (row) => (row.kind === "line" ? { "data-testid": `text-stock-${row.line.articleCode}` } : {}),
+      cell: (row) => (row.kind === "line" ? <StockCell model={model} line={row.line} /> : dash),
+    },
+  ];
+}
+
 function ComparisonTable({ model }: { model: FactoryContainerLoadingScanModel }) {
-  const { extraArticles, loadedByArticle, groupedBalesMap, proformaProgress } = model;
+  const { extraArticles, proformaProgress } = model;
   const sortedProgress = [...proformaProgress].sort(
     (a, b) => (STATUS_ORDER[a.status] ?? 4) - (STATUS_ORDER[b.status] ?? 4)
   );
+  const rows: ComparisonRow[] = [
+    ...sortedProgress.map((line) => ({ kind: "line" as const, key: `line-${line.id}`, line })),
+    ...(extraArticles.length > 0 ? [{ kind: "heading" as const, key: "extra-heading" }] : []),
+    ...extraArticles.map((code) => ({ kind: "extra" as const, key: `extra-${code}`, code })),
+  ];
 
   return (
-    <div className="max-h-[360px] overflow-auto border-t">
-      <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 bg-background">
-          <TableRow>
-            <TableHead className="text-xs">{model.tr("article")}</TableHead>
-            <TableHead className="text-xs">{model.tr("product")}</TableHead>
-            <TableHead className="text-right text-xs">{model.tr("proforma")}</TableHead>
-            <TableHead className="text-right text-xs">{model.tr("loadedKpi")}</TableHead>
-            <TableHead className="text-right text-xs">{model.tr("remaining")}</TableHead>
-            <TableHead className="text-xs">{model.tr("status")}</TableHead>
-            <TableHead className="text-right text-xs">{model.tr("stock")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sortedProgress.map((line) => (
-            <TableRow
-              key={line.id}
-              className={`${progressRowClass(line.status)} border-border/60`}
-              data-testid={`row-progress-${line.articleCode}`}
-            >
-              <TableCell className="py-2 font-mono text-xs font-medium">{line.articleCode}</TableCell>
-              <TableCell className="max-w-[150px] truncate py-2 text-xs" title={line.productName}>
-                {line.productName}
-              </TableCell>
-              <TableCell className="py-2 text-right font-mono text-xs">{formatNumber(line.quantity)}</TableCell>
-              <TableCell className="py-2 text-right font-mono text-xs">{formatNumber(line.totalLoaded)}</TableCell>
-              <TableCell className={`py-2 text-right font-mono text-xs ${remainingTextClass(line.status)}`}>
-                {formatNumber(line.remaining)}
-              </TableCell>
-              <TableCell className="py-2">
-                <StatusBadge status={line.status} model={model} />
-              </TableCell>
-              <TableCell className="py-2 text-right font-mono text-xs" data-testid={`text-stock-${line.articleCode}`}>
-                <StockCell model={model} line={line} />
-              </TableCell>
-            </TableRow>
-          ))}
-
-          {extraArticles.length > 0 && (
-            <TableRow className="bg-muted/40" data-testid="row-extra-articles-heading">
-              <TableCell colSpan={7} className="py-2 text-xs font-semibold text-muted-foreground">
-                {model.tr("notOnProformaAllowed")}
-              </TableCell>
-            </TableRow>
-          )}
-
-          {extraArticles.map((code) => (
-            <TableRow key={code} className="bg-muted/15" data-testid={`row-extra-${code}`}>
-              <TableCell className="py-2 font-mono text-xs">{code}</TableCell>
-              <TableCell className="py-2 text-xs text-muted-foreground">
-                {groupedBalesMap[code]?.baleName || "—"}
-              </TableCell>
-              <TableCell className="py-2 text-right font-mono text-xs text-muted-foreground">—</TableCell>
-              <TableCell className="py-2 text-right font-mono text-xs">{formatNumber(loadedByArticle[code])}</TableCell>
-              <TableCell className="py-2 text-right font-mono text-xs text-muted-foreground">—</TableCell>
-              <TableCell className="py-2">
-                <Badge variant="outline" className={`${BADGE_BASE} text-muted-foreground`}>
-                  {model.tr("notOnProforma")}
-                </Badge>
-              </TableCell>
-              <TableCell className="py-2 text-right font-mono text-xs text-muted-foreground">—</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+    <div className="border-t">
+      <DataTable
+        maxHeight="360px"
+        wrapperClassName="rounded-none border-0"
+        columns={comparisonColumns(model)}
+        rows={rows}
+        rowKey={(row) => row.key}
+        rowProps={(row) =>
+          row.kind === "line"
+            ? {
+                className: `${progressRowClass(row.line.status)} border-border/60`,
+                "data-testid": `row-progress-${row.line.articleCode}`,
+              }
+            : row.kind === "heading"
+              ? { className: "bg-muted/40", "data-testid": "row-extra-articles-heading" }
+              : { className: "bg-muted/15", "data-testid": `row-extra-${row.code}` }
+        }
+      />
     </div>
   );
 }
@@ -136,30 +192,41 @@ function LoadedBalesSummary({ model }: { model: FactoryContainerLoadingScanModel
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {model.tr("loadedByArticle")}
       </p>
-      <div className="max-h-[190px] overflow-auto rounded-xl border">
-        <Table mobileLayout="cards">
-          <TableHeader className="sticky top-0 bg-background">
-            <TableRow>
-              <TableHead className="py-1.5 text-xs">{model.tr("article")}</TableHead>
-              <TableHead className="py-1.5 text-xs">{model.tr("product")}</TableHead>
-              <TableHead className="py-1.5 text-right text-xs">{model.tr("qty")}</TableHead>
-              <TableHead className="py-1.5 text-right text-xs">{model.tr("weight")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {model.orderedGroups.map((group) => (
-              <TableRow key={group.articleCode} data-testid={`row-loaded-summary-${group.articleCode}`}>
-                <TableCell className="py-1.5 font-mono text-xs">{group.articleCode}</TableCell>
-                <TableCell className="max-w-[150px] truncate py-1.5 text-xs">{group.baleName}</TableCell>
-                <TableCell className="py-1.5 text-right font-mono text-xs">{group.bales.length}</TableCell>
-                <TableCell className="py-1.5 text-right font-mono text-xs">
-                  {formatNumber(group.totalWeight, 2)} {model.tr("kgUnit")}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable
+        maxHeight="190px"
+        wrapperClassName="rounded-xl"
+        columns={[
+          {
+            id: "article",
+            header: model.tr("article"),
+            className: "font-mono text-xs",
+            cell: (group) => group.articleCode,
+          },
+          {
+            id: "product",
+            header: model.tr("product"),
+            className: "max-w-[150px] truncate text-xs",
+            cell: (group) => group.baleName,
+          },
+          {
+            id: "qty",
+            header: model.tr("qty"),
+            align: "end",
+            className: "font-mono text-xs",
+            cell: (group) => group.bales.length,
+          },
+          {
+            id: "weight",
+            header: model.tr("weight"),
+            align: "end",
+            className: "font-mono text-xs",
+            cell: (group) => `${formatNumber(group.totalWeight, 2)} ${model.tr("kgUnit")}`,
+          },
+        ]}
+        rows={model.orderedGroups}
+        rowKey={(group) => group.articleCode}
+        rowProps={(group) => ({ "data-testid": `row-loaded-summary-${group.articleCode}` })}
+      />
     </div>
   );
 }

@@ -69,7 +69,7 @@ export function ProductionBonusCheckoutPanelDialogSection({
             />
           </label>
         </div>
-        <div className="max-h-[250px] overflow-y-auto rounded-lg border">
+        <div className="max-h-[250px] overflow-y-auto rounded-lg border max-sm:max-h-none max-sm:overflow-visible">
           {chosen.map((row) => (
             <div key={row.date + ":" + row.workerId} className="flex justify-between gap-2 border-b px-3 py-2 text-sm">
               <div>
@@ -94,7 +94,7 @@ export function ProductionBonusCheckoutPanelDialogSection({
             disabled={pay.isPending || !chosen.length || !accountId || !isDate(paymentDate) || tooMany}
             onClick={() => pay.mutate()}
           >
-            {pay.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {pay.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             {t("approvePay")} {usd(total)}
           </Button>
         </DialogFooter>

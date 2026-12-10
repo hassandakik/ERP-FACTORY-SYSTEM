@@ -53,10 +53,10 @@ export function AdvancesPanelSection({
                   <Skeleton className="h-4 w-20" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="h-4 w-16 ml-auto" />
+                  <Skeleton className="h-4 w-16 ms-auto" />
                 </TableCell>
                 <TableCell>
-                  <Skeleton className="h-4 w-16 ml-auto" />
+                  <Skeleton className="h-4 w-16 ms-auto" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-5 w-20 rounded-full" />
@@ -114,13 +114,10 @@ export function AdvancesPanelSection({
                 <TableCell className="py-3 text-sm text-muted-foreground" data-testid={`text-advance-date-${adv.id}`}>
                   {formatDate(adv.advanceDate)}
                 </TableCell>
-                <TableCell className="py-3 text-right font-mono text-sm" data-testid={`text-advance-amount-${adv.id}`}>
+                <TableCell className="py-3 text-end font-mono text-sm" data-testid={`text-advance-amount-${adv.id}`}>
                   {fmt(adv.amount)}
                 </TableCell>
-                <TableCell
-                  className="py-3 text-right font-mono text-sm"
-                  data-testid={`text-advance-remaining-${adv.id}`}
-                >
+                <TableCell className="py-3 text-end font-mono text-sm" data-testid={`text-advance-remaining-${adv.id}`}>
                   {fmt(adv.remainingBalance)}
                 </TableCell>
                 <TableCell className="py-3">
@@ -141,8 +138,8 @@ export function AdvancesPanelSection({
                     variant="secondary"
                     className={`text-xs no-default-active-elevate ${
                       adv.fullyPaid
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
-                        : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                        ? "bg-success-soft text-success-soft-foreground"
+                        : "bg-warning-soft text-warning-soft-foreground"
                     }`}
                     data-testid={`badge-advance-status-${adv.id}`}
                   >
@@ -173,10 +170,11 @@ export function AdvancesPanelSection({
                           title="Reverse this advance"
                           data-testid={`button-reverse-advance-${adv.id}`}
                         >
-                          <RotateCcw className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
                         </Button>
                       ) : (
                         <Button
+                          aria-label="Delete"
                           variant="ghost"
                           size="icon"
                           onClick={() => setDeleteTarget(adv)}
@@ -222,8 +220,8 @@ function AdvancesTableHeader({
         </TableHead>
         <TableHead className="text-xs h-9 font-semibold">Worker</TableHead>
         <TableHead className="text-xs h-9 font-semibold">Date</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-right">Amount</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-right">Remaining</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">Amount</TableHead>
+        <TableHead className="text-xs h-9 font-semibold text-end">Remaining</TableHead>
         <TableHead className="text-xs h-9 font-semibold">Type</TableHead>
         <TableHead className="text-xs h-9 font-semibold">Status</TableHead>
         <TableHead className="text-xs h-9 font-semibold">Notes</TableHead>

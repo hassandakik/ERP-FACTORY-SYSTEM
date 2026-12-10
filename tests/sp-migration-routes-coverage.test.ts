@@ -7,8 +7,8 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
-import { registerSpMigrationPhase4Routes } from "../server/routes/sp/spMigrationFinalCutoverRoutes";
-import { invalidatePhase4HoldCache } from "../server/routes/sp/writeGuard";
+import { registerSpMigrationPhase4Routes } from "../server/routes/sp/migration-final-cutover/spMigrationFinalCutoverRoutes";
+import { invalidatePhase4HoldCache } from "../server/routes/sp/migration-final-cutover/writeGuard";
 import {
   captureRouteHandlers,
   cleanupSpMigrationPair,

@@ -1,12 +1,15 @@
+import { LinkedReceiptCorrectionBlocked } from "./LinkedReceiptCorrectionBlocked";
+import type { DbTransaction } from "../../db";
+import { suspendPeriodicLinkedReceiptStockTx, restorePeriodicLinkedReceiptStockTx, type PeriodicHoldStock } from "./periodicLinkedReceiptStockHoldTx";
 import { sql } from "drizzle-orm";
 import { assertTransactionCompanyScope, type CompanyScopedTransaction } from "../security/transactionCompanyScope";
 import { linkedReceiptEffectiveSql } from "./linkedReceiptEffectiveSql";
 
 type Current = {
   tradeId:number; relationshipId:number; sourceCompanyId:number; containerId:number;
-  originalPostingDate:string; state:"active"|"suspended"; version:number; hold:boolean;
+  originalPostingDate:string; locationId:number; basis:string; state:"active"|"suspended"; version:number; hold:boolean;
   postingDate:string|null; heldPostingDate:string|null;
-  localChargeVoucherId:number|null; heldOptionalVoucherIds:unknown;
+  localChargeVoucherId:number|null; heldOptionalVoucherIds:unknown; stockHold:{stockApplied?:boolean;stockDay?:string;stock?:PeriodicHoldStock[]}|null;
 };
 
 function rowsOf<T>(result:unknown):T[] {
@@ -24,6 +27,10 @@ export async function loadLinkedReceiptHoldStateTx(
     SELECT t.id AS "tradeId", r.relationship_id AS "relationshipId", t.source_company_id AS "sourceCompanyId",
       t.physical_container_id AS "containerId", r.posting_date::text AS "originalPostingDate",
       effective.state, effective.version, effective.hold, effective.posting_date::text AS "postingDate",
+      r.accounting_basis AS basis, r.location_id AS "locationId",
+      (SELECT a.payload FROM public.intercompany_audit_events a
+        WHERE a.event_key='ic-linked-receipt-lifecycle:'||r.id::text||':'||effective.version::text
+          AND a.event_type='intercompany-linked-receipt-lifecycle') AS "stockHold",
       (SELECT a.payload->>'heldPostingDate' FROM public.intercompany_audit_events a
         WHERE a.event_key='ic-linked-receipt-lifecycle:'||r.id::text||':'||effective.version::text
           AND a.event_type='intercompany-linked-receipt-lifecycle') AS "heldPostingDate",
@@ -44,21 +51,32 @@ export async function loadLinkedReceiptHoldStateTx(
 
 /**
  * Suspend / Restore hold. The container returns to Tracking while suspended
- * and its local charge voucher becomes optional; no stock, canonical movement
- * or posting date changes. Restore posts the same voucher again.
+ * and its own local charge vouchers become optional. Historical-periodic
+ * receipts also move stock with the exact original net carrying cost.
  * Each step appends one immutable lifecycle event under a unique version key.
  */
 export async function holdLinkedReceiptTx(
-  tx:CompanyScopedTransaction,
-  input:{companyId:number;receiptId:number;expectedVersion:number;action:"suspend"|"restore";actor:{userId:string;reason:string}},
+  tx:DbTransaction,
+  input:{companyId:number;receiptId:number;expectedVersion:number;expectedPostingDate?:string;businessDate?:string;action:"suspend"|"restore";actor:{userId:string;reason:string}},
 ) {
   if(!input.actor.userId?.trim()||input.actor.reason.trim().length<3||input.actor.reason.length>1000) {
     throw new Error("A reason is required");
   }
   const current=await loadLinkedReceiptHoldStateTx(tx,input);
-  if(current.version!==input.expectedVersion) throw new Error("Linked receipt changed; refresh the offload and try again");
+  if(current.version!==input.expectedVersion) throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE","Linked receipt changed; refresh the offload and try again");
+  if(input.expectedPostingDate && input.expectedPostingDate !== (current.postingDate??current.heldPostingDate??current.originalPostingDate)) {
+    throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE","The linked offload date changed; refresh the offload and try again");
+  }
   let transition:Record<string,unknown>;
   const version=current.version+1;
+  const periodic=current.basis==="historical-periodic";
+  const alreadyStockHeld=current.stockHold?.stockApplied===true;
+  const stockInput=input.businessDate ? {
+    companyId:input.companyId,receiptId:input.receiptId,day:input.businessDate,version,
+    locationId:current.locationId,actor:input.actor,
+  } : null;
+  const priorHeldIds=Array.isArray(current.heldOptionalVoucherIds)
+    ? current.heldOptionalVoucherIds.map(Number).filter(id=>Number.isSafeInteger(id)&&id>0) : [];
   const base={mode:"hold",version,receiptId:input.receiptId,tradeId:current.tradeId,
     destinationCompanyId:input.companyId,originalPostingDate:current.originalPostingDate,
     reason:input.actor.reason,stock:[],journals:[]};
@@ -83,8 +101,14 @@ export async function holdLinkedReceiptTx(
     if(updated.length!==ids.length) throw new Error("Local charge voucher changed; refresh and try again");
   };
   if(input.action==="suspend") {
-    if(current.state!=="active") throw new Error("This linked offload is already suspended");
-    const held=current.postingDate??current.originalPostingDate;
+    const completingOldHold=periodic && current.state==="suspended" && current.hold && !alreadyStockHeld;
+    if(current.state!=="active" && !completingOldHold) throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE","This linked offload is already suspended");
+    if(periodic && (!stockInput || (current.version>1 && !current.hold))) {
+      throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE","This periodic receipt requires a current stock-hold date and compatible lifecycle");
+    }
+    const held=completingOldHold ? current.heldPostingDate : current.postingDate??current.originalPostingDate;
+    if(!held) throw new Error("Original held date is missing");
+    const stock=periodic ? await suspendPeriodicLinkedReceiptStockTx(tx,stockInput!) : [];
     // Every local charge payment of the receipt (or its single legacy journal).
     const ids=current.localChargeVoucherId?rowsOf<{id:number}>(await tx.execute(sql`
       SELECT v.id FROM public.vouchers v
@@ -94,23 +118,34 @@ export async function holdLinkedReceiptTx(
           WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId}))
       ORDER BY v.id FOR UPDATE`)).map(row=>Number(row.id)):[];
     await flip(ids,true);
-    transition={...base,action:"suspend",state:"suspended",postingDate:null,heldPostingDate:held,optionalVoucherIds:ids};
+    transition={...base,action:"suspend",state:"suspended",postingDate:null,heldPostingDate:held,
+      optionalVoucherIds:completingOldHold ? [...new Set([...priorHeldIds,...ids])] : ids,
+      ...(periodic ? {stock,stockApplied:true,stockDay:stockInput!.day} : {})};
   } else {
     if(current.state!=="suspended"||!current.hold||!current.heldPostingDate) {
-      throw new Error("This linked offload is not on hold");
+      throw new LinkedReceiptCorrectionBlocked("LINKED_RECEIPT_HOLD_STATE","This linked offload is not on hold");
     }
-    const held=Array.isArray(current.heldOptionalVoucherIds)
-      ? current.heldOptionalVoucherIds.map(Number).filter(id=>Number.isSafeInteger(id)&&id>0) : [];
+    const held=priorHeldIds;
+    const pastStock=current.stockHold;
+    if(alreadyStockHeld&&(!periodic||!stockInput||!pastStock?.stockDay||!Array.isArray(pastStock.stock))) {
+      throw new Error("The archived inventory hold cannot be restored");
+    }
+    const stock=alreadyStockHeld ? await restorePeriodicLinkedReceiptStockTx(tx,stockInput!,
+      {day:pastStock!.stockDay!,stock:pastStock!.stock!}) : [];
     // A legacy journal split into payments while on hold restores all its payments.
     const ids=held.length?rowsOf<{id:number}>(await tx.execute(sql`
       SELECT v.id FROM public.vouchers v WHERE v.company_id=${input.companyId} AND v.deleted_at IS NULL AND v.optional=true
+        AND (v.id=${current.localChargeVoucherId} OR v.id IN (
+          SELECT c.voucher_id FROM public.intercompany_receipt_local_charge_vouchers c
+          WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId}))
         AND (v.id IN (${sql.join(held.map(id=>sql`${id}`),sql`, `)})
           OR (${current.localChargeVoucherId ?? 0}::int IN (${sql.join(held.map(id=>sql`${id}`),sql`, `)})
             AND v.id IN (SELECT c.voucher_id FROM public.intercompany_receipt_local_charge_vouchers c
               WHERE c.trade_id=${current.tradeId} AND c.destination_company_id=${input.companyId})))
       ORDER BY v.id FOR UPDATE`)).map(row=>Number(row.id)):[];
     await flip(ids,false);
-    transition={...base,action:"restore",state:"active",postingDate:current.heldPostingDate,restoredVoucherIds:ids};
+    transition={...base,action:"restore",state:"active",postingDate:current.heldPostingDate,restoredVoucherIds:ids,
+      ...(alreadyStockHeld ? {stock,stockApplied:true,stockDay:stockInput!.day} : {})};
   }
   const written=rowsOf(await tx.execute(sql`
     INSERT INTO public.intercompany_audit_events

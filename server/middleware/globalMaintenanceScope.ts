@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { logger } from "../lib/logger";
 import {
@@ -9,12 +10,12 @@ export function canAccessGlobalMaintenanceRoute(
   match: GlobalMaintenanceRouteMatch,
   role: string | null | undefined,
 ): boolean {
-  if (role === "Developer") return true;
+  if (hasRolePermission(role, "system.developer")) return true;
 
   // Account migration routes already require either Admin or Developer at the
   // route level. Keep the global-maintenance guard aligned with that contract
   // while leaving every other global maintenance operation Developer-only.
-  return match.operation === "account-migration" && role === "Admin";
+  return match.operation === "account-migration" && hasRolePermission(role, "company.admin");
 }
 
 export function enforceGlobalMaintenanceScope(req: Request, res: Response): boolean {

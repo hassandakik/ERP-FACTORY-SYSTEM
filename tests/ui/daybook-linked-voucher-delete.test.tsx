@@ -17,7 +17,7 @@ vi.mock("@/lib/queryClient", async (importOriginal) => ({
   apiRequest: mocks.apiRequest,
 }));
 
-import { useDaybookDeleteMutation } from "@/pages/useDaybookIntercompany";
+import { useDaybookDeleteMutation } from "@/pages/daybook/useDaybookIntercompany";
 
 const toast = vi.fn();
 const setDeleteDialogOpen = vi.fn();

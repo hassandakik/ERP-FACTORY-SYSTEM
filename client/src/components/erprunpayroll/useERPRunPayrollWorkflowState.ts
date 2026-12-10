@@ -1,4 +1,5 @@
 // Extracted from ./useERPRunPayrollStateModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -16,6 +17,8 @@ import type {
   WorkerGroup,
 } from "./types";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useERPRunPayrollWorkflowState() {
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -33,7 +36,7 @@ export function useERPRunPayrollWorkflowState() {
   // ── Step 2: preview / draft ───────────────────────────────────────────────
   const [step, setStep] = useState<1 | 2>(1);
   const [previewItems, setPreviewItems] = useState<PreviewItem[]>([]);
-  const [previewDate, setPreviewDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [previewDate, setPreviewDate] = useState(toIsoLocalDate(new Date()));
   const [previewNotes, setPreviewNotes] = useState("");
 
   // ── History: pay dialog ───────────────────────────────────────────────────
@@ -43,11 +46,11 @@ export function useERPRunPayrollWorkflowState() {
   const [undoRunId, setUndoRunId] = useState<number | null>(null);
 
   // ── Queries ───────────────────────────────────────────────────────────────
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const { data: allEmployees, isLoading: empLoading } = useQuery<Employee[]>({
-    queryKey: ["/api/employees", companyId],
+    queryKey: [API.employees.list.path, companyId],
   });
 
   const { data: workerGroupsRaw = [], isLoading: groupsLoading } = useQuery<WorkerGroup[]>({
@@ -60,9 +63,9 @@ export function useERPRunPayrollWorkflowState() {
   });
 
   const { data: ledgerAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts?profile=picker", companyId],
+    queryKey: [API.ledgerAccounts.picker.path, companyId],
     queryFn: async () => {
-      const res = await fetch("/api/ledger-accounts?profile=picker", { credentials: "include" });
+      const res = await fetch(API.ledgerAccounts.picker.path, { credentials: "include" });
       if (!res.ok) return [];
       return res.json();
     },

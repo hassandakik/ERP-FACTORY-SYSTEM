@@ -6,8 +6,8 @@
  */
 import type { Express } from "express";
 import { registerHistoricalSupplierReferenceRoutes } from "./historicalSupplierReferenceRoutes";
-import { registerAccountTransactionRoutes } from "../accountTransactionRoutes";
-import { registerAccountStatementRoutes } from "../accountStatementRoutes";
+import { registerAccountTransactionRoutes } from "./accountTransactionRoutes";
+import { registerAccountStatementRoutes } from "./accountStatementRoutes";
 
 export function registerAccountSubModules(app: Express) {
   // Supplier statements need the compatibility route first so legacy linked-child

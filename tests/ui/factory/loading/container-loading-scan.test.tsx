@@ -7,7 +7,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import ExcelJS from "exceljs";
-import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
+import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const ORDER = "/api/factory/customer-orders/77";

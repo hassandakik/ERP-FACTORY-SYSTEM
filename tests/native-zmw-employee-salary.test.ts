@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { currentEmployeeSalaryUsd, employeeSalaryInZmw, nativePayrollAmounts } from "../shared/nativeEmployeeSalary";
-import { payrollPaymentLines } from "../server/routes/erp-payroll/payrollPaymentCurrency";
+import { payrollPaymentLines } from "../server/services/payroll/payrollPaymentCurrency";
 
 vi.mock("../server/storage", () => ({ storage: {} }));
 

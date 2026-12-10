@@ -1,5 +1,5 @@
 /**
- * Factory route helpers (server/routes/factory/_helpers.ts) driven directly
+ * Factory route helpers (server/routes/factory/helpers/_helpers.ts) driven directly
  * inside one rolled-back transaction: recalculateContainerCosts' refusals
  * (missing container, no received weight, unresolved container and commission
  * rates) and its currency normalisation of freight, other charges, commission,
@@ -20,7 +20,7 @@ import {
   isLegacySHA256Hash,
   recalculateContainerCosts,
   recalculateOrderTotals,
-} from "../server/routes/factory/_helpers";
+} from "../server/routes/factory/helpers/_helpers";
 
 let seq = 0;
 

@@ -14,12 +14,21 @@ import { InventoryTable } from "./InventoryTable";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { buildLocationItemsExport, readLocationQuantity } from "./locationItemHeaders";
 import { useLocationItemHeaderFilters } from "./useLocationItemHeaderFilters";
-import type { InventoryItem } from "./locationInventoryTypes";
+import type { LocationStock } from "./useLocationStock";
 import {
   filterLocationInventoryItems,
   quantityFilterOptions,
   type QuantityFilter,
 } from "./locationInventoryQuantityFilter";
+import { formatNumber } from "@/lib/format/numbers";
+
+/** Item search and the keyboard-selected row, shared by the item views. */
+export interface LocationItemFilters {
+  itemSearchTerm: string;
+  setItemSearchTerm: (v: string) => void;
+  selectedRowIndex: number;
+  setSelectedRowIndex: (v: number) => void;
+}
 
 interface AllItemsViewProps {
   locationId: number;
@@ -27,18 +36,13 @@ interface AllItemsViewProps {
   stockQueryEnabled?: boolean;
   showZeroStock: boolean;
   showNegativeStock: boolean;
-  isLoading: boolean;
-  canViewCost: boolean;
+  stock: Pick<
+    LocationStock,
+    "activeInventoryLoading" | "canViewCost" | "allItemsFiltered" | "showMovement" | "openingInventoryMap" | "inventory"
+  >;
+  filters: LocationItemFilters;
   formatAmount: (v: number) => string;
-  itemSearchTerm: string;
-  setItemSearchTerm: (v: string) => void;
-  allItemsFiltered: InventoryItem[];
-  showMovement: boolean;
-  openingInventoryMap: Map<number, number>;
-  selectedRowIndex: number;
-  setSelectedRowIndex: (v: number) => void;
   navigate: (path: string) => void;
-  inventory: InventoryItem[];
 }
 
 export function AllItemsView({
@@ -47,19 +51,14 @@ export function AllItemsView({
   stockQueryEnabled = false,
   showZeroStock,
   showNegativeStock,
-  isLoading,
-  canViewCost,
+  stock,
+  filters,
   formatAmount,
-  itemSearchTerm,
-  setItemSearchTerm,
-  allItemsFiltered,
-  showMovement,
-  openingInventoryMap,
-  selectedRowIndex,
-  setSelectedRowIndex,
   navigate,
-  inventory,
 }: AllItemsViewProps) {
+  const { activeInventoryLoading: isLoading, canViewCost, allItemsFiltered, showMovement } = stock;
+  const { openingInventoryMap, inventory } = stock;
+  const { itemSearchTerm, setItemSearchTerm, selectedRowIndex, setSelectedRowIndex } = filters;
   const [quantities, setQuantities] = useState<QuantityFilter[]>([]);
   const candidates = useMemo(
     () => filterLocationInventoryItems(allItemsFiltered, quantities, showZeroStock, showNegativeStock),
@@ -95,9 +94,7 @@ export function AllItemsView({
         <span className="font-semibold text-foreground">{visibleItems.length}</span> Items
         <span className="text-muted-foreground">·</span>
         <span className="font-semibold text-foreground font-mono">
-          {(useHeaders ? totals.quantity : Math.floor(totals.quantity)).toLocaleString(undefined, {
-            maximumFractionDigits: 6,
-          })}
+          {formatNumber((useHeaders ? totals.quantity : Math.floor(totals.quantity)), { maximumFractionDigits: 6 })}
         </span>{" "}
         BL total
         {canViewCost && (

@@ -1,6 +1,8 @@
 import { Boxes, Coins, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { money, type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 const units = (value: number) => value.toLocaleString();
 
@@ -19,17 +21,19 @@ export function RetailInventoryOverview({
   loading: boolean;
   failed: boolean;
 }) {
+const { t } = useModuleTranslation(retailCatalog);
+
   const metrics = [
-    { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-amber-500 bg-amber-500/10" },
-    { label: "Inventory value (cost)", value: overview && "$" + money(overview.inventoryValue), icon: Coins, tone: "text-emerald-500 bg-emerald-500/10" },
+    { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-warning-soft-foreground bg-warning-soft" },
+    { label: "Inventory value (cost)", value: overview && "$" + money(overview.inventoryValue), icon: Coins, tone: "text-success-soft-foreground bg-success-soft" },
   ];
   return (
-    <section className="space-y-3" aria-label="Company inventory overview">
+    <section className="space-y-3" aria-label={t("retail.retailInventoryOverview.companyInventoryOverview")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Company overview</span>
-        <span className="text-xs text-muted-foreground">All locations · stock includes archived items</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("retail.retailInventoryOverview.companyOverview")}</span>
+        <span className="text-xs text-muted-foreground">{t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}</span>
       </div>
-      {failed && <p role="alert" className="text-sm text-destructive">Inventory summary unavailable. Use Refresh to retry.</p>}
+      {failed && <p role="alert" className="text-sm text-destructive">{t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}</p>}
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {metrics.map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="min-w-0 rounded-xl border bg-gradient-to-br from-card to-muted/30 p-3 sm:p-4">
@@ -44,7 +48,7 @@ export function RetailInventoryOverview({
       <div className="rounded-xl border bg-card p-3 sm:p-4">
         <div className="mb-3 flex items-center gap-2">
           <MapPin className="h-4 w-4 text-primary" />
-          <h2 className="font-semibold">Inventory by location</h2>
+          <h2 className="font-semibold">{t("retail.retailInventoryOverview.inventoryByLocation")}</h2>
         </div>
         <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[{ id: 0, name: "All locations", code: "Company total" }, ...locations].map((location) => {
@@ -58,7 +62,7 @@ export function RetailInventoryOverview({
                 aria-pressed={isActive}
                 onClick={() => onLocation(id)}
                 className={cn(
-                  "min-w-0 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "min-w-0 rounded-lg border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive ? "border-primary bg-primary/10" : "bg-background/50 hover:bg-muted"
                 )}
               >
@@ -67,7 +71,7 @@ export function RetailInventoryOverview({
                 <span className="mt-2 block text-sm font-semibold tabular-nums">
                   {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
                 </span>
-                <span className="block break-words text-xs font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
                   {overview ? "$" + money(stock?.inventoryValue ?? 0) : "—"}
                 </span>
               </button>

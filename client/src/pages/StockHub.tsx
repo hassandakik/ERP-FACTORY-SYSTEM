@@ -6,10 +6,10 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 // Load only the selected Stock tab. These screens have sizable independent
 // import, Excel, container and inventory dependencies; downloading all four
 // before the first tab renders delays Properties and ERP navigation.
-const StockItems = lazy(() => import("@/pages/StockItems"));
+const StockItems = lazy(() => import("@/pages/stock-hub/StockItems"));
 const StockQuery = lazy(() => import("@/pages/StockQuery"));
-const OffloadItemSearch = lazy(() => import("@/pages/OffloadItemSearch"));
-const StockOTW = lazy(() => import("@/pages/StockOTW"));
+const OffloadItemSearch = lazy(() => import("@/pages/stock-hub/OffloadItemSearch"));
+const StockOTW = lazy(() => import("@/pages/stockotw/StockOTW"));
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 

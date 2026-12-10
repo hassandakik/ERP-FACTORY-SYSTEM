@@ -3,9 +3,10 @@ import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import type { WorkerDialogsProps } from "./WorkerDialogs";
+import type { WorkerRecordsController } from "./useWorkerRecords";
 import type { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 
 export function EditWorkerDialog({
@@ -17,11 +18,11 @@ export function EditWorkerDialog({
   updateWorkerMutation,
 }: {
   recordChanges: ReturnType<typeof useExistingRecordChangeAccess>;
-  editWorkerDialogOpen: WorkerDialogsProps["editWorkerDialogOpen"];
-  setEditWorkerDialogOpen: WorkerDialogsProps["setEditWorkerDialogOpen"];
-  selectedWorkerForEdit: WorkerDialogsProps["selectedWorkerForEdit"];
-  editWorkerForm: WorkerDialogsProps["editWorkerForm"];
-  updateWorkerMutation: WorkerDialogsProps["updateWorkerMutation"];
+  editWorkerDialogOpen: WorkerRecordsController["editWorkerDialogOpen"];
+  setEditWorkerDialogOpen: WorkerRecordsController["setEditWorkerDialogOpen"];
+  selectedWorkerForEdit: WorkerRecordsController["selectedWorkerForEdit"];
+  editWorkerForm: WorkerRecordsController["editWorkerForm"];
+  updateWorkerMutation: WorkerRecordsController["updateWorkerMutation"];
 }) {
   return (
     <Dialog open={editWorkerDialogOpen} onOpenChange={setEditWorkerDialogOpen}>
@@ -103,7 +104,7 @@ export function EditWorkerDialog({
                     }}
                   />
                   <FormControl>
-                    <Input type="number" step="0.01" {...field} data-testid="input-edit-worker-salary" />
+                    <NumericInput step="0.01" {...field} data-testid="input-edit-worker-salary" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

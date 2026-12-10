@@ -22,11 +22,11 @@ type ImportDialogProps = {
 };
 
 function ImportRowStatus({ status }: { status: ImportPreviewRow["status"] }) {
-  if (status === "ok") return <Check className="h-4 w-4 text-emerald-500 mx-auto" />;
+  if (status === "ok") return <Check className="h-4 w-4 text-success-soft-foreground mx-auto" />;
   if (status === "remove") return <AlertCircle className="h-4 w-4 text-destructive mx-auto" />;
   if (status === "not_found") return <AlertCircle className="h-4 w-4 text-muted-foreground mx-auto" />;
   return (
-    <span className="text-xs bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded-full">
+    <span className="text-xs bg-success-soft text-success-soft-foreground px-1.5 py-0.5 rounded-full">
       +New
     </span>
   );
@@ -79,7 +79,7 @@ export function ImportDialog({
                   onClick={downloadImportTemplate}
                   data-testid="button-download-template"
                 >
-                  <FileDown className="h-4 w-4 mr-1" />
+                  <FileDown className="h-4 w-4 me-1" />
                   Download Template
                 </Button>
               </div>
@@ -117,7 +117,7 @@ export function ImportDialog({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex gap-2 text-xs">
-                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">{updateCount} to update</span>
+                  <span className="text-success-soft-foreground font-medium">{updateCount} to update</span>
                   {removeCount > 0 && <span className="text-destructive font-medium">{removeCount} to remove</span>}
                   {unmatchedCount > 0 && <span className="text-muted-foreground">{unmatchedCount} unmatched</span>}
                 </div>
@@ -128,7 +128,7 @@ export function ImportDialog({
                     onClick={exportPreviewExcel}
                     data-testid="button-export-preview-excel"
                   >
-                    <FileDown className="h-3 w-3 mr-1" />
+                    <FileDown className="h-3 w-3 me-1" />
                     Excel
                   </Button>
                   <Button
@@ -137,7 +137,7 @@ export function ImportDialog({
                     onClick={exportPreviewPDF}
                     data-testid="button-export-preview-pdf"
                   >
-                    <FileDown className="h-3 w-3 mr-1" />
+                    <FileDown className="h-3 w-3 me-1" />
                     PDF
                   </Button>
                   <Button
@@ -155,14 +155,14 @@ export function ImportDialog({
               </div>
 
               <div className="border rounded-md overflow-hidden text-sm">
-                <div className="max-h-[340px] overflow-y-auto">
+                <div className="max-h-[340px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
                   <MobileCardsTable className="w-full">
                     <thead className="bg-muted sticky top-0">
                       <tr>
-                        <th className="text-left p-2 font-medium">Item</th>
-                        <th className="text-right p-2 font-medium">Current</th>
-                        <th className="text-right p-2 font-medium">Change</th>
-                        <th className="text-right p-2 font-medium">New Qty</th>
+                        <th className="text-start p-2 font-medium">Item</th>
+                        <th className="text-end p-2 font-medium">Current</th>
+                        <th className="text-end p-2 font-medium">Change</th>
+                        <th className="text-end p-2 font-medium">New Qty</th>
                         <th className="p-2">
                           <span className="sr-only">Status</span>
                         </th>
@@ -174,7 +174,7 @@ export function ImportDialog({
                           <td className="p-2">
                             <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
                             {row.status === "new_item" && (
-                              <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                              <p className="text-xs text-success-soft-foreground">
                                 New — from {row.sourceLocationName || "?"}
                               </p>
                             )}
@@ -185,13 +185,13 @@ export function ImportDialog({
                               <p className="text-xs text-destructive">Will be removed from order</p>
                             )}
                           </td>
-                          <td className="p-2 text-right font-mono text-muted-foreground">
+                          <td className="p-2 text-end font-mono text-muted-foreground">
                             {formatNumber(row.currentQty, 0)}
                           </td>
                           <td
                             className={cn(
-                              "p-2 text-right font-mono font-semibold",
-                              row.change > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                              "p-2 text-end font-mono font-semibold",
+                              row.change > 0 ? "text-success-soft-foreground" : "text-destructive"
                             )}
                           >
                             <span className="inline-flex items-center gap-0.5">
@@ -204,7 +204,7 @@ export function ImportDialog({
                               {formatNumber(row.change, 0)}
                             </span>
                           </td>
-                          <td className="p-2 text-right font-mono font-semibold">
+                          <td className="p-2 text-end font-mono font-semibold">
                             {row.status !== "not_found" ? formatNumber(row.newQty, 0) : "—"}
                           </td>
                           <td className="p-2 text-center">

@@ -16,7 +16,7 @@ import {
 const TEST_PREFIX = "invhard";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function loginAndSelectCompany(): Promise<void> {
   const loginRes = await agent.post("/api/auth/login").send({

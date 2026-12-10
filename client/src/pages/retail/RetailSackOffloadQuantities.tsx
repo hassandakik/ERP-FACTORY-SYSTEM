@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import type { Sack, Choice, Variant } from "./retailSackOffloadSelection";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 export function SackOffloadSelection({
   sack,
   choice,
@@ -16,6 +18,8 @@ export function SackOffloadSelection({
   disabled: boolean;
   locationName: (id: number) => string;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const matches = sack.variants.filter((v) =>
@@ -37,13 +41,11 @@ export function SackOffloadSelection({
         locationName={locationName}
       />
       {!sack.remainingQuantity ? (
-        <p className="text-sm">Fully offloaded. Original sack history is preserved.</p>
+        <p className="text-sm">{t("retail.retailSackOffloadQuantities.fullyOffloadedOriginalSackHistoryIs")}</p>
       ) : (
         <>
           {choice.mode === "all" ? (
-            <p className="text-sm">
-              All remaining receiving pieces in this sack will move, regardless of inventory filters.
-            </p>
+            <p className="text-sm">{t("retail.retailSackOffloadQuantities.allRemainingReceivingPiecesInThis")}</p>
           ) : (
             <>
               <PartialQuantities
@@ -90,12 +92,14 @@ function PartialQuantities({
   setPage,
   matches,
 }: PartialProps) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <>
       <div className="flex flex-wrap gap-2">
         <Input
           className="max-w-xs"
-          placeholder="Find item or barcode"
+          placeholder={t("retail.retailSackOffloadQuantities.findItemOrBarcode")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -110,7 +114,7 @@ function PartialQuantities({
             })
           }
         >
-          Fill all quantities
+          {t("retail.retailSackOffloadQuantities.fillAllQuantities")}
         </Button>
         <Button
           size="sm"
@@ -118,7 +122,7 @@ function PartialQuantities({
           disabled={disabled}
           onClick={() => setChoice({ mode: "partial", quantities: {} })}
         >
-          Clear quantities
+          {t("retail.retailSackOffloadQuantities.clearQuantities")}
         </Button>
       </div>
       <QuantityTable
@@ -129,10 +133,10 @@ function PartialQuantities({
       />
       <div className="flex items-center gap-2 text-sm">
         <Button size="sm" variant="outline" disabled={!visiblePage} onClick={() => setPage(visiblePage - 1)}>
-          Previous
+          {t("retail.retailSackOffloadQuantities.previous")}
         </Button>
         <span>
-          Page {visiblePage + 1} of {lastPage + 1}
+          {tNode("retail.retailSackOffloadQuantities.pageOf", { value: visiblePage + 1, value2: lastPage + 1 })}
         </span>
         <Button
           size="sm"
@@ -140,7 +144,7 @@ function PartialQuantities({
           disabled={visiblePage === lastPage}
           onClick={() => setPage(visiblePage + 1)}
         >
-          Next
+          {t("retail.retailSackOffloadQuantities.next")}
         </Button>
       </div>
     </>
@@ -152,46 +156,46 @@ function QuantityTable({
   setChoice,
   disabled,
 }: Pick<PartialProps, "choice" | "setChoice" | "disabled"> & { rows: Variant[] }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
-    <div className="overflow-x-auto">
-      <MobileCardsTable className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b">
-            <th className="p-2">Item</th>
-            <th>Receiving</th>
-            <th>Original remaining cost</th>
-            <th>Move quantity</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((v) => (
-            <tr className="border-b" key={v.variantId}>
-              <td className="p-2">
-                {v.name}
-                <span className="block text-xs text-muted-foreground">
-                  {v.color} / {v.size} · {v.barcode}
-                </span>
-              </td>
-              <td>{v.quantity}</td>
-              <td>USD {v.value}</td>
-              <td>
-                <Input
-                  aria-label={`Move quantity for ${v.name}`}
-                  className="w-24"
-                  inputMode="numeric"
-                  disabled={disabled}
-                  value={choice.quantities[v.variantId] ?? ""}
-                  placeholder="0"
-                  onChange={(e) =>
-                    setChoice({ ...choice, quantities: { ...choice.quantities, [v.variantId]: e.target.value } })
-                  }
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </MobileCardsTable>
-    </div>
+    <DataTable
+      columns={[
+        {
+          id: "item",
+          header: "Item",
+          cell: (v) => (
+            <>
+              {v.name}
+              <span className="block text-xs text-muted-foreground">
+                {v.color} / {v.size} · {v.barcode}
+              </span>
+            </>
+          ),
+        },
+        { id: "receiving", header: "Receiving", cell: (v) => v.quantity },
+        { id: "cost", header: "Original remaining cost", cell: (v) => `USD ${v.value}` },
+        {
+          id: "move",
+          header: "Move quantity",
+          cell: (v) => (
+            <Input
+              aria-label={t("retail.retailSackOffloadQuantities.moveQuantityFor", { name: String(v.name) })}
+              className="w-24"
+              inputMode="numeric"
+              disabled={disabled}
+              value={choice.quantities[v.variantId] ?? ""}
+              placeholder="0"
+              onChange={(e) =>
+                setChoice({ ...choice, quantities: { ...choice.quantities, [v.variantId]: e.target.value } })
+              }
+            />
+          ),
+        },
+      ]}
+      rows={rows}
+      rowKey={(v) => v.variantId}
+    />
   );
 }
 
@@ -208,16 +212,24 @@ function SelectionHeader({
   disabled: boolean;
   locationName: (id: number) => string;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="flex flex-wrap justify-between gap-2">
       <div>
         <h4 className="font-semibold">{sack.sackReference}</h4>
         <p className="text-sm text-muted-foreground">
-          From {locationName(sack.sourceLocationId)} · {sack.remainingQuantity.toLocaleString()} receiving pieces · USD{" "}
-          {sack.remainingValue}
+          {tNode("retail.retailSackOffloadQuantities.fromReceivingPiecesUsd", {
+            locationName: locationName(sack.sourceLocationId),
+            remainingQuantity: sack.remainingQuantity.toLocaleString(),
+            remainingValue: sack.remainingValue,
+          })}
         </p>
         <p className="text-xs text-muted-foreground">
-          Already offloaded: {sack.priorQuantity.toLocaleString()} / {sack.originalQuantity.toLocaleString()}
+          {tNode("retail.retailSackOffloadQuantities.alreadyOffloaded", {
+            priorQuantity: sack.priorQuantity.toLocaleString(),
+            originalQuantity: sack.originalQuantity.toLocaleString(),
+          })}
           {sack.destinationLocationId ? ` · Main: ${locationName(sack.destinationLocationId)}` : ""}
         </p>
       </div>
@@ -229,7 +241,7 @@ function SelectionHeader({
             disabled={disabled}
             onClick={() => setChoice({ mode: "all", quantities: {} })}
           >
-            Offload all
+            {t("retail.retailSackOffloadQuantities.offloadAll")}
           </Button>
           <Button
             size="sm"
@@ -237,7 +249,7 @@ function SelectionHeader({
             disabled={disabled}
             onClick={() => setChoice({ mode: "partial", quantities: {} })}
           >
-            Partial
+            {t("retail.retailSackOffloadQuantities.partial")}
           </Button>
         </div>
       )}

@@ -65,15 +65,15 @@ export function PropertiesWhatsAppStatement({
         data-testid="properties-account-whatsapp-statement"
         title="Send or schedule this Properties account statement on WhatsApp"
       >
-        <MessageCircle className="h-4 w-4 text-green-500" />
-        {!compact && <span className="ml-2">WhatsApp</span>}
+        <MessageCircle className="h-4 w-4 text-success-soft-foreground" />
+        {!compact && <span className="ms-2">WhatsApp</span>}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <MessageCircle className="w-5 h-5 text-green-500" />
+              <MessageCircle className="w-5 h-5 text-success-soft-foreground" />
               WhatsApp Account Statements
             </DialogTitle>
             <DialogDescription>
@@ -117,15 +117,15 @@ export function PropertiesWhatsAppStatement({
                       setField("chatId", chat.id);
                       setNewPhone("");
                     }}
-                    className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted ${draft.chatId === chat.id ? "bg-primary/10" : ""}`}
+                    className={`flex w-full items-center justify-between px-3 py-2 text-start text-sm hover:bg-muted ${draft.chatId === chat.id ? "bg-primary/10" : ""}`}
                   >
                     <span className="truncate">
                       {chat.name}
-                      <span className="ml-2 text-xs text-muted-foreground">
+                      <span className="ms-2 text-xs text-muted-foreground">
                         {chat.id.endsWith("@g.us") ? "Group" : "Person"}
                       </span>
                     </span>
-                    {draft.chatId === chat.id && <Check className="h-4 w-4 text-green-500 shrink-0" />}
+                    {draft.chatId === chat.id && <Check className="h-4 w-4 text-success-soft-foreground shrink-0" />}
                   </button>
                 ))}
               </div>

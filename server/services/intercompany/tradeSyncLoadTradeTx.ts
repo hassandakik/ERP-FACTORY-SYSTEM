@@ -1,5 +1,6 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { hasCommittedHistoricalLifecycleAuthority } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 import { activeLinkedReceipt } from "./activeLinkedReceipt";
-import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
@@ -27,9 +28,9 @@ import {
   getCompanyRequestRuntimeContext,
   runWithCompanyRequestRuntimeContext,
 } from "../security/companyRequestRuntimeContext";
-import { cents, fullPoCost, requireCostEqual } from "./tradeRevisionMath";
+import { cents, fullPoCost, requireCostEqual } from "./payment-core/tradeRevisionMath";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
-import { isHistoricalOtwTradeTx,verifyHistoricalOtwManifestTx } from "./historicalOtwProvenance";
+import { isHistoricalOtwTradeTx,verifyHistoricalOtwManifestTx } from "./payment-core/historicalOtwProvenance";
 
 export class IntercompanyEditError extends Error {
   constructor(
@@ -104,7 +105,7 @@ export async function requireMembership(identity: EditIdentity) {
   ) {
     rejectEdit("Owner, Admin or Developer permission is required", "IC_EDIT_FORBIDDEN", 403);
   }
-  if (actorRole !== "Developer") {
+  if (!hasRolePermission(actorRole, "system.developer")) {
     const [membership] = await db
       .select()
       .from(userCompanyRoles)

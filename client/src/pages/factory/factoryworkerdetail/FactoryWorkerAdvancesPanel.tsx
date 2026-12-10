@@ -197,8 +197,8 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                       <div className="rounded-md border overflow-hidden">
                         <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-3 py-1.5 bg-muted text-xs font-medium text-muted-foreground">
                           <span>Loan Issued</span>
-                          <span className="text-right">Amount</span>
-                          <span className="text-right">Repay On</span>
+                          <span className="text-end">Amount</span>
+                          <span className="text-end">Repay On</span>
                         </div>
                         <div className="divide-y max-h-56 overflow-y-auto">
                           {outstandingLoans.map((a) => {
@@ -211,9 +211,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                                 <span className="text-muted-foreground whitespace-nowrap">
                                   {formatDate(a.advanceDate)}
                                 </span>
-                                <span className="font-mono text-right whitespace-nowrap">
-                                  {fmt(a.remainingBalance)}
-                                </span>
+                                <span className="font-mono text-end whitespace-nowrap">{fmt(a.remainingBalance)}</span>
                                 <input
                                   type="date"
                                   value={repayDate}
@@ -271,7 +269,7 @@ export function FactoryWorkerAdvancesPanel(props: FactoryWorkerDetailModelProps)
                       >
                         {bulkRepayMutation.isPending ? (
                           <>
-                            <Loader2 className="h-4 w-4 mr-1 animate-spin" /> Processing...
+                            <Loader2 className="h-4 w-4 me-1 animate-spin" /> Processing...
                           </>
                         ) : (
                           `Repay All ${fmt(totalToClear)}`

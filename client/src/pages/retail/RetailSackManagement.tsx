@@ -7,14 +7,18 @@ import { RetailSackOffloadDialog } from "./RetailSackOffloadDialog";
 import { useSackManagement } from "./useSackManagement";
 import { SackDraftSection, SavedSacksSection } from "./SackIntakeSections";
 import { SackReceiptDetails } from "./SackReceiptDetails";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 export function RetailSackManagementButton({ companyId }: { companyId: number }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const access = useSackOperatorAccess(companyId);
   const [open, setOpen] = useState(false);
   if (!access.intake) return null;
   return (
     <>
       <Button variant="outline" className="h-11 gap-2" onClick={() => setOpen(true)}>
-        <Boxes className="h-4 w-4" /> Sack Management
+        <Boxes className="h-4 w-4" /> {t("retail.retailSackManagement.sackManagement")}
       </Button>
       {open && (
         <RetailSackManagement key={companyId} companyId={companyId} access={access} onClose={() => setOpen(false)} />
@@ -32,6 +36,8 @@ function RetailSackManagement({
   access: ReturnType<typeof useSackOperatorAccess>;
   onClose: () => void;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const model = useSackManagement(companyId, access);
   const { active, selected, offloadSack, setOffloadSack, locations } = model;
   return (
@@ -43,13 +49,11 @@ function RetailSackManagement({
     >
       <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Sack Management</DialogTitle>
-          <DialogDescription>
-            Register incoming sacks and reopen saved intakes. Drafts do not post stock or supplier balances.
-          </DialogDescription>
+          <DialogTitle>{t("retail.retailSackManagement.sackManagement")}</DialogTitle>
+          <DialogDescription>{t("retail.retailSackManagement.registerIncomingSacksAndReopenSaved")}</DialogDescription>
         </DialogHeader>
         {!active ? (
-          <p role="alert">Company changed. Close and reopen this window.</p>
+          <p role="alert">{t("retail.retailSackManagement.companyChangedCloseAndReopenThis")}</p>
         ) : (
           <>
             <SackDraftSection model={model} />

@@ -1,13 +1,25 @@
-import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { z } from "zod";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { FORM_MESSAGES, requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import type { AttendanceAdminCredentials } from "../attendanceEditPolicy";
 
+const approvalSchema = z.object({
+  adminUsername: requiredText(),
+  adminPassword: z.string().min(1, FORM_MESSAGES.required),
+});
+
+const EMPTY_APPROVAL = { adminUsername: "", adminPassword: "" };
+
 export function AttendanceAdminApprovalDialog({
-  open, onOpenChange, onApprove, isPending, dates,
+  open,
+  onOpenChange,
+  onApprove,
+  isPending,
+  dates,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -15,55 +27,57 @@ export function AttendanceAdminApprovalDialog({
   isPending: boolean;
   dates: string[];
 }) {
-  const [adminUsername, setAdminUsername] = useState("");
-  const [adminPassword, setAdminPassword] = useState("");
-  useEffect(() => {
-    if (!open) { setAdminUsername(""); setAdminPassword(""); }
-  }, [open]);
+  const form = useFormDialogForm(approvalSchema, EMPTY_APPROVAL);
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!isPending) onOpenChange(next); }}>
-      <DialogContent className="sm:max-w-md" data-testid="dialog-attendance-admin-approval">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5" /> Admin approval required
-          </DialogTitle>
-          <DialogDescription>
-            Earlier attendance is locked. An active Admin for this factory company must enter their
-            own username and password to authorize this save.
-            {dates.length > 0 && (
-              <span className="mt-2 block font-medium">
-                {dates.length === 1 ? `Date: ${dates[0]}` : `${dates.length} earlier dates (${dates[0]} to ${dates[dates.length - 1]})`}
-              </span>
-            )}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          if (adminUsername.trim() && adminPassword && !isPending) {
-            onApprove({ adminUsername: adminUsername.trim(), adminPassword });
-          }
-        }} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="attendance-approver-username">Admin username</Label>
-            <Input id="attendance-approver-username" autoComplete="off" required maxLength={191}
-              value={adminUsername} onChange={(event) => setAdminUsername(event.target.value)}
-              data-testid="input-attendance-admin-username" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="attendance-approver-password">Admin password</Label>
-            <Input id="attendance-approver-password" type="password" autoComplete="off" required
-              value={adminPassword} onChange={(event) => setAdminPassword(event.target.value)}
-              data-testid="input-attendance-admin-password" />
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={isPending || !adminUsername.trim() || !adminPassword}
-              data-testid="button-confirm-attendance-admin-approval">
-              {isPending ? "Verifying and saving…" : "Approve & save"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      title={
+        <span className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5" /> Admin approval required
+        </span>
+      }
+      description={
+        <>
+          Earlier attendance is locked. An active Admin for this factory company must enter their own username and
+          password to authorize this save.
+          {dates.length > 0 && (
+            <span className="mt-2 block font-medium">
+              {dates.length === 1
+                ? `Date: ${dates[0]}`
+                : `${dates.length} earlier dates (${dates[0]} to ${dates[dates.length - 1]})`}
+            </span>
+          )}
+        </>
+      }
+      resetValues={EMPTY_APPROVAL}
+      onSubmit={(values) => onApprove({ adminUsername: values.adminUsername, adminPassword: values.adminPassword })}
+      pending={isPending}
+      confirmDiscard={false}
+      submitLabel="Approve & save"
+      pendingLabel="Verifying and saving…"
+      otherErrors="caller"
+      contentClassName="sm:max-w-md"
+      contentTestId="dialog-attendance-admin-approval"
+      submitTestId="button-confirm-attendance-admin-approval"
+    >
+      <FormTextField
+        control={form.control}
+        name="adminUsername"
+        label="Admin username"
+        required
+        testId="input-attendance-admin-username"
+        inputProps={{ autoComplete: "off", maxLength: 191 }}
+      />
+      <FormTextField
+        control={form.control}
+        name="adminPassword"
+        label="Admin password"
+        required
+        testId="input-attendance-admin-password"
+        inputProps={{ type: "password", autoComplete: "off" }}
+      />
+    </FormDialog>
   );
 }

@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   selects: 0,
   spCalls: [] as unknown[][],
   hasTradeTable: true,
+  hasReceiptSchema: true,
   selections: [] as Array<Record<string, SQL>>,
   conditions: [] as SQL[],
 }));
@@ -25,6 +26,8 @@ vi.mock("../server/security/companyAccessBoundary", async (importOriginal) => ({
 }));
 vi.mock("../server/db", () => ({
   db: {
+    // hasLinkedOffloadReadSchema's catalog probe for the receipt tables.
+    execute: async () => ({ rows: [{ present: h.hasReceiptSchema }] }),
     select: (selection: Record<string, SQL>) => {
       h.selects += 1;
       h.selections.push(selection);
@@ -78,6 +81,7 @@ beforeEach(() => {
   h.selects = 0;
   h.spCalls = [];
   h.hasTradeTable = true;
+  h.hasReceiptSchema = true;
   h.selections = [];
   h.conditions = [];
 });
@@ -372,6 +376,25 @@ describe("database helpers", () => {
     expect(dialect.sqlToQuery(h.conditions[0]).sql).toContain("intercompany_trades");
     expect(dialect.sqlToQuery(h.selections[0].linkedDestinationCompanyIds).sql).toContain("intercompany_trades");
     expect(dialect.sqlToQuery(h.selections[0].grandTotal).sql).toContain("intercompany_trades");
+  });
+
+  it("excludes posted linked receipts from active Tracking using effective lifecycle state", async () => {
+    await fetchActiveContainers([1]);
+    const { sql } = new PgDialect().sqlToQuery(h.conditions[0]);
+    expect(sql).toContain("intercompany_destination_receipts");
+    expect(sql).toContain("intercompany-linked-receipt-reversed");
+    expect(sql).toContain("intercompany-linked-receipt-lifecycle");
+    expect(sql).toMatch(/posting_date::text[\s\S]*IS NOT NULL/i);
+  });
+
+  it("leaves historical lookups and installations without receipt tables alone", async () => {
+    await fetchActiveContainers([1], { includeOffloaded: true, containerId: 42 });
+    h.hasReceiptSchema = false;
+    await fetchActiveContainers([1]);
+    const dialect = new PgDialect();
+    for (const condition of h.conditions) {
+      expect(dialect.sqlToQuery(condition).sql).not.toContain("intercompany_destination_receipts");
+    }
   });
 
   it("maps company ids to names", async () => {

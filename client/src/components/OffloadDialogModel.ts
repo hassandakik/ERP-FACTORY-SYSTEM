@@ -6,6 +6,7 @@ import { factoryApiRequest } from "@/lib/factoryApi";
 import type { AdditionalCharge } from "./offloadDialogTypes";
 import type { OffloadDialogProps } from "./OffloadDialog";
 import { useOffloadDialogFormState } from "./useOffloadDialogFormState";
+import { API } from "@/lib/api/endpoints";
 
 export function useOffloadDialogModel({
   open,
@@ -154,7 +155,7 @@ export function useOffloadDialogModel({
             reason:correctionReason.trim(),confirmedLocalChargeCorrection,localChargeEvidence:localChargeEvidence.trim()};
           const fingerprint=JSON.stringify(payload);
           if(receiptKey.current?.fingerprint!==fingerprint)receiptKey.current={fingerprint,key:crypto.randomUUID()};
-          return await (await apiRequest("POST","/api/intercompany-container-trading/lifecycle/"+linkedTrade.id+"/receive",{...payload,requestKey:receiptKey.current.key},false,180000)).json();
+          return await (await apiRequest("POST",API.intercompanyContainerTrading.lifecycle.path+"/"+linkedTrade.id+"/receive",{...payload,requestKey:receiptKey.current.key},false,180000)).json();
         }
         if(!receivingOptions.data?.inventoryAccountId||!locationId)throw new Error("Select a verified receiving warehouse and inventory account");
         const localCharges: {kind:"duties"|"transport"|"additional";description:string;amount:string;creditAccountId:number}[]=[];
@@ -273,13 +274,13 @@ export function useOffloadDialogModel({
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/containers/active"] });
       queryClient.invalidateQueries({ queryKey: ["/api/containers/otw-items"] });
       queryClient.invalidateQueries({ queryKey: ["/api/intercompany-container-trading/lifecycle"] });
       queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       queryClient.invalidateQueries({
         predicate: (query) => {
           const key = query.queryKey[0];

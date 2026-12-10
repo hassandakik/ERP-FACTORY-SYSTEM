@@ -3,10 +3,12 @@ import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { resolveWhatsAppPrompt } from "@/lib/whatsapp-prompt";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import type { JournalFormData } from "./types";
 import { confirmAction } from "@/components/ConfirmHost";
+import { expectedVersionField, isStaleDocumentError } from "@/lib/voucherEditVersion";
+import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import {
   emptyJournal,
   errorMessage,
@@ -14,6 +16,7 @@ import {
   isOfflineQueued,
   useJournalFormState,
 } from "./useJournalFormState";
+import { API } from "@/lib/api/endpoints";
 
 export function useJournalFormSubmit({
   appMode,
@@ -51,6 +54,8 @@ export function useJournalFormSubmit({
   | "totalDebit"
   | "voucherIdToEdit"
 >) {
+  const language = useOptionalApplicationLanguage();
+  const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
   const journalMutation = useMutation({
     mutationFn: async (formData: JournalFormData) => {
       const payload = {
@@ -63,7 +68,8 @@ export function useJournalFormSubmit({
         effectiveDate: journalEffectiveDate || null,
       };
       if (voucherIdToEdit) {
-        return (await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}/journal`, payload)).json();
+        const edit = { ...payload, ...expectedVersionField(voucherIdToEdit) };
+        return (await modeApiRequest("PATCH", `/api/vouchers/${voucherIdToEdit}/journal`, edit)).json();
       }
       try {
         return (await modeApiRequest("POST", "/api/vouchers/journal", payload)).json();
@@ -87,18 +93,18 @@ export function useJournalFormSubmit({
       const prompt = resolveWhatsAppPrompt(data);
       if (prompt) setWaPendingPrompt(prompt);
       discardJournalDraft();
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", selectedCompany?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/customers", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.customers.list.path, selectedCompany?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
       queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customers/") });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customers"] });
-      queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-orders") });
+      queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
       if (editing) setLocation(`${modePrefix}/daybook`);
       else journalForm.reset(emptyJournal());
     },
@@ -117,7 +123,7 @@ export function useJournalFormSubmit({
           optional: formData.optional || false,
           createdAt: new Date().toISOString(),
         };
-        queryClient.setQueriesData({ queryKey: ["/api/vouchers"] }, (old: unknown) =>
+        queryClient.setQueriesData({ queryKey: [API.vouchers.root.path] }, (old: unknown) =>
           Array.isArray(old) ? [syntheticVoucher, ...old] : old
         );
         discardJournalDraft();
@@ -127,7 +133,9 @@ export function useJournalFormSubmit({
       if (isGloballyHandled(error)) return;
       toast({
         title: "Save failed",
-        description: errorMessage(error, `Failed to ${voucherIdToEdit ? "update" : "create"} journal voucher`),
+        description: isStaleDocumentError(error)
+          ? staleEditText
+          : errorMessage(error, `Failed to ${voucherIdToEdit ? "update" : "create"} journal voucher`),
         variant: "destructive",
       });
     },
@@ -164,6 +172,7 @@ export function useJournalFormSubmit({
   });
 
   const handleExportJournalVoucher = async (detailed: boolean) => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const formData = journalForm.getValues();
     const voucherDate = formData.voucherDate
       ? format(formData.voucherDate, "yyyy-MM-dd")

@@ -10,8 +10,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../server/services/accounting/zambiaVoucherRatePolicy", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/services/accounting/zambiaVoucherRatePolicy")>()),
+vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/services/accounting/zambia/zambiaVoucherRatePolicy")>()),
   assertApprovedZmwVoucherRate: async (_companyId: number, _date: string, currency: string | null) =>
     String(currency ?? "").toUpperCase() === "ZMW" ? "26.5" : null,
 }));

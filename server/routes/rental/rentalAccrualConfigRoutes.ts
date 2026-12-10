@@ -22,7 +22,7 @@ import {
 } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { createAutoTransferConfigInput, reverseAccrualInput } from "./rentalWriteRouteSchemas";
-import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { toMoney } from "../../lib/money";
 import { ledgerPostingLeafCondition } from "../../services/accounting/postableLedgerAccountPolicy";
 import { createRentalLogTag } from "./correctedLedgerRowNarrations";

@@ -22,7 +22,7 @@ import {
   locations,
 } from "@shared/schema";
 import { eq, and, inArray, sql, ne, or } from "drizzle-orm";
-import { isRetiredVoucherNumber } from "../../../services/accounting/voucherRetirement";
+import { isRetiredVoucherNumber } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   CLOSING_VOUCHER_MESSAGE,
   RETIRED_VOUCHER_NOT_DELETABLE_MESSAGE,

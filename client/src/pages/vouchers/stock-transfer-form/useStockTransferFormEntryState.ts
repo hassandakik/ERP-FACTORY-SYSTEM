@@ -9,6 +9,8 @@ import { type TransferInventoryItem, usePendingTransferRevisions } from "./useTr
 import type { TransferImportValidationResult, TransferRevision } from "./transferFormTypes";
 import type { useStockTransferFormQueries } from "./useStockTransferFormQueries";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 export function useStockTransferFormEntryState(
   {
     stockTransferToEdit,
@@ -25,7 +27,7 @@ export function useStockTransferFormEntryState(
   const stableTransferId = stockTransferToEdit?.id ?? lastKnownTransferIdRef.current;
 
   const { data: transferRevisions = [] } = useQuery<TransferRevision[]>({
-    queryKey: ["/api/stock-transfers", stableTransferId, "revisions"],
+    queryKey: [API.stockTransfers.root.path, stableTransferId, "revisions"],
     queryFn: async () => {
       const res = await fetch(`/api/stock-transfers/${stableTransferId}/revisions`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch revisions");
@@ -108,7 +110,7 @@ export function useStockTransferFormEntryState(
   } | null>(null);
   const [importValidationResult, setImportValidationResult] = useState<TransferImportValidationResult | null>(null);
   const [importDestLocation, setImportDestLocation] = useState<string>("");
-  const [importDate, setImportDate] = useState<string>(new Date().toLocaleDateString("en-CA"));
+  const [importDate, setImportDate] = useState<string>(toIsoLocalDate(new Date()));
   const [importNotes, setImportNotes] = useState<string>("");
   const [importConfirmDialogOpen, setImportConfirmDialogOpen] = useState(false);
 

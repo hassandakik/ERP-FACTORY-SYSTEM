@@ -12,8 +12,8 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
 import { removeFactoryDaybookMirrorTx } from "../../services/accounting/factoryDaybookMirrorRemoval";
-import { reverseVoucherStockTx } from "../../services/inventory/voucherStockReversal";
-import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../_helpers";
+import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
+import { buildVoucherChangesForDelete, logAudit, snapshotVoucherEntries } from "../helpers/_helpers";
 import type { loadGoldenCoastSettlementForDelete } from "./loadGoldenCoastSettlementForDelete";
 import {
   GOLDEN_COAST_POS_SETTLEMENT_SOURCE_TYPE,

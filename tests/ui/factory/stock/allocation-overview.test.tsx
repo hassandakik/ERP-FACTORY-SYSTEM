@@ -99,8 +99,8 @@ describe("Stock allocation overview", () => {
     // Once the refetch settles the button confirms with a check for 1.5 s, then
     // returns to the refresh icon. Waiting for both keeps the test from ending
     // before the refetch resolves on a slow machine.
-    await waitFor(() => expect(refresh.querySelector(".text-emerald-500")).not.toBeNull());
-    await waitFor(() => expect(refresh.querySelector(".text-emerald-500")).toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(refresh.querySelector(".text-success-soft-foreground")).not.toBeNull());
+    await waitFor(() => expect(refresh.querySelector(".text-success-soft-foreground")).toBeNull(), { timeout: 4000 });
   });
 
   it("shows the load error and retries", async () => {

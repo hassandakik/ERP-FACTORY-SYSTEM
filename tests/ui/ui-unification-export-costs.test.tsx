@@ -7,8 +7,8 @@ import { AppModeProvider } from "@/contexts/AppModeContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import { readFromBuffer } from "@/lib/excelHelper";
-import Containers from "@/pages/Containers";
-import { useStockOTWContentState } from "@/pages/useStockOTWContentState";
+import Containers from "@/pages/containers-page/Containers";
+import { useStockOTWContentState } from "@/pages/stockotw/useStockOTWContentState";
 import { installFakeApi, respond, type FakeHandler } from "./fakeApi";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
 

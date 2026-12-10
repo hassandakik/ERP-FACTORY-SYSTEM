@@ -11,7 +11,7 @@ import { propertyContracts, propertyUnits } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { guaranteeToStatementInput, resetGuaranteeToStatementInput } from "../rentalWriteRouteSchemas";
 import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
-import { postErpVoucherTx, sessionPostingActor as postingActor } from "../../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx, sessionPostingActor as postingActor } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 export function registerGuaranteeToStatementRoutes(app: Express, ctx: RentalRoutesContext) {
   const { module, urlPrefix, incomeAccountName, shopExpenseAccountName } = ctx;

@@ -2,7 +2,11 @@ import type { SackManagementModel } from "./useSackManagement";
 import type { Intake } from "./useSackIntakeQueries";
 import { Button } from "@/components/ui/button";
 import { confirmAction, promptText } from "@/components/ConfirmHost";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 export function SackReceiptReversal({ model, record }: { model: SackManagementModel; record: Intake }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { detail, canReverse, reversalReviewIsCurrent, reverse, disabled } = model;
   if (!(["pending", "submitted"].includes(record.status) && record.receiptKind === "external" && canReverse))
     return null;
@@ -10,10 +14,7 @@ export function SackReceiptReversal({ model, record }: { model: SackManagementMo
   return (
     <div className="rounded-md border p-3 space-y-2">
       <p className="text-sm font-medium">{copy.heading}</p>
-      <p className="text-xs text-muted-foreground">
-        All pieces must be on hand to reverse an unsettled receipt. Receive outstanding transfers and restock customer
-        returns first. The reversal removes the pieces from their current locations and records the correcting journals.
-      </p>
+      <p className="text-xs text-muted-foreground">{t("retail.sackReceiptReversal.allPiecesMustBeOnHand")}</p>
       <Button
         variant="outline"
         disabled={disabled || !record.reversalAvailable || detail.isFetching}
@@ -41,7 +42,7 @@ export function SackReceiptReversal({ model, record }: { model: SackManagementMo
       </Button>
       {!record.reversalAvailable && (
         <p className="text-xs text-muted-foreground">
-          Financial reversal is disabled pending integration verification.
+          {t("retail.sackReceiptReversal.financialReversalIsDisabledPendingIntegration")}
         </p>
       )}
     </div>
@@ -65,18 +66,32 @@ function reversalCopy(status: Intake["status"]) {
   };
 }
 export function SackReceiptHistory({ model, record }: { model: SackManagementModel; record: Intake }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { access, setOffloadSack, disabled } = model;
   return (
     <>
       {record.status === "reversed" && (
         <div className="rounded border p-3 text-sm">
-          <strong>Reversed receipt retained for audit</strong>
-          <p>Reversal voucher: {record.reversalVoucherId ?? "None (zero cost)"}</p>
+          <strong>{t("retail.sackReceiptReversal.reversedReceiptRetainedForAudit")}</strong>
+          <p>
+            {tNode("retail.sackReceiptReversal.reversalVoucher", {
+              reversalVoucherId: record.reversalVoucherId ?? "None (zero cost)",
+            })}
+          </p>
           {record.reversedFromStatus === "submitted" && (
-            <p>Submission reversal voucher: {record.submissionReversalVoucherId ?? "None (zero cost)"}</p>
+            <p>
+              {tNode("retail.sackReceiptReversal.submissionReversalVoucher", {
+                submissionReversalVoucherId: record.submissionReversalVoucherId ?? "None (zero cost)",
+              })}
+            </p>
           )}
           {record.offloadReversalVoucherId && (
-            <p>Stock distribution correction voucher: #{record.offloadReversalVoucherId}</p>
+            <p>
+              {tNode("retail.sackReceiptReversal.stockDistributionCorrectionVoucher", {
+                offloadReversalVoucherId: record.offloadReversalVoucherId,
+              })}
+            </p>
           )}
           <p>{record.reversalReason}</p>
         </div>
@@ -84,8 +99,10 @@ export function SackReceiptHistory({ model, record }: { model: SackManagementMod
       {record.status === "submitted" && (
         <>
           <p className="text-sm">
-            Submitted to receiving inventory · {record.quantity ?? 0} pieces · Reclassification voucher #
-            {record.reclassificationVoucherId ?? "None (zero cost)"}. Original supplier credit preserved.
+            {tNode("retail.sackReceiptReversal.submittedToReceivingInventoryPiecesReclassificat", {
+              quantity: record.quantity ?? 0,
+              reclassificationVoucherId: record.reclassificationVoucherId ?? "None (zero cost)",
+            })}
           </p>
           <Button variant="outline" disabled={disabled} onClick={() => setOffloadSack(record.operationId)}>
             {access.offload ? "Offload / movement history" : "Movement history"}

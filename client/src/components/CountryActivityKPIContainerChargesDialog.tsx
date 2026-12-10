@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, Receipt } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { API } from "@/lib/api/endpoints";
 
 export interface ContainerEntry {
   id: number;
@@ -124,7 +125,7 @@ export function ContainerChargesDialog({
   onClose: () => void;
 }) {
   const { data, isLoading, isError } = useQuery<OffloadChargesData>({
-    queryKey: ["/api/containers", containerId, "offload-charges"],
+    queryKey: [API.containers.list.path, containerId, "offload-charges"],
     queryFn: async () => {
       const res = await fetch(`/api/containers/${containerId}/offload-charges`, {
         credentials: "include",
@@ -145,7 +146,7 @@ export function ContainerChargesDialog({
               <span>
                 {data.containerNumber}
                 {data.locationName && (
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">→ {data.locationName}</span>
+                  <span className="ms-2 text-xs font-normal text-muted-foreground">→ {data.locationName}</span>
                 )}
               </span>
             ) : (

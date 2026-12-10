@@ -32,7 +32,7 @@ vi.mock("../server/auth", async (importOriginal) => {
 import { db, pool } from "../server/db";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { findFactoryFxRateOnOrBefore } from "../server/services/factory/factoryFxRateOnDate";
-import { getOrFetchFxRateToUsd } from "../server/routes/factory/_helpers";
+import { getOrFetchFxRateToUsd } from "../server/routes/factory/helpers/_helpers";
 import { loadPartyMemoLines } from "../server/services/accounting/balances/unpostedMemo";
 import { runAccountingIntegrityDiagnostic } from "../server/services/accounting/integrity/accountingIntegrityDiagnostic";
 import { syncFactoryStockJournalTx } from "../server/services/accounting/perpetualInventory/factoryStockJournal";

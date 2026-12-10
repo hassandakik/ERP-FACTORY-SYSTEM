@@ -21,6 +21,7 @@ import {
   type findColdStartTicket,
   type ReadBatchInput,
 } from "./offlineReadCacheFindColdStartTicket";
+import { API } from "@/lib/api/endpoints";
 
 function readIdentityUserId(user: unknown): string {
   return user && typeof user === "object" && "id" in user ? String(user.id ?? "") : "";
@@ -182,7 +183,7 @@ function readColdStartTicketIdentity(
 ): Partial<ColdStartIdentity> | null {
   const body = opened as { marker?: unknown; identity?: Partial<ColdStartIdentity> };
   const identity = body?.identity;
-  const me = identity?.["/api/auth/me"] as { id?: unknown } | undefined;
+  const me = identity?.[API.auth.me.path] as { id?: unknown } | undefined;
   if (
     body?.marker !== COLD_START_TICKET_MARKER ||
     !identity ||

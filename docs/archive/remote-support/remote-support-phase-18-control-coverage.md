@@ -35,7 +35,7 @@ Required production changes:
 
 1. `client/src/hooks/screen-feed-capture-engine.ts`: stop clamping `window.scrollX` to zero in captured viewport metadata; keep finite rounding and keep `scrollY` non-negative.
 2. `server/services/screenFeedService.ts`: accept finite `scrollX` in the symmetric supported range while retaining the existing positive bound magnitude and all other viewport validation.
-3. `server/services/remoteControlCommandService.ts`: make `sanitizeRemoteMouseFrameViewport` accept the same symmetric negative `scrollX` range; keep `scrollY` non-negative.
+3. `server/services/remote-control-command/remoteControlCommandService.ts`: make `sanitizeRemoteMouseFrameViewport` accept the same symmetric negative `scrollX` range; keep `scrollY` non-negative.
 4. `shared/remoteSupportTransport.ts`: current producers emit binary protocol/header version 2. Updated decoders remain able to accept protocol v1 frames from independently deployed older Capacitor builds, while v2 is the contract that permits negative RTL `scrollX`. Packet-prefix and JSON-header versions must agree.
 
 The existing target-side remapping (`finiteOffset` / frame→document→live viewport math) is sign-symmetric and should not be weakened or special-cased.

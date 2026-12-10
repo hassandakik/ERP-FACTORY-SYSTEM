@@ -6,7 +6,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const TEST_PREFIX = "p9idem";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function persistedAccounting(voucherId: number) {
   const voucher = await pool.query<{ id: number; voucher_type: string }>(

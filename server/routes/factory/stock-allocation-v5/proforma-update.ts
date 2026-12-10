@@ -21,6 +21,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../../lib/validateRequest";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const proformaIdParams = z.strictObject({ proformaId: stringParam });
 
@@ -67,7 +68,7 @@ export function registerV5ProformaUpdateRoutes(app: Express) {
           .select()
           .from(customerProformas)
           .where(and(eq(customerProformas.id, proformaId), eq(customerProformas.companyId, companyId)));
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         if (!proforma.isActive) return res.status(400).json({ message: "Proforma is already closed" });
 
         // Confirm it has linked customer_orders
@@ -141,7 +142,7 @@ export function registerV5ProformaUpdateRoutes(app: Express) {
           .select()
           .from(customerProformas)
           .where(and(eq(customerProformas.id, proformaId), eq(customerProformas.companyId, companyId)));
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         if (!proforma.isActive) return res.status(400).json({ message: "Proforma is closed" });
 
         // Find eligible DRAFT orders: status = DRAFT AND NOT EXISTS bales row

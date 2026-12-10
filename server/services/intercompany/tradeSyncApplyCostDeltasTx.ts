@@ -1,4 +1,4 @@
-import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
+import { hasCommittedHistoricalLifecycleAuthority } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import type Decimal from "decimal.js";
 import { eq } from "drizzle-orm";
@@ -6,8 +6,8 @@ import { containers, intercompanyImportBatchContainers, purchaseOrders } from "@
 import type { DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { sumMoney } from "../../lib/money";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
-import { cents, fullPoCost, signedPair } from "./tradeRevisionMath";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import { cents, fullPoCost, signedPair } from "./payment-core/tradeRevisionMath";
 import { isNettedIntercompanyTradeTx, rejectEdit, type TradeData } from "./tradeSyncLoadTradeTx";
 
 /** Exact source PO deltas, mirrored sale/COGS and destination GIT/supplier payable, without touching old vouchers. */

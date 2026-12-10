@@ -2,6 +2,7 @@ import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -27,8 +28,8 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
               Configure the payroll period and settings, then preview before generating.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 overflow-y-auto space-y-4 pr-1 min-h-0">
-            <div className="grid grid-cols-2 gap-3">
+          <div className="flex-1 overflow-y-auto space-y-4 pe-1 min-h-0">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <label className="block space-y-1">
                 <span className="text-xs">Period Start</span>
                 <Input
@@ -48,11 +49,10 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
                 />
               </label>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
               <label className="block space-y-1">
                 <span className="text-xs">Days Count (auto)</span>
-                <Input
-                  type="number"
+                <NumericInput
                   placeholder="Auto-calculated"
                   value={payroll.runForm.daysCount}
                   onChange={(e) => payroll.setRunForm((f) => ({ ...f, daysCount: e.target.value }))}
@@ -61,8 +61,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
               </label>
               <label className="block space-y-1">
                 <span className="text-xs">Bonus Per Worker</span>
-                <Input
-                  type="number"
+                <NumericInput
                   step="0.01"
                   value={payroll.runForm.bonusPerWorker}
                   onChange={(e) => payroll.setRunForm((f) => ({ ...f, bonusPerWorker: e.target.value }))}
@@ -144,7 +143,7 @@ export function PayrollRunDialogs({ payroll }: { payroll: FactoryPayrollState })
               disabled={payroll.previewMutation.isPending}
               data-testid="button-preview-payroll"
             >
-              <ChevronDown className="h-4 w-4 mr-2" />
+              <ChevronDown className="h-4 w-4 me-2" />
               {payroll.previewMutation.isPending ? "Loading..." : "Preview"}
             </Button>
           </DialogFooter>

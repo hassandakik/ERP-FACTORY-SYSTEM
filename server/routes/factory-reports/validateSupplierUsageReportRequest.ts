@@ -1,10 +1,10 @@
 // Extracted from ./supplier-usage.ts
 import type { Request, Response } from "express";
-import type { AppDb } from "../routeBoundaryTypes";
+import type { AppDb } from "../shared/routeBoundaryTypes";
 import { sqlArray } from "../../lib/sqlArray";
 import { eq, and, sql } from "drizzle-orm";
 import { factoryContainers, factoryRawStock, factoryMixBatchSources, companies } from "@shared/schema";
-import { getUserHideAllCosts } from "../factory/_helpers";
+import { getUserHideAllCosts } from "../factory/helpers/_helpers";
 import { generateEmptyExcel, generateEmptyPdf } from "./_helpers";
 
 export async function validateSupplierUsageReportRequest(req: Request, res: Response, db: AppDb) {

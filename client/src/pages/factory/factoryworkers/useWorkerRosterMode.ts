@@ -4,6 +4,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import type { FactoryWorkerSettings } from "./useFactoryWorkersModel";
 import type { Company } from "@/contexts/CompanyContext";
+import { API } from "@/lib/api/endpoints";
 
 function visibleWorkerPages(
   myAccess: FactoryMyAccess | undefined,
@@ -23,13 +24,13 @@ function visibleWorkerPages(
 
 export function useWorkerRosterMode(selectedCompany: Company | null) {
   const { data: settings } = useQuery<FactoryWorkerSettings>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 60000,
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });

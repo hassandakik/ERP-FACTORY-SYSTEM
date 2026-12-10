@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { intercompanyTrades } from "@shared/schema";
 import { db } from "../../db";
-import { cents } from "./tradeRevisionMath";
+import { cents } from "./payment-core/tradeRevisionMath";
 import {
   loadTradeTx,
   rejectEdit,

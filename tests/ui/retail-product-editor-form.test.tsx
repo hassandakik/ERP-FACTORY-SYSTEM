@@ -2,7 +2,7 @@
  * The Retail product form, rendered: it asks for no SKU / item code, image
  * URLs or description; brands can be added inline; photos are real image
  * uploads through /api/files/upload; and saving generates the hidden internal
- * product code from the brand and name.
+ * product code without a manually entered name.
  */
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -35,10 +35,10 @@ describe("Retail product form", () => {
     );
 
     await screen.findByText("Add Retail Product");
-    for (const absent of ["SKU / Item code", "Product image URLs", "Description"]) {
+    for (const absent of ["Item name *", "SKU / Item code", "Product image URLs", "Description"]) {
       expect(screen.queryByText(absent)).toBeNull();
     }
-    expect(screen.getByRole("button", { name: /Add brand/ })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Brand" })).toBeTruthy();
 
     const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
     expect(fileInput?.accept).toBe("image/jpeg,image/png,image/webp,image/gif");
@@ -46,15 +46,14 @@ describe("Retail product form", () => {
     await waitFor(() => expect(page.api.callsTo("POST", "/api/files/upload")).toHaveLength(1));
     expect(await screen.findByAltText("Product photo 1")).toBeTruthy();
 
-    fireEvent.change(fieldFor("Item name *"), { target: { value: "Classic Tee" } });
     fireEvent.change(fieldFor("Color *"), { target: { value: "Blue" } });
     fireEvent.change(fieldFor("Size *"), { target: { value: "M" } });
     fireEvent.click(screen.getByRole("button", { name: /^(Save|Create)/ }));
 
     await waitFor(() => expect(page.api.callsTo("POST", "/api/retail/products")).toHaveLength(1));
     expect(page.api.callsTo("POST", "/api/retail/products")[0].body).toMatchObject({
-      code: "RTL-other-no-brand-classic-tee",
-      name: "Classic Tee",
+      code: expect.stringMatching(/^RTL-[0-9a-f-]{36}$/),
+      name: "Retail item",
       imageUrls: ["/api/retail/media/41"],
       description: null,
     });
