@@ -39,7 +39,7 @@ function world<T>(work: (w: IntercompanyTradeWorld) => Promise<T>) {
 }
 
 /** A one-container, one-line workbook whose only item is verified Properties stock. */
-async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: string; container?: string } = {}) {
+async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: string; container?: string; poNumber?: string } = {}) {
   const code = `SI-${w.tag}`;
   await w.q(
     `INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2, 'Bales', 'kg') ON CONFLICT DO NOTHING`,
@@ -48,6 +48,7 @@ async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: s
   const [ext] = await w.q<{ code: string }>(`SELECT code FROM suppliers WHERE id = $1`, [w.externalSupplierId]);
   const containerNumber = overrides.container ?? `${w.tag}NEW`;
   const supplierCode = overrides.supplierCode ?? ext.code;
+  const poNumber = overrides.poNumber ?? "PO-1";
   const preview: WorkbookPreview = {
     fileName: "trade.xlsx",
     sha256: createHash("sha256").update(`${w.tag}${containerNumber}`).digest("hex"),
@@ -63,11 +64,11 @@ async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: s
         charges: { freight: 0, surcharge: 0, fumigation: 0, discount: 0, documentCharges: 0 },
         chargesTotal: 0,
         grandTotal: 10,
-        pos: ["PO-1"],
+        pos: [poNumber],
         items: [
           {
             rowNum: 2,
-            poNumber: "PO-1",
+            poNumber,
             containerNumber,
             supplierCode,
             barcode: code,
@@ -287,6 +288,24 @@ describe("container import refusals before posting", () => {
 
       await w.q(`UPDATE companies SET base_currency = 'ZMW' WHERE id = $1`, [w.destinationCompanyId]);
       await refused(w, () => importAs(w, wb), /USD-base companies/);
+    }));
+
+  it("keeps the verified supplier identity after its display name changes", () =>
+    world(async (w) => {
+      await importAs(w, await workbook(w));
+      await w.q("UPDATE suppliers SET legal_name='LUBUMBASHI GOODS CREDIT' WHERE id=$1", [w.partnerSupplierId]);
+      await importAs(w, await workbook(w, { container: w.tag + "RENAMED", poNumber: "PO-2" }));
+      const rows = await w.q<{ supplier_id: number; legal_name: string }>(
+        `SELECT p.supplier_id,s.legal_name FROM intercompany_trades t
+         JOIN purchase_orders p ON p.id=t.destination_po_id
+         JOIN suppliers s ON s.id=p.supplier_id AND s.company_id=p.company_id
+         WHERE t.relationship_id=$1 ORDER BY p.id`, [w.relationshipId],
+      );
+      expect(rows).toEqual(Array(2).fill({ supplier_id: w.partnerSupplierId, legal_name: "LUBUMBASHI GOODS CREDIT" }));
+      const wrong = await w.supplier(w.destinationCompanyId, "UNRELATED", "An unrelated vendor");
+      await w.q("UPDATE intercompany_relationship_policies SET destination_supplier_id=$2 WHERE id=$1", [w.relationshipId,wrong]);
+      const third = await workbook(w, { container: w.tag + "BADLINK", poNumber: "PO-3" });
+      await refused(w, () => importAs(w, third), /Destination supplier must be the source Properties company/);
     }));
 
   it("refuses a mapping that changed after the preview was taken", () =>
