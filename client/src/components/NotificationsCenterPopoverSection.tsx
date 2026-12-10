@@ -6,6 +6,7 @@ import { Bell, CheckCheck, ExternalLink, Loader2 } from "lucide-react";
 import { TABS, useNotificationsCenterState } from "./useNotificationsCenterState";
 import { NotificationsCenterPopoverSectionContent } from "./NotificationsCenterPopoverSectionContent";
 import { PushNotificationControl } from "./PushNotificationControl";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export function NotificationsCenterPopoverSection({
   activeTab,
@@ -184,26 +185,22 @@ export function NotificationsCenterPopoverSection({
         </TabsList>
 
         {activeTab !== "intercompany" && (
-          <div className="flex gap-2 px-4 py-2 border-t" aria-label="Notification visibility">
-            <Button
-              size="sm"
-              variant={history ? "outline" : "default"}
-              aria-pressed={!history}
+          <ToggleGroup fill className="mx-4 my-2 w-auto" aria-label="Notification visibility">
+            <ToggleGroupItem
+              pressed={!history}
               onClick={() => setHistory(false)}
               data-testid="button-notification-unread"
             >
               Unread
-            </Button>
-            <Button
-              size="sm"
-              variant={history ? "default" : "outline"}
-              aria-pressed={history}
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              pressed={history}
               onClick={() => setHistory(true)}
               data-testid="button-notification-history"
             >
               History
-            </Button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
         )}
 
         {/* Body */}

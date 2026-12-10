@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { fmt, fmtKg } from "../utils";
 import { DispatchHistoryItem, type WasteDispatchModel } from "./DispatchHistoryItem";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
   const {
@@ -81,18 +82,15 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
               data-testid="button-history-condensed"
             >
               Condensed
-            </Button>
-            <Button
-              size="sm"
-              variant={historyView === "detailed" ? "secondary" : "ghost"}
-              className="h-8 px-3 text-xs"
-              aria-pressed={historyView === "detailed"}
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              pressed={historyView === "detailed"}
               onClick={() => setHistoryView("detailed")}
               data-testid="button-history-detailed"
             >
               Detailed
-            </Button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
           {/* Use the exact Analytics period dropdown and two-date custom calendar. */}
           <PeriodFilter
             value={historyPeriod}

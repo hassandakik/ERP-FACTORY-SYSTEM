@@ -51,17 +51,11 @@ function GroupControls({ view }: { view: ProfitReportView }) {
     <>
       <div className="flex flex-wrap gap-1" role="group" aria-label={t("retail.retailSackProfitResults.compareBy")}>
         {profitGroups.map((name) => (
-          <Button
-            key={name}
-            variant={group === name ? "default" : "outline"}
-            size="sm"
-            aria-pressed={group === name}
-            onClick={() => setGroup(name)}
-          >
+          <ToggleGroupItem pressed={group === name} key={name} onClick={() => setGroup(name)}>
             {name}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       {group === "Sacks" && selection.selected.length > 0 && (
         <Button
           size="sm"

@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { HeaderSelection, HeaderValue } from "@shared/columnHeaderFilters";
 
 import { ColumnFilterCondition, type ColumnFilterConditionProps } from "./column-filter-condition";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export type ColumnFilterOptionsPage = { values: HeaderValue[]; nextOffset: number | null };
 
@@ -100,26 +101,16 @@ export function ColumnFilterMenu({
         aria-label={`${label} column filter`}
         className="w-72 max-w-[calc(100vw-1rem)] space-y-2"
       >
-        <div className="flex flex-wrap gap-1" aria-label={`Sort ${label}`}>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => commit(onSort("asc"))}
-            aria-pressed={sort === "asc"}
-          >
-            <ArrowDownUp size={14} aria-hidden="true" />{" "}
-            {condition?.kind === "number" ? "Smallest first" : condition?.kind === "date" ? "Oldest first" : "A to Z"}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => commit(onSort("desc"))}
-            aria-pressed={sort === "desc"}
-          >
-            {condition?.kind === "number" ? "Largest first" : condition?.kind === "date" ? "Newest first" : "Z to A"}
-          </Button>
+        <div className="flex flex-wrap items-center gap-1">
+          <ToggleGroup aria-label={`Sort ${label}`}>
+            <ToggleGroupItem pressed={sort === "asc"} onClick={() => commit(onSort("asc"))}>
+              <ArrowDownUp size={14} aria-hidden="true" />{" "}
+              {condition?.kind === "number" ? "Smallest first" : condition?.kind === "date" ? "Oldest first" : "A to Z"}
+            </ToggleGroupItem>
+            <ToggleGroupItem pressed={sort === "desc"} onClick={() => commit(onSort("desc"))}>
+              {condition?.kind === "number" ? "Largest first" : condition?.kind === "date" ? "Newest first" : "Z to A"}
+            </ToggleGroupItem>
+          </ToggleGroup>
           {sort && (
             <Button type="button" size="sm" variant="ghost" onClick={() => commit(onSort())}>
               Clear sort

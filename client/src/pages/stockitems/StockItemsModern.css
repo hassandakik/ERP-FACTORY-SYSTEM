@@ -209,26 +209,6 @@
   outline-color: #5593f7 !important;
   box-shadow: 0 0 0 2px rgba(85, 147, 247, 0.17);
 }
-.stock-items-layout-switch {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--stock-stroke);
-  border-radius: 11px;
-  background: var(--stock-tint);
-}
-.stock-items-layout-switch button {
-  width: 35px;
-  height: 35px;
-  border-radius: 8px;
-}
-.stock-items-layout-switch .stock-items-layout-active {
-  color: white !important;
-  background: linear-gradient(135deg, #5590ee, #3771cf) !important;
-  box-shadow: 0 3px 10px rgba(58, 115, 206, 0.26);
-}
 .stock-items-table-shell,
 .stock-items-empty-state {
   background: var(--stock-panel);

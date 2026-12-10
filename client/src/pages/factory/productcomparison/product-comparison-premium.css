@@ -107,10 +107,6 @@
 .product-comparison-premium .pc-toolbar {
   padding: 0 0 2px;
 }
-.product-comparison-premium .pc-switch-group {
-  background: var(--pc-toolbar-bg);
-  border-color: var(--pc-border);
-}
 .product-comparison-premium .pc-control-button {
   min-height: 36px;
   padding-inline: 14px;
@@ -124,17 +120,6 @@
 .product-comparison-premium .pc-control-button:hover {
   background: hsl(var(--factory-hue) 79% 64% / 0.14);
   color: var(--pc-text);
-}
-.product-comparison-premium .pc-control-button[aria-pressed="true"] {
-  background: linear-gradient(
-    120deg,
-    hsl(var(--factory-hue) 84% 50%),
-    hsl(var(--factory-hue) 74% 56%) 62%,
-    hsl(var(--factory-hue) 65% 49%)
-  );
-  border-color: hsl(var(--factory-hue) 100% 76% / 0.75);
-  color: #fff;
-  box-shadow: 0 4px 14px hsl(var(--factory-hue) 72% 51% / 0.24);
 }
 .product-comparison-premium .pc-control-button:focus-visible,
 .product-comparison-premium .pc-date-input:focus-visible,

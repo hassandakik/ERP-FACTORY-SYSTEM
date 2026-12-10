@@ -67,8 +67,8 @@ export function PressingHistoryReportSection({
           >
             <List className="me-1.5 h-4 w-4" />
             Detailed
-          </Button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
         <span className="text-xs text-muted-foreground">Server-confirmed history</span>
       </div>
       {report.isLoading && <p className="text-sm text-muted-foreground">Loading scans…</p>}
