@@ -36,7 +36,7 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
     onSuccess:async(data)=>{
       setDateOpen(false);
       await queryClient.invalidateQueries({predicate:({queryKey})=>
-        /^\/api\/(offloads|containers|daybook|tracking|stats|inventory|stock)(\/|$)/.test(String(queryKey[0]))});
+        /^\/api\/(offloads|containers|daybook|tracking|stats|inventory|stock|vouchers|ledger-accounts|accounts|account-statement)(\/|$)/.test(String(queryKey[0]))});
       toast({title:data.optional?"Linked offload suspended":"Linked offload updated"});
     },
     onError:(error:Error)=>toast({title:"Linked offload not changed",description:error.message,variant:"destructive"}),
@@ -55,7 +55,7 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
     : !!offload.linkedReceiptCorrectionAvailable && version===2);
   const canEditDate=!offload.optional && (
     offload.linkedReceiptPeriodic ? canHold && (version===1 || !!offload.linkedReceiptHold)
-      : !!offload.linkedReceiptCorrectionAvailable && version===1
+      : (!!offload.linkedReceiptCorrectionAvailable || !!offload.linkedReceiptGitDateOnlyAvailable) && version===1
   );
   const canCompleteStockHold=canHold && !!offload.optional && !!offload.linkedReceiptHold &&
     !!offload.linkedReceiptPeriodic && !offload.linkedReceiptStockSuspended;
@@ -69,9 +69,11 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
       {canEditDate && <Button variant="outline" disabled={mutation.isPending} onClick={openDate}>Edit Offload Date</Button>}
     </>}
     <FormDialog open={dateOpen} onOpenChange={setDateOpen} form={form} title="Edit Offload Date"
-      description={offload.linkedReceiptPeriodic
-        ? "Move the offload and its charge vouchers in Daybook. Stock and sales will not be changed."
-        : "Move the effective offload and related journal postings to the selected date."}
+      description={offload.linkedReceiptGitDateOnlyAvailable
+        ? "Move the offload and its journal to a different date in the same month. This one-time correction does not change stock, sales, or journal amounts."
+        : offload.linkedReceiptPeriodic
+          ? "Move the offload and its charge vouchers in Daybook. Stock and sales will not be changed."
+          : "Move the effective offload and related journal postings to the selected date."}
       resetValues={{date:originalDay,reason:""}}
       onSubmit={values=>submit("correct-date",values.reason.trim(),values.date)}
       pending={mutation.isPending} submitDisabled={!date||date===originalDay}

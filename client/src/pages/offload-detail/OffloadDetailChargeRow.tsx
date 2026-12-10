@@ -85,6 +85,7 @@ export interface OffloadDetailData {
   linkedReceipt?: boolean;
   linkedReceiptLifecycleVersion?: number;
   linkedReceiptCorrectionAvailable?: boolean;
+  linkedReceiptGitDateOnlyAvailable?: boolean;
   linkedReceiptHoldAvailable?: boolean;
   linkedReceiptHold?: boolean;
   linkedReceiptPeriodic?: boolean;
