@@ -26,7 +26,10 @@
 
   /* A page-owned scroll box (max-h + overflow) around a card table would trap the phone's
    scroll inside the page scroll; cards run their full height and the page scrolls. */
-  :is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll):has(> table[data-mobile-cards="true"]) {
+  :is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll):is(
+    :has(> table[data-mobile-cards="true"]),
+    :has(> [data-table-scroll-region][data-mobile-cards="true"])
+  ) {
     max-height: none;
     overflow: visible;
   }
@@ -109,6 +112,15 @@
     font-size: 0.8125rem;
     line-height: 1.35;
     text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Desktop column caps (`max-w-[90px] truncate`) would clip a card field that has room for the
+   whole value: inside a card the value wraps instead. */
+  table[data-mobile-cards="true"] td :is(.truncate, .text-ellipsis)[class*="max-w-"] {
+    max-width: none;
+    overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;
   }

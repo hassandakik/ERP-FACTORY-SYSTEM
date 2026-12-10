@@ -199,7 +199,7 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
                   Supervisor approval: {frozen.data.discrepancyReason}
                 </p>
               )}
-              <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700">
+              <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700 max-sm:max-h-none max-sm:overflow-visible">
                 <MobileCardsTable className="w-full min-w-[500px] text-left text-xs">
                   <thead className="bg-slate-100 dark:bg-slate-800">
                     <tr>

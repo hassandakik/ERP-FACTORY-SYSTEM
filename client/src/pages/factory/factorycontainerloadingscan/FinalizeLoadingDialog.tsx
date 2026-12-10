@@ -14,7 +14,7 @@ import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoad
 function ReviewTable({ model }: { model: FactoryContainerLoadingScanModel }) {
   const { proformaProgress, extraArticles, groupedBalesMap, loadedByArticle } = model;
   return (
-    <div className="max-h-[340px] overflow-y-auto rounded-xl border">
+    <div className="max-h-[340px] overflow-y-auto rounded-xl border max-sm:max-h-none max-sm:overflow-visible">
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>

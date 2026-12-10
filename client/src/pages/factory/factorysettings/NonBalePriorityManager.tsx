@@ -135,7 +135,7 @@ export function NonBalePriorityManager() {
           ) : isError ? (
             <Button onClick={() => void refetch()}>Retry</Button>
           ) : (
-            <div className="border rounded-md max-h-[45vh] overflow-y-auto divide-y">
+            <div className="border rounded-md max-h-[45vh] overflow-y-auto divide-y max-sm:max-h-none max-sm:overflow-visible">
               {filtered.map((item) => (
                 <label key={item.id} className="flex items-center gap-3 p-2 cursor-pointer">
                   <input

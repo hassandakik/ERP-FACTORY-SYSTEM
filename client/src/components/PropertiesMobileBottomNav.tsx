@@ -1,5 +1,6 @@
 import { Building2, MoreHorizontal, Package, Ship, Wallet, type LucideIcon } from "lucide-react";
 import { useLocation } from "wouter";
+import { useBottomNavHeight } from "@/hooks/use-bottom-nav-height";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import type { ShellUser } from "@/app/shellUser";
@@ -85,6 +86,7 @@ export function usePropertiesPrimaryDestinations(user?: ShellUser) {
 }
 
 export function PropertiesMobileBottomNav({ user, onMore, moreOpen = false }: PropertiesMobileBottomNavProps) {
+  const navRef = useBottomNavHeight<HTMLElement>();
   const [currentLocation, navigate] = useLocation();
   const { t } = useApplicationLanguage();
   const currentPath = currentLocation.split("?")[0] || "/";
@@ -95,6 +97,7 @@ export function PropertiesMobileBottomNav({ user, onMore, moreOpen = false }: Pr
 
   return (
     <nav
+      ref={navRef}
       aria-label={t("mobileNav.ariaLabel")}
       data-testid="properties-mobile-bottom-nav"
       className="no-print shrink-0 border-t bg-background/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm supports-backdrop-filter:bg-background/90 sm:hidden"

@@ -83,7 +83,7 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
             </div>
             <div className="space-y-1">
               <Label htmlFor="finalized-ref">Bale reference / barcode</Label>
-              <Input id="finalized-ref" autoFocus value={reference} maxLength={100} disabled={mutation.isPending}
+              <Input id="finalized-ref" autoFocus keepAutoFocusOnPhone value={reference} maxLength={100} disabled={mutation.isPending}
                 onChange={e => { setReference(e.target.value); setConfirmed(false); }} placeholder="Scan or enter exact REF" />
               {matched && <p className="text-sm text-muted-foreground">{matched.baleName} · {matched.weight} kg · {matched.priceUsed}</p>}
             </div>

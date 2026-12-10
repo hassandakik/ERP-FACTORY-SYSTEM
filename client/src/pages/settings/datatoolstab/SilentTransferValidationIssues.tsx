@@ -62,7 +62,7 @@ export function SilentTransferValidationIssues({
         )}
       </div>
 
-      <div className="max-h-[380px] overflow-y-auto space-y-3 pr-1">
+      <div className="max-h-[380px] overflow-y-auto space-y-3 pr-1 max-sm:max-h-none max-sm:overflow-visible">
         {silentErrorLines.length > 0 && (
           <div>
             <p className="text-xs font-semibold text-destructive mb-1">Errors — excluded from transfer</p>

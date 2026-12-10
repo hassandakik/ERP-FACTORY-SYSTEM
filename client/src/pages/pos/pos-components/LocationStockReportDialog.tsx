@@ -44,7 +44,7 @@ export function LocationStockReportDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="max-h-[300px] overflow-y-auto my-4 border rounded-md">
+        <div className="max-h-[300px] overflow-y-auto my-4 border rounded-md max-sm:max-h-none max-sm:overflow-visible">
           {stockInventoryLoading ? (
             <div className="p-8 text-center text-muted-foreground">Loading inventory...</div>
           ) : (

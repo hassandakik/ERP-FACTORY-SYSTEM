@@ -16,3 +16,4 @@
 @layer theme, base, components, utilities;
 @import "./mobile-browser-compat-layout.css";
 @import "./mobile-browser-compat-phone-fixes.css";
+@import "./mobile-touch-controls.css";

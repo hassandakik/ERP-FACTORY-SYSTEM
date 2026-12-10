@@ -16,6 +16,8 @@ import { RemoveBalesDialog } from "../factory-location-inventory/dialogs/RemoveB
 import { RenameLocationDialog } from "../factory-location-inventory/dialogs/RenameLocationDialog";
 import { StockOverloadWarningDialog } from "../factory-location-inventory/dialogs/StockOverloadWarningDialog";
 import type { useFactoryLocationInventory } from "../FactoryLocationInventoryModel";
+import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
+import { cn } from "@/lib/utils";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 
@@ -103,7 +105,7 @@ export function FactoryLocationInventoryProductFooterDialogs({
   return (
     <>
       {proformaMode && selections.size > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/80 px-4 py-3 shadow-lg">
+        <div data-phone-action-bar="true" className={cn(phoneActionBarClasses, "px-4")}>
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-3 flex-wrap">
               <Badge variant="secondary" className="text-sm">

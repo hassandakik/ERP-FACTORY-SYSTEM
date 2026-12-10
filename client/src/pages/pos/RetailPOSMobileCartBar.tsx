@@ -2,6 +2,8 @@
 import { ShoppingCart } from "lucide-react";
 import { PosSaleSubmitButton } from "./pos-components/PosSaleHeader";
 import { money } from "./retailPosTypes";
+import { phoneActionBarClasses } from "@/components/ui/phone-action-bar";
+import { cn } from "@/lib/utils";
 
 /** Phone and tablet checkout bar: cart size, total and Complete Sale under the workspace. */
 export function RetailPOSMobileCartBar({
@@ -18,7 +20,7 @@ export function RetailPOSMobileCartBar({
   onComplete: () => void;
 }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 backdrop-blur-sm xl:hidden">
+    <div data-phone-action-bar="true" className={cn(phoneActionBarClasses, "xl:hidden")}>
       <div className="mx-auto flex max-w-3xl items-center gap-3">
         <button
           type="button"

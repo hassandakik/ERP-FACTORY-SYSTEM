@@ -1,0 +1,96 @@
+/*
+ * Checkboxes, radios and switches on phones and touch screens, in every shell.
+ *
+ * mobile-browser-compat-layout.css gives every button inside #main-content and inside dialogs a
+ * 44px minimum height. Radix checkboxes, radios and switches are buttons, so without this file a
+ * 16px checkbox became a 16x44 bar and a switch track a 44px pill. The control keeps a 44x44 box,
+ * which is the touch target, and a ::before draws the familiar control inside it: a 20px box for
+ * checkboxes and radios, a 24px track for switches. Colours follow Radix `data-state`, so checked,
+ * indeterminate and disabled states still read.
+ *
+ * Scope: pages (#main-content) of every shell, and dialogs, alert dialogs and sheets, which are
+ * portalled outside the page. The media query matches the 44px floor it corrects.
+ */
+@layer theme, base, components, utilities;
+
+@layer utilities {
+  @media (max-width: 767px), (pointer: coarse) {
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button:is([role="checkbox"], [role="radio"], [role="switch"]):not([data-compact-control="true"]) {
+      position: relative;
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+      border-color: transparent;
+      background-color: transparent;
+      box-shadow: none;
+    }
+
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button:is([role="checkbox"], [role="radio"], [role="switch"]):not([data-compact-control="true"])
+      > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button:is([role="checkbox"], [role="radio"], [role="switch"]):not([data-compact-control="true"])::before {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      height: 1.25rem;
+      width: 1.25rem;
+      transform: translate(-50%, -50%);
+      border: 1px solid hsl(var(--primary));
+      border-radius: 0.25rem;
+      background-color: hsl(var(--background));
+    }
+
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button[role="radio"]:not([data-compact-control="true"])::before {
+      border-radius: 9999px;
+    }
+
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button[role="checkbox"]:not([data-compact-control="true"]):is(
+        [data-state="checked"],
+        [data-state="indeterminate"]
+      )::before {
+      background-color: hsl(var(--primary));
+    }
+
+    /* The switch track keeps its own width (w-11); only the drawn height is fixed. */
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button[role="switch"]:not([data-compact-control="true"])::before {
+      height: 1.5rem;
+      width: 100%;
+      border: 0;
+      border-radius: 9999px;
+      background-color: hsl(var(--input));
+    }
+
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button[role="switch"][data-state="checked"]:not([data-compact-control="true"])::before {
+      background-color: hsl(var(--primary));
+    }
+
+    :is(#main-content, [role="dialog"], [role="alertdialog"], [data-slot="sheet-content"])
+      button:is([role="checkbox"], [role="radio"], [role="switch"]):disabled::before {
+      opacity: 0.5;
+    }
+  }
+
+  /* Keyboard shortcut chips inside buttons mean nothing on a touch screen and crowd the label. */
+  @media (hover: none) and (pointer: coarse) {
+    :is(button, [role="button"]) kbd {
+      display: none;
+    }
+  }
+
+  /* Landscape phones are wider than sm, where the portrait popover clamp stops; keep fixed-width
+     popovers and menus inside the screen there too, in every shell. */
+  @media (hover: none) and (pointer: coarse) and (max-height: 500px) {
+    [data-radix-popper-content-wrapper] > * {
+      max-width: calc(100vw - 1rem);
+    }
+  }
+}

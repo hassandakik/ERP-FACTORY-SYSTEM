@@ -131,7 +131,7 @@ export function PreviewModal({
             </div>
           )}
           {!loading && !error && (type === "csv" || type === "excel") && rows && rows.length > 0 && (
-            <div className="overflow-auto max-h-[65vh]">
+            <div className="overflow-auto max-h-[65vh] max-sm:max-h-none max-sm:overflow-visible">
               <MobileCardsTable className="text-xs w-full border-collapse" data-testid="preview-table">
                 <tbody>
                   {rows.map((row, ri) => (
@@ -158,7 +158,7 @@ export function PreviewModal({
           )}
           {!loading && !error && type === "text" && text !== undefined && (
             <pre
-              className="text-xs whitespace-pre-wrap font-mono bg-muted/30 p-4 rounded-sm max-h-[65vh] overflow-auto"
+              className="text-xs whitespace-pre-wrap font-mono bg-muted/30 p-4 rounded-sm max-h-[65vh] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
               data-testid="preview-text"
             >
               {text}

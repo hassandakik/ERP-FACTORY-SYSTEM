@@ -47,7 +47,7 @@ export function StockOverloadWarningDialog({
             than currently in stock.
           </DialogDescription>
         </DialogHeader>
-        <div className="overflow-auto max-h-[300px]">
+        <div className="overflow-auto max-h-[300px] max-sm:max-h-none max-sm:overflow-visible">
           <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>

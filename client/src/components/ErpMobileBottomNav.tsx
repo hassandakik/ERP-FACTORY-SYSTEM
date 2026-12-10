@@ -1,6 +1,7 @@
 import { MoreHorizontal, Package, Ship, ShoppingCart, Wallet, type LucideIcon } from "lucide-react";
 import { useLocation } from "wouter";
 import { useErpVisibleSections } from "@/components/AppSidebar";
+import { useBottomNavHeight } from "@/hooks/use-bottom-nav-height";
 import { erpPrimaryGroupDestinations, type ErpPrimaryGroup } from "@/app/erpPageRegistry";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import type { ApplicationTranslationKey } from "@/i18n/applicationTranslations";
@@ -106,6 +107,7 @@ export function useErpPrimaryDestinations(user: ErpMobileBottomNavProps["user"])
 }
 
 export function ErpMobileBottomNav({ user, onMore, moreOpen = false }: ErpMobileBottomNavProps) {
+  const navRef = useBottomNavHeight<HTMLElement>();
   const [currentLocation, navigate] = useLocation();
   const { t } = useApplicationLanguage();
   const currentPath = currentLocation.split("?")[0] || "/";
@@ -115,6 +117,7 @@ export function ErpMobileBottomNav({ user, onMore, moreOpen = false }: ErpMobile
 
   return (
     <nav
+      ref={navRef}
       aria-label={t("mobileNav.ariaLabel")}
       data-testid="erp-mobile-bottom-nav"
       className="no-print shrink-0 border-t bg-background/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm supports-backdrop-filter:bg-background/90 sm:hidden"

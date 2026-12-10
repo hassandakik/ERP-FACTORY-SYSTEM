@@ -54,7 +54,7 @@ export function StockItemDetailsDialogViewTabsContent({
       ) : transactions.length === 0 ? (
         <EmptyState title="No transactions found" className="py-8" />
       ) : (
-        <div className="space-y-2 max-h-[400px] overflow-y-auto">
+        <div className="space-y-2 max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
           {transactions.map((transaction) => (
             <Card key={transaction.id} className="p-3">
               {editingTransaction === transaction.id ? (
