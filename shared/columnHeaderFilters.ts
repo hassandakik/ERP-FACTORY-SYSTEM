@@ -14,7 +14,8 @@ const MAX_VALUES_PER_COLUMN = 500;
 /** Each data source must supply an explicit field allowlist for both filtering and sorting. */
 export function createColumnHeaderContract<const Field extends string>(
   fields: readonly Field[],
-  kinds: Partial<Record<Field, HeaderKind>> = {}
+  kinds: Partial<Record<Field, HeaderKind>> = {},
+  strictComparisons = false
 ) {
   const allowed = new Set<string>(fields);
   const isField = (value: unknown): value is Field =>
@@ -38,7 +39,7 @@ export function createColumnHeaderContract<const Field extends string>(
     )
       return false;
     for (const [field, condition] of Object.entries(value.conditions ?? {})) {
-      if (!isField(field) || value.filters[field] || !kinds[field] || !parseHeaderCondition(kinds[field], condition))
+      if (!isField(field) || value.filters[field] || !kinds[field] || !parseHeaderCondition(kinds[field], condition, strictComparisons))
         return false;
     }
     const encoded = encode(value);
@@ -77,7 +78,7 @@ export function createColumnHeaderContract<const Field extends string>(
           return null;
         for (const [field, condition] of Object.entries(parsed.conditions)) {
           if (!isField(field) || !kinds[field] || Object.hasOwn(parsed.filters, field)) return null;
-          const validated = parseHeaderCondition(kinds[field], condition);
+          const validated = parseHeaderCondition(kinds[field], condition, strictComparisons);
           if (!validated) return null;
           conditions[field] = validated;
         }

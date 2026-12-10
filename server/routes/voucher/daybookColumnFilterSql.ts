@@ -41,7 +41,8 @@ function selectedCondition(field: DaybookColumnField, values: readonly HeaderVal
 function conditionSql(field: DaybookColumnField, condition: HeaderCondition, bind: DaybookBind): string {
   const expression = expressions[field];
   if (daybookColumnKinds[field] === "text") {
-    const value = bind(escapeDaybookLikeLiteral(condition.value.toLocaleLowerCase()));
+    const lower = condition.value.toLocaleLowerCase();
+    const value = bind(condition.operator === "contains" ? escapeDaybookLikeLiteral(lower) : lower);
     return condition.operator === "contains"
       ? `LOWER(COALESCE(${expression}, '')) LIKE ('%' || ${value} || '%') ESCAPE '\\'`
       : `LOWER(COALESCE(${expression}, '')) = ${value}`;

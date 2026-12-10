@@ -144,8 +144,11 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
     try {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
-      const locationId = Number(req.query.locationId);
-      if (Number.isInteger(locationId) && locationId > 0) await ensureCompanyLocation(companyId, locationId);
+      const location = Number(req.query.locationId);
+      const locationId = Number.isInteger(location) && location > 0 ? location : undefined;
+      const scope = await requireRetailLocationScope(req, res, companyId, locationId);
+      if (!scope) return;
+      if (locationId !== undefined) await ensureCompanyLocation(companyId, locationId);
       const headers = retailStockCountHistoryContract.parse(req.query.headerFilters);
       if (!headers) return res.status(400).json({ message: "Invalid column filters" });
       const page = Math.max(Number(req.query.page) || 1, 1);
@@ -166,7 +169,8 @@ export function registerRetailStockCountSessionRoutes(app: Express) {
       const result = await pageRetailStockCountSessions({
         companyId,
         filters: {
-          locationId: Number.isInteger(locationId) && locationId > 0 ? locationId : undefined,
+          locationId,
+          allowedLocationIds: scope.locations,
           status: typeof req.query.status === "string" && req.query.status ? req.query.status : undefined,
           from: typeof req.query.from === "string" && req.query.from ? new Date(req.query.from) : undefined,
           to: typeof req.query.to === "string" && req.query.to ? new Date(req.query.to) : undefined,

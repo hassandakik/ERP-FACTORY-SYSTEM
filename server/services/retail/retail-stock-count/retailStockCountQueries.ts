@@ -189,6 +189,9 @@ const baseStockCountWhere = (companyId: number, filters: RetailStockCountFilters
   and(
     eq(retailStockCountSessions.companyId, companyId),
     filters.locationId ? eq(retailStockCountSessions.locationId, filters.locationId) : undefined,
+    filters.allowedLocationIds
+      ? inArray(retailStockCountSessions.locationId, filters.allowedLocationIds)
+      : undefined,
     filters.status ? eq(retailStockCountSessions.status, filters.status) : undefined,
     filters.from ? sql`${retailStockCountSessions.createdAt} >= ${filters.from}` : undefined,
     filters.to ? sql`${retailStockCountSessions.createdAt} < ${filters.to}` : undefined
