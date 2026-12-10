@@ -133,6 +133,7 @@ export default function NetProfitDetails() {
       displayLayout={displayLayout}
       orderActions={orderActions}
       groupExpansion={expansion}
+      showSignedMovement={Boolean(fromDate)}
       informationalGroup={
         adjustment > 0 ? (
           <>
@@ -160,6 +161,7 @@ export default function NetProfitDetails() {
       displayLayout={displayLayout}
       orderActions={orderActions}
       groupExpansion={expansion}
+      showSignedMovement={Boolean(fromDate)}
       informationalGroup={
         showGcMovement || adjustment < 0 ? (
           <>
