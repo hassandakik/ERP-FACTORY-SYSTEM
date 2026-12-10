@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./SpContainerDetailView.tsx
 import { CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -5,19 +6,26 @@ import { fmt2 } from "./useSpContainerDetailViewState";
 import type { SpContainerDetail } from "@/pages/containers/types";
 
 export function SpContainerOffloadChargesTable({ spc }: { spc: SpContainerDetail }) {
+  const menus = useStockReportColumnMenus(spc.offloadCharges ?? [], [
+    { id: "type", label: "Type", kind: "text", value: (charge) => charge.chargeType?.replace(/_/g, " ") ?? null },
+    { id: "description", label: "Description", kind: "text", value: (charge) => charge.description },
+    { id: "amount", label: "Amount (USD)", kind: "number", value: (charge) => charge.amountUsd },
+  ], JSON.stringify([spc.id, spc.offload?.id]), "sp-offload-charges");
   return (
     <CardContent className="p-0">
+      <StockReportColumnControls menus={menus} />
       {(spc.offloadCharges ?? []).length > 0 ? (
         <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
-              <TableHead>Type</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-end">Amount (USD)</TableHead>
+              <TableHead>{menus.render("type", "desktop")}</TableHead>
+              <TableHead>{menus.render("description", "desktop")}</TableHead>
+              <TableHead className="text-end">{menus.render("amount", "desktop")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(spc.offloadCharges ?? []).map((charge) => (
+            {menus.filteredRows.length === 0 && <TableRow><TableCell colSpan={3} className="py-6 text-center text-muted-foreground">No charges match the column filters.</TableCell></TableRow>}
+            {menus.filteredRows.map((charge) => (
               <TableRow key={charge.id}>
                 <TableCell className="text-sm capitalize">{charge.chargeType?.replace(/_/g, " ") ?? "—"}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">{charge.description || "—"}</TableCell>

@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./SpContainerDetailView.tsx
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmt2, fmt4 } from "./useSpContainerDetailViewState";
@@ -13,6 +14,12 @@ export function SpContainerDetailItemsTable({
   baseCostAfterDiscount: number;
   discountFactor: number;
 }) {
+  const menus = useStockReportColumnMenus(spc.lines ?? [], [
+    { id: "item", label: "Item Name", kind: "text", value: (line) => line.description || line.articleCode },
+    { id: "qty", label: "Qty", kind: "number", value: (line) => parseFloat(line.qty ?? "0") },
+    { id: "rate", label: "Rate", kind: "number", value: (line) => parseFloat(line.unitRateUsd ?? "0") * discountFactor },
+    { id: "total", label: "Total", kind: "number", value: (line) => parseFloat(line.qty ?? "0") * (parseFloat(line.unitRateUsd ?? "0") * discountFactor) },
+  ], JSON.stringify([spc.id, discountFactor]), "sp-container-lines");
   return (
     <div className="rounded-lg border bg-card overflow-hidden">
       <div className="flex justify-between bg-muted/40 px-4 py-3 text-sm font-semibold">
@@ -21,17 +28,18 @@ export function SpContainerDetailItemsTable({
         </span>
         <span className="tabular-nums">{fmt2(baseCostAfterDiscount)}</span>
       </div>
+      <StockReportColumnControls menus={menus} />
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow>
-            <TableHead>Item Name</TableHead>
-            <TableHead className="text-end">Qty</TableHead>
-            <TableHead className="text-end">Rate</TableHead>
-            <TableHead className="text-end">Total</TableHead>
+            <TableHead>{menus.render("item", "desktop")}</TableHead>
+            <TableHead className="text-end">{menus.render("qty", "desktop")}</TableHead>
+            <TableHead className="text-end">{menus.render("rate", "desktop")}</TableHead>
+            <TableHead className="text-end">{menus.render("total", "desktop")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {(spc.lines ?? []).map((line) => {
+          {menus.filteredRows.map((line) => {
             const qty = parseFloat(line.qty ?? "0");
             const rate = parseFloat(line.unitRateUsd ?? "0") * discountFactor;
             const total = qty * rate;
@@ -52,10 +60,10 @@ export function SpContainerDetailItemsTable({
               </TableRow>
             );
           })}
-          {spc.lines.length === 0 && (
+          {menus.filteredRows.length === 0 && (
             <TableRow>
               <TableCell colSpan={4} className="text-center py-6 text-muted-foreground">
-                No line items
+                {menus.active ? "No line items match the column filters" : "No line items"}
               </TableCell>
             </TableRow>
           )}

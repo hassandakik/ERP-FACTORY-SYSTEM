@@ -114,7 +114,7 @@ export default function Containers() {
     getSupplierName,
     formatDisplayDate,
     canExportCosts,
-    canExportFiltered: hasLoadedContainers,
+    canExportFiltered: columnRulesReady,
   });
 
   const loadError = containersError || (isSupplierPartner ? spContainersQuery.error : null);
@@ -164,7 +164,7 @@ export default function Containers() {
           onExportAllFull={importExport.exportAllContainersFull}
           propertiesMode={isProperties}
           canImport={!isProperties || canUsePropertiesCapability("inventory", null, selectedCompany)}
-          canExportFiltered={hasLoadedContainers}
+          canExportFiltered={columnRulesReady}
         />
       </PageHeader>
 

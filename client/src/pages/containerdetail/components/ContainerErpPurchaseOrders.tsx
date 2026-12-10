@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./ContainerDetailErpView.tsx
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -55,8 +56,22 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
         </div>
       ) : (
         <div className="space-y-4">
-          {v.alphabetizedPos.map((po) => (
-            <div key={po.id} className="rounded-lg border bg-card overflow-hidden">
+          {v.alphabetizedPos.map((po) => <PurchaseOrderCard key={po.id} m={m} v={v} po={po} />)}
+        </div>
+      )}
+    </>
+  );
+}
+
+function PurchaseOrderCard({ m, v, po }: { m: ContainerDetailErpViewModel; v: ContainerErpView; po: ErpPurchaseOrder }) {
+  const menus = useStockReportColumnMenus(po.items, [
+    { id: "item", label: "Item Name", kind: "text", value: (item) => item.itemName },
+    { id: "qty", label: "Qty", kind: "number", value: (item) => item.quantity },
+    { id: "rate", label: "Rate", kind: "number", value: (item) => item.rate },
+    { id: "total", label: "Total", kind: "number", value: (item) => item.lineTotal },
+  ], JSON.stringify([m.containerId, po.id, po.currency, m.isPropertiesContainer]), "container-po-" + po.id);
+  return (
+    <div className="rounded-lg border bg-card overflow-hidden">
               {/* PO header bar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 bg-muted/40 border-b">
                 <div className="flex items-center gap-3">
@@ -71,27 +86,32 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                 </div>
               </div>
 
+              <StockReportColumnControls menus={menus} />
+              {menus.filteredRows.length === 0 && (
+                <p className="px-4 py-3 text-sm text-muted-foreground">No PO lines match the column filters.</p>
+              )}
+
               {/* Items table — desktop */}
               <div className="hidden md:block">
                 <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Item Name
+                        {menus.render("item", "desktop")}
                       </TableHead>
                       <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Qty
+                        {menus.render("qty", "desktop")}
                       </TableHead>
                       <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Rate
+                        {menus.render("rate", "desktop")}
                       </TableHead>
                       <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        Total
+                        {menus.render("total", "desktop")}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {po.items.map((item) => (
+                    {menus.filteredRows.map((item) => (
                       <TableRow key={item.id} data-testid={`row-item-${item.id}`} className="text-sm">
                         <TableCell className="font-medium py-2">{item.itemName}</TableCell>
                         <TableCell className="text-end tabular-nums py-2 text-muted-foreground">
@@ -111,7 +131,7 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
 
               {/* Items — mobile */}
               <div className="md:hidden divide-y">
-                {po.items.map((item) => (
+                {menus.filteredRows.map((item) => (
                   <div key={item.id} className="px-4 py-3 text-sm" data-testid={`row-item-${item.id}`}>
                     <p className="font-medium mb-1.5">{item.itemName}</p>
                     <div className="grid grid-cols-2 gap-2 text-muted-foreground text-xs min-[400px]:grid-cols-3">
@@ -133,10 +153,6 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
                   </div>
                 ))}
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
+    </div>
   );
 }
