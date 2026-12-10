@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useLocation, useSearch } from "wouter";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Package, Search } from "lucide-react";
@@ -72,7 +73,7 @@ export default function StockQuery() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  useEffect(() => setHeaderFiltersState(""), [selectedCompany?.id]);
+  useEffect(() => setHeaderFiltersState(""), [selectedCompany?.id, selectedCompany?.role, appMode]);
 
   const stockQueryUrl = erpRequestUrl("/api/stock-query/directory", {
     page: currentPage,
@@ -171,6 +172,12 @@ export default function StockQuery() {
         </div>
       )}
 
+      {!isFactory && headerFilters && (
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setHeaderFilters("")}>
+          Clear all column filters
+        </Button>
+      )}
+
       {/* ── Result count ── */}
       {!isLoading && (items.length > 0 || hasSearch) && (
         <p className="text-sm text-muted-foreground">
@@ -194,7 +201,7 @@ export default function StockQuery() {
         </div>
       ) : isError ? (
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="py-20" />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && (isFactory || !headerFilters) ? (
         <EmptyState
           icon={Search}
           title={hasSearch ? "No items match your search" : "Search for a stock item to get started"}
@@ -246,6 +253,7 @@ export default function StockQuery() {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {items.length === 0 && <TableRow><TableCell colSpan={3} className="py-10 text-center text-muted-foreground">No items match the column filters.</TableCell></TableRow>}
               {items.map((item) => (
                 <TableRow
                   key={item.id}
@@ -277,6 +285,7 @@ export default function StockQuery() {
 
           {/* Mobile list */}
           <div className="md:hidden phone-land:block space-y-1.5">
+            {items.length === 0 && <EmptyState title="No items match the column filters" />}
             {items.map((item) => (
               <div
                 key={item.id}

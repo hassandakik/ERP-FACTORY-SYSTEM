@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "./stock-ledger/stockReportColumnMenus";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
@@ -29,6 +30,16 @@ interface StockGroupSummary {
   itemCount: number;
 }
 
+const openingColumns: StockReportColumn<StockGroupSummary>[] = [
+  { id: "name", label: "Particulars", kind: "text", value: (g) => g.name },
+  { id: "openingQty", label: "Opening quantity", kind: "number", value: (g) => g.opening.quantity },
+  { id: "openingRate", label: "Opening rate", kind: "number", value: (g) => g.opening.rate },
+  { id: "openingValue", label: "Opening value", kind: "number", value: (g) => g.opening.value },
+  { id: "closingQty", label: "Closing quantity", kind: "number", value: (g) => g.closing.quantity },
+  { id: "closingRate", label: "Closing rate", kind: "number", value: (g) => g.closing.rate },
+  { id: "closingValue", label: "Closing value", kind: "number", value: (g) => g.closing.value },
+];
+
 interface OpeningStockData {
   stockGroups: StockGroupSummary[];
   grandTotal: {
@@ -51,6 +62,8 @@ export default function OpeningStockSummary() {
     queryKey: erpCompanyDataKey("/api/reports/opening-stock-summary", selectedCompany?.id),
     enabled: !!selectedCompany?.id,
   });
+
+  const menus = useStockReportColumnMenus(data?.stockGroups ?? [], openingColumns, "opening-stock-summary", "opening-stock");
 
   const handleGroupClick = (groupId: number, groupName: string) => {
     navigate(`/opening-stock/${groupId}?name=${encodeURIComponent(groupName)}`);
@@ -101,6 +114,7 @@ export default function OpeningStockSummary() {
       }
     >
       <Card className="overflow-hidden">
+        <StockReportColumnControls menus={menus} allSurfaces />
         <div className="bg-primary text-primary-foreground">
           <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
             <div>Particulars</div>
@@ -125,8 +139,8 @@ export default function OpeningStockSummary() {
             <LoadingRows />
           ) : isError && !data ? (
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-          ) : data?.stockGroups?.length ? (
-            data.stockGroups.map((group) => (
+          ) : menus.filteredRows.length ? (
+            menus.filteredRows.map((group) => (
               <button
                 type="button"
                 key={group.id}
@@ -158,8 +172,8 @@ export default function OpeningStockSummary() {
             ))
           ) : (
             <EmptyState
-              title="No opening stock data"
-              description="Opening stock balances will appear here once inventory values are available."
+              title={menus.active ? "No stock groups match the column filters" : "No opening stock data"}
+              description={menus.active ? "Clear column filters to see the full report." : "Opening stock balances will appear here once inventory values are available."}
               icon={<Package className="h-5 w-5" />}
             />
           )}

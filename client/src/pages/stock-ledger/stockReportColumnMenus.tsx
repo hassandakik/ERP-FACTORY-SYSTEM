@@ -1,0 +1,64 @@
+import type { ReactNode } from "react";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { Button } from "@/components/ui/button";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { excelHeaderValue } from "@/components/ui/data-table-excel-model";
+import type { HeaderKind } from "@shared/columnHeaderConditions";
+
+/** Explicit field definitions for an existing complete, authorized report projection. */
+export type StockReportColumn<Row> = {
+  id: string;
+  label: string;
+  kind: HeaderKind;
+  value: (row: Row) => string | number | null | undefined;
+};
+
+/** Only use for complete reports. Never pass a capped/paged list or a posting editor. */
+export function useStockReportColumnMenus<Row>(
+  rows: readonly Row[],
+  definitions: readonly StockReportColumn<NoInfer<Row>>[],
+  reportScope: string,
+  testIdPrefix: string
+) {
+  const company = useOptionalCompany()?.selectedCompany;
+  const fields = definitions.map((field) => field.id);
+  const labels = Object.fromEntries(definitions.map((field) => [field.id, field.label]));
+  const kinds = Object.fromEntries(definitions.map((field) => [field.id, field.kind]));
+  const values = Object.fromEntries(definitions.map((field) => [
+    field.id, (row: Row) => excelHeaderValue(field.value(row) ?? null),
+  ]));
+  const scope = JSON.stringify([company?.id, company?.role, reportScope, fields]);
+  const columns = defineLoadedTableColumns<Row, string>(fields, labels, kinds, values, true);
+  return { ...useLoadedTableColumnMenus(rows, columns, scope, testIdPrefix), fields, total: rows.length };
+}
+
+type MenuControls = {
+  fields: readonly string[];
+  active: boolean;
+  clear: () => string | void;
+  render: (field: string, surface: "mobile" | "desktop") => ReactNode;
+  filteredRows: readonly unknown[];
+  total: number;
+};
+
+/** Keep reset available even when no data rows match. Fixed totals/exports are deliberately separate. */
+export function StockReportColumnControls({
+  menus, allSurfaces = false, note = "Table filters only; original report totals and exports are unchanged.",
+}: { menus: MenuControls; allSurfaces?: boolean; note?: string }) {
+  return (
+    <div className="space-y-1 border-b px-2 py-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span role="status" className="text-xs text-muted-foreground">
+          {menus.filteredRows.length} of {menus.total} rows
+        </span>
+        <Button type="button" size="sm" variant="ghost" disabled={!menus.active} onClick={() => menus.clear()}>
+          Clear all column filters
+        </Button>
+        {menus.active && note && <span className="text-xs text-muted-foreground">{note}</span>}
+      </div>
+      <div className={allSurfaces ? "flex flex-wrap gap-1" : "flex flex-wrap gap-1 md:hidden phone-land:flex"} aria-label="Column filters">
+        {menus.fields.map((field) => <div key={field}>{menus.render(field, allSurfaces ? "desktop" : "mobile")}</div>)}
+      </div>
+    </div>
+  );
+}

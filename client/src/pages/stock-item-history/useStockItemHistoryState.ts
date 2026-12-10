@@ -4,12 +4,14 @@ import { useParams, useLocation } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useState } from "react";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
 import { useDateJump } from "@/hooks/use-date-jump";
 import type { StockItemSummary } from "./StockItemHistoryTypes";
 
 export function useStockItemHistoryState() {
+  const company = useOptionalCompany()?.selectedCompany;
   const params = useParams();
   const stockItemId = parseInt(params.id || "0");
   const [, navigate] = useLocation();
@@ -25,7 +27,7 @@ export function useStockItemHistoryState() {
   const { data, isLoading, isError, refetch } = useQuery<StockItemSummary>({
     queryKey: [
       `/api/stock-items/${stockItemId}/monthly-summary`,
-      { year: selectedYear, startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
+      { companyId: company?.id, year: selectedYear, startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
     ],
     queryFn: async () => {
       const response = await fetch(
@@ -60,6 +62,7 @@ export function useStockItemHistoryState() {
     return num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   };
   return {
+    filterScope: JSON.stringify([stockItemId, selectedYear, periodFilter.fromDate, periodFilter.toDate]),
     handleBack,
     formatAmount,
     selectedYear,

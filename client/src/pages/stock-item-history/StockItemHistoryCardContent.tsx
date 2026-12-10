@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 // Extracted from ./StockItemHistory.tsx
 import { CardContent } from "@/components/ui/card";
 import {
@@ -16,7 +17,18 @@ import {
   ResponsiveDataListTitle,
 } from "@/components/ui/responsive-data-list";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useStockItemHistoryState } from "./useStockItemHistoryState";
+import type { useStockItemHistoryState } from "./useStockItemHistoryState";
+import type { StockItemSummary } from "./StockItemHistoryTypes";
+
+const historyColumns: StockReportColumn<StockItemSummary["monthlyData"][number]>[] = [
+  { id: "month", label: "Month", kind: "text", value: (m) => m.monthName },
+  { id: "inQty", label: "Inward quantity", kind: "number", value: (m) => m.inwardQty },
+  { id: "inValue", label: "Inward value", kind: "number", value: (m) => m.inwardValue },
+  { id: "outQty", label: "Outward quantity", kind: "number", value: (m) => m.outwardQty },
+  { id: "outValue", label: "Outward value", kind: "number", value: (m) => m.outwardValue },
+  { id: "closingQty", label: "Closing quantity", kind: "number", value: (m) => m.closingQty },
+  { id: "closingValue", label: "Closing value", kind: "number", value: (m) => m.closingValue },
+];
 
 // Phone month cards open through a real button in the title (a list item cannot take role="button").
 export function StockItemHistoryCardContent({
@@ -24,9 +36,12 @@ export function StockItemHistoryCardContent({
   formatAmount,
   formatNumber,
   handleMonthClick,
-}: Pick<ReturnType<typeof useStockItemHistoryState>, "data" | "formatAmount" | "formatNumber" | "handleMonthClick">) {
+  filterScope,
+}: Pick<ReturnType<typeof useStockItemHistoryState>, "data" | "formatAmount" | "formatNumber" | "handleMonthClick" | "filterScope">) {
+  const menus = useStockReportColumnMenus(data?.monthlyData ?? [], historyColumns, filterScope, "stock-month-history");
   return (
     <CardContent>
+      <StockReportColumnControls menus={menus} />
       <div className="hidden md:block phone-land:hidden">
         <ErpListTable
           pageKey="stock-item-monthly-history"
@@ -36,7 +51,7 @@ export function StockItemHistoryCardContent({
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead rowSpan={2} className="align-bottom border-e">
-                Particulars
+                {menus.render("month", "desktop")}
               </TableHead>
               <TableHead colSpan={2} className="border-e text-center">
                 Inwards
@@ -49,16 +64,16 @@ export function StockItemHistoryCardContent({
               </TableHead>
             </TableRow>
             <TableRow>
-              <TableHead className="text-end">Quantity</TableHead>
-              <TableHead className="border-e text-end">Value</TableHead>
-              <TableHead className="text-end">Quantity</TableHead>
-              <TableHead className="border-e text-end">Value</TableHead>
-              <TableHead className="text-end">Quantity</TableHead>
-              <TableHead className="text-end">Value</TableHead>
+              <TableHead className="text-end">{menus.render("inQty", "desktop")}</TableHead>
+              <TableHead className="border-e text-end">{menus.render("inValue", "desktop")}</TableHead>
+              <TableHead className="text-end">{menus.render("outQty", "desktop")}</TableHead>
+              <TableHead className="border-e text-end">{menus.render("outValue", "desktop")}</TableHead>
+              <TableHead className="text-end">{menus.render("closingQty", "desktop")}</TableHead>
+              <TableHead className="text-end">{menus.render("closingValue", "desktop")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data?.monthlyData.map((month) => {
+            {menus.filteredRows.map((month) => {
               const hasData = month.inwardQty > 0 || month.outwardQty > 0 || month.closingQty !== 0;
               return (
                 <TableRow
@@ -90,6 +105,7 @@ export function StockItemHistoryCardContent({
               );
             })}
 
+            {menus.filteredRows.length === 0 && <TableRow><TableCell colSpan={7} className="py-6 text-center text-muted-foreground">No months match the column filters.</TableCell></TableRow>}
             <TableRow className="bg-muted/50 font-bold">
               <TableCell className="border-e">Grand Total</TableCell>
               <TableCell className="text-end tabular-nums">
@@ -117,7 +133,8 @@ export function StockItemHistoryCardContent({
 
       <div className="space-y-3 md:hidden phone-land:block">
         <ResponsiveDataList>
-          {data?.monthlyData.map((month) => {
+          {menus.filteredRows.length === 0 && <p className="p-4 text-sm text-muted-foreground">No months match the column filters.</p>}
+          {menus.filteredRows.map((month) => {
             const hasData = month.inwardQty > 0 || month.outwardQty > 0 || month.closingQty !== 0;
             return (
               <ResponsiveDataListItem

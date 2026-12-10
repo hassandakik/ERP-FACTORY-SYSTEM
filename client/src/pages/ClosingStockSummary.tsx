@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "./stock-ledger/stockReportColumnMenus";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useState } from "react";
@@ -42,6 +43,13 @@ interface StockGroupSummary {
   itemCount: number;
 }
 
+const closingColumns: StockReportColumn<StockGroupSummary>[] = [
+  { id: "name", label: "Particulars", kind: "text", value: (g) => g.name },
+  { id: "qty", label: "Quantity", kind: "number", value: (g) => g.closing.quantity },
+  { id: "rate", label: "Rate", kind: "number", value: (g) => g.closing.rate },
+  { id: "value", label: "Value", kind: "number", value: (g) => g.closing.value },
+];
+
 interface ClosingStockData {
   stockGroups: StockGroupSummary[];
   grandTotal: {
@@ -83,6 +91,7 @@ export default function ClosingStockSummary() {
     enabled: selectedCompany?.id != null,
   });
 
+  const menus = useStockReportColumnMenus(data?.stockGroups ?? [], closingColumns, closingQueryUrl, "closing-stock");
   const { toast } = useToast();
   const [showCarryForwardDialog, setShowCarryForwardDialog] = useState(false);
   const [asOfDate, setAsOfDate] = useState<string>(format(new Date(), "yyyy-MM-dd"));
@@ -208,6 +217,7 @@ export default function ClosingStockSummary() {
       </Dialog>
 
       <Card className="overflow-hidden">
+        <StockReportColumnControls menus={menus} allSurfaces />
         <div className="bg-primary text-primary-foreground">
           <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
             <div>Particulars</div>
@@ -230,7 +240,8 @@ export default function ClosingStockSummary() {
           isLoading={isLoading}
           isError={isError}
           onRetry={() => void refetch()}
-          groups={data?.stockGroups}
+          groups={data ? menus.filteredRows : undefined}
+          hasColumnFilters={menus.active}
           formatAmount={formatAmount}
           onOpenGroup={handleGroupClick}
         />
@@ -259,6 +270,7 @@ function ClosingStockGroupRows({
   isError,
   onRetry,
   groups,
+  hasColumnFilters,
   formatAmount,
   onOpenGroup,
 }: {
@@ -266,6 +278,7 @@ function ClosingStockGroupRows({
   isError: boolean;
   onRetry: () => void;
   groups: StockGroupSummary[] | undefined;
+  hasColumnFilters: boolean;
   formatAmount: (amount: number) => string;
   onOpenGroup: (groupId: number, groupName: string) => void;
 }) {
@@ -299,8 +312,8 @@ function ClosingStockGroupRows({
         ))
       ) : (
         <EmptyState
-          title="No closing stock data"
-          description="Closing stock balances will appear here for the selected period once inventory values are available."
+          title={hasColumnFilters ? "No stock groups match the column filters" : "No closing stock data"}
+          description={hasColumnFilters ? "Clear column filters to see the full report." : "Closing stock balances will appear here for the selected period once inventory values are available."}
           icon={<Package className="h-5 w-5" />}
         />
       )}
