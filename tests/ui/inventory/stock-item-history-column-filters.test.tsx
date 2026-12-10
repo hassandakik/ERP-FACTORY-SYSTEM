@@ -10,19 +10,37 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import StockItemHistory from "@/pages/stock-item-history/StockItemHistory";
 import StockItemVouchers from "@/pages/stock-item-vouchers/StockItemVouchers";
+import * as operationalExcelExport from "@/lib/operationalExcelExport";
 import { renderPage } from "../pageHarness";
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));
-vi.mock("@/lib/operationalExcelExport", () => excel);
+// Spy on the workbook writer (no module mock): the export still builds its sheets.
+const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
+beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => undefined));
 
 const YEAR = new Date().getFullYear();
 const ITEM = { id: 11, code: "A1", name: "Apple", uom: "BL" };
-const TOTAL = { inwardQty: 1200, inwardValue: 3000, outwardQty: 200, outwardValue: 800, closingQty: 1000, closingValue: 2500 };
+const TOTAL = {
+  inwardQty: 1200,
+  inwardValue: 3000,
+  outwardQty: 200,
+  outwardValue: 800,
+  closingQty: 1000,
+  closingValue: 2500,
+};
 const SUMMARY = {
   stockItem: ITEM,
   year: YEAR,
   monthlyData: [
-    { month: 1, monthName: "January", inwardQty: 0, inwardValue: 0, outwardQty: 0, outwardValue: 0, closingQty: 0, closingValue: 0 },
+    {
+      month: 1,
+      monthName: "January",
+      inwardQty: 0,
+      inwardValue: 0,
+      outwardQty: 0,
+      outwardValue: 0,
+      closingQty: 0,
+      closingValue: 0,
+    },
     { month: 2, monthName: "February", ...TOTAL },
   ],
   grandTotal: TOTAL,
@@ -50,7 +68,14 @@ const VOUCHERS = {
   month: 2,
   monthName: "February",
   transactions: [
-    txn({ date: "", particulars: "Opening Balance", closingQty: 50, closingRate: 2, closingValue: 100, isOpeningBalance: true }),
+    txn({
+      date: "",
+      particulars: "Opening Balance",
+      closingQty: 50,
+      closingRate: 2,
+      closingValue: 100,
+      isOpeningBalance: true,
+    }),
     txn({
       particulars: "Atlas Imports",
       vchType: "Purchase Import",
@@ -122,7 +147,9 @@ const desktopRows = () =>
     .getAllByRole("row")
     .map((row) => row.getAttribute("data-testid") ?? row.textContent);
 const lastWorkbookRows = () => {
-  const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [{ sheets: Array<{ rows: unknown[] }> }];
+  const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
+    { sheets: Array<{ rows: unknown[] }> },
+  ];
   return workbook.sheets[0].rows;
 };
 async function exportExcel(page: Page) {

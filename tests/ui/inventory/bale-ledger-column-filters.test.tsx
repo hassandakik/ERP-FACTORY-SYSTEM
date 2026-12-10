@@ -7,12 +7,20 @@ import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import BaleLedger from "@/pages/bale-ledger/BaleLedger";
+import * as operationalExcelExport from "@/lib/operationalExcelExport";
 import { renderPage } from "../pageHarness";
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));
-vi.mock("@/lib/operationalExcelExport", () => excel);
+// Spy on the workbook writer (no module mock): the export still builds its sheets.
+const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
+beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => undefined));
 
-const row = (productId: number, productName: string, categoryName: string, baleCount: number, totalWeightKg: number) => ({
+const row = (
+  productId: number,
+  productName: string,
+  categoryName: string,
+  baleCount: number,
+  totalWeightKg: number
+) => ({
   productId,
   productName,
   articleCode: `A${productId}`,
@@ -79,7 +87,9 @@ describe("Bale ledger column filters", () => {
     await page.user.click(screen.getByTestId("button-export-menu"));
     await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
     await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-    const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [{ sheets: Array<{ rows: unknown[] }> }];
+    const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
+      { sheets: Array<{ rows: unknown[] }> },
+    ];
     expect(workbook.sheets[0].rows).toHaveLength(3);
   });
 

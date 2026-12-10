@@ -1,4 +1,5 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { API } from "@/lib/api/endpoints";
 import { readApiJson } from "@/lib/queryClientGetQueryFn";
 import type { PosSale } from "./types";
 
@@ -31,7 +32,7 @@ export async function loadFactoryPosSalesHistory(signal?: AbortSignal): Promise<
   const seen = new Set<number>();
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     if (signal?.aborted) throw new DOMException("The request was aborted", "AbortError");
-    const body = (await readApiJson(`/api/factory/pos/sales?page=${page}&limit=${PAGE_LIMIT}`, {
+    const body = (await readApiJson(`${API.factory.posSales.path}?page=${page}&limit=${PAGE_LIMIT}`, {
       signal,
       on401: "throw",
     })) as SalesPage;

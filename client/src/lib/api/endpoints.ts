@@ -128,6 +128,7 @@ export const API = {
     employees: list("/api/factory/employees"),
     mixBatches: resource("/api/factory/mix-batches"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
+    posSales: resource("/api/factory/pos/sales"),
     rawStock: resource("/api/factory/raw-stock"),
     settings: resource("/api/factory/settings"),
     suppliers: list("/api/factory/suppliers"),

@@ -9,9 +9,16 @@ import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import StockItemDetail from "@/pages/StockItemDetail";
+import * as operationalExcelExport from "@/lib/operationalExcelExport";
 import { renderPage } from "../pageHarness";
 
-const purchase = (poNumber: string, containerNumber: string | null, supplierName: string, quantity: string, rate: string) => ({
+const purchase = (
+  poNumber: string,
+  containerNumber: string | null,
+  supplierName: string,
+  quantity: string,
+  rate: string
+) => ({
   poNumber,
   poDate: "2026-10-01",
   supplierName,
@@ -20,7 +27,13 @@ const purchase = (poNumber: string, containerNumber: string | null, supplierName
   rate,
   amount: String(Number(quantity) * Number(rate)),
 });
-const sale = (voucherNumber: string, saleDate: string, locationName: string, quantity: string, sellingPrice: string) => ({
+const sale = (
+  voucherNumber: string,
+  saleDate: string,
+  locationName: string,
+  quantity: string,
+  sellingPrice: string
+) => ({
   voucherNumber,
   saleDate,
   locationName,
@@ -43,19 +56,29 @@ const DETAILS = {
     sale("S-3", "2026-11-06", "Shop", "-1", "6"),
   ],
   inventoryLocations: [
-    { locationId: 1, locationName: "Warehouse", locationCode: "WH", quantity: "7", averageRate: "2.5", totalValue: "17.5" },
+    {
+      locationId: 1,
+      locationName: "Warehouse",
+      locationCode: "WH",
+      quantity: "7",
+      averageRate: "2.5",
+      totalValue: "17.5",
+    },
     { locationId: 2, locationName: "Shop", locationCode: "SH", quantity: "4", averageRate: "3", totalValue: "12" },
   ],
 };
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));
-vi.mock("@/lib/operationalExcelExport", () => excel);
+// Spy on the workbook writer (no module mock): the export still builds its sheets.
+const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
+beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => undefined));
 
 function openDetail() {
   return renderPage(<StockItemDetail />, {
     route: "/stock-query/11",
     api: (api) => {
-      api.get("/api/stock-items/light", [{ id: 11, code: "A1", name: "Apple", uom: "BL", stockGroupId: 1, active: true }]);
+      api.get("/api/stock-items/light", [
+        { id: 11, code: "A1", name: "Apple", uom: "BL", stockGroupId: 1, active: true },
+      ]);
       api.get("/api/stock-items/:id/details", DETAILS);
     },
   });

@@ -7,15 +7,11 @@ import React from "react";
 import { screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { renderPage } from "./pageHarness";
+import { installFakeApi } from "./fakeApi";
+import { loadFactoryPosSalesHistory } from "@/pages/factory/factorypos/factoryPosSalesHistory";
 import { FactoryPosHistory } from "@/pages/factory/factorypos/FactoryPosHistoryAndDialogs";
 import type { FactoryPosModel } from "@/pages/factory/factorypos/useFactoryPosModel";
 import type { PosSale } from "@/pages/factory/factorypos/types";
-
-const readApiJson = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/queryClientGetQueryFn", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/queryClientGetQueryFn")>()),
-  readApiJson,
-}));
 
 const sale = (id: number, customerName: string | null, status = "POSTED", currencyCode = "USD"): PosSale => ({
   id,
@@ -31,15 +27,15 @@ const modelWith = (sales: PosSale[], salesComplete: boolean) =>
   ({ showHistory: true, sales, salesComplete, salesLoading: false, setVoidId: vi.fn() }) as unknown as FactoryPosModel;
 
 describe("loadFactoryPosSalesHistory", () => {
-  beforeEach(() => readApiJson.mockReset());
-
   it("reads pages until hasMore is false and drops rows repeated across pages", async () => {
-    const { loadFactoryPosSalesHistory } = await import("@/pages/factory/factorypos/factoryPosSalesHistory");
-    readApiJson
-      .mockResolvedValueOnce({ items: [sale(3, "A"), sale(2, "B")], hasMore: true })
-      .mockResolvedValueOnce({ items: [sale(2, "B"), sale(1, "C")], hasMore: false });
+    const api = installFakeApi();
+    api.get("/api/factory/pos/sales", (request) =>
+      request.query.get("page") === "1"
+        ? { items: [sale(3, "A"), sale(2, "B")], hasMore: true }
+        : { items: [sale(2, "B"), sale(1, "C")], hasMore: false }
+    );
     const result = await loadFactoryPosSalesHistory();
-    expect(readApiJson.mock.calls.map((call) => call[0])).toEqual([
+    expect(api.callsTo("GET", "/api/factory/pos/sales").map((call) => call.url)).toEqual([
       "/api/factory/pos/sales?page=1&limit=250",
       "/api/factory/pos/sales?page=2&limit=250",
     ]);
@@ -48,14 +44,14 @@ describe("loadFactoryPosSalesHistory", () => {
   });
 
   it("marks a history cut at the page cap as incomplete", async () => {
-    const { loadFactoryPosSalesHistory } = await import("@/pages/factory/factorypos/factoryPosSalesHistory");
-    readApiJson.mockImplementation(async (url: string) => {
-      const page = Number(new URL(url, "http://x").searchParams.get("page"));
-      return { items: [sale(page, "A")], hasMore: true };
-    });
+    const api = installFakeApi();
+    api.get("/api/factory/pos/sales", (request) => ({
+      items: [sale(Number(request.query.get("page")), "A")],
+      hasMore: true,
+    }));
     const result = await loadFactoryPosSalesHistory();
     expect(result.complete).toBe(false);
-    expect(readApiJson).toHaveBeenCalledTimes(40);
+    expect(api.callsTo("GET", "/api/factory/pos/sales")).toHaveLength(40);
   });
 });
 

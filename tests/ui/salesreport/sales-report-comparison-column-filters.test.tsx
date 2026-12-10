@@ -4,26 +4,27 @@
  * quantity, price and profit columns have no picker.
  */
 import React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { vi } from "vitest";
-import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
+import { screen, waitFor, within } from "@testing-library/react";
 import { useSalesReportComparisonModel } from "@/pages/sales-report-comparison/useSalesReportComparisonState";
-import { installFakeApi } from "../fakeApi";
+import { renderPage } from "../pageHarness";
 
-vi.mock("wouter", () => ({ useLocation: () => ["/sales-report/comparison", vi.fn()] }));
-vi.mock("@/contexts/CurrencyContext", () => ({ useCurrencyContext: () => ({ formatAmount: (n: number) => `$${n}` }) }));
-vi.mock("@/contexts/CompanyContext", () => {
-  const company = {
-    selectedCompany: { id: 1, code: "A", name: "Alpha" },
-    companies: [
-      { id: 1, code: "A", name: "Alpha" },
-      { id: 2, code: "B", name: "Beta" },
-    ],
-  };
-  return { useCompany: () => company, useOptionalCompany: () => company };
-});
+/** Drives the real model inside the app providers and shows its visible rows. */
+function ComparisonProbe() {
+  const model = useSalesReportComparisonModel();
+  return (
+    <div>
+      <button type="button" onClick={() => ["A", "B"].forEach((code) => model.toggleCompany(code))}>
+        Compare A and B
+      </button>
+      {model.columnRules.controls}
+      <ul aria-label="Comparison rows">
+        {model.tableData.map((row) => (
+          <li key={row.stockItemName}>{row.stockItemName}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 const sale = (code: string, name: string, group: string, companyCode: string, totalSales: number) => ({
   stockItemId: 1,
@@ -43,43 +44,39 @@ const sale = (code: string, name: string, group: string, companyCode: string, to
 });
 
 it("filters comparison rows by group", async () => {
-  installFakeApi()
-    .get("/api/stock-groups", [])
-    .get("/api/dashboard/sales-report-comparison", [
-      sale("S1", "Shirt", "Tops", "A", 100),
-      sale("S1", "Shirt", "Tops", "B", 80),
-      sale("J1", "Jeans", "Bottoms", "A", 60),
-    ]);
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-        queryFn: async ({ queryKey }) => (await fetch(String(queryKey[0]))).json(),
-      },
-    },
+  const page = renderPage(<ComparisonProbe />, {
+    route: "/sales-report/comparison",
+    company: { code: "A", name: "Alpha" },
+    api: (api) =>
+      api
+        .get("/api/user/companies", [
+          { companyId: 1, companyCode: "A", companyName: "Alpha", companyActive: true, role: "Admin" },
+          { companyId: 2, companyCode: "B", companyName: "Beta", companyActive: true, role: "Admin" },
+        ])
+        .get("/api/stock-groups", [])
+        .get("/api/dashboard/sales-report-comparison", [
+          sale("S1", "Shirt", "Tops", "A", 100),
+          sale("S1", "Shirt", "Tops", "B", 80),
+          sale("J1", "Jeans", "Bottoms", "A", 60),
+        ]),
   });
-  const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={client}>
-      <ApplicationLanguageProvider>{children}</ApplicationLanguageProvider>
-    </QueryClientProvider>
-  );
-  const { result } = renderHook(() => useSalesReportComparisonModel(), { wrapper });
-  act(() => {
-    result.current.toggleCompany("A");
-    result.current.toggleCompany("B");
-  });
-  await waitFor(() => expect(result.current.tableData).toHaveLength(2));
+  await page.user.click(screen.getByRole("button", { name: "Compare A and B" }));
+  const rows = screen.getByRole("list", { name: "Comparison rows" });
+  await waitFor(() => expect(within(rows).getAllByRole("listitem")).toHaveLength(2));
 
-  render(<>{result.current.columnRules.controls}</>, { wrapper });
-  expect(screen.getAllByRole("button").map((button) => button.getAttribute("data-testid"))).toEqual([
-    "sales-comparison-desktop-item",
-    "sales-comparison-desktop-group",
-  ]);
-  await userEvent.click(screen.getByTestId("sales-comparison-desktop-group"));
+  expect(screen.getByTestId("sales-comparison-filters").querySelectorAll("button[data-testid]")).toHaveLength(2);
+  expect(screen.getByTestId("sales-comparison-desktop-item")).toBeInTheDocument();
+  await page.user.click(screen.getByTestId("sales-comparison-desktop-group"));
   const filter = await screen.findByRole("dialog", { name: "Group column filter" });
-  await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
-  await userEvent.click(within(filter).getByRole("checkbox", { name: "Bottoms" }));
-  await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(filter).getByRole("checkbox", { name: "Bottoms" }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
 
-  await waitFor(() => expect(result.current.tableData.map((row) => row.stockItemName)).toEqual(["Jeans"]));
+  await waitFor(() =>
+    expect(
+      within(rows)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent)
+    ).toEqual(["Jeans"])
+  );
 });

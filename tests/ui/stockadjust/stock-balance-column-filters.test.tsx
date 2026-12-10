@@ -10,11 +10,13 @@ import OpeningStockSummary from "@/pages/OpeningStockSummary";
 import OpeningStockDetail from "@/pages/opening-stock-detail/OpeningStockDetail";
 import ClosingStockSummary from "@/pages/ClosingStockSummary";
 import ClosingStockDetail from "@/pages/ClosingStockDetail";
+import * as operationalExcelExport from "@/lib/operationalExcelExport";
 import { renderPage } from "../pageHarness";
 import { CLOSING_GROUP_ITEMS, CLOSING_SUMMARY, OPENING_GROUP_ITEMS, OPENING_SUMMARY } from "./stockPeriodFixtures";
 
-const excel = vi.hoisted(() => ({ exportOperationalWorkbook: vi.fn(async () => undefined) }));
-vi.mock("@/lib/operationalExcelExport", () => excel);
+// Spy on the workbook writer (no module mock): the export still builds its sheets.
+const excel = { exportOperationalWorkbook: vi.spyOn(operationalExcelExport, "exportOperationalWorkbook") };
+beforeEach(() => excel.exportOperationalWorkbook.mockImplementation(async () => undefined));
 
 type Page = ReturnType<typeof renderPage>;
 
@@ -40,7 +42,9 @@ async function exportedRows(page: Page) {
   await page.user.click(screen.getByTestId("button-export-menu"));
   await page.user.click(await screen.findByRole("menuitem", { name: /Excel/ }));
   await waitFor(() => expect(excel.exportOperationalWorkbook).toHaveBeenCalled());
-  const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [{ sheets: Array<{ rows: unknown[] }> }];
+  const [workbook] = excel.exportOperationalWorkbook.mock.calls.at(-1) as unknown as [
+    { sheets: Array<{ rows: unknown[] }> },
+  ];
   return workbook.sheets[0].rows;
 }
 

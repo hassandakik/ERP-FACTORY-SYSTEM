@@ -3,16 +3,9 @@
  * only. The invoice header keeps the full total and Rate/Total have no picker.
  */
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { vi } from "vitest";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { SpContainerDetailItemsTable } from "@/pages/container-detail-page/SpContainerDetailItemsTable";
-import { renderWithProviders } from "../helpers";
-
-vi.mock("@/contexts/CompanyContext", () => {
-  const company = { selectedCompany: { id: 4, name: "SP Co", companyType: "supplier_partner" } };
-  return { useCompany: () => company, useOptionalCompany: () => company };
-});
+import { renderPage } from "../pageHarness";
 
 const line = (id: number, description: string, qty: string) => ({
   id,
@@ -28,15 +21,18 @@ const spc = {
 } as unknown as SpContainerDetail;
 
 it("filters lines by quantity and keeps the invoice total", async () => {
-  renderWithProviders(<SpContainerDetailItemsTable spc={spc} baseCostAfterDiscount={370} discountFactor={1} />);
+  const page = renderPage(<SpContainerDetailItemsTable spc={spc} baseCostAfterDiscount={370} discountFactor={1} />, {
+    route: "/containers/sp-21",
+    company: { id: 4, name: "SP Co", companyType: "supplier_partner" },
+  });
   expect(screen.queryByTestId("sp-container-lines-desktop-rate")).toBeNull();
   expect(screen.getByText(/370\.00/)).toBeInTheDocument();
 
-  await userEvent.click(screen.getByTestId("sp-container-lines-desktop-qty"));
+  await page.user.click(screen.getByTestId("sp-container-lines-desktop-qty"));
   const filter = await screen.findByRole("dialog", { name: "Qty column filter" });
-  await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
-  await userEvent.click(within(filter).getByRole("checkbox", { name: "12" }));
-  await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(filter).getByRole("checkbox", { name: "12" }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
 
   expect(screen.getByTestId("row-sp-line-2")).toBeInTheDocument();
   expect(screen.queryByTestId("row-sp-line-1")).toBeNull();
