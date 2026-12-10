@@ -21,7 +21,7 @@ const toneStyles: Record<StatTone, { bg: string; fg: string }> = {
   primary: { bg: "bg-primary/10", fg: "text-primary" },
   success: { bg: "bg-success-soft", fg: "text-success-soft-foreground" },
   warning: { bg: "bg-warning-soft", fg: "text-warning-soft-foreground" },
-  destructive: { bg: "bg-destructive-soft", fg: "text-destructive" },
+  destructive: { bg: "bg-destructive-soft", fg: "text-destructive-soft-foreground" },
   info: { bg: "bg-info-soft", fg: "text-info-soft-foreground" },
   "chart-2": { bg: "bg-[hsl(var(--chart-2)/0.12)]", fg: "text-[hsl(var(--chart-2))]" },
   "chart-3": { bg: "bg-[hsl(var(--chart-3)/0.12)]", fg: "text-[hsl(var(--chart-3))]" },
