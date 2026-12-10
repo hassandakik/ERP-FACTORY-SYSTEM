@@ -15,6 +15,8 @@ const ERP: OfflineSeedRead[] = [
   { page: "/vouchers", url: "/api/ledger-accounts" },
   { page: "/vouchers", url: "/api/vouchers" },
   { page: "/daybook", url: "/api/daybook" },
+  { page: "/net-position-details", url: "/api/stats/net-profit?stockAdjustments=1" },
+  { page: "/net-position-details", url: "/api/stats/net-profit?stockAdjustments=1&reconcile=1" },
   { page: "/tracking", url: "/api/containers" },
   { page: "/", url: "/api/containers" },
 ];
