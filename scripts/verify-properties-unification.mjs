@@ -26,14 +26,17 @@ const files = {
   navigation: "client/src/properties/config/propertiesNavigation.ts",
   routes: "client/src/app/PropertiesRoutes.tsx",
   sidebar: "client/src/components/PropertiesSidebar.tsx",
+  sidebarPrimitives: "client/src/components/sidebar/sidebarPrimitives.tsx",
   filters: "client/src/properties/hooks/useRentalPaymentsFilters.ts",
   premium: "client/src/pages/properties/property-rental/components/PropertiesPaymentsPremium.tsx",
 };
 const content = Object.fromEntries(Object.entries(files).map(([name, path]) => [name, read(path)]));
+// True when a route mounts these guards back to back, however the formatter wraps the call.
+const mountsGuards = (source, ...guards) => source.replace(/\s+/g, " ").includes(guards.join(", ") + ",");
 const checks = [
-  ["posted payment deletion uses canonical authorization", () => content.centralDelete.includes("requireAuth, requireRentalDeletePermission")],
-  ["scheduled cancellation uses canonical authorization", () => content.accrual.includes("requireAuth, requireRentalDeletePermission")],
-  ["reconciliation uses canonical authorization", () => content.routeFactory.includes("requireAuth, requireRentalReconciliationPermission")],
+  ["posted payment deletion uses canonical authorization", () => mountsGuards(content.centralDelete, "requireAuth", "requireRentalDeletePermission")],
+  ["scheduled cancellation uses canonical authorization", () => mountsGuards(content.accrual, "requireAuth", "requireRentalDeletePermission")],
+  ["reconciliation uses canonical authorization", () => mountsGuards(content.routeFactory, "requireAuth", "requireRentalReconciliationPermission")],
   ["permission policy reads active company from database", () => content.permissions.includes("getActiveCompanyPermissionContext")],
   ["no legacy reconciliation role fallback", () => !content.routeFactory.includes("session?.role")],
   ["reconciliation restricted to Admin/Developer", () => content.permissions.includes('context.role !== "Admin" && context.role !== "Developer"')],
@@ -44,7 +47,8 @@ const checks = [
   ["historical cutoff remains 2026-10-26", () => content.snapshot.includes('HISTORICAL_RENT_CUTOFF = "2026-10-26"')],
   ["historical company identity remains stable", () => ["company.id === HASSAN_PROPERTIES_REPORTING_COMPANY_ID", "company.code === HASSAN_PROPERTIES_REPORTING_COMPANY_CODE"].every((value) => content.identity.includes(value))],
   ["unreachable reconciliation tabs removed", () => !content.paymentPage.includes("RECONCILIATION_VIEWS") && !content.filters.includes("effectiveView")],
-  ["company business day used in payment filters", () => content.filters.includes("rentalPeriodBounds(effectivePeriod)") && content.reporting.includes("getAppDate()")],
+  // The filters pass only the period, so the bounds fall back to the company business day.
+  ["company business day used in payment filters", () => /rentalPeriodBounds\([^,()]+\)/.test(content.filters) && content.reporting.includes("rentalPeriodBounds(period: PaymentsPeriod, businessToday: string = getAppDate())")],
   ["currency checks present in both financial UIs", () => content.paymentPage.includes("hasSingleUsdBasis(filtered)") && content.rentalsPage.includes("contractTotalsAreUsd")],
   ["full-history button restricted to verified historical view", () => content.paymentPage.includes("const copyIsFull = isFullHistory;")],
   ["never show false full-history button on other Properties companies", () => !content.paymentPage.includes("const copyIsFull = noFilters;")],
@@ -57,7 +61,8 @@ const checks = [
   ["dashboard pinned in navigation", () => content.navigation.includes('path: "/properties/dashboard", label: "Dashboard", parent: null, capability: "workspace", navigation: "pinned"')],
   ["legacy rental redirects registered from manifest", () => content.routes.includes("Object.entries(PROPERTIES_LEGACY_RENTAL_REDIRECTS).map")],
   ["unknown routes safely redirect with replace", () => content.routes.includes('<Redirect replace to="/properties/daybook" />')],
-  ["sidebar pinned icons keyed by pathname", () => content.sidebar.includes("pinnedIconsByPath")],
+  // The saved pinned order holds routes; each pinned link is looked up by its route with its own icon.
+  ["sidebar pinned icons keyed by pathname", () => content.sidebar.includes("usePinnedOrder(") && content.sidebarPrimitives.includes("defaults.find((i) => i.url === url)")],
 ];
 for (const [label, fn] of checks) {
   assert.ok(fn(), "FAIL: " + label);
