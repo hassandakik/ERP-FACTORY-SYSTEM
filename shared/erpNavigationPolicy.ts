@@ -137,6 +137,12 @@ export function isErpRouteRoleAllowed(url: string, role: string | null | undefin
   return true;
 }
 
+/** Retail must never fall back to the ERP-only Tracking route. */
+export function retailWorkspaceLandingPath(role: string | null | undefined): string {
+  if (role === "POS") return "/retail/pos";
+  return isErpRouteRoleAllowed("/financial-overview", role) ? "/financial-overview" : "/retail/inventory";
+}
+
 /** Presentation visibility; this is never a substitute for server checks. */
 export function isErpNavigationItemVisible({
   role,

@@ -5,12 +5,12 @@
 import { resolveAuthenticatedAppRoute } from "@/app/authenticatedAppRouteGuard";
 import { RETAIL_NAV_LINKS } from "@/pages/retail/RetailNav";
 
-const route = (currentLocation: string, companyType: string) =>
+const route = (currentLocation: string, companyType: string, userRole = "Admin") =>
   resolveAuthenticatedAppRoute({
     currentLocation,
     companyType,
     isAdminOwner: true,
-    userRole: "Admin",
+    userRole,
     myAccessLoading: false,
     myAccessError: false,
   }).decision;
@@ -26,6 +26,20 @@ describe("Retail navigation", () => {
     }
     expect(route("/financial-overview", "retail")).toEqual({ kind: "continue" });
     expect(route("/tracking", "erp")).toEqual({ kind: "continue" });
+  });
+
+  it("opens Retail directly from other workspace routes", () => {
+    for (const path of ["/properties/daybook", "/factory/daybook", "/sp/reports"]) {
+      expect(route(path, "retail")).toEqual({ kind: "redirect", to: "/financial-overview" });
+    }
+  });
+
+  it("avoids redirecting restricted Retail roles back to a forbidden dashboard", () => {
+    for (const path of ["/", "/tracking", "/retail/dashboard"]) {
+      expect(route(path, "retail", "View Only")).toEqual({ kind: "redirect", to: "/retail/inventory" });
+      expect(route(path, "retail", "Create Only")).toEqual({ kind: "redirect", to: "/retail/inventory" });
+      expect(route(path, "retail", "POS")).toEqual({ kind: "redirect", to: "/retail/pos" });
+    }
   });
 
   it("redirects old Selling settings bookmarks to Retail Inventory", () => {

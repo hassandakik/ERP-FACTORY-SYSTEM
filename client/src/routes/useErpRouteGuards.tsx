@@ -23,6 +23,8 @@ export function useErpRouteGuards(user: ErpRouteUser) {
   });
 
   const effectiveRole = effectiveErpRole(user);
+  // Tracking redirects to the dashboard in Retail, so it cannot be a denied-dashboard fallback.
+  const deniedRoute = selectedCompany?.companyType === "retail" ? "/retail/inventory" : "/tracking";
   const roleAllowed = (path: string) => isErpRouteRoleAllowed(path, effectiveRole);
   const canAccess = (key: FeatureKey) => canAccessErpFeature(erpAccess, key);
   const canAccessAny = (keys: readonly FeatureKey[]) => canAccessAnyErpFeature(erpAccess, keys);
@@ -31,7 +33,7 @@ export function useErpRouteGuards(user: ErpRouteUser) {
       <Route path={path} component={Comp} />
     ) : (
       <Route path={path}>
-        <Redirect replace to="/tracking" />
+        <Redirect replace to={deniedRoute} />
       </Route>
     );
   const R = (path: string, allowed: boolean, Comp: RouteComponent) =>
@@ -39,7 +41,7 @@ export function useErpRouteGuards(user: ErpRouteUser) {
       <Route path={path} component={Comp} />
     ) : (
       <Route path={path}>
-        <Redirect replace to="/tracking" />
+        <Redirect replace to={deniedRoute} />
       </Route>
     );
   return { erpAccess, effectiveRole, roleAllowed, canAccess, canAccessAny, G, R };
