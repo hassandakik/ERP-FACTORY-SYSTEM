@@ -12,7 +12,7 @@ vi.mock("../server/routes/factory/_helpers", () => ({
   getOrCreateLedgerAccount: vi.fn(async () => 1),
 }));
 
-import { computeOffloadCosting, type OffloadCostingContext } from "../server/routes/factory/raw-stock/offloadCosting";
+import { computeOffloadCosting, type OffloadCostingContext } from "../server/services/factory/rawStockOffload/offloadCosting";
 
 function ctx(overrides: Partial<OffloadCostingContext> = {}): OffloadCostingContext {
   return {

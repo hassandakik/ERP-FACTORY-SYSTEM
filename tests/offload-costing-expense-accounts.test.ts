@@ -26,7 +26,7 @@ vi.mock("../server/services/factory/containerLandedCost", () => ({
   }),
 }));
 
-import { computeOffloadCosting, type OffloadCostingContext } from "../server/routes/factory/raw-stock/offloadCosting";
+import { computeOffloadCosting, type OffloadCostingContext } from "../server/services/factory/rawStockOffload/offloadCosting";
 
 const base: OffloadCostingContext = {
   companyId: 1,

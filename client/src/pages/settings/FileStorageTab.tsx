@@ -1,71 +1,32 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { Upload, Loader2, ChevronRight } from "lucide-react";
 import { PreviewModal } from "./FileStorageSections";
 import { FolderList } from "./FolderList";
-import { FileStorageDialogs } from "./FileStorageDialogs";
-import { useFileStorageTabState } from "./useFileStorageTabState";
 import { FileStorageTabContent } from "./FileStorageTabContent";
+import { FileStorageFileDialogs, type FileDialogRequest } from "./FileStorageFileDialogs";
+import { FileStorageFolderDialogs, type FolderDialogRequest } from "./FileStorageFolderDialogs";
+import { useDialogRequester } from "./useDialogRequest";
+import { useFilePreview } from "./useFilePreview";
+import { useFileDownload, useFileStorageFiles, useFileUpload, type FolderSelection } from "./useFileStorageLibrary";
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export function FileStorageTab() {
-  const {
-    allFiles,
-    closePreview,
-    createFolderMutation,
-    currentFolderName,
-    deleteFileId,
-    deleteFileMutation,
-    deleteFileName,
-    deleteFolderHasFiles,
-    deleteFolderId,
-    deleteFolderMutation,
-    deleteFolderName,
-    fileInputRef,
-    filesLoading,
-    folderFiles,
-    folders,
-    foldersLoading,
-    formatDisplayDate,
-    handleDownload,
-    moveFileId,
-    moveFileMutation,
-    moveFileOpen,
-    moveFolderTarget,
-    newFolderName,
-    newFolderOpen,
-    onDeleteFolder,
-    onNewFolder,
-    onRenameFolder,
-    openPreview,
-    preview,
-    renameFileId,
-    renameFileMutation,
-    renameFileName,
-    renameFileOpen,
-    renameFolderId,
-    renameFolderMutation,
-    renameFolderName,
-    renameFolderOpen,
-    search,
+  const [selectedFolderId, setSelectedFolderId] = useState<FolderSelection>("unfiled");
+  const [search, setSearch] = useState("");
+  const { folders, foldersLoading, allFiles, filesLoading, folderFiles } = useFileStorageFiles(
     selectedFolderId,
-    setDeleteFileId,
-    setDeleteFileName,
-    setDeleteFolderId,
-    setMoveFileId,
-    setMoveFileOpen,
-    setMoveFolderTarget,
-    setNewFolderName,
-    setNewFolderOpen,
-    setRenameFileId,
-    setRenameFileName,
-    setRenameFileOpen,
-    setRenameFolderName,
-    setRenameFolderOpen,
-    setSearch,
-    setSelectedFolderId,
-    uploadMutation,
-  } = useFileStorageTabState();
+    search
+  );
+  const { fileInputRef, upload, isUploading } = useFileUpload(selectedFolderId);
+  const handleDownload = useFileDownload();
+  const { preview, openPreview, closePreview } = useFilePreview();
+  const [folderRequest, requestFolderDialog] = useDialogRequester<FolderDialogRequest>();
+  const [fileRequest, requestFileDialog] = useDialogRequester<FileDialogRequest>();
+
+  const currentFolderName =
+    selectedFolderId === "unfiled" ? "Unfiled" : (folders.find((f) => f.id === selectedFolderId)?.name ?? "Files");
 
   return (
     <div className="space-y-4">
@@ -82,9 +43,9 @@ export function FileStorageTab() {
           allFiles={allFiles}
           folders={folders}
           foldersLoading={foldersLoading}
-          onRename={onRenameFolder}
-          onDelete={onDeleteFolder}
-          onNewFolder={onNewFolder}
+          onRename={(id, name) => requestFolderDialog({ kind: "rename", id, name })}
+          onDelete={(id, name, hasFiles) => requestFolderDialog({ kind: "delete", id, name, hasFiles })}
+          onNewFolder={() => requestFolderDialog({ kind: "new" })}
         />
 
         {/* ── Right: File Area ─────────────────────────────────────────────── */}
@@ -107,10 +68,10 @@ export function FileStorageTab() {
             <Button
               size="sm"
               onClick={() => fileInputRef.current?.click()}
-              disabled={uploadMutation.isPending}
+              disabled={isUploading}
               data-testid="button-upload-file"
             >
-              {uploadMutation.isPending ? (
+              {isUploading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin me-2" />
                   Uploading...
@@ -129,7 +90,7 @@ export function FileStorageTab() {
               accept=".pdf,.jpg,.jpeg,.png,.webp,.xls,.xlsx,.csv,.doc,.docx,.txt,.gif,.bmp,.svg"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) uploadMutation.mutate({ file });
+                if (file) upload(file);
               }}
               data-testid="input-file-picker"
             />
@@ -139,60 +100,24 @@ export function FileStorageTab() {
           <FileStorageTabContent
             filesLoading={filesLoading}
             folderFiles={folderFiles}
-            formatDisplayDate={formatDisplayDate}
-            handleDownload={handleDownload}
-            openPreview={openPreview}
             search={search}
-            setDeleteFileId={setDeleteFileId}
-            setDeleteFileName={setDeleteFileName}
-            setMoveFileId={setMoveFileId}
-            setMoveFileOpen={setMoveFileOpen}
-            setMoveFolderTarget={setMoveFolderTarget}
-            setRenameFileId={setRenameFileId}
-            setRenameFileName={setRenameFileName}
-            setRenameFileOpen={setRenameFileOpen}
+            onPreview={(file) => void openPreview(file)}
+            onDownload={(file) => void handleDownload(file)}
+            onFileAction={requestFileDialog}
           />
         </div>
       </div>
 
       {/* ── Preview Modal ────────────────────────────────────────────────────── */}
-      <PreviewModal preview={preview} onClose={closePreview} onDownload={handleDownload} />
+      <PreviewModal preview={preview} onClose={closePreview} onDownload={(file) => void handleDownload(file)} />
 
-      <FileStorageDialogs
-        newFolderOpen={newFolderOpen}
-        setNewFolderOpen={setNewFolderOpen}
-        newFolderName={newFolderName}
-        setNewFolderName={setNewFolderName}
-        createFolderMutation={createFolderMutation}
-        renameFolderOpen={renameFolderOpen}
-        setRenameFolderOpen={setRenameFolderOpen}
-        renameFolderName={renameFolderName}
-        setRenameFolderName={setRenameFolderName}
-        renameFolderId={renameFolderId}
-        renameFolderMutation={renameFolderMutation}
-        deleteFolderId={deleteFolderId}
-        setDeleteFolderId={setDeleteFolderId}
-        deleteFolderName={deleteFolderName}
-        deleteFolderHasFiles={deleteFolderHasFiles}
-        deleteFolderMutation={deleteFolderMutation}
-        renameFileOpen={renameFileOpen}
-        setRenameFileOpen={setRenameFileOpen}
-        renameFileName={renameFileName}
-        setRenameFileName={setRenameFileName}
-        renameFileId={renameFileId}
-        renameFileMutation={renameFileMutation}
-        moveFileOpen={moveFileOpen}
-        setMoveFileOpen={setMoveFileOpen}
-        moveFileId={moveFileId}
-        moveFolderTarget={moveFolderTarget}
-        setMoveFolderTarget={setMoveFolderTarget}
-        folders={folders}
-        moveFileMutation={moveFileMutation}
-        deleteFileId={deleteFileId}
-        setDeleteFileId={setDeleteFileId}
-        deleteFileName={deleteFileName}
-        deleteFileMutation={deleteFileMutation}
+      <FileStorageFolderDialogs
+        request={folderRequest}
+        onFolderDeleted={(id) => {
+          if (selectedFolderId === id) setSelectedFolderId("unfiled");
+        }}
       />
+      <FileStorageFileDialogs request={fileRequest} folders={folders} />
     </div>
   );
 }

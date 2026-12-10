@@ -5,7 +5,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { X } from "lucide-react";
-import { useSilentProductionDialogState } from "./useSilentProductionDialogState";
+import type { SilentProductionManualEntryProps } from "./SilentProductionDialogSection";
 
 export function SilentProductionDialogSectionContent({
   allStockItems,
@@ -18,23 +18,7 @@ export function SilentProductionDialogSectionContent({
   silentProdSearchTerm,
   silentProdType,
 }: Pick<
-  Pick<
-    ReturnType<typeof useSilentProductionDialogState>,
-    | "allStockItems"
-    | "setSilentProdApplying"
-    | "setSilentProdDone"
-    | "setSilentProdItems"
-    | "setSilentProdOpen"
-    | "setSilentProdSearchTerm"
-    | "setSilentProdType"
-    | "silentLocInventory"
-    | "silentLocInventoryLoading"
-    | "silentProdApplying"
-    | "silentProdItems"
-    | "silentProdLocId"
-    | "silentProdSearchTerm"
-    | "silentProdType"
-  >,
+  SilentProductionManualEntryProps,
   | "allStockItems"
   | "setSilentProdItems"
   | "setSilentProdSearchTerm"

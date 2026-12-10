@@ -1,4 +1,3 @@
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -20,39 +19,41 @@ import { MergeStockItemsLauncher } from "./components/MergeStockItemsLauncher";
 import { ReconcileOTWNamesCard } from "./components/ReconcileOTWNamesCard";
 import { OffloadChargeRepairCard } from "./components/OffloadChargeRepairCard";
 import { LocationCostPriceOverride } from "./components/LocationCostPriceOverride";
-import { DataToolsImportDialogs } from "./DataToolsImportDialogs";
-import { SilentProductionDialog } from "./SilentProductionDialog";
-import { SilentTransferDialog } from "./SilentTransferDialog";
-import { SectionHeading, ToolCard, type Props } from "./DataToolsViewParts";
+import type { ReactNode } from "react";
+import { SectionHeading, ToolCard } from "./DataToolsViewParts";
+import type { DataToolsLocation } from "./types";
+import type { DataToolsAppMode } from "./useDataToolsReferenceData";
 
-export function DataToolsView({ model }: Props) {
-  const {
-    selectedCompany,
-    appMode,
-    stockLocationId,
-    setStockLocationId,
-    setStockImportOpen,
-    dtCurrentUser,
-    locations,
-    setSilentStep,
-    setSilentValidItems,
-    setSilentWarnItems,
-    setSilentErrorLines,
-    setSilentParseError,
-    setSilentFile,
-    setSilentAppliedCount,
-    setSilentTransferOpen,
-    setSilentProdType,
-    setSilentProdLocId,
-    setSilentProdItems,
-    setSilentProdSearchTerm,
-    setSilentProdDone,
-    setSilentImportMode,
-    setSilentImportPreview,
-    setSilentProdOpen,
-    setBulkRenameOpen,
-  } = model;
+export interface DataToolsViewProps {
+  selectedCompany: { name: string } | null;
+  appMode: DataToolsAppMode;
+  canManageData: boolean;
+  isDeveloperWorkspace: boolean;
+  locations: DataToolsLocation[];
+  stockLocationId: string;
+  onStockLocationChange: (locationId: string) => void;
+  onOpenStockImport: () => void;
+  onOpenSilentTransfer: () => void;
+  onOpenSilentProduction: () => void;
+  onOpenBulkRename: () => void;
+  /** The tool dialogs, rendered at the end of the page. */
+  children?: ReactNode;
+}
 
+export function DataToolsView({
+  selectedCompany,
+  appMode,
+  canManageData,
+  isDeveloperWorkspace,
+  locations,
+  stockLocationId,
+  onStockLocationChange,
+  onOpenStockImport,
+  onOpenSilentTransfer,
+  onOpenSilentProduction,
+  onOpenBulkRename,
+  children,
+}: DataToolsViewProps) {
   if (!selectedCompany) {
     return (
       <Card className="border-dashed bg-muted/20">
@@ -69,8 +70,6 @@ export function DataToolsView({ model }: Props) {
     );
   }
 
-  const canManageData = ["Admin", "Owner", "Developer"].includes(dtCurrentUser?.role || "");
-  const isDeveloperWorkspace = hasRolePermission(dtCurrentUser?.role, "system.developer") && appMode !== "factory";
   const workspaceLabel = appMode === "factory" ? "Factory workspace" : "ERP workspace";
 
   return (
@@ -156,7 +155,7 @@ export function DataToolsView({ model }: Props) {
             action={
               <Button
                 className="h-10 w-full"
-                onClick={() => setStockImportOpen(true)}
+                onClick={onOpenStockImport}
                 disabled={!stockLocationId}
                 data-testid="button-open-stock-import"
               >
@@ -167,7 +166,7 @@ export function DataToolsView({ model }: Props) {
           >
             <div className="space-y-2">
               <Label>Select location</Label>
-              <Select value={stockLocationId} onValueChange={setStockLocationId}>
+              <Select value={stockLocationId} onValueChange={onStockLocationChange}>
                 <SelectTrigger data-testid="select-location-stock-import">
                   <SelectValue placeholder="Choose location..." />
                 </SelectTrigger>
@@ -190,16 +189,7 @@ export function DataToolsView({ model }: Props) {
               <Button
                 variant="outline"
                 className="h-10 w-full"
-                onClick={() => {
-                  setSilentStep("setup");
-                  setSilentValidItems([]);
-                  setSilentWarnItems([]);
-                  setSilentErrorLines([]);
-                  setSilentParseError("");
-                  setSilentFile(null);
-                  setSilentAppliedCount(0);
-                  setSilentTransferOpen(true);
-                }}
+                onClick={onOpenSilentTransfer}
                 data-testid="button-open-silent-transfer"
               >
                 <ArrowLeftRight className="me-2 h-4 w-4" />
@@ -229,16 +219,7 @@ export function DataToolsView({ model }: Props) {
                 <Button
                   variant="outline"
                   className="h-10 w-full"
-                  onClick={() => {
-                    setSilentProdType("Production");
-                    setSilentProdLocId("");
-                    setSilentProdItems([{ stockItemId: "", stockItemName: "", quantity: "", rate: "", currentQty: 0 }]);
-                    setSilentProdSearchTerm("");
-                    setSilentProdDone(0);
-                    setSilentImportMode(false);
-                    setSilentImportPreview([]);
-                    setSilentProdOpen(true);
-                  }}
+                  onClick={onOpenSilentProduction}
                   data-testid="button-open-silent-production"
                 >
                   <Package className="me-2 h-4 w-4" />
@@ -257,7 +238,7 @@ export function DataToolsView({ model }: Props) {
                 <Button
                   variant="outline"
                   className="h-10 w-full"
-                  onClick={() => setBulkRenameOpen(true)}
+                  onClick={onOpenBulkRename}
                   data-testid="button-open-bulk-rename"
                 >
                   <Edit className="me-2 h-4 w-4" />
@@ -291,9 +272,7 @@ export function DataToolsView({ model }: Props) {
         </div>
       </section>
 
-      <SilentProductionDialog model={model} />
-      <SilentTransferDialog model={model} />
-      <DataToolsImportDialogs model={model} />
+      {children}
     </div>
   );
 }

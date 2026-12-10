@@ -2,7 +2,21 @@
 import { Button } from "@/components/ui/button";
 import { formatNumber } from "@/lib/formatNumber";
 import { FileDown, Loader2, TrendingDown, TrendingUp } from "lucide-react";
-import { useSilentProductionDialogState } from "./useSilentProductionDialogState";
+import type { RefObject } from "react";
+import type { SilentImportRow } from "./types";
+
+/** Preview + apply step of the Excel import mode; the dialog and useSilentAdjustmentImport own the state. */
+export interface SilentImportPreviewProps {
+  applySilentImport: () => Promise<void>;
+  exportSilentExcel: () => Promise<void>;
+  exportSilentPDF: () => Promise<void>;
+  setSilentImportPreview: (rows: SilentImportRow[]) => void;
+  setSilentProdOpen: (open: boolean) => void;
+  silentImportFileRef: RefObject<HTMLInputElement | null>;
+  silentImportPreview: SilentImportRow[];
+  silentProdApplying: boolean;
+  silentProdLocId: string;
+}
 
 export function SilentProductionDialogContent({
   applySilentImport,
@@ -14,18 +28,7 @@ export function SilentProductionDialogContent({
   silentImportPreview,
   silentProdApplying,
   silentProdLocId,
-}: Pick<
-  ReturnType<typeof useSilentProductionDialogState>,
-  | "applySilentImport"
-  | "exportSilentExcel"
-  | "exportSilentPDF"
-  | "setSilentImportPreview"
-  | "setSilentProdOpen"
-  | "silentImportFileRef"
-  | "silentImportPreview"
-  | "silentProdApplying"
-  | "silentProdLocId"
->) {
+}: SilentImportPreviewProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -82,9 +85,7 @@ export function SilentProductionDialogContent({
                   <td className="p-2">
                     <p className="font-medium truncate max-w-[220px]">{row.stockItemName}</p>
                     {row.status === "not_found" && <p className="text-xs text-destructive">Not found — skipped</p>}
-                    {row.status === "to_zero" && (
-                      <p className="text-xs text-warning-soft-foreground">Will reach 0</p>
-                    )}
+                    {row.status === "to_zero" && <p className="text-xs text-warning-soft-foreground">Will reach 0</p>}
                   </td>
                   <td className="p-2 text-end font-mono text-muted-foreground">{formatNumber(row.currentQty, 0)}</td>
                   <td

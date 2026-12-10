@@ -7,39 +7,62 @@ import {
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
-import {
-  assertNotIntercompanyTransferLeg,
-  sendIntercompanyTransferLegRefusal,
-} from "../../../services/accounting/intercompanyTransferLegGuard";
+import { assertNotIntercompanyTransferLeg } from "../../../services/accounting/intercompanyTransferLegGuard";
 import { voucherEntries } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { voucherTypeRequiresBalance } from "../../../services/accounting/voucherEntryReplacement";
 import { stockVoucherTypeRefusal } from "../../../services/accounting/stockVoucherTypes";
-import type { Request, Response } from "express";
+import { RequestRefusal } from "../../../lib/requestRefusal";
+/** The body fields read here; the route passes its validated body (updateVoucherWithEntriesInput). */
+export interface VoucherWithEntriesUpdateBody {
+  voucher?: VoucherWithEntriesHeaderEdit;
+  entries?: unknown;
+}
 
-export async function validateVoucherWithEntriesUpdate(req: Request, res: Response) {
-  const id = parseInt(req.params.id);
+export interface VoucherWithEntriesHeaderEdit {
+  voucherType?: string;
+  voucherDate?: string;
+  currency?: string;
+  exchangeRate?: unknown;
+  locationId?: number | null;
+}
+
+export interface VoucherWithEntriesUpdateRequest<Body extends VoucherWithEntriesUpdateBody> {
+  voucherIdParam: string;
+  /** The session's current company; the voucher must belong to it. */
+  companyId: number | undefined;
+  /** The session's current role. */
+  role: string | null | undefined;
+  body: Body;
+}
+
+/**
+ * Parse and authorize a with-entries voucher edit. Throws RequestRefusal (400/403/404)
+ * with the exact old body, IntercompanyTransferLegEditRefused (409) for a transfer
+ * leg, and the ZMW policy errors for a locked Kwacha voucher.
+ */
+export async function validateVoucherWithEntriesUpdate<Body extends VoucherWithEntriesUpdateBody>(
+  request: VoucherWithEntriesUpdateRequest<Body>
+) {
+  const id = parseInt(request.voucherIdParam);
   if (isNaN(id)) {
-    return { done: true as const, value: res.status(400).json({ message: "Invalid voucher ID" }) };
+    throw new RequestRefusal(400, { message: "Invalid voucher ID" });
   }
 
-  const { voucher, entries } = req.body;
+  const { voucher, entries } = request.body as { voucher: Body["voucher"]; entries: Body["entries"] };
 
   if (!voucher || !entries || !Array.isArray(entries) || entries.length === 0) {
-    return { done: true as const, value: res.status(400).json({ message: "Voucher and entries are required" }) };
+    throw new RequestRefusal(400, { message: "Voucher and entries are required" });
   }
 
   const existingVoucher = await storage.getVoucherById(id);
-  if (!existingVoucher) return { done: true as const, value: res.status(404).json({ message: "Voucher not found" }) };
+  if (!existingVoucher) throw new RequestRefusal(404, { message: "Voucher not found" });
   const blockedVoucherReason = voucherMutationBlockReason(existingVoucher);
   if (blockedVoucherReason) {
-    return { done: true as const, value: res.status(403).json({ message: blockedVoucherReason }) };
+    throw new RequestRefusal(403, { message: blockedVoucherReason });
   }
-  if (existingVoucher.companyId !== req.session.currentCompanyId) {
-    return {
-      done: true as const,
-      value: res.status(403).json({ message: "Access denied: Voucher belongs to a different company" }),
-    };
+  if (existingVoucher.companyId !== request.companyId) {
+    throw new RequestRefusal(403, { message: "Access denied: Voucher belongs to a different company" });
   }
   // No edit may silently change an already-posted Kwacha voucher's
   // original currency, accounting date, or historical rate.
@@ -54,15 +77,10 @@ export async function validateVoucherWithEntriesUpdate(req: Request, res: Respon
   // the transfer is deleted (both legs) and recorded again. This editor used
   // to rescale the other company's voucher after commit, outside a
   // transaction, debit/credit only, with any failure hidden.
-  try {
-    await assertNotIntercompanyTransferLeg(id);
-  } catch (legError: unknown) {
-    if (sendIntercompanyTransferLegRefusal(res, legError)) return { done: true as const, value: undefined };
-    throw legError;
-  }
+  await assertNotIntercompanyTransferLeg(id);
 
-  const userRole = req.session.currentRole;
-  if (!userRole) return { done: true as const, value: res.status(403).json({ message: "User role not found" }) };
+  const userRole = request.role;
+  if (!userRole) throw new RequestRefusal(403, { message: "User role not found" });
   if (!hasRolePermission(userRole, "company.privileged")) {
     if (hasRolePermission(userRole, "company.manager")) {
       const existingDate = new Date(existingVoucher.voucherDate);
@@ -70,16 +88,10 @@ export async function validateVoucherWithEntriesUpdate(req: Request, res: Respon
       today.setHours(0, 0, 0, 0);
       existingDate.setHours(0, 0, 0, 0);
       if (existingDate.getTime() !== today.getTime()) {
-        return {
-          done: true as const,
-          value: res.status(403).json({ message: "Managers can only edit today's vouchers" }),
-        };
+        throw new RequestRefusal(403, { message: "Managers can only edit today's vouchers" });
       }
     } else {
-      return {
-        done: true as const,
-        value: res.status(403).json({ message: "Insufficient permissions to edit vouchers" }),
-      };
+      throw new RequestRefusal(403, { message: "Insufficient permissions to edit vouchers" });
     }
   }
 
@@ -92,19 +104,15 @@ export async function validateVoucherWithEntriesUpdate(req: Request, res: Respon
   // Wave 12: stock adjustment vouchers are edited only through PUT /api/stock-adjustments/:id,
   // and no voucher may be re-typed to or from a stock adjustment type here.
   const stockTypeRefusal = stockVoucherTypeRefusal(existingVoucher.voucherType, nextVoucherType);
-  if (stockTypeRefusal)
-    return { done: true as const, value: res.status(stockTypeRefusal.status).json(stockTypeRefusal.body) };
+  if (stockTypeRefusal) throw new RequestRefusal(stockTypeRefusal.status, stockTypeRefusal.body);
   if (
     nextVoucherType !== existingVoucher.voucherType &&
     voucherTypeRequiresBalance(existingVoucher.voucherType) &&
     !voucherTypeRequiresBalance(nextVoucherType)
   ) {
-    return {
-      done: true as const,
-      value: res.status(400).json({
-        message: "A balanced voucher cannot be changed to a voucher type that is exempt from balancing",
-      }),
-    };
+    throw new RequestRefusal(400, {
+      message: "A balanced voucher cannot be changed to a voucher type that is exempt from balancing",
+    });
   }
-  return { done: false as const, id, voucher, entries, existingVoucher, nextVoucherType };
+  return { id, voucher, entries, existingVoucher, nextVoucherType };
 }

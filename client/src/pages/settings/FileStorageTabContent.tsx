@@ -4,40 +4,29 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Download, Trash2, Eye, Pencil, ArrowRightLeft, Database } from "lucide-react";
 import { FileIcon, formatSize, visibleName } from "./FileStorageSections";
-import { useFileStorageTabState } from "./useFileStorageTabState";
+import { useDateFormat } from "@/contexts/DateFormatContext";
+import type { FileDialogRequest } from "./FileStorageFileDialogs";
+import type { StoredFile } from "./FileStorageTabTypes";
+
+export interface FileStorageTabContentProps {
+  filesLoading: boolean;
+  folderFiles: StoredFile[];
+  search: string;
+  onPreview: (file: StoredFile) => void;
+  onDownload: (file: StoredFile) => void;
+  /** Ask the file dialogs to rename, move or delete a file. */
+  onFileAction: (request: FileDialogRequest) => void;
+}
 
 export function FileStorageTabContent({
   filesLoading,
   folderFiles,
-  formatDisplayDate,
-  handleDownload,
-  openPreview,
   search,
-  setDeleteFileId,
-  setDeleteFileName,
-  setMoveFileId,
-  setMoveFileOpen,
-  setMoveFolderTarget,
-  setRenameFileId,
-  setRenameFileName,
-  setRenameFileOpen,
-}: Pick<
-  ReturnType<typeof useFileStorageTabState>,
-  | "filesLoading"
-  | "folderFiles"
-  | "formatDisplayDate"
-  | "handleDownload"
-  | "openPreview"
-  | "search"
-  | "setDeleteFileId"
-  | "setDeleteFileName"
-  | "setMoveFileId"
-  | "setMoveFileOpen"
-  | "setMoveFolderTarget"
-  | "setRenameFileId"
-  | "setRenameFileName"
-  | "setRenameFileOpen"
->) {
+  onPreview,
+  onDownload,
+  onFileAction,
+}: FileStorageTabContentProps) {
+  const { formatDisplayDate } = useDateFormat();
   return (
     <div className="border rounded-md overflow-hidden">
       {filesLoading ? (
@@ -86,7 +75,7 @@ export function FileStorageTabContent({
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7"
-                      onClick={() => openPreview(file)}
+                      onClick={() => onPreview(file)}
                       title="View"
                       data-testid={`button-view-${file.id}`}
                     >
@@ -96,11 +85,7 @@ export function FileStorageTabContent({
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7"
-                      onClick={() => {
-                        setRenameFileId(file.id);
-                        setRenameFileName(visibleName(file));
-                        setRenameFileOpen(true);
-                      }}
+                      onClick={() => onFileAction({ kind: "rename", file })}
                       title="Rename"
                       data-testid={`button-rename-file-${file.id}`}
                     >
@@ -110,11 +95,7 @@ export function FileStorageTabContent({
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7"
-                      onClick={() => {
-                        setMoveFileId(file.id);
-                        setMoveFolderTarget(file.folderId ? String(file.folderId) : "unfiled");
-                        setMoveFileOpen(true);
-                      }}
+                      onClick={() => onFileAction({ kind: "move", file })}
                       title="Move"
                       data-testid={`button-move-file-${file.id}`}
                     >
@@ -124,7 +105,7 @@ export function FileStorageTabContent({
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7"
-                      onClick={() => handleDownload(file)}
+                      onClick={() => onDownload(file)}
                       title="Download"
                       aria-label="Download"
                       data-testid={`button-download-${file.id}`}
@@ -135,10 +116,7 @@ export function FileStorageTabContent({
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7"
-                      onClick={() => {
-                        setDeleteFileId(file.id);
-                        setDeleteFileName(visibleName(file));
-                      }}
+                      onClick={() => onFileAction({ kind: "delete", file })}
                       title="Delete"
                       data-testid={`button-delete-file-${file.id}`}
                     >

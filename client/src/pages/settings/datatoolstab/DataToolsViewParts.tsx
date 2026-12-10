@@ -2,11 +2,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { useDataToolsModel } from "./useDataToolsModel";
-
-export type Props = {
-  model: ReturnType<typeof useDataToolsModel>;
-};
 
 export function SectionHeading({
   icon: Icon,
