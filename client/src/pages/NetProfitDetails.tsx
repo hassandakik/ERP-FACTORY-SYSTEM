@@ -110,7 +110,22 @@ export default function NetProfitDetails() {
       formatAmount={formatAmount}
       displayLayout={displayLayout}
       orderActions={orderActions}
-      informationalGroup={informationalGroup}
+      informationalGroup={
+        <>
+          {data.stockAdjustmentNet !== undefined && data.stockAdjustmentNet !== 0 && (
+            <div className="rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
+              <div className="flex items-center justify-between gap-2">
+                <span>Stock Adjustment ({data.stockAdjustmentNet > 0 ? "Gain" : "Loss"})</span>
+                <span className={`font-mono tabular-nums font-medium ${data.stockAdjustmentNet < 0 ? "text-destructive" : "text-emerald-600"}`}>
+                  {formatAmount(data.stockAdjustmentNet)}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">Net movement from Dec 10, 2026, already reflected in stock value.</p>
+            </div>
+          )}
+          {informationalGroup}
+        </>
+      }
     />
   );
   const showGcMovement =
