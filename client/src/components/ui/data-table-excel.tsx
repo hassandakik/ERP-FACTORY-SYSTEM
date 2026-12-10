@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -7,11 +7,25 @@ import { ColumnFilterMenu } from "./column-filter-menu";
 import { DataTable } from "./data-table";
 import {
   excelColumnSchema, scopedHeaderEncoded, serverResultMatches, withHeaderCondition, withHeaderSelection,
-  type ExcelDataTableProps, type ExcelFilterConfig,
+  type ExcelDataTableProps, type ExcelFilterConfig, type ScopedHeaderState,
 } from "./data-table-excel-model";
 
-export type { ExcelColumn, ExcelColumnInput, ExcelDataTableProps, ExcelFilterConfig, ScopedHeaderState } from "./data-table-excel-model";
+export type { ExcelColumn, ExcelColumnInput, ExcelDataTableProps, ExcelFilterConfig, ScopedHeaderState, ScopedHeaderResult } from "./data-table-excel-model";
 export { scopedHeaderEncoded } from "./data-table-excel-model";
+
+/** Use this for a server table so switching away and back cannot revive old filters. */
+export function useScopedExcelHeaderState(scope: string) {
+  const [saved, setSaved] = useState<ScopedHeaderState>({ scope, encoded: "" });
+  if (saved.scope !== scope) setSaved({ scope, encoded: "" });
+  const state = saved.scope === scope ? saved : { scope, encoded: "" };
+  return {
+    state,
+    encoded: state.encoded,
+    onChange: (next: ScopedHeaderState) => {
+      if (next.scope === scope) setSaved(next);
+    },
+  };
+}
 
 type Schema<Row> = ReturnType<typeof excelColumnSchema<Row>>;
 type Controls = {
@@ -122,7 +136,7 @@ function ServerExcelTable<Row>({ table, schema }: { table: ExcelDataTableProps<R
       />
     ),
   };
-  const matched = serverResultMatches(config.scope, encoded, config.resultState);
+  const matched = serverResultMatches(config.scope, encoded, config.requestKey, config.resultState);
   const rows = matched ? table.rows : [];
   return <FilteredPresentation table={table} schema={schema} rows={rows} controls={controls}
     pending={!table.error && (!matched || Boolean(table.loading))}
@@ -144,7 +158,7 @@ export function ExcelDataTable<Row>(table: ExcelDataTableProps<Row>) {
       errorMessage={!schema.valid ? "Invalid column filter configuration" : props.errorMessage}
       emptyMessage="Waiting for the complete authorized dataset." />;
   }
-  const key = JSON.stringify([filtering.mode, filtering.scope, schema.signature]);
+  const key = JSON.stringify([filtering.mode, filtering.scope, schema.signature, filtering.mode === "server" ? filtering.strictComparisons ?? false : true]);
   return filtering.mode === "loaded"
     ? <LoadedExcelTable key={key} table={table} schema={schema} />
     : <ServerExcelTable key={key} table={table} schema={schema} />;

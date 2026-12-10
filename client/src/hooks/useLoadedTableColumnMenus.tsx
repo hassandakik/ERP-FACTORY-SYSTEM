@@ -54,6 +54,7 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   function render(field: Field, surface: "desktop" | "mobile") {
     return (
       <ColumnFilterMenu
+        key={JSON.stringify([scope, field, surface])}
         label={labels[field]}
         testId={`${testIdPrefix}-${surface}-${field}`}
         selection={query.filters[field]}

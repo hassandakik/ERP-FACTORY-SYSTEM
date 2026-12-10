@@ -37,6 +37,18 @@ describe("Retail catalog server header query", () => {
     expect(sql).not.toContain("LIKE");
   });
 
+  it("uses strict numeric comparisons rather than inclusive bounds", () => {
+    for (const [operator, symbol] of [["gt", ">"], ["lt", "<"]] as const) {
+      const headers = retailCatalogHeaderContract.parse(JSON.stringify({
+        filters: {}, conditions: { variants: { operator, value: "3" } },
+      }))!;
+      const values: unknown[] = [];
+      const sql = retailCatalogHeaderPredicate(headers, query, (value) => `${values.push(value)}`);
+      expect(sql).toContain(` ${symbol} $1`);
+      expect(values).toEqual([3]);
+    }
+  });
+
   it("keeps deterministic ID ties for either Product direction", () => {
     const headers = retailCatalogHeaderContract.parse('{"filters":{},"sort":{"field":"product","direction":"desc"}}')!;
     expect(retailCatalogHeaderOrder(headers, query, () => "$1", "p.id DESC")).toMatch(/DESC NULLS LAST, p\.id ASC$/);

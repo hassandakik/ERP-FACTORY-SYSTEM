@@ -78,6 +78,18 @@ it(
       expect(countReport.status, countReport.text).toBe(200);
       expect(countReport.body.sessions).toEqual([]);
       expect((await w.agent.get(base + "/stock-counts").query({ locationId: destination })).status).toBe(403);
+      // The paged rows, count, summary and facets must share the same assigned-location gate.
+      const countPagePath = base + "/stock-counts/page";
+      const hiddenPage = await w.agent.get(countPagePath);
+      expect(hiddenPage.status, hiddenPage.text).toBe(200);
+      expect(hiddenPage.body.items).toEqual([]);
+      expect(hiddenPage.body.total).toBe(0);
+      expect(hiddenPage.body.summary.sessionCount).toBe(0);
+      const hiddenFacet = await w.agent.get(countPagePath).query({ headerField: "location", headerSearch: "", headerOffset: 0 });
+      expect(hiddenFacet.status, hiddenFacet.text).toBe(200);
+      expect(hiddenFacet.body.values).toEqual([]);
+      expect((await w.agent.get(countPagePath).query({ locationId: destination })).status).toBe(403);
+      expect((await w.agent.get(countPagePath).query({ locationId: destination, headerField: "location", headerSearch: "" })).status).toBe(403);
 
       const movements = await w.agent.get(base + "/movements");
       expect(movements.status, movements.text).toBe(200);
@@ -100,6 +112,10 @@ it(
 
       await assign(destination);
       expect((await w.agent.get(countPath)).status).toBe(200);
+      const allowedPage = await w.agent.get(countPagePath);
+      expect(allowedPage.status, allowedPage.text).toBe(200);
+      expect(allowedPage.body.items).toEqual(expect.arrayContaining([expect.objectContaining({ id: count.body.id, locationId: destination })]));
+      expect(allowedPage.body.items.every((row: { locationId: number }) => row.locationId === destination)).toBe(true);
       expect((await w.agent.post(receive).send({ idempotencyKey: w.tag + "-receive" })).status).toBe(201);
       const received = await w.agent.get("/api/retail/stock/lookup").query({ variantId });
       expect(received.body.totalQuantity).toBe(1);

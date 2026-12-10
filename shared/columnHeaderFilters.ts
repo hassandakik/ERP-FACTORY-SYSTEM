@@ -8,6 +8,18 @@ export type ColumnHeaderFilters<Field extends string> = {
   sort?: { field: Field; direction: "asc" | "desc" };
 };
 
+/** Check/uncheck only a known set of facet values, preserving choices outside the search window. */
+export function updateHeaderSelectionValues(
+  selection: HeaderSelection, values: readonly HeaderValue[], checked: boolean
+): HeaderSelection {
+  const result = new Set(selection.values);
+  for (const value of values) {
+    if ((selection.mode === "include") === checked) result.add(value);
+    else result.delete(value);
+  }
+  return { mode: selection.mode, values: [...result] };
+}
+
 export const MAX_COLUMN_HEADER_QUERY = 4600;
 const MAX_VALUES_PER_COLUMN = 500;
 

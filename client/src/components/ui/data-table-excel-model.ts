@@ -14,14 +14,21 @@ export interface ScopedHeaderState {
   encoded: string;
 }
 
+export interface ScopedHeaderResult extends ScopedHeaderState {
+  /** Page or cursor request identity, including any other server criteria. */
+  requestKey: string;
+}
+
 export type ExcelFilterConfig =
   | { mode: "loaded"; scope: string; complete: boolean }
   | {
       mode: "server";
       scope: string;
       state: ScopedHeaderState | null;
-      /** Echo the scope and encoded rules used by the successful request. */
-      resultState: ScopedHeaderState | null;
+      /** Expected page/cursor identity. */
+      requestKey: string;
+      /** Echo the scope, rules and request key actually used by the successful request. */
+      resultState: ScopedHeaderResult | null;
       onChange: (state: ScopedHeaderState) => void;
       loadOptions: (request: {
         scope: string; encoded: string; field: string; search: string; offset: number; signal: AbortSignal;
@@ -48,8 +55,10 @@ export function scopedHeaderEncoded(scope: string, state: ScopedHeaderState | nu
   return state?.scope === scope ? state.encoded : "";
 }
 
-export function serverResultMatches(scope: string, encoded: string, result: ScopedHeaderState | null): boolean {
-  return result?.scope === scope && result.encoded === encoded;
+export function serverResultMatches(
+  scope: string, encoded: string, requestKey: string, result: ScopedHeaderResult | null
+): boolean {
+  return result?.scope === scope && result.encoded === encoded && result.requestKey === requestKey;
 }
 
 export function withHeaderSelection(
