@@ -1,0 +1,136 @@
+import { useEffect, useState } from "react";
+import { db, type OfflineColdStartTicket } from "@/lib/db";
+import { getOfflineReadGrant } from "@/lib/offline/offlineReadCacheFindColdStartTicket";
+import { openColdStartTicket, parseVerifiedIdentityResponses } from "@/lib/offline/saveVerifiedOfflineReadBatchHelpers";
+import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secureSnapshotVault";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+type SavedRead = { label: string; body: string; cachedAt: number; expiresAt: number };
+type Workspace = { ticket: OfflineColdStartTicket; name: string; reads: SavedRead[]; expiresAt: number };
+
+async function availableTickets() {
+  const now = Date.now();
+  const result: OfflineColdStartTicket[] = [];
+  for (const ticket of await db.offlineColdStartTickets.orderBy("verifiedAt").reverse().toArray()) {
+    const grant = await getOfflineReadGrant(ticket);
+    if (ticket.verifiedAt <= now && ticket.expiresAt > now &&
+        ticket.expiresAt - ticket.verifiedAt <= 86400000 && grant?.status === "ready" &&
+        grant.protection === OFFLINE_VAULT_SCHEME && grant.vaultSalt === ticket.vaultSalt &&
+        grant.expiresAt > now) result.push(ticket);
+  }
+  return result;
+}
+
+async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string): Promise<Workspace | null> {
+  const opened = await openColdStartTicket(passphrase, ticket);
+  if (!opened) return null;
+  const identity = opened.identity;
+  const assignments = identity["/api/user/companies"];
+  const facts = parseVerifiedIdentityResponses(identity["/api/auth/me"], identity["/api/auth/session-company"], assignments, ticket.companyId);
+  if (!facts.userActive || !facts.assigned || facts.userId !== ticket.userId || facts.selectedId !== ticket.companyId) return null;
+  const grant = await getOfflineReadGrant(ticket);
+  if (!grant || grant.protection !== OFFLINE_VAULT_SCHEME || grant.status !== "ready" ||
+      grant.vaultSalt !== opened.vault.salt || grant.expiresAt <= Date.now()) return null;
+  const rows = await db.offlineReadSnapshots.where("[companyId+userId]").equals([ticket.companyId, ticket.userId]).toArray();
+  const reads: SavedRead[] = [];
+  for (const row of rows) {
+    if (row.companyId !== ticket.companyId || row.userId !== ticket.userId || row.expiresAt <= Date.now() ||
+        row.expiresAt > grant.expiresAt || row.cachedAt > Date.now()) continue;
+    try {
+      const plain = await openOfflineVaultBody(row.body, opened.vault, row);
+      if (row.key.startsWith("page:v1:")) {
+        const envelope = JSON.parse(plain);
+        const representation = JSON.parse(envelope.representation);
+        if (typeof representation[1] !== "string" || typeof envelope.body !== "string") continue;
+        reads.push({ label: representation[1], body: envelope.body, cachedAt: row.cachedAt, expiresAt: row.expiresAt });
+      } else if (row.cachedAt === grant.preparedAt && row.expiresAt === grant.expiresAt &&
+          !["/api/company-settings", "/api/my-erp-pages"].includes(row.url)) {
+        reads.push({ label: row.url, body: plain, cachedAt: row.cachedAt, expiresAt: row.expiresAt });
+      }
+    } catch { /* Invalid or old-key rows are not displayed. */ }
+  }
+  const latest = await getOfflineReadGrant(ticket);
+  const currentTicket = await db.offlineColdStartTickets.get(ticket.key);
+  if (!latest || latest.preparedAt !== grant.preparedAt || latest.vaultSalt !== grant.vaultSalt ||
+      currentTicket?.sealed !== ticket.sealed || ticket.expiresAt <= Date.now()) return null;
+  const membership = Array.isArray(assignments) ? assignments.find((x) => x && Number(x.companyId) === ticket.companyId) : null;
+  return { ticket, name: String(membership?.companyName ?? "Company " + ticket.companyId), reads,
+    expiresAt: Math.min(ticket.expiresAt, grant.expiresAt) };
+}
+
+/** Isolated read-only viewer: never mounts authenticated ERP providers, never
+ * changes the server session and never sends business requests. */
+export function OfflineSavedWorkspace() {
+  const [tickets, setTickets] = useState<OfflineColdStartTicket[]>([]);
+  const [selected, setSelected] = useState("");
+  const [passphrase, setPassphrase] = useState("");
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [index, setIndex] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    let active = true;
+    const clear = () => { if (active) { setWorkspace(null); setPassphrase(""); } };
+    void availableTickets().then((items) => { if (active) { setTickets(items); setSelected(items[0]?.key ?? ""); } }).catch(() => {});
+    const timer = window.setInterval(() => {
+      setWorkspace((value) => value && value.expiresAt > Date.now() ? value : null);
+    }, 1000);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === "erp_offline_logout_broadcast" || event.key === "erp:permissions-revalidate") clear();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => { active = false; clearInterval(timer); window.removeEventListener("storage", onStorage); };
+  }, []);
+  const unlock = async () => {
+    const ticket = tickets.find((item) => item.key === selected);
+    if (!ticket || busy) return;
+    setBusy(true); setError(""); setWorkspace(null);
+    try {
+      const result = await openWorkspace(ticket, passphrase);
+      if (result) { setWorkspace(result); setIndex(0); setSearch(""); }
+      else setError("Saved workspace unavailable or expired.");
+    } catch { setError("Unable to unlock this saved workspace."); }
+    finally { setPassphrase(""); setBusy(false); }
+  };
+  const read = workspace?.reads[index];
+  let rows: Record<string, unknown>[] = [];
+  let raw = "";
+  if (read && read.expiresAt > Date.now()) {
+    try {
+      const value = JSON.parse(read.body);
+      const list = Array.isArray(value) ? value : Array.isArray(value?.data) ? value.data : null;
+      if (list) rows = list.filter((x: unknown) => x && typeof x === "object" && !Array.isArray(x));
+      else raw = JSON.stringify(value, null, 2);
+    } catch { raw = "Unavailable"; }
+  }
+  const columns = [...new Set(rows.slice(0, 100).flatMap((row) => Object.keys(row)))].slice(0, 30);
+  const filtered = rows.filter((row) => JSON.stringify(row).toLowerCase().includes(search.toLowerCase()));
+  return <main className="p-4 space-y-4 max-w-7xl mx-auto">
+    <div className="rounded border p-3 bg-amber-100 text-black">Offline saved workspace — read only. No transactions can be posted here.</div>
+    <Button variant="outline" onClick={() => window.location.reload()}>Reconnect / reload</Button>
+    {!workspace ? <form className="space-y-3 max-w-md" onSubmit={(e) => { e.preventDefault(); void unlock(); }}>
+      <h1 className="text-xl font-semibold">Open a prepared company</h1>
+      <select className="w-full border rounded p-2 bg-background" value={selected} disabled={busy} onChange={(e) => setSelected(e.target.value)}>
+        {tickets.map((ticket) => <option key={ticket.key} value={ticket.key}>Company {ticket.companyId} · {new Date(ticket.verifiedAt).toLocaleString()}</option>)}
+      </select>
+      <Input type="password" autoComplete="off" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} placeholder="Offline passphrase" />
+      <Button disabled={busy || !selected || !passphrase} type="submit">{busy ? "Unlocking…" : "Open saved data"}</Button>
+      {error && <p role="alert">{error}</p>}
+    </form> : <>
+      <h1 className="text-xl font-semibold">{workspace.name}</h1>
+      <p>Available until {new Date(workspace.expiresAt).toLocaleString()}</p>
+      <Button variant="outline" onClick={() => { setWorkspace(null); setSearch(""); }}>Lock / switch company</Button>
+      <select className="w-full border rounded p-2 bg-background" value={index} onChange={(e) => { setIndex(Number(e.target.value)); setSearch(""); }}>
+        {workspace.reads.map((item,i) => <option key={i} value={i}>{item.label}</option>)}
+      </select>
+      {read && <p>Saved at {new Date(read.cachedAt).toLocaleString()}</p>}
+      {rows.length > 0 && <><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search saved records" />
+        <p>{filtered.length} matching records · showing up to 200</p>
+        <div className="overflow-auto"><table className="text-sm border-collapse"><thead><tr>{columns.map((key) => <th className="border p-2" key={key}>{key}</th>)}</tr></thead>
+        <tbody>{filtered.slice(0,200).map((row,i) => <tr key={i}>{columns.map((key) => <td className="border p-2" key={key}>{typeof row[key] === "object" ? JSON.stringify(row[key]) : String(row[key] ?? "")}</td>)}</tr>)}</tbody></table></div></>}
+      {raw && <pre className="overflow-auto whitespace-pre-wrap text-xs">{raw}</pre>}
+    </>}
+  </main>;
+}
