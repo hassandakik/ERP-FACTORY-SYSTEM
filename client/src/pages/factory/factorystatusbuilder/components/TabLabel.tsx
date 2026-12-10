@@ -13,6 +13,7 @@ export function TabLabel({
   onActivate,
   onRename,
   canRename = true,
+  renameRequest = 0,
 }: {
   name: string;
   active: boolean;
@@ -20,9 +21,20 @@ export function TabLabel({
   onRename: (v: string) => void;
   /** False for read-only company roles: the page name cannot be edited. */
   canRename?: boolean;
+  /** Bumped by RenamePageButton (beside the tab list) to start renaming the active tab. */
+  renameRequest?: number;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
+  // A new request from RenamePageButton starts renaming the active tab only.
+  const [seenRenameRequest, setSeenRenameRequest] = useState(renameRequest);
+  if (renameRequest !== seenRenameRequest) {
+    setSeenRenameRequest(renameRequest);
+    if (active && canRename) {
+      setEditing(true);
+      setDraft(name);
+    }
+  }
   const inputRef = useRef<HTMLInputElement>(null);
   const tabRef = useRef<HTMLDivElement>(null);
   useActiveTabVisibility(tabRef, active);
@@ -85,28 +97,28 @@ export function TabLabel({
           data-testid={`sb-tab-input-${name}`}
         />
       ) : (
-        <>
-          <span className="text-sm">{name}</span>
-          {/* Touch screens have no double-click or F2: the active tab offers a rename button. */}
-          {active && canRename && (
-            <button
-              type="button"
-              aria-label={`Rename ${name}`}
-              data-testid={`sb-tab-rename-${name}`}
-              data-compact-control="true"
-              onClick={(event) => {
-                event.stopPropagation();
-                setEditing(true);
-                setDraft(name);
-              }}
-              className="-me-2 hidden h-8 w-8 min-w-8! items-center justify-center rounded-full text-current hover:bg-primary/10 max-sm:inline-flex pointer-coarse:inline-flex"
-            >
-              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          )}
-        </>
+        <span className="text-sm">{name}</span>
       )}
     </div>
+  );
+}
+
+/**
+ * Touch screens have no double-click or F2, so the active page offers a rename button.
+ * It sits beside the tab list: a tab may not contain another interactive control.
+ */
+export function RenamePageButton({ name, onRename }: { name: string; onRename: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Rename ${name}`}
+      data-testid={`sb-tab-rename-${name}`}
+      data-compact-control="true"
+      onClick={onRename}
+      className="hidden h-8 w-8 min-w-8! shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-primary/10 max-sm:inline-flex pointer-coarse:inline-flex"
+    >
+      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+    </button>
   );
 }
 
