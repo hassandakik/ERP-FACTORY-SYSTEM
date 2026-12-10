@@ -25,7 +25,7 @@ import { GroupNetPositionPage } from "./GroupNetPositionPage";
 import { OwnerSystemDiagnosticsPanel } from "./SystemDiagnosticsPanel";
 import { useLocation } from "wouter";
 import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard } from "./SystemToolsTabParts";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { SectionHeading as SharedSectionHeading } from "@/components/ui/section-heading";
 
 export function SystemToolsTab({ appMode, currentUser, selectedCompany, companies }: SystemToolsTabProps) {
   const { toast } = useToast();
@@ -132,7 +132,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
               </Badge>
             </div>
             <div>
-              <SectionHeading>System Tools</SectionHeading>
+              <SharedSectionHeading>System Tools</SharedSectionHeading>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
                 Recovery, diagnostics, and financial insights for{" "}
                 <span className="font-medium text-foreground">{selectedCompany?.name || "the current company"}</span>.
