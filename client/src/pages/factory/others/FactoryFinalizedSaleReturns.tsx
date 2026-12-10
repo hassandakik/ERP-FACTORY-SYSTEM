@@ -1,3 +1,4 @@
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import FinalizedSaleReturnImport from "./FinalizedSaleReturnImport";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -193,7 +194,7 @@ export default function FactoryFinalizedSaleReturns() {
           />
         </div>
         <div className="overflow-x-auto rounded border">
-          <table className="w-full min-w-[780px] text-start text-sm">
+          <MobileCardsTable className="w-full min-w-[780px] text-start text-sm">
             <thead>
               <tr className="bg-muted/40">
                 <th className="p-2">{copy.dateInvoice}</th>
@@ -231,7 +232,7 @@ export default function FactoryFinalizedSaleReturns() {
                 </tr>
               )}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       </div>
     </div>

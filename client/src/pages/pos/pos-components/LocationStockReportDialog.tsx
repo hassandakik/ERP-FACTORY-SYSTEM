@@ -1,4 +1,5 @@
 // The shop stock-level report dialog (view, print, send to WhatsApp).
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -55,7 +56,7 @@ export function LocationStockReportDialog({
               {t("pos.locationStockReportDialog.loadingInventory")}
             </div>
           ) : (
-            <table className="w-full text-sm border-collapse">
+            <MobileCardsTable className="w-full text-sm border-collapse">
               <thead className="sticky top-0 bg-muted">
                 <tr className="border-b">
                   <th className="text-start p-2 font-medium">{t("pos.locationStockReportDialog.item")}</th>
@@ -82,7 +83,7 @@ export function LocationStockReportDialog({
                   </tr>
                 )}
               </tbody>
-            </table>
+            </MobileCardsTable>
           )}
         </div>
 

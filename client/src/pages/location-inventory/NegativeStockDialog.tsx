@@ -1,3 +1,4 @@
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { searchAny } from "@shared/searchNormalization";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
@@ -42,7 +43,7 @@ export function NegativeStockDialog({ open, onClose, negativeStock }: NegativeSt
           ) : negativeStock.rows.length === 0 ? (
             <EmptyState title="No negative stock found." className="rounded-none border-0 p-4" />
           ) : (
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead className="sticky top-0 bg-background border-b">
                 <tr>
                   <th className="text-start py-2 px-3 font-semibold">Item</th>
@@ -72,7 +73,7 @@ export function NegativeStockDialog({ open, onClose, negativeStock }: NegativeSt
                     </tr>
                   ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           )}
         </div>
       </DialogContent>

@@ -118,7 +118,7 @@ describe("Bulk stock correction", () => {
     await loadPaste(page);
     await preview(page);
     await page.user.click(screen.getByRole("button", { name: "Set matched rows to full removal" }));
-    expect(screen.getByLabelText("Quantity to remove row 1")).toHaveValue("10");
+    expect(screen.getByLabelText("Quantity to remove row 1")).toHaveValue(10);
     expect(screen.getByText("2 rows · 1 matched · 10 units to remove")).toBeInTheDocument();
   });
 

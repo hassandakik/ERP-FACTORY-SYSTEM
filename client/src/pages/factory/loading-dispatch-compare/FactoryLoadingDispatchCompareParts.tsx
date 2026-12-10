@@ -4,6 +4,7 @@
  * stays within the repository's file-size boundary; no behaviour lives here
  * that was not in the page before.
  */
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { AlertCircle, AlertTriangle, FileSearch, Package, Truck } from "lucide-react";
@@ -177,7 +178,7 @@ export function Findings({
         ) : (
           <>
             <div className="max-h-[420px] overflow-x-auto overflow-y-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
-              <table className="w-full min-w-[480px] text-start text-xs">
+              <MobileCardsTable className="w-full min-w-[480px] text-start text-xs">
                 <thead className="sticky top-0 bg-muted text-muted-foreground dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
                   <tr>
                     <th className="px-3 py-2">Bale reference</th>
@@ -219,7 +220,7 @@ export function Findings({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {items.length > visibleCount && (
