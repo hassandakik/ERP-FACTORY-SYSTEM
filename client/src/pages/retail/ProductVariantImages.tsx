@@ -1,8 +1,7 @@
 // Extracted from ./ProductVariantCard.tsx: the photo upload and ordering of one variant.
 import { useId } from "react";
-import { Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { retailImageDisplayUrl } from "@/lib/retailImageUrl";
 import { MAX_VARIANT_IMAGES } from "./retailInventoryTypes";
@@ -68,28 +67,33 @@ export function VariantImages({
   const { variant, variantIndex } = props;
   const inputId = useId();
   return (
-    <div className="space-y-2">
-      <div>
-        <Label htmlFor={inputId}>Variant images</Label>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Optional photos for this exact color and size. Up to {MAX_VARIANT_IMAGES} images. The first is the variant
-          cover photo.
-        </p>
+    <div className="space-y-2 border-t pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-medium">Variant images <span className="ml-1 text-xs font-normal text-muted-foreground">{variant.imageUrls.length}/{MAX_VARIANT_IMAGES}</span></p>
+          <p className="text-xs text-muted-foreground">Optional · for this color and size</p>
+        </div>
+        <div className="relative shrink-0">
+          <input
+            id={inputId}
+            aria-label="Variant images"
+            className="peer sr-only"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            disabled={uploadingVariantIndex !== null || variant.imageUrls.length >= MAX_VARIANT_IMAGES}
+            onChange={(e) => {
+              void uploadVariantImages(variantIndex, e.target.files);
+              e.currentTarget.value = "";
+            }}
+          />
+          <Label htmlFor={inputId} className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50">
+            <ImagePlus className="h-4 w-4 text-primary" aria-hidden="true" />
+            {uploadingVariantIndex === variantIndex ? "Uploading…" : "Add variant photos"}
+          </Label>
+        </div>
       </div>
-      <Input
-        id={inputId}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        multiple
-        disabled={uploadingVariantIndex !== null || variant.imageUrls.length >= MAX_VARIANT_IMAGES}
-        onChange={(e) => {
-          void uploadVariantImages(variantIndex, e.target.files);
-          e.currentTarget.value = "";
-        }}
-      />
-      {uploadingVariantIndex === variantIndex && (
-        <p className="text-sm text-muted-foreground">Uploading variant image…</p>
-      )}
+      {uploadingVariantIndex === variantIndex && <p role="status" className="sr-only">Uploading variant image…</p>}
       {variant.imageUrls.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {variant.imageUrls.map((src, imageIndex) => (
