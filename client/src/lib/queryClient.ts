@@ -1,4 +1,5 @@
 import { installPermissionRevalidationListener } from "./permissionRevalidation";
+import { installOfflineBackgroundTransport } from "./offline/offlineBackgroundTransport";
 import {
   addCompanyMutationHeaders,
   assertCompanyMutationSnapshot,
@@ -83,6 +84,7 @@ if (
 ) {
   (window as unknown as (Window & typeof globalThis) & { __csrfFetchPatched: true }).__csrfFetchPatched = true;
   const originalFetch = window.fetch.bind(window);
+  installOfflineBackgroundTransport(originalFetch);
 
   async function fetchWithCsrf(
     input: RequestInfo | URL,
