@@ -20,13 +20,12 @@ import type { AuthenticatedUser } from "@/contracts/sessionContracts";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import {
   ColdStartReadOnlyBanner,
-  ColdStartUnlockRoute,
   useColdStartTicketAvailable,
 } from "@/components/OfflineColdStartGate";
-import { authenticatedUserQueryKey } from "@/contracts/sessionQueryContracts";
 import { resetGlobalForceRefreshBaseline } from "@/lib/globalForceRefresh";
 import { applyRequestedForceRefresh, isLoginPath, isNewBuildVersion, subscribeBuildInfoChecks } from "./buildInfoWatch";
 import { CompanyWorkspaceBoundary } from "./AppHelpers";
+import { OfflineSavedWorkspace } from "@/components/OfflineSavedWorkspace";
 
 const Login = lazy(() => import("@/pages/Login"));
 
@@ -123,9 +122,7 @@ function AuthenticatedRoot() {
   // network/server failures remain errors and must never masquerade as logout.
   if (!isLoading && !error && user === null) return <Redirect to="/login" />;
   if (coldStartAvailable) {
-    return (
-      <ColdStartUnlockRoute onUnlocked={() => void queryClient.resetQueries({ queryKey: authenticatedUserQueryKey })} />
-    );
+    return <OfflineSavedWorkspace />;
   }
   if (isLoading || error || !user) {
     return <AppLoadingState message={error ? "Reconnecting to your session" : undefined} />;
