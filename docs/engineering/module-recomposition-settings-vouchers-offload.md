@@ -105,7 +105,23 @@ opens each tool, stock-import row rules, silent-import matching) and `tests/ui/f
 modules with `installFakeApi`, no module mocks. Existing `tests/ui/data-tools-page-behavior.test.tsx` and the
 Settings render/mount sweeps pass unchanged.
 
+### Settings server side (4.2)
+
+Settings has no step-chained routes. The two Data Tools writes kept their whole transaction (inventory
+adjustment, canonical stock movement, perpetual-inventory journal) inside the Express handler:
+
+| Endpoint | Before | After |
+|---|---|---|
+| `POST /api/inventory/silent-production` | 168-line route file, transaction inline | route (parse, role, body-id ownership, HTTP) + `applySilentProduction(input): { applied }` in `server/services/inventory/silentProductionService.ts` |
+| `POST /api/inventory/silent-transfer/apply` | 190-line route file, transaction inline | route + `applySilentTransfer(input): { itemsTransferred }` in `server/services/inventory/silentTransferService.ts` |
+
+Body-id ownership stays in the route (it is authorization, and `companyOwnership` lives under
+`server/routes/helpers`, so the services do not gain an upward import). Middleware chains, status codes and
+messages are unchanged, so the route manifests are unchanged. Test: `tests/silent-adjustment-services.test.ts`
+calls both services directly on the real database; the existing route tests (`erp-stock-paths`,
+`body-id-tenant-scope`, `silent-transfer-tenant-scope`, `closing-stock-followups`, `factory-edge-policy`) pass.
+
 Left in Settings (not recomposed in this pass): the users/roles editors (`UserManagementForm` 24 props,
 `useRoleFormState` / `useUserDrawerFormState` 12 `useState`), `usePosWhatsAppSectionState` (36),
 `ExportCenter` (12 `useState`, a 22-attribute `DailyExportTab`), and 36 remaining `ReturnType<typeof use…>`
-prop contracts in smaller tabs. Settings has no step-chained server routes of its own.
+prop contracts in smaller tabs.
