@@ -178,16 +178,17 @@ export function startOfflineBackgroundPreparation(actor: OfflineReadActor, type:
       if (!stopped) schedule(partial ? FAILURE_DELAY : PERIOD);
     }
   }
-  const wake = () => { if (!running) schedule(1500); };
+  const wake = () => { if (!running) schedule(Math.max(1500, lastStart + PERIOD - Date.now())); };
+  const reconnect = () => { if (!running) schedule(1500); };
   const refresh = () => { if (!running) { if (timer !== null) clearTimeout(timer); timer = null; void run(true); } };
   const onVisibility = () => { if (!foreground()) cancel(); else wake(); };
   const onPreference = () => {
     if (!isOfflineAutoPreparationEnabled(actor)) { cancel(); if (timer !== null) clearTimeout(timer); notify("paused", "Automatic preparation paused."); }
-    else wake();
+    else reconnect();
   };
   const onStorage = (event: StorageEvent) => { if (event.key === preferenceKey(actor)) onPreference(); };
-  const onVaultState = () => { if (!hasScope()) cancel(); else wake(); };
-  window.addEventListener("online", wake);
+  const onVaultState = () => { if (!hasScope()) cancel(); else reconnect(); };
+  window.addEventListener("online", reconnect);
   window.addEventListener("offline", cancel);
   window.addEventListener("focus", wake);
   window.addEventListener("storage", onStorage);
@@ -199,7 +200,7 @@ export function startOfflineBackgroundPreparation(actor: OfflineReadActor, type:
   return () => {
     stopped = true; cancel();
     if (timer !== null) clearTimeout(timer);
-    window.removeEventListener("online", wake);
+    window.removeEventListener("online", reconnect);
     window.removeEventListener("offline", cancel);
     window.removeEventListener("focus", wake);
     window.removeEventListener("storage", onStorage);
