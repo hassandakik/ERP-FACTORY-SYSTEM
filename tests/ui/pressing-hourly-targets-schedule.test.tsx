@@ -60,9 +60,9 @@ describe("Pressing weekly KG schedule editor", () => {
 
     expect(await screen.findByText("Sunday · off")).toBeTruthy();
     expect(screen.getByText(/Use 0 KG for an hour with no required target/)).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Sunday" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Sunday" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Wednesday" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Wednesday" }));
     fireEvent.change(screen.getByLabelText("Wednesday target for 11:00–12:00"), { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Wednesday schedule" }));
 
