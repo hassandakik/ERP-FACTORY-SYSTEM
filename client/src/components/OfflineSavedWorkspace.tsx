@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { db, type OfflineColdStartTicket } from "@/lib/db";
 import { getOfflineReadGrant } from "@/lib/offline/offlineReadCacheFindColdStartTicket";
 import { openColdStartTicket, parseVerifiedIdentityResponses } from "@/lib/offline/saveVerifiedOfflineReadBatchHelpers";
@@ -62,6 +62,7 @@ async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string)
 /** Isolated read-only viewer: never mounts authenticated ERP providers, never
  * changes the server session and never sends business requests. */
 export function OfflineSavedWorkspace() {
+  const generation = useRef(0);
   const [tickets, setTickets] = useState<OfflineColdStartTicket[]>([]);
   const [selected, setSelected] = useState("");
   const [passphrase, setPassphrase] = useState("");
@@ -72,28 +73,43 @@ export function OfflineSavedWorkspace() {
   const [search, setSearch] = useState("");
   useEffect(() => {
     let active = true;
-    const clear = () => { if (active) { setWorkspace(null); setPassphrase(""); } };
+    const clear = () => { generation.current++; if (active) { setWorkspace(null); setPassphrase(""); } };
     void availableTickets().then((items) => { if (active) { setTickets(items); setSelected(items[0]?.key ?? ""); } }).catch(() => {});
     const timer = window.setInterval(() => {
-      setWorkspace((value) => value && value.expiresAt > Date.now() ? value : null);
+      setWorkspace((value) => value && value.expiresAt > Date.now() ? {...value} : null);
     }, 1000);
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === "erp_offline_logout_broadcast" || event.key === "erp:permissions-revalidate") clear();
     };
     window.addEventListener("storage", onStorage);
-    return () => { active = false; clearInterval(timer); window.removeEventListener("storage", onStorage); };
+    return () => { active = false; generation.current++; clearInterval(timer); window.removeEventListener("storage", onStorage); };
   }, []);
   const unlock = async () => {
     const ticket = tickets.find((item) => item.key === selected);
     if (!ticket || busy) return;
+    const attempt = ++generation.current;
     setBusy(true); setError(""); setWorkspace(null);
     try {
       const result = await openWorkspace(ticket, passphrase);
+      if (attempt !== generation.current) return;
       if (result) { setWorkspace(result); setIndex(0); setSearch(""); }
       else setError("Saved workspace unavailable or expired.");
     } catch { setError("Unable to unlock this saved workspace."); }
     finally { setPassphrase(""); setBusy(false); }
   };
+  useEffect(() => {
+    if (!workspace) return;
+    let active = true;
+    const verify = async () => {
+      try {
+        const ticket = await db.offlineColdStartTickets.get(workspace.ticket.key);
+        if (active && ticket?.sealed !== workspace.ticket.sealed) { generation.current++; setWorkspace(null); }
+      } catch { if (active) setWorkspace(null); }
+    };
+    void verify();
+    const timer = setInterval(verify, 2000);
+    return () => { active = false; clearInterval(timer); };
+  }, [workspace?.ticket]);
   const read = workspace?.reads[index];
   let rows: Record<string, unknown>[] = [];
   let raw = "";
@@ -121,7 +137,7 @@ export function OfflineSavedWorkspace() {
     </form> : <>
       <h1 className="text-xl font-semibold">{workspace.name}</h1>
       <p>Available until {new Date(workspace.expiresAt).toLocaleString()}</p>
-      <Button variant="outline" onClick={() => { setWorkspace(null); setSearch(""); }}>Lock / switch company</Button>
+      <Button variant="outline" onClick={() => { generation.current++; setWorkspace(null); setSearch(""); }}>Lock / switch company</Button>
       <select className="w-full border rounded p-2 bg-background" value={index} onChange={(e) => { setIndex(Number(e.target.value)); setSearch(""); }}>
         {workspace.reads.map((item,i) => <option key={i} value={i}>{item.label}</option>)}
       </select>
