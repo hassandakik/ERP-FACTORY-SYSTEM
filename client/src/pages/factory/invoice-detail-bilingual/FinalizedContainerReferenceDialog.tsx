@@ -24,23 +24,11 @@ const referenceSchema = z.object({
 type ReferenceValues = z.infer<typeof referenceSchema>;
 const EMPTY: ReferenceValues = { reference: "", unitPrice: "", reason: "", confirmed: false };
 
-export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetail }) {
-  const [open, setOpen] = useState(false);
-  const [action, setAction] = useState<"add" | "remove">("add");
-  const { toast } = useToast();
-  const form = useFormDialogForm(referenceSchema, EMPTY);
-  const reference = form.watch("reference");
-  // Any change to what is being corrected needs a fresh confirmation.
-  const unconfirm = () => {
-    if (form.getValues("confirmed")) form.setValue("confirmed", false, { shouldValidate: true });
-  };
-  const switchAction = (next: "add" | "remove") => {
-    setAction(next);
-    form.reset(EMPTY);
-  };
+type ReferenceAction = "add" | "remove";
 
-  const matched = (order.bales ?? []).find((b) => b.baleReference.toLowerCase() === reference.trim().toLowerCase());
-  const mutation = useMutation({
+function useReferenceCorrectionMutation(order: OrderDetail, action: ReferenceAction, onSaved: () => void) {
+  const { toast } = useToast();
+  return useMutation({
     mutationFn: async (values: ReferenceValues) => {
       const response = await fetch("/api/factory/finalized-sale-returns/apply", {
         method: "POST",
@@ -69,11 +57,60 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
         title: action === "add" ? "REF added to finalized invoice" : "REF returned to stock",
         description: result.reference + " · Invoice total: " + result.originalTotal + " → " + result.revisedTotal,
       });
-      setOpen(false);
+      onSaved();
     },
     onError: (error: Error) =>
       toast({ title: "Correction not saved", description: error.message, variant: "destructive" }),
   });
+}
+
+function ReferenceActionToggle({
+  action,
+  disabled,
+  onSwitch,
+}: {
+  action: ReferenceAction;
+  disabled: boolean;
+  onSwitch: (next: ReferenceAction) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <Button
+        type="button"
+        variant={action === "add" ? "default" : "outline"}
+        disabled={disabled}
+        onClick={() => onSwitch("add")}
+      >
+        <Plus className="me-2 h-4 w-4" /> Add REF
+      </Button>
+      <Button
+        type="button"
+        variant={action === "remove" ? "default" : "outline"}
+        disabled={disabled}
+        onClick={() => onSwitch("remove")}
+      >
+        <Minus className="me-2 h-4 w-4" /> Remove REF
+      </Button>
+    </div>
+  );
+}
+
+export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetail }) {
+  const [open, setOpen] = useState(false);
+  const [action, setAction] = useState<ReferenceAction>("add");
+  const form = useFormDialogForm(referenceSchema, EMPTY);
+  const reference = form.watch("reference");
+  // Any change to what is being corrected needs a fresh confirmation.
+  const unconfirm = () => {
+    if (form.getValues("confirmed")) form.setValue("confirmed", false, { shouldValidate: true });
+  };
+  const switchAction = (next: ReferenceAction) => {
+    setAction(next);
+    form.reset(EMPTY);
+  };
+
+  const matched = (order.bales ?? []).find((b) => b.baleReference.toLowerCase() === reference.trim().toLowerCase());
+  const mutation = useReferenceCorrectionMutation(order, action, () => setOpen(false));
 
   return (
     <>
@@ -102,24 +139,7 @@ export function FinalizedContainerReferenceDialog({ order }: { order: OrderDetai
         contentClassName="max-w-md"
         submitTestId="button-save-finalized-ref"
       >
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant={action === "add" ? "default" : "outline"}
-            disabled={mutation.isPending}
-            onClick={() => switchAction("add")}
-          >
-            <Plus className="me-2 h-4 w-4" /> Add REF
-          </Button>
-          <Button
-            type="button"
-            variant={action === "remove" ? "default" : "outline"}
-            disabled={mutation.isPending}
-            onClick={() => switchAction("remove")}
-          >
-            <Minus className="me-2 h-4 w-4" /> Remove REF
-          </Button>
-        </div>
+        <ReferenceActionToggle action={action} disabled={mutation.isPending} onSwitch={switchAction} />
         <FormTextField
           control={form.control}
           name="reference"

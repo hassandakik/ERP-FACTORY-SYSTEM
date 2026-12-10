@@ -1,7 +1,7 @@
 // Extracted from ./InventoryRepair.tsx
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle } from "lucide-react";
 
@@ -29,6 +29,68 @@ export interface RebuildResult {
   discrepancies: Discrepancy[];
   warnings: string[];
 }
+
+const DISCREPANCY_COLUMNS: DataTableColumn<Discrepancy>[] = [
+  {
+    id: "location",
+    header: "Location",
+    phone: "title",
+    cellProps: (_d, i) => ({ "data-testid": `text-location-${i}` }),
+    cell: (d) => d.locationName,
+  },
+  {
+    id: "item",
+    header: "Stock Item",
+    cellProps: (_d, i) => ({ "data-testid": `text-item-${i}` }),
+    cell: (d) => d.stockItemName,
+  },
+  {
+    id: "code",
+    header: "Code",
+    cellProps: (_d, i) => ({ "data-testid": `text-code-${i}` }),
+    cell: (d) => d.stockItemCode,
+  },
+  {
+    id: "currentQty",
+    header: "Current Qty",
+    numeric: true,
+    cellProps: (_d, i) => ({ "data-testid": `text-current-qty-${i}` }),
+    cell: (d) => d.currentQty.toFixed(3),
+  },
+  {
+    id: "expectedQty",
+    header: "Expected Qty",
+    numeric: true,
+    cellProps: (_d, i) => ({ "data-testid": `text-expected-qty-${i}` }),
+    cell: (d) => d.expectedQty.toFixed(3),
+  },
+  {
+    id: "difference",
+    header: "Qty Diff",
+    numeric: true,
+    cellProps: (_d, i) => ({ "data-testid": `text-difference-${i}` }),
+    cell: (d) => (
+      <span className={d.difference > 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}>
+        {d.difference > 0 ? "+" : ""}
+        {d.difference.toFixed(3)}
+      </span>
+    ),
+  },
+  {
+    id: "currentValue",
+    header: "Current Value",
+    numeric: true,
+    cellProps: (_d, i) => ({ "data-testid": `text-current-value-${i}` }),
+    cell: (d) => d.currentValue.toFixed(2),
+  },
+  {
+    id: "expectedValue",
+    header: "Expected Value",
+    numeric: true,
+    cellProps: (_d, i) => ({ "data-testid": `text-expected-value-${i}` }),
+    cell: (d) => d.expectedValue.toFixed(2),
+  },
+];
 
 export function InventoryRepairSummaryCard({
   result,
@@ -107,71 +169,7 @@ export function InventoryRepairSummaryCard({
               rows={result.discrepancies}
               rowKey={(d) => `${d.locationId}-${d.stockItemId}`}
               rowProps={(_d, i) => ({ "data-testid": `row-discrepancy-${i}` })}
-              columns={[
-                {
-                  id: "location",
-                  header: "Location",
-                  phone: "title",
-                  cellProps: (_d, i) => ({ "data-testid": `text-location-${i}` }),
-                  cell: (d) => d.locationName,
-                },
-                {
-                  id: "item",
-                  header: "Stock Item",
-                  cellProps: (_d, i) => ({ "data-testid": `text-item-${i}` }),
-                  cell: (d) => d.stockItemName,
-                },
-                {
-                  id: "code",
-                  header: "Code",
-                  cellProps: (_d, i) => ({ "data-testid": `text-code-${i}` }),
-                  cell: (d) => d.stockItemCode,
-                },
-                {
-                  id: "currentQty",
-                  header: "Current Qty",
-                  numeric: true,
-                  cellProps: (_d, i) => ({ "data-testid": `text-current-qty-${i}` }),
-                  cell: (d) => d.currentQty.toFixed(3),
-                },
-                {
-                  id: "expectedQty",
-                  header: "Expected Qty",
-                  numeric: true,
-                  cellProps: (_d, i) => ({ "data-testid": `text-expected-qty-${i}` }),
-                  cell: (d) => d.expectedQty.toFixed(3),
-                },
-                {
-                  id: "difference",
-                  header: "Qty Diff",
-                  numeric: true,
-                  cellProps: (_d, i) => ({ "data-testid": `text-difference-${i}` }),
-                  cell: (d) => (
-                    <span
-                      className={
-                        d.difference > 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
-                      }
-                    >
-                      {d.difference > 0 ? "+" : ""}
-                      {d.difference.toFixed(3)}
-                    </span>
-                  ),
-                },
-                {
-                  id: "currentValue",
-                  header: "Current Value",
-                  numeric: true,
-                  cellProps: (_d, i) => ({ "data-testid": `text-current-value-${i}` }),
-                  cell: (d) => d.currentValue.toFixed(2),
-                },
-                {
-                  id: "expectedValue",
-                  header: "Expected Value",
-                  numeric: true,
-                  cellProps: (_d, i) => ({ "data-testid": `text-expected-value-${i}` }),
-                  cell: (d) => d.expectedValue.toFixed(2),
-                },
-              ]}
+              columns={DISCREPANCY_COLUMNS}
             />
           </CardContent>
         </Card>

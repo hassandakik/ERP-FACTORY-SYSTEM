@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogBody,
@@ -11,11 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { planRetailReceiptLabelJob } from "./retailSupplierReceiptLabels";
+import { RetailLabelItemRow } from "./RetailLabelItemRow";
 import {
   useRetailLabelPrinter,
   type RetailLabelLayout,
@@ -37,6 +36,22 @@ export {
 // Retail printers use one standard roll size. Keep the other renderers/API layouts
 // available for historical jobs, but do not let a saved browser preference override this.
 const RETAIL_PRINT_LAYOUT: RetailLabelLayout = "thermal-58x40";
+
+/** Throws unless the server returned one label entry per requested item, in order, with the same copies. */
+function assertCompleteLabelJob(
+  labels: RetailLabelData[],
+  requestedItems: Array<{ variantId: number; copies: number }>
+) {
+  if (
+    !Array.isArray(labels) ||
+    labels.length !== requestedItems.length ||
+    requestedItems.some(
+      (item, index) => labels[index]?.variantId !== item.variantId || labels[index]?.copies !== item.copies
+    )
+  ) {
+    throw new Error("The server returned an incomplete barcode print job");
+  }
+}
 
 export function RetailLabelPrintDialog({
   open,
@@ -93,16 +108,7 @@ export function RetailLabelPrintDialog({
         items: requestedItems,
       });
       const body = (await response.json()) as { labels: RetailLabelData[] };
-      if (
-        !Array.isArray(body.labels) ||
-        body.labels.length !== requestedItems.length ||
-        requestedItems.some(
-          (item, index) =>
-            body.labels[index]?.variantId !== item.variantId || body.labels[index]?.copies !== item.copies
-        )
-      ) {
-        throw new Error("The server returned an incomplete barcode print job");
-      }
+      assertCompleteLabelJob(body.labels, requestedItems);
       await print(body.labels, RETAIL_PRINT_LAYOUT, () => {
         // The browser reports the end of its print dialog, not physical printer success.
         // Only advance the prepared batch once; retries of the same prepared sheet
@@ -208,63 +214,18 @@ export function RetailLabelPrintDialog({
               </div>
               <div className="min-w-0 space-y-2">
                 {items.map((item) => (
-                  <div key={item.variantId} className="flex min-w-0 items-center gap-2 rounded-md border p-2 sm:gap-3">
-                    {receiptMode && (
-                      <Checkbox
-                        aria-label={t("retail.retailLabels.include", { title: String(item.title) })}
-                        checked={selected.has(item.variantId)}
-                        disabled={(remaining[item.variantId] ?? 0) === 0 || busy || printing}
-                        onCheckedChange={(checked) =>
-                          setSelected((current) => {
-                            const next = new Set(current);
-                            if (checked === true) next.add(item.variantId);
-                            else next.delete(item.variantId);
-                            return next;
-                          })
-                        }
-                      />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="whitespace-normal text-sm font-medium [overflow-wrap:anywhere]" data-no-translate>
-                        {item.title}
-                      </div>
-                      <div className="break-all font-mono text-xs text-muted-foreground">{item.barcode}</div>
-                      {receiptMode && (
-                        <div className="text-xs text-muted-foreground">
-                          {tNode("retail.retailLabels.receivedUnprepared", {
-                            receivedQuantity: item.receivedQuantity ?? 0,
-                          })}{" "}
-                          {remaining[item.variantId] ?? 0}
-                        </div>
-                      )}
-                    </div>
-                    {receiptMode ? (
-                      <div className="w-20 shrink-0 text-end text-sm tabular-nums">
-                        {receiptJob.find((entry) => entry.variantId === item.variantId)?.copies ?? 0}
-                        <span className="block text-xs text-muted-foreground">
-                          {t("retail.retailLabels.thisBatch")}
-                        </span>
-                      </div>
-                    ) : (
-                      <NumericInput
-                        min={0}
-                        max={1000000}
-                        disabled={busy || printing}
-                        className="w-20 min-w-0 shrink-0"
-                        aria-label={t("retail.retailLabels.copies")}
-                        value={copies[item.variantId] ?? 1}
-                        onChange={(event) =>
-                          setCopies((current) => ({
-                            ...current,
-                            [item.variantId]: Math.min(
-                              1000000,
-                              Math.max(0, Math.round(Number(event.target.value) || 0))
-                            ),
-                          }))
-                        }
-                      />
-                    )}
-                  </div>
+                  <RetailLabelItemRow
+                    key={item.variantId}
+                    item={item}
+                    receiptMode={receiptMode}
+                    disabled={busy || printing}
+                    remaining={remaining[item.variantId] ?? 0}
+                    batchCopies={receiptJob.find((entry) => entry.variantId === item.variantId)?.copies ?? 0}
+                    selected={selected.has(item.variantId)}
+                    setSelected={setSelected}
+                    copies={copies[item.variantId] ?? 1}
+                    setCopies={setCopies}
+                  />
                 ))}
               </div>
             </div>

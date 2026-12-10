@@ -1,19 +1,15 @@
 import * as React from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import type { TableDensity } from "@/hooks/use-table-prefs";
-import { cn } from "@/lib/utils";
 
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 
 import { DataTableCards } from "./data-table-cards";
+import { DataTableDesktopRow, DataTableFooter, DataTableStateBody, HeaderCell } from "./data-table-desktop";
 import {
-  ALIGN_CLASS,
-  cellClassName,
-  columnAlign,
   nextSort,
-  renderCellContent,
   sortRows,
   visibleColumns,
   type DataTableColumn,
@@ -22,7 +18,7 @@ import {
   type DataTableSort,
 } from "./data-table-model";
 import { buildRowHandlers } from "./data-table-rows";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow, TableRowHeader } from "./table";
+import { Table, TableBody, TableHeader, TableRow } from "./table";
 
 export type {
   DataTableAlign,
@@ -90,52 +86,6 @@ const DEFAULT_EMPTY = "No records found.";
 /** Row count above which a DataTable windows its rows unless the page says `virtualize={false}`. */
 export const VIRTUALIZE_ABOVE_ROWS = 300;
 
-function SortIcon({ direction }: { direction?: "asc" | "desc" }) {
-  const Icon = direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ArrowUpDown;
-  return <Icon aria-hidden="true" className={cn("h-3 w-3 shrink-0", !direction && "opacity-40")} />;
-}
-
-function HeaderCell<Row>({
-  column,
-  sort,
-  onSort,
-}: {
-  column: DataTableColumn<Row>;
-  sort: DataTableSort | null | undefined;
-  onSort: (columnId: string) => void;
-}) {
-  const align = columnAlign(column);
-  const direction = sort?.columnId === column.id ? sort.direction : undefined;
-  return (
-    <TableHead
-      {...column.headerProps}
-      aria-sort={
-        column.sortable ? (direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none") : undefined
-      }
-      className={cn(ALIGN_CLASS[align], column.headerClassName, column.headerProps?.className)}
-      style={{ width: column.width, ...column.headerProps?.style }}
-    >
-      {column.sortable ? (
-        <button
-          type="button"
-          onClick={() => onSort(column.id)}
-          className={cn(
-            "inline-flex min-h-6 items-center gap-1 uppercase hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-            align === "end" && "flex-row-reverse"
-          )}
-        >
-          <span>{column.header}</span>
-          <SortIcon direction={direction} />
-        </button>
-      ) : column.header === "" && column.label ? (
-        <span className="sr-only">{column.label}</span>
-      ) : (
-        column.header
-      )}
-    </TableHead>
-  );
-}
-
 function stateContent(props: {
   loading?: boolean;
   error?: unknown;
@@ -168,23 +118,12 @@ function stateContent(props: {
   return null;
 }
 
-/**
- * The shared data table. Columns are configuration (header, cell, alignment, formatting, width,
- * sorting, footer, phone role); the kit `Table` supplies the scroll region and sticky header on
- * tablet and desktop, and phones get one card per row.
- */
-export function DataTable<Row>(props: DataTableProps<Row>) {
-  const {
-    rows,
-    rowKey,
-    onSortChange,
-    defaultSort = null,
-    mobileLayout = "cards",
-    renderRowDetail,
-    headerRows,
-    footerRows,
-  } = props;
-  const columns = visibleColumns(props.columns);
+/** Controlled or uncontrolled sort state; controlled sorting means the page already orders the rows. */
+function useDataTableSort<Row>(
+  props: Pick<DataTableProps<Row>, "rows" | "sort" | "onSortChange" | "defaultSort">,
+  columns: DataTableColumn<Row>[]
+) {
+  const { rows, onSortChange, defaultSort = null } = props;
   const [ownSort, setOwnSort] = React.useState<DataTableSort | null>(defaultSort);
   const controlled = props.sort !== undefined;
   const sort = controlled ? props.sort : ownSort;
@@ -195,6 +134,27 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
   };
   // Controlled sorting means the page already orders the rows (often on the server).
   const orderedRows = controlled ? rows : sortRows(rows, columns, sort);
+  return { sort, onSort, orderedRows };
+}
+
+/** Whether the desktop table windows its rows (see `virtualize`). */
+function isWindowed<Row>(props: DataTableProps<Row>, columns: DataTableColumn<Row>[], rowCount: number): boolean {
+  // A merged cell cannot span two chunk <tbody>s, so tables with rowSpan columns only window on request.
+  return (
+    props.virtualize ??
+    Boolean(props.chunked || (rowCount > VIRTUALIZE_ABOVE_ROWS && !columns.some((column) => column.rowSpan)))
+  );
+}
+
+/**
+ * The shared data table. Columns are configuration (header, cell, alignment, formatting, width,
+ * sorting, footer, phone role); the kit `Table` supplies the scroll region and sticky header on
+ * tablet and desktop, and phones get one card per row.
+ */
+export function DataTable<Row>(props: DataTableProps<Row>) {
+  const { rowKey, mobileLayout = "cards", renderRowDetail, headerRows, footerRows } = props;
+  const columns = visibleColumns(props.columns);
+  const { sort, onSort, orderedRows } = useDataTableSort(props, columns);
   const handlers = buildRowHandlers(props);
   const state = stateContent(props);
   const isPhone = useErpPhoneLayout();
@@ -215,54 +175,17 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     );
   }
 
-  const renderRow = (row: Row, index: number) => {
-    const { className: rowClass, ...rowAttributes } = handlers.rowAttributes(row, index);
-    const detail = renderRowDetail?.(row, index);
-    return (
-      <React.Fragment key={rowKey(row, index)}>
-        <TableRow
-          {...rowAttributes}
-          className={cn(
-            handlers.clickable &&
-              "cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-            rowClass
-          )}
-        >
-          {columns.map((column) => {
-            const span = column.rowSpan?.(row, index);
-            if (span === 0) return null;
-            const extra = column.cellProps?.(row, index);
-            const Cell = column.rowHeader ? TableRowHeader : TableCell;
-            return (
-              <Cell
-                key={column.id}
-                rowSpan={span && span > 1 ? span : undefined}
-                {...extra}
-                className={cn(
-                  ALIGN_CLASS[columnAlign(column)],
-                  column.numeric && "whitespace-nowrap tabular-nums",
-                  cellClassName(column, row, index),
-                  extra?.className
-                )}
-              >
-                {renderCellContent(column, row, index)}
-              </Cell>
-            );
-          })}
-        </TableRow>
-        {detail ? (
-          <TableRow data-data-table-detail="">
-            <TableCell colSpan={columns.length}>{detail}</TableCell>
-          </TableRow>
-        ) : null}
-      </React.Fragment>
-    );
-  };
+  const renderRow = (row: Row, index: number) => (
+    <DataTableDesktopRow
+      key={rowKey(row, index)}
+      columns={columns}
+      row={row}
+      index={index}
+      handlers={handlers}
+      detail={renderRowDetail?.(row, index)}
+    />
+  );
   const hasColumnFooter = columns.some((column) => column.footer != null);
-  // A merged cell cannot span two chunk <tbody>s, so tables with rowSpan columns only window on request.
-  const windowed =
-    props.virtualize ??
-    (props.chunked || (orderedRows.length > VIRTUALIZE_ABOVE_ROWS && !columns.some((column) => column.rowSpan)));
   return (
     <Table
       data-testid={props["data-testid"]}
@@ -287,14 +210,8 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         </TableRow>
       </TableHeader>
       {state ? (
-        <TableBody>
-          <TableRow>
-            <TableCell colSpan={columns.length} className="py-8 text-center text-sm text-muted-foreground">
-              {state}
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      ) : windowed ? (
+        <DataTableStateBody colSpan={columns.length} state={state} />
+      ) : isWindowed(props, columns, orderedRows.length) ? (
         <DirectoryChunks
           table
           columns={columns.length}
@@ -305,25 +222,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         <TableBody>{orderedRows.map(renderRow)}</TableBody>
       )}
       {hasColumnFooter || footerRows ? (
-        <TableFooter>
-          {hasColumnFooter && !state ? (
-            <TableRow>
-              {columns.map((column) => (
-                <TableCell
-                  key={column.id}
-                  className={cn(
-                    ALIGN_CLASS[columnAlign(column)],
-                    column.numeric && "whitespace-nowrap tabular-nums",
-                    column.footerClassName
-                  )}
-                >
-                  {column.footer}
-                </TableCell>
-              ))}
-            </TableRow>
-          ) : null}
-          {footerRows}
-        </TableFooter>
+        <DataTableFooter columns={columns} showColumnFooter={hasColumnFooter && !state} footerRows={footerRows} />
       ) : null}
     </Table>
   );

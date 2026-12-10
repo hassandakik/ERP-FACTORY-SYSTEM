@@ -80,8 +80,84 @@ const LABELS: Array<[keyof RetailAccountingSettings, string]> = [
   ["storeCreditLedgerAccountId", "Store credit liability"],
 ];
 
-export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
+function RetailFinancialReconciliationCard({
+  summary,
+  problems,
+}: {
+  summary: Reconciliation["summary"] | undefined;
+  problems: ReconciliationRow[];
+}) {
   const { t, tNode } = useModuleTranslation(retailCatalog);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{t("retail.retailFinancialPanel.retailFinancialReconciliation")}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {summary ? (
+          <>
+            <div className="grid grid-cols-3 gap-2 text-sm">
+              <div className="rounded-md border p-2">
+                <div className="text-xs text-muted-foreground">{t("retail.retailFinancialPanel.salesChecked")}</div>
+                <strong>{summary.sales}</strong>
+              </div>
+              <div className="rounded-md border p-2">
+                <div className="text-xs text-muted-foreground">
+                  {t("retail.retailFinancialPanel.paymentMismatches")}
+                </div>
+                <strong className={summary.paymentMismatches ? "text-destructive" : ""}>
+                  {summary.paymentMismatches}
+                </strong>
+              </div>
+              <div className="rounded-md border p-2">
+                <div className="text-xs text-muted-foreground">
+                  {t("retail.retailFinancialPanel.missingAccounting")}
+                </div>
+                <strong className={summary.missingAccounting ? "text-destructive" : ""}>
+                  {summary.missingAccounting}
+                </strong>
+              </div>
+            </div>
+            {!problems.length ? (
+              <div className="flex items-center gap-2 rounded-md border border-success-soft-border bg-success-soft p-3 text-sm">
+                <CheckCircle2 className="h-4 w-4" />{" "}
+                {t("retail.retailFinancialPanel.retailSalesPaymentsAndAccountingAre")}
+              </div>
+            ) : (
+              <div className="max-h-64 space-y-2 overflow-y-auto">
+                {problems.slice(0, 50).map((row) => (
+                  <div key={row.sale_id} className="rounded-md border border-destructive/30 p-2 text-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="flex items-center gap-1">
+                        <AlertTriangle className="h-4 w-4 text-destructive" />{" "}
+                        {tNode("retail.retailFinancialPanel.sale", { sale_id: row.sale_id })}
+                      </strong>
+                      <span>{new Date(row.created_at).toLocaleString()}</span>
+                    </div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {tNode("retail.retailFinancialPanel.salePaidRefunds", {
+                        totalAmount: row.totalAmount.toFixed(2),
+                        payments: row.payments.toFixed(2),
+                        refunds: row.refunds.toFixed(2),
+                      })}
+                      {row.accountingMissing ? " · accounting missing" : ""}
+                      {row.paymentMismatch ? " · payment mismatch" : ""}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="text-sm text-muted-foreground">{t("retail.retailFinancialPanel.loadingReconciliation")}</div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
+  const { t } = useModuleTranslation(retailCatalog);
 
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -227,74 +303,7 @@ export function RetailFinancialPanel({ companyKey }: { companyKey: number }) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">
-              {t("retail.retailFinancialPanel.retailFinancialReconciliation")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {summary ? (
-              <>
-                <div className="grid grid-cols-3 gap-2 text-sm">
-                  <div className="rounded-md border p-2">
-                    <div className="text-xs text-muted-foreground">{t("retail.retailFinancialPanel.salesChecked")}</div>
-                    <strong>{summary.sales}</strong>
-                  </div>
-                  <div className="rounded-md border p-2">
-                    <div className="text-xs text-muted-foreground">
-                      {t("retail.retailFinancialPanel.paymentMismatches")}
-                    </div>
-                    <strong className={summary.paymentMismatches ? "text-destructive" : ""}>
-                      {summary.paymentMismatches}
-                    </strong>
-                  </div>
-                  <div className="rounded-md border p-2">
-                    <div className="text-xs text-muted-foreground">
-                      {t("retail.retailFinancialPanel.missingAccounting")}
-                    </div>
-                    <strong className={summary.missingAccounting ? "text-destructive" : ""}>
-                      {summary.missingAccounting}
-                    </strong>
-                  </div>
-                </div>
-                {!problems.length ? (
-                  <div className="flex items-center gap-2 rounded-md border border-success-soft-border bg-success-soft p-3 text-sm">
-                    <CheckCircle2 className="h-4 w-4" />{" "}
-                    {t("retail.retailFinancialPanel.retailSalesPaymentsAndAccountingAre")}
-                  </div>
-                ) : (
-                  <div className="max-h-64 space-y-2 overflow-y-auto">
-                    {problems.slice(0, 50).map((row) => (
-                      <div key={row.sale_id} className="rounded-md border border-destructive/30 p-2 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <strong className="flex items-center gap-1">
-                            <AlertTriangle className="h-4 w-4 text-destructive" />{" "}
-                            {tNode("retail.retailFinancialPanel.sale", { sale_id: row.sale_id })}
-                          </strong>
-                          <span>{new Date(row.created_at).toLocaleString()}</span>
-                        </div>
-                        <div className="mt-1 text-xs text-muted-foreground">
-                          {tNode("retail.retailFinancialPanel.salePaidRefunds", {
-                            totalAmount: row.totalAmount.toFixed(2),
-                            payments: row.payments.toFixed(2),
-                            refunds: row.refunds.toFixed(2),
-                          })}
-                          {row.accountingMissing ? " · accounting missing" : ""}
-                          {row.paymentMismatch ? " · payment mismatch" : ""}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="text-sm text-muted-foreground">
-                {t("retail.retailFinancialPanel.loadingReconciliation")}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <RetailFinancialReconciliationCard summary={summary} problems={problems} />
       </div>
       {accounts ? (
         <RetailLedgerPanel companyKey={companyKey} ledgers={accounts.ledgers} banks={accounts.banks} />

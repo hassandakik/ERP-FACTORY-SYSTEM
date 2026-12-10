@@ -1,7 +1,7 @@
 // Extracted from ./FactoryProductionAccounting.tsx
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Label } from "@/components/ui/label";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -20,6 +20,140 @@ export function severityLabel(s: Severity) {
 function statLabel(s: string) {
   return s.replace(/([A-Z])/g, " $1").trim();
 }
+
+function invoiceColumns(voucher: (id: number) => string): DataTableColumn<Invoice>[] {
+  return [
+    {
+      id: "order",
+      header: "Order / container",
+      cell: (row) => (
+        <>
+          #{row.orderId}
+          <div className="text-xs text-muted-foreground">{row.invoiceNumber || row.containerNumber || "—"}</div>
+        </>
+      ),
+    },
+    {
+      id: "status",
+      header: "Status / date",
+      cell: (row) => (
+        <>
+          {row.status}
+          <div className="text-xs text-muted-foreground">{row.invoiceDate}</div>
+        </>
+      ),
+    },
+    {
+      id: "amount",
+      header: "Invoice amount",
+      numeric: true,
+      cell: (row) => (
+        <>
+          {row.grandTotal}
+          {row.status === "FINALIZED" && (
+            <div className="text-xs text-muted-foreground">Invoice net: {row.expectedReceivableNative}</div>
+          )}
+        </>
+      ),
+    },
+    {
+      id: "cost",
+      header: "Bale cost USD",
+      numeric: true,
+      cell: (row) => (
+        <>
+          {row.costOfBalesUsd}
+          <div className="text-xs text-muted-foreground">{row.bales} bales</div>
+        </>
+      ),
+    },
+    {
+      id: "voucher",
+      header: "Voucher",
+      cell: (row) =>
+        row.postedVoucherId ? (
+          <a className="underline" href={voucher(row.postedVoucherId)}>
+            #{row.postedVoucherId}
+          </a>
+        ) : (
+          <span className="text-xs text-muted-foreground">No GL invoice</span>
+        ),
+    },
+    {
+      id: "audit",
+      header: "Audit",
+      cell: (row) => (
+        <>
+          <span className={row.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
+            {severityLabel(row.severity)}
+          </span>
+          {row.issues.map((msg, i) => (
+            <div key={i} className="text-xs">
+              {msg}
+            </div>
+          ))}
+        </>
+      ),
+    },
+  ];
+}
+
+const CONTAINER_COLUMNS: DataTableColumn<Container>[] = [
+  {
+    id: "container",
+    header: "Container",
+    cell: (c) => (
+      <>
+        {c.number}
+        <div className="text-xs text-muted-foreground">{c.status}</div>
+      </>
+    ),
+  },
+  {
+    id: "fx",
+    header: "Native FX",
+    cell: (c) => (
+      <>
+        {c.currency}
+        <div className="text-xs">{c.rateConfirmed ? "Rate confirmed" : "Unconfirmed"}</div>
+      </>
+    ),
+  },
+  {
+    id: "kg",
+    header: "Received KG",
+    numeric: true,
+    cell: (c) => (
+      <>
+        {c.receiptKg}
+        <div className="text-xs text-muted-foreground">Raw {c.rawReceivedKg}</div>
+      </>
+    ),
+  },
+  { id: "receipt", header: "Receipt USD", numeric: true, cell: (c) => c.receiptsUsd ?? "Unverified" },
+  {
+    id: "remaining",
+    header: "Raw remaining USD",
+    numeric: true,
+    cell: (c) => c.rawRemainingUsd ?? "Unverified",
+  },
+  {
+    id: "audit",
+    header: "Audit",
+    cell: (row) => (
+      <>
+        <span className={row.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
+          {severityLabel(row.severity)}
+        </span>
+        {row.issues.map((msg, i) => (
+          <div key={i} className="text-xs">
+            {msg}
+          </div>
+        ))}
+      </>
+    ),
+  },
+];
 
 export function FactoryProductionSourceReviewCard({
   report,
@@ -93,82 +227,7 @@ export function FactoryProductionSourceReviewCard({
           <DataTable
             maxHeight="650px"
             emptyMessage="No orders match these filters."
-            columns={[
-              {
-                id: "order",
-                header: "Order / container",
-                cell: (row) => (
-                  <>
-                    #{row.orderId}
-                    <div className="text-xs text-muted-foreground">
-                      {row.invoiceNumber || row.containerNumber || "—"}
-                    </div>
-                  </>
-                ),
-              },
-              {
-                id: "status",
-                header: "Status / date",
-                cell: (row) => (
-                  <>
-                    {row.status}
-                    <div className="text-xs text-muted-foreground">{row.invoiceDate}</div>
-                  </>
-                ),
-              },
-              {
-                id: "amount",
-                header: "Invoice amount",
-                numeric: true,
-                cell: (row) => (
-                  <>
-                    {row.grandTotal}
-                    {row.status === "FINALIZED" && (
-                      <div className="text-xs text-muted-foreground">Invoice net: {row.expectedReceivableNative}</div>
-                    )}
-                  </>
-                ),
-              },
-              {
-                id: "cost",
-                header: "Bale cost USD",
-                numeric: true,
-                cell: (row) => (
-                  <>
-                    {row.costOfBalesUsd}
-                    <div className="text-xs text-muted-foreground">{row.bales} bales</div>
-                  </>
-                ),
-              },
-              {
-                id: "voucher",
-                header: "Voucher",
-                cell: (row) =>
-                  row.postedVoucherId ? (
-                    <a className="underline" href={voucher(row.postedVoucherId)}>
-                      #{row.postedVoucherId}
-                    </a>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">No GL invoice</span>
-                  ),
-              },
-              {
-                id: "audit",
-                header: "Audit",
-                cell: (row) => (
-                  <>
-                    <span className={row.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
-                      {severityLabel(row.severity)}
-                    </span>
-                    {row.issues.map((msg, i) => (
-                      <div key={i} className="text-xs">
-                        {msg}
-                      </div>
-                    ))}
-                  </>
-                ),
-              },
-            ]}
+            columns={invoiceColumns(voucher)}
             rows={invoices}
             rowKey={(row) => row.orderId}
             rowProps={() => ({ className: "align-top" })}
@@ -177,62 +236,7 @@ export function FactoryProductionSourceReviewCard({
           <DataTable
             maxHeight="650px"
             emptyMessage="No containers match these filters."
-            columns={[
-              {
-                id: "container",
-                header: "Container",
-                cell: (c) => (
-                  <>
-                    {c.number}
-                    <div className="text-xs text-muted-foreground">{c.status}</div>
-                  </>
-                ),
-              },
-              {
-                id: "fx",
-                header: "Native FX",
-                cell: (c) => (
-                  <>
-                    {c.currency}
-                    <div className="text-xs">{c.rateConfirmed ? "Rate confirmed" : "Unconfirmed"}</div>
-                  </>
-                ),
-              },
-              {
-                id: "kg",
-                header: "Received KG",
-                numeric: true,
-                cell: (c) => (
-                  <>
-                    {c.receiptKg}
-                    <div className="text-xs text-muted-foreground">Raw {c.rawReceivedKg}</div>
-                  </>
-                ),
-              },
-              { id: "receipt", header: "Receipt USD", numeric: true, cell: (c) => c.receiptsUsd ?? "Unverified" },
-              {
-                id: "remaining",
-                header: "Raw remaining USD",
-                numeric: true,
-                cell: (c) => c.rawRemainingUsd ?? "Unverified",
-              },
-              {
-                id: "audit",
-                header: "Audit",
-                cell: (row) => (
-                  <>
-                    <span className={row.severity === "critical" ? "text-destructive" : "text-muted-foreground"}>
-                      {severityLabel(row.severity)}
-                    </span>
-                    {row.issues.map((msg, i) => (
-                      <div key={i} className="text-xs">
-                        {msg}
-                      </div>
-                    ))}
-                  </>
-                ),
-              },
-            ]}
+            columns={CONTAINER_COLUMNS}
             rows={containers}
             rowKey={(c) => c.id}
             rowProps={() => ({ className: "align-top" })}
