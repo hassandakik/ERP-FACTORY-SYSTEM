@@ -68,11 +68,7 @@ export interface GitContainersAll {
 export type GitContainersResponse = GitContainersSingle | GitContainersAll;
 
 export type WarningCode =
-  | "no_open_balance"
-  | "ledger_exceeds_containers"
-  | "allocation_gap"
-  | "fuzzy_match"
-  | "no_account_linked";
+  "no_open_balance" | "ledger_exceeds_containers" | "allocation_gap" | "fuzzy_match" | "no_account_linked";
 
 export type ApiAllocStatus = "Cleared" | "Partially Cleared" | "Open";
 
@@ -95,6 +91,8 @@ export interface ApiAllocatedRow {
 }
 
 export interface ApiPreviewRow {
+  /** Visible in Tracking, not eligible for the existing prepaid workflow. */
+  trackingOnly?: boolean;
   id: number;
   containerNumber: string;
   companyId: number;

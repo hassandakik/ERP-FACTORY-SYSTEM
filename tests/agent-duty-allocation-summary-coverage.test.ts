@@ -95,7 +95,12 @@ describe("buildAgentsForCompany", () => {
         warnings: ["ledger_exceeds_containers"],
       });
       expect(by.Beta.openRows).toHaveLength(1);
-      expect(by.Beta.activePreviewRows.map((row) => row.numberPlate)).toEqual(["T 123 ABC"]);
+      expect(by.Beta.activePreviewRows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ numberPlate: "T 123 ABC" }),
+          expect.objectContaining({ numberPlate: "  ", trackingOnly: true }),
+        ])
+      );
 
       expect(by.Gamma).toMatchObject({ ledgerAccountId: partialLedger, ledgerBalance: 250, openBalance: 250 });
       expect(by.Gamma.clearedByPayments + 250).toBe(500);

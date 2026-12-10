@@ -102,6 +102,7 @@ export interface AllocatedRow extends ContainerRow {
 }
 
 export interface PreviewRow {
+  trackingOnly?: boolean;
   id: number;
   containerNumber: string;
   companyId: number;
@@ -117,7 +118,7 @@ export interface PreviewRow {
 
 // ─── Container statuses treated as "offloaded / completed" ───────────────────
 // These are included in the official FIFO balance allocation.
-// All other statuses (OTW, At Port, etc.) go to activePreviewRows.
+// Active tracking rows (OTW, At Port, etc.) go to activePreviewRows.
 // DB stores "OFFLOADED" (all-caps) via storage.offloadContainer; keep both casings.
 export const OFFLOADED_STATUSES = new Set(["Offloaded", "OFFLOADED", "Closed", "CLOSED", "Completed", "COMPLETED"]);
 
