@@ -214,13 +214,7 @@ html[data-christmas-mode="on"][data-christmas-garlands="on"] [data-pos-transfer-
   width: 5.5rem;
   height: 0.3rem;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    var(--pos-24805d),
-    var(--pos-f0ba62) 30%,
-    var(--pos-ba3e57) 65%,
-    var(--pos-24805d)
-  );
+  background: var(--pos-24805d);
   box-shadow: 0 2px 8px var(--pos-598552-a200);
 }
 @media (max-width: 1050px) {
