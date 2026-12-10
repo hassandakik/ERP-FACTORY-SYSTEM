@@ -59,7 +59,7 @@ function ComparisonTable({ model }: { model: FactoryContainerLoadingScanModel })
   );
 
   return (
-    <div className="max-h-[360px] overflow-auto border-t">
+    <div className="max-h-[360px] overflow-auto border-t max-sm:max-h-none max-sm:overflow-visible">
       <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
@@ -136,7 +136,7 @@ function LoadedBalesSummary({ model }: { model: FactoryContainerLoadingScanModel
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {model.tr("loadedByArticle")}
       </p>
-      <div className="max-h-[190px] overflow-auto rounded-xl border">
+      <div className="max-h-[190px] overflow-auto rounded-xl border max-sm:max-h-none max-sm:overflow-visible">
         <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 bg-background">
             <TableRow>

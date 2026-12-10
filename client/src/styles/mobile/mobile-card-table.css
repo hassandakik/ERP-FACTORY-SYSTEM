@@ -144,6 +144,12 @@
     color: hsl(var(--muted-foreground));
   }
 
+  /* Numeric-heavy tables opt into three fields per row (data-mobile-card-density="compact"). */
+  table[data-mobile-cards="true"][data-mobile-card-density="compact"] [data-mobile-cell="field"] {
+    flex: 1 1 calc(33.333% - 0.34rem);
+    max-width: calc(33.333% - 0.34rem);
+  }
+
   /* Author-marked long fields (notes, descriptions, inline note inputs) span the whole card. */
   table[data-mobile-cards="true"] [data-mobile-cell="wide"] {
     flex: 1 1 100%;

@@ -51,7 +51,11 @@ export function FactoryInvoicesSection({
 >) {
   return (
     <div className="overflow-x-auto">
-      <Table mobileLayout="cards" className="text-xs [&_td]:px-2.5 [&_td]:py-2 [&_th]:h-10 [&_th]:px-2.5 [&_th]:py-2">
+      <Table
+        mobileLayout="cards"
+        data-mobile-card-density="compact"
+        className="text-xs [&_td]:px-2.5 [&_td]:py-2 [&_th]:h-10 [&_th]:px-2.5 [&_th]:py-2"
+      >
         <TableHeader>
           <TableRow className="border-b-2 border-border/60 bg-slate-100/80 hover:bg-slate-100/80 dark:bg-muted dark:hover:bg-muted">
             {/* Drag handle column */}
