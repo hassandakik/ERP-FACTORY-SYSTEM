@@ -1,8 +1,16 @@
+import bcrypt from "bcryptjs";
+import supertest from "supertest";
+import { rolledBackApp } from "./helpers/rolledBackFactoryApp";
+import { readPropertiesCutoverOtw } from "../server/services/accounting/readPropertiesCutoverOtw";
+import { companyStockValue } from "../server/services/inventory/stockValuation";
+import { holdLinkedReceiptTx } from "../server/services/intercompany/holdLinkedReceiptTx";
+import { adjustInventory } from "../server/inventoryHelper";
+import { loadLinkedPeriodicSuspensionPlanTx } from "../server/services/intercompany/loadLinkedPeriodicSuspensionPlanTx";
 import { applyInitialLinkedReceiptCorrectionTx } from "../server/services/intercompany/applyInitialLinkedReceiptCorrectionTx";
 import { bindLinkedReceiptCorrectionAdapters } from "../server/services/intercompany/linkedReceiptCorrectionAdapters";
 import { restoreLinkedReceiptTx } from "../server/services/intercompany/restoreLinkedReceiptTx";
 import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/phase2ReviewEvidence";
-import { describe,expect,it } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import { and,eq,inArray,sql } from "drizzle-orm";
 import { companies,containers,intercompanyImportBatches,intercompanyImportBatchContainers,intercompanyPaymentAllocations,
   intercompanyTradeLineLinks,intercompanyAuditEvents,intercompanyDestinationReceipts,intercompanyDestinationReceiptItems,intercompanyTradeCancellations,inventory,poLineItems,purchaseOrders,vouchers } from "@shared/schema";
@@ -33,7 +41,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
     ["direct-git","adjust-receive"],["periodic-supplier","adjust-receive"],["periodic-freight","adjust-receive"],
     ["direct-git","charge-receive"],["periodic-supplier","charge-receive"],["periodic-freight","charge-receive"],
     ["periodic-supplier","payment-reverse"],["periodic-supplier","identity-receive"],
-    ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],
+    ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],["periodic-supplier","shortage-plan"],["periodic-supplier","old-hold-stock"],
   ] as const)("preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",async(mode,operation)=>{
     await withRolledBackPool(async client=>{
       const w=await createIntercompanyTradeWorld(client);
@@ -288,16 +296,122 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           await assertOriginalVoucherEvidence(tx,baseline,ids);
           return;
         }
-        const localCharge=operation==="local-receive"?"20.00":"0.00";
+        const shortageTest=operation==="shortage-plan"||operation==="old-hold-stock";
+        const withLocalCharges=operation==="local-receive"||shortageTest;
+        const localCharge=withLocalCharges?"20.00":"0.00";
         const finalInventory=(Number(expectedCost)+Number(localCharge)).toFixed(2);
         // Subsidiary duties/transporter agents use Loans ledgers in production.
-        const localAccount=operation==="local-receive"?await w.ledger(erp,"OTW-LOCAL-AGENT",mode==="periodic-supplier"?"Loans":"Liability"):null;
+        const localAccount=withLocalCharges?await w.ledger(erp,"OTW-LOCAL-AGENT",mode==="periodic-supplier"?"Loans":"Liability"):null;
         const receiptInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,
           requestKey:w.tag+"-receipt",postingDate:"2026-06-20",locationId,inventoryAccountId,
           arrivalEvidence:"Verified physical arrival for historical receipt test",reason:"Verified stock receipt",
           confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true,
           ...(localAccount===null?{}:{localCharges:[{kind:"duties" as const,description:"Duties",amount:"8.50",creditAccountId:localAccount},{kind:"transport" as const,description:"Transport",amount:"11.50",creditAccountId:localAccount}]})};
         const receiver=w.identity(erp,"Developer");
+        if(shortageTest) {
+          await assertTransactionCompanyScope(tx,erp);
+          await adjustInventory(tx,locationId,expectedStockItemId,-1,erp,25,"disposable-shortage-plan");
+          const [pre]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),
+            eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
+          expect(pre).toMatchObject({quantity:"-1.000",totalValue:"-25.00"});
+          const posted=await rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,allowStockVariance:true},receiver,verifiedTrade);
+          await assertTransactionCompanyScope(tx,erp);
+          const { plan }=await loadLinkedPeriodicSuspensionPlanTx(tx,{companyId:erp,receiptId:posted.receiptId});
+          expect(plan).toMatchObject([{stockItemId:expectedStockItemId,quantity:"1.000",grossValue:"120.00",
+            inventoryValue:"25.00",settlementVariance:"95.00",shortageAdded:"1.000",
+            after:{quantity:"-1.000",totalValue:"-25.00",costMemory:"25.0000000"}}]);
+          const charges=async()=> (await tx.execute<{optional:boolean}>(sql`
+            SELECT v.optional FROM public.vouchers v JOIN public.intercompany_receipt_local_charge_vouchers c
+              ON c.voucher_id=v.id AND c.destination_company_id=v.company_id
+            WHERE c.trade_id=${trade.tradeId} AND c.destination_company_id=${erp} ORDER BY c.position
+          `)).rows;
+          expect(await charges()).toEqual([{optional:false},{optional:false}]);
+          await w.q("SET CONSTRAINTS ALL IMMEDIATE");
+          await w.q("SET CONSTRAINTS ALL DEFERRED");
+          await w.q("UPDATE companies SET parent_company_id=$1 WHERE id=$2",[properties,erp]);
+          await w.q("INSERT INTO system_settings(key,value) VALUES('parentCompanyId',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[String(properties)]);
+          await w.q("INSERT INTO company_settings(company_id,parent_credit_account_id) VALUES($1,$2) ON CONFLICT(company_id) DO UPDATE SET parent_credit_account_id=excluded.parent_credit_account_id",[erp,w.accounts.destinationPayableAccountId]);
+          await tx.execute(sql`
+            INSERT INTO public.properties_purchasing_enrollments
+              (erp_company_id,properties_company_id,relationship_id,new_child_credit_account_id,
+              new_parent_receivable_account_id,cutover_digest,effective_date)
+            SELECT ${erp},${properties},id,destination_payable_account_id,source_receivable_account_id,
+              ${baseline.digest},'2026-06-02'::date FROM public.intercompany_relationship_policies
+            WHERE id=${w.relationshipId}
+          `);
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-20",tx)).additionalUsd).toBe("0.00");
+          let priorVersion=1;
+          if(operation==="old-hold-stock") {
+            // Simulate the event left by the older status-only action, without
+            // fabricating stock movement evidence or changing the real receipt.
+            await tx.insert(intercompanyAuditEvents).values({
+              eventKey:`ic-linked-receipt-lifecycle:${posted.receiptId}:2`,relationshipId:w.relationshipId,
+              sourceCompanyId:properties,actorUserId:w.userId,eventType:"intercompany-linked-receipt-lifecycle",
+              sourceReference:String(containerId),payload:{mode:"hold",state:"suspended",version:2,action:"suspend",
+                destinationCompanyId:erp,receiptId:posted.receiptId,tradeId:trade.tradeId,stock:[],journals:[],
+                originalPostingDate:"2026-06-20",heldPostingDate:"2026-06-20",postingDate:null,optionalVoucherIds:[]},
+            });
+            priorVersion=2;
+            const [{ dbName }]=await w.q<{dbName:string}>('SELECT current_database() AS "dbName"');
+            vi.stubEnv("PROPERTIES_TEST_CUTOVER_ENABLE","COMMIT_ISOLATED_TEST_ONLY");
+            vi.stubEnv("PROPERTIES_TEST_CUTOVER_DATABASE",dbName);
+            vi.stubEnv("PROPERTIES_TEST_CUTOVER_SOURCE_DATABASE","unconnected_production_placeholder");
+            vi.stubEnv("PROPERTIES_PRODUCTION_OTW_ENABLE",undefined);
+            try {
+              await tx.insert(intercompanyAuditEvents).values({eventKey:w.tag+"-test-commit",relationshipId:w.relationshipId,
+                sourceCompanyId:properties,actorUserId:w.userId,sourceReference:w.tag,eventType:"properties-isolated-test-cutover-committed",
+                payload:{committed:true,database:dbName,productionActivationAuthorized:false,
+                  otwSummary:{containers:[{tradeId:trade.tradeId,containerId,destinationPoId:poId,
+                    sourcePoId:verifiedTrade.originalSupplierPoId,manifestDigest:trade.manifestDigest}]}}});
+              const password="sandbox-linked-receipt-password";
+              await w.q("UPDATE users SET password=$1 WHERE id=$2",[await bcrypt.hash(password,4),w.userId]);
+              const [{username}]=await w.q<{username:string}>("SELECT username FROM users WHERE id=$1",[w.userId]);
+              const agent=supertest.agent(await rolledBackApp());
+              const login=await agent.post("/api/auth/login").set("X-Forwarded-For","10.77.29.55").send({username,password});
+              expect(login.status,login.text).toBe(200);
+              const selected=await agent.post("/api/auth/set-company").send({companyId:erp});
+              expect(selected.status,selected.text).toBe(200);
+              const route=`/api/offloads/-${posted.receiptId}/toggle-optional`;
+              const operation={clientRequestId:w.tag+"-suspend-http",linkedReceipt:{
+                action:"suspend",expectedVersion:2,expectedPostingDate:"2026-06-20",reason:"Complete previous stock hold"}};
+              const held=await agent.post(route).send(operation);
+              expect(held.status,held.text).toBe(200);
+              expect(held.body).toMatchObject({state:"suspended",version:3,stockApplied:true,replayed:false});
+              const again=await agent.post(route).send(operation);
+              expect(again.status,again.text).toBe(200);
+              expect(again.body).toMatchObject({replayed:true});
+              await assertTransactionCompanyScope(tx,erp);
+              const [afterHold]=await tx.select().from(inventory).where(eq(inventory.id,pre.id));
+              expect(afterHold).toMatchObject({quantity:"-1.000",totalValue:"-25.00"});
+              expect(await charges()).toEqual([{optional:true},{optional:true}]);
+              const back=await agent.post(route).send({clientRequestId:w.tag+"-restore-http",
+                linkedReceipt:{...operation.linkedReceipt,action:"restore",expectedVersion:3}});
+              expect(back.status,back.text).toBe(200);
+              expect(back.body).toMatchObject({state:"active",version:4,stockApplied:true});
+              return;
+            } finally { vi.unstubAllEnvs(); }
+          }
+          const suspended=await holdLinkedReceiptTx(tx,{companyId:erp,receiptId:posted.receiptId,
+            expectedVersion:priorVersion,action:"suspend",businessDate:"2026-06-21",actor:{userId:w.userId,reason:"Test exact suspension"}});
+          expect(suspended).toMatchObject({state:"suspended",version:priorVersion+1,stockApplied:true});
+          const takeStock=async()=> (await tx.select().from(inventory).where(eq(inventory.id,pre.id)))[0];
+          expect(await takeStock()).toMatchObject({quantity:"-1.000",totalValue:"-25.00"});
+          expect(await charges()).toEqual([{optional:true},{optional:true}]);
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-20",tx)).additionalUsd).toBe("0.00");
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-21",tx)).additionalUsd).toBe("100.00");
+          expect(await companyStockValue(tx,erp,"2026-06-21")).toBe("0.00");
+          await expect(holdLinkedReceiptTx(tx,{companyId:erp,receiptId:posted.receiptId,
+            expectedVersion:priorVersion+1,action:"suspend",businessDate:"2026-06-21",actor:{userId:w.userId,reason:"Duplicate stock suspension"}})).rejects.toThrow();
+          const restored=await holdLinkedReceiptTx(tx,{companyId:erp,receiptId:posted.receiptId,
+            expectedVersion:priorVersion+1,action:"restore",businessDate:"2026-06-22",actor:{userId:w.userId,reason:"Verify exact restore"}});
+          expect(restored).toMatchObject({state:"active",version:priorVersion+2,stockApplied:true});
+          expect(await takeStock()).toMatchObject({quantity:"0.000",totalValue:"0.00"});
+          expect(await charges()).toEqual([{optional:false},{optional:false}]);
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-21",tx)).additionalUsd).toBe("100.00");
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-22",tx)).additionalUsd).toBe("0.00");
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+          return;
+        }
         const posted=await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade);
         expect(posted).toMatchObject({tradeId:trade.tradeId,landedCost:expectedCost,localChargeTotal:localCharge,inventoryValue:finalInventory,replayed:false});
         await assertTransactionCompanyScope(tx,erp);
@@ -368,6 +482,13 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         const [receivedStock]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
         expect(Number(receivedStock.quantity)).toBe(expectedQty);
         expect(Number(receivedStock.totalValue)).toBe(Number(finalInventory));
+        if (mode !== "direct-git") {
+          const { plan } = await loadLinkedPeriodicSuspensionPlanTx(tx, { companyId: erp, receiptId: receipt.id });
+          expect(plan).toMatchObject([{ stockItemId: expectedStockItemId, quantity: expectedQty.toFixed(3),
+            inventoryValue: finalInventory, after: { quantity: "0.000", totalValue: "0.00" } }]);
+          const [unchanged] = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
+          expect(unchanged).toEqual(receivedStock);
+        }
         await w.q("SET CONSTRAINTS ic_destination_receipt_sum, ic_destination_receipt_item_sum IMMEDIATE");
         const final=await collectCutoverCompanyControls(tx,erp,"2026-06-20");
         const finalBalance=(kind:string,id:number)=>final.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00";

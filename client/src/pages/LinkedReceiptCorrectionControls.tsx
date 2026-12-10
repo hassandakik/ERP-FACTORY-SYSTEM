@@ -19,8 +19,8 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
   const version=offload.linkedReceiptLifecycleVersion;
   const originalDay=String(offload.offloadedAt).slice(0,10);
   const onPick=(intent:Action)=>{
-    // Suspend and Restore run straight away; only a date edit needs the dialog.
-    if(intent!=="correct-date"){
+    // Inventory adjustments require a deliberate confirmation.
+    if(intent!=="correct-date"&&!offload.linkedReceiptPeriodic){
       mutation.mutate({intent,reason:intent==="suspend"?"Suspended from offload page":"Restored from offload page"});
       return;
     }
@@ -39,7 +39,7 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
     onSuccess:async(data)=>{
       setAction(null);
       await queryClient.invalidateQueries({predicate:({queryKey})=>
-        /^\/api\/(offloads|containers|daybook|tracking)(\/|$)/.test(String(queryKey[0]))});
+        /^\/api\/(offloads|containers|daybook|tracking|stats|inventory|stock)(\/|$)/.test(String(queryKey[0]))});
       toast({title:data.optional?"Linked offload suspended":"Linked offload updated"});
     },
     onError:(error:Error)=>toast({title:"Linked offload not changed",description:error.message,variant:"destructive"}),
@@ -49,9 +49,14 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
   const canRestore=!!offload.optional && (offload.linkedReceiptHold ? canHold
     : !!offload.linkedReceiptCorrectionAvailable && version===2);
   const canEditDate=!offload.optional && !!offload.linkedReceiptCorrectionAvailable && version===1;
-  if(!canRestore && !(canHold && !offload.optional) && !canEditDate) return null;
+  const canCompleteStockHold=canHold && !!offload.optional && !!offload.linkedReceiptHold &&
+    !!offload.linkedReceiptPeriodic && !offload.linkedReceiptStockSuspended;
+  if(!canRestore && !canCompleteStockHold && !(canHold && !offload.optional) && !canEditDate) return null;
   return <>
-    {offload.optional ? (canRestore && <Button variant="outline" disabled={mutation.isPending} onClick={()=>onPick("restore")}>Restore</Button>) : <>
+    {offload.optional ? <>
+      {canRestore && <Button variant="outline" disabled={mutation.isPending} onClick={()=>onPick("restore")}>Restore</Button>}
+      {canCompleteStockHold && <Button variant="outline" disabled={mutation.isPending} onClick={()=>onPick("suspend")}>Complete stock suspension</Button>}
+    </> : <>
       {canHold && <Button variant="outline" disabled={mutation.isPending} onClick={()=>onPick("suspend")}>Suspend</Button>}
       {canEditDate && <Button variant="outline" onClick={()=>onPick("correct-date")}>Edit Offload Date</Button>}
     </>}
@@ -60,8 +65,10 @@ export function LinkedReceiptCorrectionControls({offload}:{offload:OffloadDetail
         <DialogHeader>
           <DialogTitle>{action?titles[action]:"Offload correction"}</DialogTitle>
           <DialogDescription>
-            {action==="suspend" ? "Put this container on hold and return it to Tracking. Its local charges become optional; stock is not changed."
-              : action==="restore" ? (offload.linkedReceiptHold
+            {action==="suspend" ? (offload.linkedReceiptPeriodic
+              ? "Remove the verified bales and their carrying cost from Stock in Hand and return the container to Tracking. This may leave negative stock. Linked offload charges become optional."
+              : "Put this container on hold and return it to Tracking. Its local charges become optional; stock is not changed.")
+              : action==="restore" ? (offload.linkedReceiptHold && !offload.linkedReceiptStockSuspended
                 ? "Return this container to Offloaded on its original offload date and post its local charges again. Stock is not changed."
                 : "Restore the verified stock and journals as of today.")
               : "Move the effective offload and related journal postings to the selected date."}

@@ -1,3 +1,4 @@
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { and,eq } from "drizzle-orm";
 import { db } from "../../db";
 import { intercompanyDestinationReceipts } from "@shared/schema";
@@ -38,17 +39,16 @@ export async function runLinkedReceiptCorrection(input:LinkedReceiptRequest & {
       const dependencies=bindLinkedReceiptCorrectionAdapters(tx);
       const act={ userId:actor.actorUserId,reason:input.reason };
       const execute=async ()=>{
-        // Suspend is a status-only hold: it never touches stock or vouchers,
-        // so it works even when the stock ledger has later sales or gaps.
+        // Periodic receipts use the legacy stock-and-charge suspension policy.
         if(input.action==="suspend") {
           return holdLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
-            expectedVersion:input.expectedVersion,action:"suspend",actor:act});
+            expectedVersion:input.expectedVersion,action:"suspend",businessDate:await companyBusinessDate(companyId,tx),expectedPostingDate:input.expectedPostingDate,actor:act});
         }
         if(input.action==="restore") {
           const current=await loadLinkedReceiptHoldStateTx(tx,{companyId,receiptId:input.receiptId});
           if(current.state==="suspended"&&current.hold) {
             return holdLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
-              expectedVersion:input.expectedVersion,action:"restore",actor:act});
+              expectedVersion:input.expectedVersion,action:"restore",businessDate:await companyBusinessDate(companyId,tx),expectedPostingDate:input.expectedPostingDate,actor:act});
           }
           return restoreLinkedReceiptTx(tx,{companyId,receiptId:input.receiptId,
             expectedVersion:input.expectedVersion,expectedPostingDate:input.expectedPostingDate,postingDate,actor:act},dependencies);

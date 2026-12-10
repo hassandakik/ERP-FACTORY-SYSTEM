@@ -1,4 +1,4 @@
-import { linkedReceiptEffectiveDate, linkedReceiptEffectiveHold, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion } from "./linkedReceiptEffectiveFields";
+import { linkedReceiptEffectiveDate, linkedReceiptEffectiveHold, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion, linkedReceiptEffectiveStockSuspended } from "./linkedReceiptEffectiveFields";
 import { readLinkedOffloadCharges } from "./readLinkedOffloadCharges";
 import { and, eq, sql } from "drizzle-orm";
 import {
@@ -47,6 +47,8 @@ export async function readLinkedOffloadDetail(
       suspended: linkedReceiptEffectiveSuspended,
       lifecycleVersion: linkedReceiptEffectiveVersion,
       hold: linkedReceiptEffectiveHold,
+      stockSuspended: linkedReceiptEffectiveStockSuspended,
+      accountingBasis: r.accountingBasis,
       hasExactCorrectionEvidence: sql<boolean>`EXISTS (
         SELECT 1 FROM public.intercompany_audit_events a
         WHERE a.event_key='ic-destination-stock-received:' || ${r.id}::text
@@ -144,10 +146,10 @@ export async function readLinkedOffloadDetail(
     optional: receipt.suspended,
     linkedReceiptLifecycleVersion: receipt.lifecycleVersion,
     linkedReceiptCorrectionAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && receipt.hasExactCorrectionEvidence,
-    // Suspend/Restore is status-only (no stock or voucher effect), so every
-    // linked receipt can be put on hold regardless of its stock evidence.
     linkedReceiptHoldAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0",
     linkedReceiptHold: receipt.hold === true,
+    linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
+    linkedReceiptStockSuspended: receipt.stockSuspended,
     totalBales,
     items,
     officeCharges: "0",

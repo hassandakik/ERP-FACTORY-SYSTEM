@@ -86,6 +86,8 @@ export interface OffloadDetailData {
   linkedReceiptCorrectionAvailable?: boolean;
   linkedReceiptHoldAvailable?: boolean;
   linkedReceiptHold?: boolean;
+  linkedReceiptPeriodic?: boolean;
+  linkedReceiptStockSuspended?: boolean;
   liveLandedValue?: string | null;
   companyId: number;
   items: OffloadItem[];

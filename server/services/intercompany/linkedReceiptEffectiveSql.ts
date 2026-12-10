@@ -8,6 +8,7 @@ export const linkedReceiptEffectiveSql = `
     CASE WHEN e.payload->>'state' = 'suspended' THEN 'suspended' ELSE 'active' END AS state,
     COALESCE((e.payload->>'version')::integer,1) AS version,
     COALESCE(e.payload->>'mode','')='hold' AS hold,
+    (e.payload->'stockApplied'='true'::jsonb AND e.payload->>'state'='suspended') IS TRUE AS stock_suspended,
     CASE WHEN e.payload->>'state'='suspended' AND e.payload->>'mode'='hold'
       THEN (e.payload->>'heldPostingDate')::date END AS held_posting_date,
     CASE WHEN e.payload->>'state' = 'suspended' THEN NULL::date
