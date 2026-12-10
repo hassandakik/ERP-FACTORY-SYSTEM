@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { retailWorkspaceLandingPath } from "@shared/erpNavigationPolicy";
+import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
 import { apiRequest, queryClient, setAppTimezone } from "@/lib/queryClient";
 import {
   cancelCompanySessionQueries,
