@@ -13,6 +13,7 @@ import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "./stock-ledger/stockReportColumnMenus";
 
 interface StockItem {
   id: number;
@@ -24,6 +25,14 @@ interface StockItem {
     value: number;
   };
 }
+
+const STOCK_COLUMNS: StockReportColumn<StockItem>[] = [
+  { id: "code", label: "Code", kind: "text", value: (row) => row.code },
+  { id: "name", label: "Item Name", kind: "text", value: (row) => row.name },
+  { id: "quantity", label: "Quantity", kind: "number", value: (row) => row.closing.quantity },
+  { id: "rate", label: "Rate", kind: "number", value: (row) => row.closing.rate },
+  { id: "value", label: "Value", kind: "number", value: (row) => row.closing.value },
+];
 
 interface ClosingStockDetailData {
   items: StockItem[];
@@ -65,6 +74,7 @@ export default function ClosingStockDetail() {
     },
     enabled: !!selectedCompany?.id && !!groupId,
   });
+  const menus = useStockReportColumnMenus(data?.items ?? [], STOCK_COLUMNS, String(groupId), "closing-detail");
 
   return (
     <div className="space-y-6 sm:p-6">
@@ -89,6 +99,7 @@ export default function ClosingStockDetail() {
           resource="erp.inventory"
         />
       </PageHeader>
+      <StockReportColumnControls menus={menus} allSurfaces />
 
       {isPhone ? (
         <div className="space-y-3" data-testid="closing-stock-detail-phone">
@@ -110,10 +121,10 @@ export default function ClosingStockDetail() {
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
           ) : (
             <ErpMobileRecordList
-              isEmpty={!data?.items?.length}
-              empty={<EmptyState title="No items found in this stock group." />}
+              isEmpty={!menus.filteredRows.length}
+              empty={<EmptyState title={menus.active ? "No matching stock items." : "No items found in this stock group."} />}
             >
-              {data?.items?.map((item) => (
+              {menus.filteredRows.map((item) => (
                 <ErpMobileRecordCard
                   key={item.id}
                   data-testid={`card-stock-item-${item.id}`}
@@ -154,9 +165,9 @@ export default function ClosingStockDetail() {
                 </div>
               ) : isError && !data ? (
                 <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-              ) : data?.items && data.items.length > 0 ? (
+              ) : menus.filteredRows.length > 0 ? (
                 <>
-                  {data.items.map((item) => (
+                  {menus.filteredRows.map((item) => (
                     <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
                       <div className="col-span-2 font-medium">
                         <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
@@ -169,7 +180,7 @@ export default function ClosingStockDetail() {
                   ))}
                 </>
               ) : (
-                <EmptyState title="No items found in this stock group." className="m-4" />
+                <EmptyState title={menus.active ? "No matching stock items." : "No items found in this stock group."} className="m-4" />
               )}
             </div>
 

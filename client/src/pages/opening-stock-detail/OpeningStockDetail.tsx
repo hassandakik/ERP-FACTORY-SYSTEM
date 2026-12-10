@@ -5,12 +5,24 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Dialog } from "@/components/ui/dialog";
 import { Package, Search } from "lucide-react";
-import { formatNumber, formatQty } from "./OpeningStockDetailHelpers";
+import { formatNumber, formatQty, type StockGroupItemsData } from "./OpeningStockDetailHelpers";
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
 import { OpeningStockDetailDialogContent } from "./OpeningStockDetailDialogContent";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
+
+const STOCK_COLUMNS: StockReportColumn<StockGroupItemsData["items"][number]>[] = [
+  { id: "name", label: "Particulars", kind: "text", value: (row) => row.name },
+  { id: "uom", label: "Unit", kind: "text", value: (row) => row.uom },
+  { id: "openingQty", label: "Opening Quantity", kind: "number", value: (row) => row.opening.quantity },
+  { id: "openingRate", label: "Opening Rate", kind: "number", value: (row) => row.opening.rate },
+  { id: "openingValue", label: "Opening Value", kind: "number", value: (row) => row.opening.value },
+  { id: "closingQty", label: "Closing Quantity", kind: "number", value: (row) => row.closing.quantity },
+  { id: "closingRate", label: "Closing Rate", kind: "number", value: (row) => row.closing.rate },
+  { id: "closingValue", label: "Closing Value", kind: "number", value: (row) => row.closing.value },
+];
 
 export default function OpeningStockDetail() {
   const {
@@ -20,6 +32,7 @@ export default function OpeningStockDetail() {
     selectedItemId,
     setSelectedItemId,
     groupName,
+    groupId,
     data,
     isLoading,
     isError,
@@ -32,6 +45,7 @@ export default function OpeningStockDetail() {
     selectedItem,
   } = useOpeningStockDetailState();
   const isPhone = useErpPhoneLayout();
+  const menus = useStockReportColumnMenus(data?.items ?? [], STOCK_COLUMNS, String(groupId), "opening-detail");
 
   return (
     <div className="space-y-6 sm:p-6">
@@ -76,6 +90,7 @@ export default function OpeningStockDetail() {
           resource="erp.inventory"
         />
       </PageHeader>
+      <StockReportColumnControls menus={menus} allSurfaces />
 
       {isPhone ? (
         <div className="space-y-3" data-testid="opening-stock-detail-phone">
@@ -99,10 +114,10 @@ export default function OpeningStockDetail() {
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
           ) : (
             <ErpMobileRecordList
-              isEmpty={!data?.items?.length}
-              empty={<EmptyState title="No items in this stock group." />}
+              isEmpty={!menus.filteredRows.length}
+              empty={<EmptyState title={menus.active ? "No matching stock items." : "No items in this stock group."} />}
             >
-              {data?.items?.map((item) => (
+              {menus.filteredRows.map((item) => (
                 <ErpMobileRecordCard
                   key={item.id}
                   data-testid={`card-stock-item-${item.id}`}
@@ -162,9 +177,9 @@ export default function OpeningStockDetail() {
                 </div>
               ) : isError && !data ? (
                 <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-              ) : data?.items && data.items.length > 0 ? (
+              ) : menus.filteredRows.length > 0 ? (
                 <>
-                  {data.items.map((item) => (
+                  {menus.filteredRows.map((item) => (
                     <div
                       key={item.id}
                       className="grid grid-cols-7 p-3 cursor-pointer hover-elevate"
@@ -193,7 +208,7 @@ export default function OpeningStockDetail() {
                   ))}
                 </>
               ) : (
-                <EmptyState title="No items in this stock group." className="m-4" />
+                <EmptyState title={menus.active ? "No matching stock items." : "No items in this stock group."} className="m-4" />
               )}
             </div>
 
