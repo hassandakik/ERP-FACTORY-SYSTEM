@@ -6,7 +6,7 @@
 import { db, type OfflineReadSnapshot } from "../db";
 import { assertCompanyReadSnapshot, type CompanyReadSnapshot } from "../companyCacheScope";
 import { getOfflineReadGrant, type OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
-import { getVerifiedOfflineReadScope, isColdStartReadOnly, unlockedVault, verificationVersion } from "./saveVerifiedOfflineReadBatch";
+import { getVerifiedOfflineReadScope, isColdStartReadOnly, unlockedVault, verificationVersion, wipeColdStartAccess } from "./saveVerifiedOfflineReadBatch";
 import { OFFLINE_VAULT_SCHEME, openOfflineVaultBody, sealOfflineVaultBody } from "./secureSnapshotVault";
 
 const PREFIX = "page:v1:";
@@ -16,7 +16,7 @@ const MAX_ENTRIES = 300;
 const MAX_URL = 4096;
 const MAX_HEADERS = 8192;
 const REPLAY_HEADERS = ["content-type", "x-total-count", "x-total-pages", "x-page-size", "x-page", "x-has-more", "content-language"];
-const SECRET_FIELD = /^(?:password(?:hash)?|hashedpassword|passwd|secret(?:key)?|apikey|privatekey|accesstoken|refreshtoken|authtoken|csrftoken|sessionid|sessiontoken|authorization|credentials|cookie|setcookie|clientsecret|webhooksecret|encryptionkey)$/i;
+const SECRET_FIELD = /^(?:password(?:hash|salt)?|hashedpassword|passwd|secret(?:key)?|token|apikey|accesskey|privatekey|signingkey|accesstoken|refreshtoken|authtoken|csrftoken|sessionid|sessiontoken|authorization|credentials|cookie|setcookie|clientsecret|webhooksecret|encryptionkey|connectionstring|databaseurl|otp|mfasecret|twofactorsecret)$/i;
 
 export interface PageReadContext {
   actor: OfflineReadActor;
@@ -24,6 +24,7 @@ export interface PageReadContext {
   version: number;
   url: string;
   representation: string;
+  requestedAt: number;
   signal?: AbortSignal;
 }
 
@@ -61,7 +62,7 @@ export function pageReadContext(
     });
     const representation = JSON.stringify([window.location.pathname, url.pathname + url.search, variants]);
     if (representation.length > MAX_HEADERS) return null;
-    return { actor, company, version: verificationVersion, url: url.pathname + url.search, representation,
+    return { actor, company, version: verificationVersion, url: url.pathname + url.search, representation, requestedAt: Date.now(),
       signal: init?.signal ?? request?.signal ?? undefined };
   } catch { return null; }
 }
@@ -123,7 +124,7 @@ async function matchingGrant(context: PageReadContext) {
 /** Best effort, bounded, encrypted. Online data always remains authoritative. */
 export async function savePageResponse(context: PageReadContext, response: Response): Promise<void> {
   try {
-    if (!mayCapturePage(context) || response.status !== 200 ||
+    if (!mayCapturePage(context) || response.status !== 200 || response.redirected ||
         response.headers.get("X-ERP-Offline-Read-Scope") !==
           `${context.actor.companyId}:${encodeURIComponent(context.actor.userId)}` ||
         response.headers.has("X-ERP-Offline-Snapshot") ||
@@ -137,8 +138,8 @@ export async function savePageResponse(context: PageReadContext, response: Respo
     if (!parsed || typeof parsed !== "object" || containsSecret(parsed) ||
         ("offline" in parsed && parsed.offline === true)) return;
     const key = await pageKey(context);
-    const cachedAt = Date.now();
-    if (state.grant.expiresAt <= cachedAt) return;
+    const cachedAt = context.requestedAt;
+    if (cachedAt < state.grant.preparedAt || state.grant.expiresAt <= Date.now()) return;
     const row: OfflineReadSnapshot = {
       ...context.actor, key, url: key, body: "", cachedAt, expiresAt: state.grant.expiresAt,
     };
@@ -171,6 +172,10 @@ export async function savePageResponse(context: PageReadContext, response: Respo
       await db.offlineReadSnapshots.put(row);
     });
   } catch { /* Offline storage must never fail a live business read. */ }
+  finally {
+    // A refused clone must not retain a second buffered response stream.
+    if (!response.bodyUsed) void response.body?.cancel().catch(() => {});
+  }
 }
 
 export async function readPageResponse(context: PageReadContext): Promise<Response | null> {
@@ -194,14 +199,26 @@ export async function readPageResponse(context: PageReadContext): Promise<Respon
     headers.set("X-ERP-Offline-Snapshot", "1");
     headers.set("X-ERP-Offline-Cached-At", String(row.cachedAt));
     headers.set("X-ERP-Offline-Read-Only", "1");
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("erp:offline-page-served", { detail: { cachedAt: row.cachedAt } }));
+    }
     return new Response(envelope.body, { status: 200, headers });
   } catch { return null; }
 }
 
 /** A live refusal is never hidden; discard the corresponding stored result. */
-export async function discardPageResponse(context: PageReadContext): Promise<void> {
+export async function discardPageResponse(context: PageReadContext, permissionDenied = false): Promise<void> {
   try {
     const key = await pageKey(context);
-    await db.offlineReadSnapshots.delete(key);
+    const previous = await db.offlineReadSnapshots.get(key);
+    if (!previous) return;
+    if (permissionDenied) {
+      // A formerly accessible business response is now refused. The user's
+      // other prepared views may share the revoked permission; discard this
+      // company's grant and cold-start ticket as well as the page snapshots.
+      await wipeColdStartAccess(context.actor.userId, context.actor.companyId);
+    } else {
+      await db.offlineReadSnapshots.delete(key);
+    }
   } catch { /* best effort */ }
 }
