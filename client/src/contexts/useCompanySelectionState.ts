@@ -1,6 +1,8 @@
 // Extracted from ./CompanyContext.tsx
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { retailWorkspaceLandingPath } from "@shared/erpNavigationPolicy";
 import { apiRequest, queryClient, setAppTimezone } from "@/lib/queryClient";
 import {
   cancelCompanySessionQueries,
@@ -116,6 +118,7 @@ async function switchCompanyOnServer(companyId: number): Promise<{ ok: boolean; 
 }
 
 export function useCompanySelectionState() {
+  const [, navigate] = useLocation();
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
   const [isSyncingCompany, setIsSyncingCompany] = useState(false);
   const [externalSessionState, setExternalSessionState] = useState<"idle" | "checking" | "switching">("idle");
@@ -153,6 +156,7 @@ export function useCompanySelectionState() {
   companiesRef.current = companies;
 
   const commitCompanySelection = useCallback((company: Company, options: CompanyCommitOptions) => {
+    const previousCompany = selectedCompanyRef.current;
     activateCompanyCacheScope(company.id);
     if (options.serverSynced) rememberVerifiedServerCompanyRevision(company.id, options.revision);
     setAppTimezone(null);
@@ -160,8 +164,13 @@ export function useCompanySelectionState() {
     selectedCompanyRef.current = company;
     setSelectedCompany(company);
     if (options.persist !== false) localStorage.setItem("selectedCompanyId", company.id.toString());
+    // Do not carry the previous company's document/detail URL into Retail.
+    // Do this only on a real company change, not initial boot or a deep link.
+    if (previousCompany && previousCompany.id !== company.id && company.companyType === "retail") {
+      navigate(retailWorkspaceLandingPath(company.role), { replace: true });
+    }
     if (options.prefetch) prefetchReferenceData(company.id, company.role);
-  }, []);
+  }, [navigate]);
 
   /**
    * Adopts the company the server session already points at.
