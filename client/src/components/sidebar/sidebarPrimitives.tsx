@@ -276,8 +276,8 @@ export const MODULE_ACCENT = {
   erp: "hsl(var(--module-erp))",
   factory: "hsl(var(--module-factory))",
   properties: "hsl(var(--module-properties))",
-  /** POS shares the unified blue. */
-  pos: "hsl(var(--primary))",
+  /** POS shares the ERP blue design. */
+  pos: "hsl(var(--module-pos))",
 };
 
 /** Section color tokens for navSections. */

@@ -1,14 +1,14 @@
 /*
- * POS Stock Transfer redesign.
+ * POS Stock Transfer page in the shared ERP blue design.
  * Scope every rule to the POS voucher page so ERP, Factory, and retail
  * transfer workflows retain their existing appearance and behavior.
+ * Colours come from the theme tokens, so light and dark mode follow the ERP theme.
  * Seasonal details follow the existing global, per-user html data attribute.
  */
 .pos-stock-transfer-page {
-  --pos-transfer-orange: #f77620;
-  --pos-transfer-purple: #3871cc;
-  --pos-transfer-outline: rgba(84, 119, 176, 0.16);
-  --pos-transfer-shadow: 0 12px 36px rgba(39, 34, 82, 0.07);
+  --pos-transfer-accent: hsl(var(--primary));
+  --pos-transfer-outline: hsl(var(--border));
+  --pos-transfer-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
   min-width: 0;
 }
 
@@ -18,26 +18,12 @@
   margin-bottom: 1rem;
   padding: 1.2rem 1.4rem;
   border: 1px solid var(--pos-transfer-outline);
-  border-radius: 1.35rem;
+  border-radius: calc(var(--radius) + 0.5rem);
   background:
-    radial-gradient(ellipse at 100% 0, rgba(49, 108, 202, 0.15), transparent 34%),
-    radial-gradient(ellipse at 85% 0, rgba(255, 135, 43, 0.16), transparent 48%), hsl(var(--card));
+    radial-gradient(ellipse at 100% 0, hsl(var(--primary) / 0.08), transparent 45%),
+    hsl(var(--card));
   box-shadow: var(--pos-transfer-shadow);
   isolation: isolate;
-}
-
-.pos-stock-transfer-page [data-testid="page-header"]::before {
-  content: "";
-  position: absolute;
-  top: -135px;
-  right: -80px;
-  width: min(55%, 620px);
-  height: 245px;
-  background: linear-gradient(112deg, rgba(252, 158, 59, 0.4), rgba(241, 109, 56, 0.34) 48%, rgba(49, 106, 199, 0.55));
-  border-radius: 0 0 55% 55%;
-  transform: rotate(10deg);
-  pointer-events: none;
-  z-index: -1;
 }
 
 .pos-stock-transfer-page [data-testid="page-header"] > div:last-child > div:first-child {
@@ -47,29 +33,28 @@
 .pos-stock-transfer-page [data-testid="text-page-title"] {
   font-size: clamp(1.45rem, 1.8vw, 2rem);
   line-height: 1.2;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 .pos-stock-transfer-page [data-testid="text-page-title"] > span:first-child {
   display: inline-grid;
   width: 3rem;
   height: 3rem;
   place-items: center;
-  color: white;
-  background: linear-gradient(135deg, var(--pos-transfer-orange), #ef5929 50%, var(--pos-transfer-purple));
-  border-radius: 0.9rem;
-  box-shadow: 0 6px 14px rgba(78, 109, 160, 0.2);
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+  border-radius: calc(var(--radius) + 0.25rem);
 }
 
 .pos-transfer-panel {
   padding: clamp(0.9rem, 1.5vw, 1.45rem);
   border: 1px solid var(--pos-transfer-outline);
-  border-radius: 1.35rem;
-  background: linear-gradient(165deg, rgba(79, 130, 211, 0.035), transparent 45%), hsl(var(--card));
+  border-radius: calc(var(--radius) + 0.5rem);
+  background: hsl(var(--card));
   box-shadow: var(--pos-transfer-shadow);
 }
 .pos-transfer-toolbar {
   align-items: center;
-  border-radius: 0.95rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   padding: 0.35rem 0.3rem 0.75rem;
 }
 .pos-transfer-toolbar > div:first-child,
@@ -83,22 +68,20 @@
   font-weight: 600;
   color: hsl(var(--foreground));
 }
-.pos-transfer-field-label svg {
-  color: var(--pos-transfer-purple);
-}
+.pos-transfer-field-label svg { color: var(--pos-transfer-accent); }
 .pos-transfer-source-name,
 .pos-transfer-control,
 .pos-transfer-import {
   min-height: 2.65rem;
-  border: 1px solid rgba(78, 118, 182, 0.24) !important;
-  border-radius: 0.75rem !important;
+  border: 1px solid hsl(var(--input)) !important;
+  border-radius: var(--radius) !important;
   background: hsl(var(--background)) !important;
-  box-shadow: 0 3px 9px rgba(54, 42, 95, 0.04);
+  box-shadow: none;
 }
 .pos-transfer-control:focus-visible,
 .pos-transfer-import:focus-visible,
 .pos-transfer-table input:focus-visible {
-  outline: 2px solid var(--pos-transfer-purple) !important;
+  outline: 2px solid hsl(var(--ring)) !important;
   outline-offset: 2px;
 }
 .pos-transfer-source-name {
@@ -110,61 +93,44 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pos-transfer-import {
-  padding-inline: 1rem;
-  font-weight: 600;
-}
-.pos-transfer-import:hover {
-  border-color: rgba(56, 113, 204, 0.45) !important;
-}
+.pos-transfer-import { padding-inline: 1rem; font-weight: 600; }
+.pos-transfer-import:hover { border-color: hsl(var(--primary) / 0.45) !important; }
 
 .pos-transfer-table,
 .pos-transfer-form .pos-transfer-sidebar {
   border: 1px solid var(--pos-transfer-outline);
-  border-radius: 1rem;
+  border-radius: calc(var(--radius) + 0.25rem);
   background: hsl(var(--card));
-  box-shadow: 0 4px 14px rgba(37, 31, 75, 0.035);
+  box-shadow: var(--pos-transfer-shadow);
 }
 .pos-transfer-table-header {
-  background: linear-gradient(90deg, rgba(64, 121, 213, 0.085), rgba(84, 126, 193, 0.05));
-  color: hsl(var(--foreground));
-  border-color: rgba(84, 122, 183, 0.14);
+  background: hsl(var(--erp-brand-soft, var(--muted)));
+  color: hsl(var(--erp-brand-ink, var(--foreground)));
+  border-color: hsl(var(--border));
 }
 .pos-transfer-table-header > div {
   font-weight: 700;
   letter-spacing: 0.01em;
-  border-color: rgba(84, 122, 183, 0.12);
+  border-color: hsl(var(--border));
 }
 .pos-transfer-table-row {
-  border-color: rgba(84, 122, 183, 0.1);
+  border-color: hsl(var(--border));
   transition: background-color 150ms ease;
 }
-.pos-transfer-table-row:hover {
-  background: rgba(96, 142, 217, 0.045);
-}
-.pos-transfer-table-row > div {
-  border-color: rgba(84, 122, 183, 0.1);
-  min-height: 2.9rem;
-}
-.pos-transfer-table-header > div {
-  min-height: 2.85rem;
-}
+.pos-transfer-table-row:hover { background: hsl(var(--primary) / 0.04); }
+.pos-transfer-table-row > div { border-color: hsl(var(--border)); min-height: 2.9rem; }
+.pos-transfer-table-header > div { min-height: 2.85rem; }
 .pos-transfer-table-row input {
   color: hsl(var(--foreground));
   font-size: 0.875rem;
 }
-.pos-transfer-table-row input::placeholder {
-  color: hsl(var(--muted-foreground));
-}
-.pos-transfer-table-row input:focus {
-  background: rgba(64, 119, 207, 0.075);
-}
+.pos-transfer-table-row input::placeholder { color: hsl(var(--muted-foreground)); }
+.pos-transfer-table-row input:focus { background: hsl(var(--primary) / 0.06); }
 
 .pos-transfer-empty-state {
   min-height: 150px;
   padding: 1.2rem 0.75rem 1.55rem;
   text-align: center;
-  background: radial-gradient(ellipse at center, rgba(95, 142, 218, 0.07), transparent 65%);
 }
 .pos-transfer-empty-art {
   position: relative;
@@ -173,129 +139,81 @@
   width: 4.5rem;
   height: 3.7rem;
   margin: 0 auto 0.55rem;
-  border-radius: 1.2rem;
-  color: #6f94cf;
-  background: linear-gradient(145deg, rgba(117, 157, 221, 0.14), rgba(72, 120, 198, 0.045));
+  border-radius: calc(var(--radius) + 0.5rem);
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.1);
 }
-.pos-transfer-empty-state p {
-  font-size: 0.94rem;
-  font-weight: 700;
-}
-.pos-transfer-empty-state span {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.8rem;
-  color: hsl(var(--muted-foreground));
-}
+.pos-transfer-empty-state p { font-size: 0.94rem; font-weight: 700; }
+.pos-transfer-empty-state span { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: hsl(var(--muted-foreground)); }
 
-.pos-transfer-totals {
-  background: rgba(84, 131, 207, 0.035);
-}
+.pos-transfer-totals { background: hsl(var(--muted) / 0.5); }
 .pos-transfer-totals .pos-transfer-total-value {
   min-width: 2rem;
   padding: 0.2rem 0.55rem;
   text-align: center;
-  border-radius: 0.65rem;
-  background: rgba(84, 131, 207, 0.11);
+  border-radius: var(--radius);
+  background: hsl(var(--primary) / 0.1);
   color: hsl(var(--foreground));
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 .pos-transfer-mobile-row {
   border-color: var(--pos-transfer-outline);
-  border-radius: 0.85rem;
-  box-shadow: 0 3px 10px rgba(47, 34, 96, 0.045);
+  border-radius: calc(var(--radius) + 0.25rem);
+  box-shadow: var(--pos-transfer-shadow);
 }
-.pos-transfer-mobile-row input {
-  border-color: rgba(78, 118, 182, 0.21);
-}
-.pos-transfer-mobile-row input:focus-visible {
-  outline: 2px solid var(--pos-transfer-purple);
-  outline-offset: 1px;
-}
+.pos-transfer-mobile-row input { border-color: hsl(var(--input)); }
+.pos-transfer-mobile-row input:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
 .pos-transfer-footer {
   display: flex;
   gap: 0.85rem;
   align-items: center;
 }
-.pos-transfer-notes {
-  min-width: min(100%, 18rem);
-}
+.pos-transfer-notes { min-width: min(100%, 18rem); }
 .pos-transfer-notes textarea {
   min-height: 4.25rem;
   padding: 0.85rem 1rem;
-  border: 1px solid rgba(78, 118, 182, 0.2);
-  border-radius: 0.8rem;
+  border: 1px solid hsl(var(--input));
+  border-radius: var(--radius);
   background: hsl(var(--background));
 }
 .pos-transfer-notes textarea:focus-visible {
-  outline: 2px solid var(--pos-transfer-purple);
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 .pos-transfer-optional {
-  border: 1px solid rgba(83, 123, 187, 0.17);
+  border: 1px solid hsl(var(--border));
   padding: 0.65rem 0.75rem;
-  border-radius: 0.75rem;
-  background: rgba(86, 137, 219, 0.035);
+  border-radius: var(--radius);
+  background: hsl(var(--muted) / 0.4);
 }
-.pos-transfer-export {
-  min-height: 2.65rem;
-  border-radius: 0.72rem;
-  font-weight: 600;
-}
+.pos-transfer-export { min-height: 2.65rem; border-radius: var(--radius); font-weight: 600; }
 .pos-transfer-save {
   min-height: 2.65rem;
   padding-inline: 1.15rem;
   border: 0;
-  border-radius: 0.75rem;
-  background: linear-gradient(110deg, #fc871a, #f26927 42%, #3771ce);
-  color: white;
-  box-shadow: 0 6px 15px rgba(69, 101, 152, 0.23);
+  border-radius: var(--radius);
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: none;
   font-weight: 700;
 }
 .pos-transfer-save:hover:not(:disabled) {
-  filter: brightness(1.06);
-  box-shadow: 0 7px 18px rgba(69, 101, 152, 0.32);
+  background: hsl(var(--primary-border, var(--primary)));
 }
 .pos-transfer-save:focus-visible {
-  outline: 2px solid hsl(var(--foreground));
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
-.pos-transfer-save:disabled {
-  opacity: 0.55;
-  box-shadow: none;
-}
+.pos-transfer-save:disabled { opacity: 0.55; box-shadow: none; }
 
-/* Dark mode: retain the orange/purple identity without white surfaces. */
 html.dark .pos-stock-transfer-page {
-  --pos-transfer-outline: rgba(154, 190, 247, 0.19);
-  --pos-transfer-shadow: 0 15px 40px rgba(3, 3, 16, 0.2);
+  --pos-transfer-shadow: none;
 }
 html.dark .pos-stock-transfer-page [data-testid="page-header"] {
   background:
-    radial-gradient(ellipse at 90% 0, rgba(65, 126, 225, 0.24), transparent 50%),
-    radial-gradient(ellipse at 75% 0, rgba(247, 121, 41, 0.14), transparent 45%), hsl(var(--card));
-}
-html.dark .pos-transfer-panel {
-  background: linear-gradient(150deg, rgba(73, 130, 222, 0.09), transparent 55%), hsl(var(--card));
-}
-html.dark .pos-transfer-control,
-html.dark .pos-transfer-import,
-html.dark .pos-transfer-source-name,
-html.dark .pos-transfer-notes textarea {
-  background: hsl(var(--background)) !important;
-}
-html.dark .pos-transfer-table-header {
-  background: linear-gradient(90deg, rgba(71, 125, 211, 0.23), rgba(71, 125, 211, 0.1));
-}
-html.dark .pos-transfer-table-row:hover {
-  background: rgba(73, 130, 223, 0.12);
-}
-html.dark .pos-transfer-empty-art {
-  color: #a8c7fa;
-}
-html.dark .pos-transfer-totals .pos-transfer-total-value {
-  background: rgba(133, 172, 235, 0.18);
+    radial-gradient(ellipse at 100% 0, hsl(var(--primary) / 0.16), transparent 50%),
+    hsl(var(--card));
 }
 
 /* The existing Christmas Mode hook owns the toggle; no seasonal UI when OFF. */
@@ -325,50 +243,21 @@ html.dark[data-christmas-mode="on"] .pos-stock-transfer-page [data-testid="page-
 }
 
 @media (max-width: 720px) {
-  .pos-stock-transfer-page [data-testid="page-header"] {
-    padding: 1rem;
-  }
-  .pos-stock-transfer-page [data-testid="page-header"]::before {
-    width: 65%;
-    right: -125px;
-  }
-  .pos-transfer-toolbar {
-    align-items: stretch;
-  }
-  .pos-transfer-toolbar > div:first-child {
-    width: 100%;
-  }
-  .pos-transfer-toolbar [data-slot="form-item"] {
-    width: 100%;
-  }
-  .pos-transfer-toolbar .pos-transfer-control {
-    width: 100%;
-  }
-  .pos-transfer-panel {
-    padding: 0.75rem;
-  }
-  .pos-transfer-footer {
-    align-items: stretch;
-  }
-  .pos-transfer-notes {
-    flex-basis: 100%;
-  }
-  .pos-transfer-save {
-    flex: 1;
-  }
+  .pos-stock-transfer-page [data-testid="page-header"] { padding: 1rem; }
+  .pos-transfer-toolbar { align-items: stretch; }
+  .pos-transfer-toolbar > div:first-child { width: 100%; }
+  .pos-transfer-toolbar [data-slot="form-item"] { width: 100%; }
+  .pos-transfer-toolbar .pos-transfer-control { width: 100%; }
+  .pos-transfer-panel { padding: 0.75rem; }
+  .pos-transfer-footer { align-items: stretch; }
+  .pos-transfer-notes { flex-basis: 100%; }
+  .pos-transfer-save { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pos-stock-transfer-page * {
-    transition: none !important;
-  }
+  .pos-stock-transfer-page * { transition: none !important; }
 }
 @media print {
-  .pos-stock-transfer-page [data-testid="page-header"]::before,
-  .pos-stock-transfer-page [data-testid="page-header"]::after {
-    display: none;
-  }
+  .pos-stock-transfer-page [data-testid="page-header"]::after { display: none; }
   .pos-stock-transfer-page [data-testid="page-header"],
-  .pos-transfer-panel {
-    box-shadow: none;
-  }
+  .pos-transfer-panel { box-shadow: none; }
 }

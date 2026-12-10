@@ -32,15 +32,23 @@
     "client/src/pages/vouchers/journalform/JournalEntriesEditorSection.tsx"
   ],
   "fixedGrids": [
-    "client/src/components/OffloadDialog.tsx",
-    "client/src/components/OffloadDialogSpChargeFields.tsx",
-    "client/src/components/SpOffloadLandedCharges.tsx",
     "client/src/pages/ClosingStockDetail.tsx",
     "client/src/pages/OpeningStockDetail.tsx",
     "client/src/pages/factory/PerEmployeeView.tsx",
-    "client/src/pages/factory/dailyproductionreport/components/SalaryOverviewSection.tsx",
-    "client/src/pages/git-mockup/TabAgentDuty.tsx",
-    "client/src/pages/pos/RetailPaymentPanel.tsx",
-    "client/src/pages/settings/datatoolstab/SilentProductionDialogSectionContent.tsx"
-  ]
+    "client/src/pages/factory/dailyproductionreport/components/SalaryOverviewSection.tsx"
+  ],
+  "fixedWidths": [
+    "client/src/pages/ClosingStockDetail.tsx",
+    "client/src/pages/OpeningStockDetail.tsx",
+    "client/src/pages/StockInSalesReportPeriodTable.tsx",
+    "client/src/pages/factory/dailyproductionreport/components/CategoryProductBreakdown.tsx",
+    "client/src/pages/factory/factorypos/FactoryPosCartTable.tsx",
+    "client/src/pages/pos/RetailErpPosWorkspace.tsx",
+    "client/src/pages/pos/pos-components/SaleGrid.tsx",
+    "client/src/pages/settings/AuditLogDialogRevisionItemsTable.tsx",
+    "client/src/pages/settings/AuditLogRevisionItemRow.tsx",
+    "client/src/pages/vouchers/stock-adjustment-form/AdjustmentSpreadsheet.tsx",
+    "client/src/pages/vouchers/stock-transfer-form/StockTransferDesktopEntries.tsx"
+  ],
+  "hoverOnly": []
 }

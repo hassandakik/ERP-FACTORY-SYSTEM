@@ -114,6 +114,7 @@
 
     /* Business OS module identity colors */
     --module-erp: 217 91% 35%;
+    --module-pos: 217 91% 35%;
     --module-factory: 24 88% 50%;
     --module-properties: 245 70% 55%;
 
@@ -239,6 +240,7 @@
 
     /* Business OS module identity colors (dark) */
     --module-erp: 217 91% 60%;
+    --module-pos: 217 91% 60%;
     --module-factory: 24 88% 58%;
     --module-properties: 245 75% 68%;
 

@@ -96,7 +96,10 @@ export function PermissionChangeAudit() {
         {audit.isSuccess && records.length === 0 && (
           <p className="text-sm text-muted-foreground">No staged permission changes match this filter.</p>
         )}
-        <div className="max-h-[480px] space-y-2 overflow-y-auto" aria-label="Permission audit records">
+        <div
+          className="max-h-[480px] max-sm:max-h-none max-sm:overflow-visible space-y-2 overflow-y-auto"
+          aria-label="Permission audit records"
+        >
           {records.map((record) => {
             const key = `${record.revision}:${record.subjectType}:${record.subjectKey}`;
             const changes = permissionAuditDiff(record.beforeRules, record.afterRules);

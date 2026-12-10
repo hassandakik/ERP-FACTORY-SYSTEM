@@ -1,9 +1,9 @@
 /*
- * normal ERP unified blue theme. This file is independent of Factory and Properties themes.
+ * normal ERP unified blue theme. This file is independent of the Factory theme.
  *
  * Single edit point: --erp-hue: 217; (blue).
- * Scope: html[data-app-shell="erp"] and the Properties shell (which shares the ERP design),
- * including portalled dialogs.
+ * Scope: html[data-app-shell="erp"], plus the Properties and POS shells (which share the ERP
+ * design), including portalled dialogs.
  * Keep business/status meanings (green = success, red = warning/debit, amber =
  * caution) and chart categories intact. These aliases target only the
  * existing blue/indigo/purple/violet/sky/fuchsia utility families.
@@ -123,6 +123,7 @@
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-ring: var(--erp-hue) 78% 48%;
   --module-erp: var(--erp-hue) 78% 45%;
+  --module-pos: var(--erp-hue) 78% 45%;
   --nav-overview: var(--erp-hue) 75% 43%;
   --nav-pinned: var(--erp-hue) 75% 43%;
   --nav-inventory: var(--erp-hue) 75% 43%;
@@ -177,6 +178,7 @@
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-ring: var(--erp-hue) 88% 70%;
   --module-erp: var(--erp-hue) 88% 70%;
+  --module-pos: var(--erp-hue) 88% 70%;
   --nav-overview: var(--erp-hue) 86% 74%;
   --nav-pinned: var(--erp-hue) 86% 74%;
   --nav-inventory: var(--erp-hue) 86% 74%;
@@ -224,19 +226,13 @@
 }
 
 /* Account ledger is a shared component. Only this mode is recolored. */
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .account-ledger-modern
-  .account-ledger-heading-icon {
+:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .account-ledger-modern .account-ledger-heading-icon {
   background: linear-gradient(135deg, hsl(var(--erp-brand-strong)), hsl(var(--erp-brand)));
 }
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .account-ledger-modern
-  .account-ledger-subtitle {
+:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .account-ledger-modern .account-ledger-subtitle {
   color: hsl(var(--erp-brand-ink));
 }
-:root.dark:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .account-ledger-modern
-  .account-ledger-subtitle {
+:root.dark:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .account-ledger-modern .account-ledger-subtitle {
   color: hsl(var(--erp-brand-ink));
 }
 
@@ -260,27 +256,15 @@
   background: linear-gradient(90deg, transparent, hsl(var(--erp-brand) / 0.55), transparent);
   box-shadow: 0 0 22px hsl(var(--erp-brand) / 0.2);
 }
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .daybook-hero
-  [data-testid="page-header"]
-  > div[class*="border-l"] {
+:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .daybook-hero [data-testid="page-header"] > div[class*="border-l"] {
   border-left-color: hsl(var(--erp-brand));
 }
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .daybook-hero
-  [data-testid="text-page-title"]
-  > span:first-child {
+:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .daybook-hero [data-testid="text-page-title"] > span:first-child {
   color: hsl(var(--erp-brand-ink));
 }
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .daybook-hero
-  .daybook-new-voucher,
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .daybook-hero
-  .daybook-new-voucher:hover,
-:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"])
-  .daybook-premium
-  .daybook-new-voucher {
+:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .daybook-hero .daybook-new-voucher,
+:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .daybook-hero .daybook-new-voucher:hover,
+:root:is([data-app-shell="erp"], [data-app-shell="properties"], [data-app-shell="pos"]) .daybook-premium .daybook-new-voucher {
   background: linear-gradient(130deg, hsl(var(--erp-brand)), hsl(var(--erp-brand-strong)));
   border-color: hsl(var(--erp-brand-border));
   color: white;
