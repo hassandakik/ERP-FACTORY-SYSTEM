@@ -4,12 +4,12 @@ import { selectOfflinePrepPacks } from "@/lib/offline/scopedOfflinePrep";
 import { normalizeOfflineReadUrl } from "@/lib/offline/offlineReadPolicy";
 
 describe("Phase 2 offline preparation manifest contract", () => {
-  it("does not report unsupported or unrelated company types ready", () => {
+  it("limits initial preparation to the reviewed company packs", () => {
     expect(selectOfflinePrepPacks("erp")).toEqual(["shared", "erp"]);
     expect(selectOfflinePrepPacks("factory")).toContain("factory");
     expect(selectOfflinePrepPacks("factory_v2")).toContain("factory");
     expect(selectOfflinePrepPacks("retail")).toEqual(["shared", "pos"]);
-    expect(selectOfflinePrepPacks("properties")).toEqual([]);
+    expect(selectOfflinePrepPacks("properties")).toEqual(["shared"]);
     expect(selectOfflinePrepPacks("supplier_partner")).toEqual([]);
   });
 
