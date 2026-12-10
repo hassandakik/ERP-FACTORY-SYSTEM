@@ -378,3 +378,16 @@ These are explicit exclusions under the follow-up contract (mutation, approval a
 
 Focused checks cover an opening-quantity condition with an unchanged grand total, drill-down and two-row export; an item-name rule cleared back to all items; a closing-value condition and a no-match message; a rate sort and code rule on closing items; and bale-ledger product rules with unchanged category and section totals, a complete workbook and a within-category sort.
 
+## ERP Inventory hub and negative stock
+
+`/location-inventory` redirects to `/inventory?tab=by-location`. The hub's tabs are By Location, On The Way and Containers; On The Way and Containers are the `/stock-otw` and `/containers` surfaces tracked in group 2.
+
+By Location table inventory:
+
+- All Items, stock-group overview, stock-group item drill, combined view and Stock Movement dialog: already qualified above.
+- Negative Stock — All Locations dialog: newly qualified. `/api/inventory/negative` is non-POS, scoped to the active company and has no row limit. Item, Code, Qty and Location rules apply after the dialog's existing search, through one toolbar shared by desktop and phone, and state is keyed by company.
+- Location card grid: navigation cards, not a table.
+- WhatsApp delivery history: an audit card list with retry actions; excluded.
+
+A focused check covers a Qty condition and its intersection with the existing search.
+
