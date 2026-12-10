@@ -462,3 +462,12 @@ Focused checks cover a Type rule with the unchanged report Total row, a Location
 - Accessibility fixes found by the page harness: the period table's details column, the comparison grouping, item-metric and side location selects now have accessible names.
 
 Focused checks cover a Stock In rule with an unchanged Total row, a Sales date rule with no rules on a truncated Stock In section, and a Stock Group rule on comparison items.
+
+## Supplier profit reports and Item Market Analysis
+
+- `/stock-in-sales-report`: qualified above (ERP Stock & Sales Report).
+- `/supplier-profit-reconciliation`: one supplier's container, stock, sales, profit and balance figures as labelled summary rows. No row table; excluded.
+- `/supplier-profit-check`: a what-if calculator. Rows are computed from an imported file and editable per-item prices, with setup and container-picker dialogs. Workflow exclusion.
+- `/item-market-analysis`: `/api/reports/item-market-analysis` (non-POS, Sales Report page access) returns every company-item row for the period, search, group and authorized company filters. Item, Code, Group, Company (All Companies only), Imports, Imported Qty, Sold Qty and Status rules run after the profit-direction control and before the 250-row window, which returns to the first window when a rule changes. The summary, company summaries, grouped items and the Excel export follow the same rows, as they followed the toolbar before. Purchase value and cost, selling price, revenue, profit and margin are not facets. State is keyed by company and the report request. The profit-direction select now has an accessible name.
+
+A focused check covers a Status rule with no money pickers.

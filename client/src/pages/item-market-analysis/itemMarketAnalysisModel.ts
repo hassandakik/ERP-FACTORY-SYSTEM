@@ -48,6 +48,7 @@ export function useItemMarketAnalysisModel() {
     salesReportReconciliation,
     stockGroups,
     rows,
+    columnRules,
   } = itemMarketAnalysisData;
 
   const summary = useMemo(() => {
@@ -150,6 +151,7 @@ export function useItemMarketAnalysisModel() {
   const totalVisibleSourceRows = multiCompany ? groupedRows.length : rows.length;
 
   return {
+    columnRules,
     selectedCompany,
     formatAmount,
     isExporting,

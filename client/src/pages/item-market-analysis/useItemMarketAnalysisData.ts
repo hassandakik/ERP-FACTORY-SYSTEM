@@ -2,6 +2,8 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { itemMarketColumns } from "./itemMarketAnalysisColumns";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { useToast } from "@/hooks/use-toast";
 import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/period-filter";
@@ -145,7 +147,7 @@ export function useItemMarketAnalysisData() {
     return combined;
   }, [baseRows, multiCompany, profitDirection]);
 
-  const rows = useMemo(
+  const toolbarRows = useMemo(
     () =>
       baseRows.filter((row) => {
         if (profitDirection === "all") return true;
@@ -155,7 +157,19 @@ export function useItemMarketAnalysisData() {
       }),
     [baseRows, combinedProfitByItemKey, multiCompany, profitDirection]
   );
+  const marketColumns = useMemo(() => itemMarketColumns(multiCompany), [multiCompany]);
+  const columnRules = useToolbarColumnRules(
+    isLoading ? [] : toolbarRows,
+    marketColumns,
+    `item-market:${selectedCompany?.id ?? "none"}:${queryUrl}`,
+    "item-market",
+    "Market analysis column filters",
+    () => setVisibleRowCount(250)
+  );
+  const rows = isLoading ? toolbarRows : columnRules.filteredRows;
+
   return {
+    columnRules,
     selectedCompany,
     formatAmount,
     toast,

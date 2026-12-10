@@ -42,7 +42,7 @@ Already qualified: `/containers` ordinary active/linked unsold list; `/offloads/
 ## 3. ERP sales, POS documents and profitability reports
 
 - [x] `/sales-report`, `/sales-report/detail`, `/sales-report/comparison`: enumerate summary and line-item tables; apply criteria before report paging/grouping and retain report totals and signed exports.
-- [ ] `/stock-in-sales-report`, `/supplier-profit-reconciliation`, `/supplier-profit-check`, `/item-market-analysis`: bespoke aggregate queries; prove customer/item/supplier and cost authorization before facets.
+- [x] `/stock-in-sales-report`, `/supplier-profit-reconciliation`, `/supplier-profit-check`, `/item-market-analysis`: bespoke aggregate queries; prove customer/item/supplier and cost authorization before facets.
 - [ ] `/pos`, `/pos/edit/:id`, `/pos-import`, `/pos-item-replacement`: qualify only independently read-only history/result tables. Cart, posting, replacement selection and import-edit grids are workflow exclusions.
 - [ ] `/factory/pos` and Properties sales equivalents found during discovery: unknown source ownership; do not reuse Retail/POS adapters without company, currency and stock-posting proof.
 
