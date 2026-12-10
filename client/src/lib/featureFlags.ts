@@ -9,4 +9,4 @@
  *   false – Offline system is completely disabled. No background polling,
  *            no IndexedDB access, no UI indicators. Best for performance.
  */
-export const OFFLINE_MODE_ENABLED = false;
+export const OFFLINE_MODE_ENABLED = true;

@@ -1,0 +1,45 @@
+# Disposable synthetic pilot only. Do not attach this Blueprint to HMD SYSTEM.
+services:
+  - type: web
+    name: hmd-offline-pilot-dec10
+    runtime: node
+    plan: free
+    region: oregon
+    autoDeployTrigger: off
+    buildCommand: npm ci && node build.mjs
+    startCommand: node deploy/offline-browser-pilot/start.mjs
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.2
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hmd-offline-pilot-dec10-db
+          property: connectionString
+      - key: OFFLINE_BROWSER_SYNC_ENABLED
+        value: "1"
+      - key: OFFLINE_PILOT_ISOLATED
+        value: "1"
+      - key: ENABLE_SCHEDULERS
+        value: "false"
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=340"
+      - key: PG_POOL_MAX
+        value: "4"
+      - key: PG_POOL_MIN
+        value: "0"
+      - key: PG_SESSION_POOL_MAX
+        value: "2"
+
+databases:
+  - name: hmd-offline-pilot-dec10-db
+    databaseName: hmd_offline_pilot_dec10
+    user: offline_pilot
+    plan: free
+    region: oregon
+    postgresMajorVersion: "18"
+    ipAllowList: []
