@@ -25,6 +25,7 @@ export function SidePanel({
   onFxClick,
   informationalGroup,
   groupExpansion,
+  showSignedMovement = false,
 }: {
   id: string;
   title: string;
@@ -39,6 +40,7 @@ export function SidePanel({
   /** Display-only sibling of account groups. Never included in accounts or totals. */
   informationalGroup?: ReactNode;
   groupExpansion?: { open: boolean };
+  showSignedMovement?: boolean;
 }) {
   const [manual, setManual] = useState<{
     command: typeof groupExpansion;
@@ -171,6 +173,7 @@ export function SidePanel({
                     actions={orderActions}
                     onFxClick={onFxClick}
                     open={groupOpen}
+                    showSignedMovement={showSignedMovement}
                     onToggle={() => setManual({ ...current, groups: { ...current.groups, [cat]: !groupOpen } })}
                   />
                 );
