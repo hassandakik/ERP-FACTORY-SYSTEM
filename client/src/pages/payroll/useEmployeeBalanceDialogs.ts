@@ -31,8 +31,8 @@ export function useEmployeeBalanceDialogs(
   const withdrawalForm = useForm<WithdrawalFormData>({ resolver: zodResolver(withdrawalSchema) });
 
   const invalidateEmployee = () => {
-    queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
-    queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee?.id] });
+    void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee?.id] });
   };
 
   const depositMutation = useMutation({

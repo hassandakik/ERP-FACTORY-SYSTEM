@@ -1,7 +1,5 @@
-// Extracted from ./statement.ts
-import type { Request, Response } from "express";
-import { parseId } from "../../../lib/parseId";
-import { db } from "../../../db";
+// Worker statement reads (advances, paid payrolls, advance receipts) for the statement routes.
+import { db } from "../../db";
 import { eq, and, isNull, like, sql } from "drizzle-orm";
 import {
   factoryWorkers,
@@ -10,7 +8,7 @@ import {
   factoryAdvanceRepayments,
   vouchers,
 } from "@shared/schema";
-import { getFactoryCompanyId } from "./_helpers";
+import { PayrollServiceError } from "./payrollServiceError";
 
 /** Cash receipts only. Payroll deductions are represented by the payroll itself. */
 export function loadWorkerAdvanceReceipts(companyId: number, workerId: number, startDate?: string, endDate?: string) {
@@ -46,20 +44,23 @@ export function loadWorkerAdvanceReceipts(companyId: number, workerId: number, s
     .orderBy(factoryAdvanceRepayments.repaymentDate, factoryAdvanceRepayments.id);
 }
 
-export async function loadWorkerStatementData(req: Request, res: Response) {
-  const workerId = parseId(req.params.id);
-  if (workerId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
-  if (isNaN(workerId)) return { done: true as const, value: res.status(400).json({ message: "Invalid worker ID" }) };
-  const companyId = getFactoryCompanyId(req);
-  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
-  const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
+export interface WorkerStatementQuery {
+  companyId: number;
+  workerId: number;
+  startDate?: string;
+  endDate?: string;
+}
 
+export type WorkerStatementData = Awaited<ReturnType<typeof loadWorkerStatementData>>;
+
+/** The worker's name, advances, paid payrolls and advance receipts in the period; 404 when not the company's worker. */
+export async function loadWorkerStatementData({ companyId, workerId, startDate, endDate }: WorkerStatementQuery) {
   // Worker info
   const [worker] = await db
     .select()
     .from(factoryWorkers)
     .where(and(eq(factoryWorkers.id, workerId), eq(factoryWorkers.companyId, companyId)));
-  if (!worker) return { done: true as const, value: res.status(404).json({ message: "Worker not found" }) };
+  if (!worker) throw new PayrollServiceError(404, "Worker not found");
   const workerName = worker.fullName || `Worker #${workerId}`;
 
   // Advances
@@ -86,5 +87,5 @@ export async function loadWorkerStatementData(req: Request, res: Response) {
     .where(and(...payConds))
     .orderBy(factoryPayrolls.paidAt);
   const receipts = await loadWorkerAdvanceReceipts(companyId, workerId, startDate, endDate);
-  return { done: false as const, companyId, startDate, endDate, workerName, advances, payrolls, receipts };
+  return { companyId, startDate, endDate, workerName, advances, payrolls, receipts };
 }

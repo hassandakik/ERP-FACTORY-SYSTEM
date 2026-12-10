@@ -82,7 +82,7 @@ export function useWorkerRecords(env: PayrollActionEnv): {
       }),
     onSuccess: () => {
       env.toast({ title: "Worker created" });
-      invalidateEmployees();
+      void invalidateEmployees();
       setNewWorkerDialogOpen(false);
       newWorkerForm.reset();
     },
@@ -100,9 +100,9 @@ export function useWorkerRecords(env: PayrollActionEnv): {
     },
     onSuccess: () => {
       env.toast({ title: "Worker updated" });
-      queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", env.companyId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", env.companyId] });
-      invalidateEmployees();
+      void queryClient.invalidateQueries({ queryKey: ["/api/worker-groups/with-members", env.companyId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/payroll/employees-with-balances", env.companyId] });
+      void invalidateEmployees();
       setEditWorkerDialogOpen(false);
     },
     onError: env.showError("Update failed"),
@@ -115,7 +115,7 @@ export function useWorkerRecords(env: PayrollActionEnv): {
         .apiRequest("DELETE", `/api/employees/${worker.id}`, undefined)
         .then(() => {
           env.toast({ title: "Deleted", description: "Worker deleted" });
-          invalidateEmployees();
+          void invalidateEmployees();
         })
         .catch(env.showError("Delete failed"));
     }
@@ -127,7 +127,7 @@ export function useWorkerRecords(env: PayrollActionEnv): {
       .apiRequest("DELETE", employeeForceDeleteUrl(deleteWorkerConflict.employee.id), undefined)
       .then(() => {
         env.toast({ title: "Deleted", description: "Worker force-deleted" });
-        invalidateEmployees();
+        void invalidateEmployees();
         setDeleteWorkerConflict(null);
       })
       .catch(env.showError("Delete failed"));

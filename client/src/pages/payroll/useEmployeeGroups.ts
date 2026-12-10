@@ -46,7 +46,7 @@ export function useEmployeeGroups(env: PayrollActionEnv): {
       }),
     onSuccess: () => {
       env.toast({ title: "Group created" });
-      queryClient.invalidateQueries({ queryKey: ["/api/employee-groups", env.companyId] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/employee-groups", env.companyId] });
       setCreateGroupDialogOpen(false);
       setNewGroupName("");
       setNewGroupDescription("");

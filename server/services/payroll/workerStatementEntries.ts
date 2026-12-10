@@ -1,9 +1,9 @@
-// Extracted from ./statement.ts
-import { db } from "../../../db";
+// Statement rows with a running balance, built from loadWorkerStatementData.
+import { db } from "../../db";
 import { eq } from "drizzle-orm";
 import { companies } from "@shared/schema";
-import { MoneyDecimal, toMoney } from "../../../lib/money";
-import type { loadWorkerStatementData } from "./loadWorkerStatementData";
+import { MoneyDecimal, toMoney } from "../../lib/money";
+import type { WorkerStatementData } from "./workerStatementData";
 
 // Build entries
 type WorkerStatementPdfEntry = {
@@ -19,10 +19,7 @@ export async function buildWorkerStatementEntries({
   receipts,
   payrolls,
   companyId,
-}: Pick<
-  Extract<Awaited<ReturnType<typeof loadWorkerStatementData>>, { done: false }>,
-  "advances" | "payrolls" | "receipts" | "companyId"
->) {
+}: Pick<WorkerStatementData, "advances" | "payrolls" | "receipts" | "companyId">) {
   const entries: WorkerStatementPdfEntry[] = [];
   for (const adv of advances) {
     entries.push({

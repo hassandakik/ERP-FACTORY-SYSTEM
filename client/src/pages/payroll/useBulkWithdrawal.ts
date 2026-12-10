@@ -52,7 +52,7 @@ export function useBulkWithdrawal(env: PayrollActionEnv): {
     onSuccess: () => {
       const count = Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length;
       env.toast({ title: "Saved", description: `Processed withdrawals for ${count} employees` });
-      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       setBulkWithdrawalDialogOpen(false);
       setBulkWithdrawalAmounts({});
     },

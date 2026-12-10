@@ -40,6 +40,79 @@ export function salaryRateFields(salaryCurrency: string | undefined, exchangeRat
     : {};
 }
 
+/**
+ * Save an employee edit: details (with the ZMW salary rate), bale and bale %
+ * rates, and the one employee-group membership the editor models.
+ */
+async function saveEmployeeEdit(
+  env: PayrollActionEnv,
+  employee: Employee,
+  data: EmployeeFormData,
+  exchangeRate: number | string | null | undefined,
+  drafts: { baleRates: BaleRateDraft[]; balePctRates: BalePctRateDraft[] },
+  employeeGroups: PayrollDirectory["employeeGroups"]
+) {
+  const { employeeGroupId, ...employeeDetails } = data;
+
+  // employeeGroupId is not a column on employees; membership is stored in
+  // employee_group_members. Sending it through the employee PATCH caused
+  // the entire details update to fail at the database layer.
+  await env.apiRequest("PATCH", `/api/employees/${employee.id}`, {
+    ...employeeDetails,
+    ...salaryRateFields(data.salaryCurrency, exchangeRate),
+  });
+
+  const baleRates = drafts.baleRates
+    .filter((row) => row.locationId && row.rate)
+    .map((row) => ({
+      locationId: parseInt(row.locationId),
+      rate: parseFloat(row.rate),
+      sourceCompanyId: row.sourceCompanyId ? parseInt(row.sourceCompanyId) : null,
+    }));
+  const balePctRates = drafts.balePctRates
+    .filter((row) => row.locationId && row.pct)
+    .map((row) => ({
+      locationId: parseInt(row.locationId),
+      pct: parseFloat(row.pct),
+      sourceCompanyId: row.sourceCompanyId ? parseInt(row.sourceCompanyId) : null,
+    }));
+
+  // These endpoints expect an object containing `rates`. Using the shared
+  // request helper also makes a failed rate save reject the mutation instead
+  // of closing the dialog and falsely reporting success.
+  await env.apiRequest("PUT", `/api/employees/${employee.id}/bale-rates`, { rates: baleRates });
+  await env.apiRequest("PUT", `/api/employees/${employee.id}/bale-pct-rates`, { rates: balePctRates });
+
+  // The employee editor models one employee group. Remove stale membership
+  // from employee groups, then add the selected group when one is chosen.
+  await Promise.all(
+    employeeGroups.map((group) =>
+      env.apiRequest("DELETE", `/api/employee-groups/${group.id}/members/${employee.id}`, undefined)
+    )
+  );
+  if (employeeGroupId && employeeGroupId !== "none") {
+    const groupId = Number(employeeGroupId);
+    if (!Number.isInteger(groupId) || !employeeGroups.some((group) => group.id === groupId)) {
+      throw new Error("Invalid employee group");
+    }
+    await env.apiRequest("POST", `/api/employee-groups/${groupId}/members/${employee.id}`, undefined);
+  }
+}
+
+/** Ask, then delete the employee (only when existing records may change). */
+async function confirmAndDeleteEmployee(env: PayrollActionEnv, emp: Employee, onDeleted: () => void) {
+  if (!env.canChangeExistingRecords) return;
+  if (await confirmAction({ title: `Are you sure you want to delete ${emp.firstName}?`, tone: "destructive" })) {
+    env
+      .apiRequest("DELETE", `/api/employees/${emp.id}`, undefined)
+      .then(() => {
+        env.toast({ title: "Deleted", description: "Employee deleted" });
+        onDeleted();
+      })
+      .catch(env.showError("Delete failed"));
+  }
+}
+
 /** Employee master records: create, edit (details, bale rates, group) and delete. */
 export function useEmployeeRecords(
   env: PayrollActionEnv,
@@ -67,55 +140,18 @@ export function useEmployeeRecords(
     mutationFn: async (data: EmployeeFormData) => {
       env.assertCanChangeRecords();
       if (!editingEmployee) throw new Error("No employee selected");
-      const { employeeGroupId, ...employeeDetails } = data;
-
-      // employeeGroupId is not a column on employees; membership is stored in
-      // employee_group_members. Sending it through the employee PATCH caused
-      // the entire details update to fail at the database layer.
-      await env.apiRequest("PATCH", `/api/employees/${editingEmployee.id}`, {
-        ...employeeDetails,
-        ...salaryRateFields(data.salaryCurrency, exchangeRate),
-      });
-
-      const baleRates = editBaleRates
-        .filter((row) => row.locationId && row.rate)
-        .map((row) => ({
-          locationId: parseInt(row.locationId),
-          rate: parseFloat(row.rate),
-          sourceCompanyId: row.sourceCompanyId ? parseInt(row.sourceCompanyId) : null,
-        }));
-      const balePctRates = editBalePctRates
-        .filter((row) => row.locationId && row.pct)
-        .map((row) => ({
-          locationId: parseInt(row.locationId),
-          pct: parseFloat(row.pct),
-          sourceCompanyId: row.sourceCompanyId ? parseInt(row.sourceCompanyId) : null,
-        }));
-
-      // These endpoints expect an object containing `rates`. Using the shared
-      // request helper also makes a failed rate save reject the mutation instead
-      // of closing the dialog and falsely reporting success.
-      await env.apiRequest("PUT", `/api/employees/${editingEmployee.id}/bale-rates`, { rates: baleRates });
-      await env.apiRequest("PUT", `/api/employees/${editingEmployee.id}/bale-pct-rates`, { rates: balePctRates });
-
-      // The employee editor models one employee group. Remove stale membership
-      // from employee groups, then add the selected group when one is chosen.
-      await Promise.all(
-        employeeGroups.map((group) =>
-          env.apiRequest("DELETE", `/api/employee-groups/${group.id}/members/${editingEmployee.id}`, undefined)
-        )
+      return saveEmployeeEdit(
+        env,
+        editingEmployee,
+        data,
+        exchangeRate,
+        { baleRates: editBaleRates, balePctRates: editBalePctRates },
+        employeeGroups
       );
-      if (employeeGroupId && employeeGroupId !== "none") {
-        const groupId = Number(employeeGroupId);
-        if (!Number.isInteger(groupId) || !employeeGroups.some((group) => group.id === groupId)) {
-          throw new Error("Invalid employee group");
-        }
-        await env.apiRequest("POST", `/api/employee-groups/${groupId}/members/${editingEmployee.id}`, undefined);
-      }
     },
     onSuccess: () => {
       env.toast({ title: "Employee updated", description: "All employee details were saved successfully." });
-      invalidateEmployees();
+      void invalidateEmployees();
       setEditEmployeeDialogOpen(false);
       setEditingEmployee(null);
     },
@@ -132,25 +168,12 @@ export function useEmployeeRecords(
       }),
     onSuccess: () => {
       env.toast({ title: "Employee created" });
-      invalidateEmployees();
+      void invalidateEmployees();
       setCreateEmployeeDialogOpen(false);
       createEmployeeForm.reset();
     },
     onError: env.showError("Save failed"),
   });
-
-  const deleteEmployee = async (emp: Employee) => {
-    if (!env.canChangeExistingRecords) return;
-    if (await confirmAction({ title: `Are you sure you want to delete ${emp.firstName}?`, tone: "destructive" })) {
-      env
-        .apiRequest("DELETE", `/api/employees/${emp.id}`, undefined)
-        .then(() => {
-          env.toast({ title: "Deleted", description: "Employee deleted" });
-          invalidateEmployees();
-        })
-        .catch(env.showError("Delete failed"));
-    }
-  };
 
   const handleForceDeleteEmployee = () => {
     if (!deleteConflict || !env.canChangeExistingRecords) return;
@@ -158,7 +181,7 @@ export function useEmployeeRecords(
       .apiRequest("DELETE", employeeForceDeleteUrl(deleteConflict.employee.id), undefined)
       .then(() => {
         env.toast({ title: "Deleted", description: "Employee force-deleted" });
-        invalidateEmployees();
+        void invalidateEmployees();
         setDeleteConflict(null);
       })
       .catch(env.showError("Delete failed"));
@@ -170,7 +193,7 @@ export function useEmployeeRecords(
       setEditingEmployee(employee);
       setEditEmployeeDialogOpen(true);
     },
-    deleteEmployee: (employee) => void deleteEmployee(employee),
+    deleteEmployee: (employee) => void confirmAndDeleteEmployee(env, employee, () => void invalidateEmployees()),
     create: {
       createEmployeeDialogOpen,
       setCreateEmployeeDialogOpen,

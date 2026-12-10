@@ -50,7 +50,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
         description: workerGroupDescription.trim(),
       }),
     onSuccess: () => {
-      invalidateGroups();
+      void invalidateGroups();
       setWorkerGroupName("");
       setWorkerGroupDescription("");
       setCreateWorkerGroupDialogOpen(false);
@@ -72,7 +72,7 @@ export function useWorkerGroups(env: PayrollActionEnv): {
     },
     onSuccess: () => {
       env.toast({ title: "Group deleted" });
-      invalidateGroups();
+      void invalidateGroups();
     },
   });
 

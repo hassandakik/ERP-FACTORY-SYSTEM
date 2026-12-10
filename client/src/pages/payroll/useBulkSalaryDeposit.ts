@@ -92,7 +92,7 @@ export function useBulkSalaryDeposit(
     },
     onSuccess: () => {
       env.toast({ title: "Saved", description: `Deposited salary for ${validSelectedEmployees.length} employees` });
-      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       setBulkDepositDialogOpen(false);
       setBulkDepositSelections({});
       setBulkDepositAmounts({});

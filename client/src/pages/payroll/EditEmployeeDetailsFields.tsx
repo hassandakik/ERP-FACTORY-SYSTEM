@@ -97,16 +97,16 @@ export function EditEmployeeDetailsFields({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Monthly Salary ({editEmployeeForm.watch("salaryCurrency") ?? "USD"})</FormLabel>
-              <SalaryCurrencySelector
-                currency={editEmployeeForm.watch("salaryCurrency") ?? "USD"}
-                rate={editEmployeeForm.watch("salaryExchangeRate")}
-                amount={field.value ?? ""}
-                onChange={(currency, rate, amount) => {
-                  editEmployeeForm.setValue("salaryCurrency", currency);
-                  editEmployeeForm.setValue("salaryExchangeRate", rate);
-                  field.onChange(amount);
-                }}
-              />
+                  <SalaryCurrencySelector
+                    currency={editEmployeeForm.watch("salaryCurrency") ?? "USD"}
+                    rate={editEmployeeForm.watch("salaryExchangeRate")}
+                    amount={field.value ?? ""}
+                    onChange={(currency, rate, amount) => {
+                      editEmployeeForm.setValue("salaryCurrency", currency);
+                      editEmployeeForm.setValue("salaryExchangeRate", rate);
+                      field.onChange(amount);
+                    }}
+                  />
               <FormControl>
                 <NumericInput
                   min="0"

@@ -166,8 +166,7 @@ export function BulkDialogsContent({
               <Button
                 onClick={() => bulkWithdrawalMutation.mutate(fx.payload)}
                 disabled={
-                  bulkWithdrawalMutation.isPending ||
-                  fx.blocked ||
+                  bulkWithdrawalMutation.isPending || fx.blocked ||
                   Object.values(bulkWithdrawalAmounts).filter((amt) => parseFloat(amt) > 0).length === 0 ||
                   !bulkWithdrawalAccountId
                 }

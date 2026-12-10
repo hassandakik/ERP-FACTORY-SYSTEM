@@ -37,23 +37,8 @@ function emptyBalesRow(rate: string): BaleBonusRow {
   return { locationId: "", sourceCompanyId: "", qty: "", rate, preview: null, loading: false };
 }
 
-export interface EmployeeBonusController {
-  openBonus: (employee: Employee) => void;
-  dialogProps: BonusDialogProps;
-}
-
-/**
- * The single-employee bonus calculator: a sales % bonus or a bales/units bonus,
- * either deposited now or saved to the pending bulk bonus.
- */
-export function useEmployeeBonusDialog(
-  env: PayrollActionEnv,
-  directory: Pick<PayrollDirectory, "locations" | "allCompanyLocations">,
-  pending: Pick<PendingBonuses, "savePendingBonus">
-): EmployeeBonusController {
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [open, setOpen] = useState(false);
-  const [bonusTab, setBonusTab] = useState<"sales" | "bales">("sales");
+/** The sales % tab: location, period, loaded sales summary and the percentage. */
+function useBonusSalesTab(env: PayrollActionEnv) {
   const [bonusSalesPeriod, setBonusSalesPeriod] = useState<BonusPeriod>("thisMonth");
   const [bonusSalesLocationId, setBonusSalesLocationId] = useState("");
   const [bonusSalesStart, setBonusSalesStart] = useState("");
@@ -61,27 +46,14 @@ export function useEmployeeBonusDialog(
   const [bonusSalesPreview, setBonusSalesPreview] = useState<SalesPreview | null>(null);
   const [bonusSalesLoading, setBonusSalesLoading] = useState(false);
   const [bonusSalesCustomPct, setBonusSalesCustomPct] = useState("");
-  const [bonusDate, setBonusDate] = useState(toIsoLocalDate(new Date()));
-  const [bonusNotes, setBonusNotes] = useState("");
-  const [balesRows, setBalesRows] = useState<BaleBonusRow[]>([emptyBalesRow("")]);
-  const [balesPeriod, setBalesPeriod] = useState<BonusPeriod>("thisMonth");
-  const [balesStart, setBalesStart] = useState("");
-  const [balesEnd, setBalesEnd] = useState("");
 
-  const openBonus = (employee: Employee) => {
-    setSelectedEmployee(employee);
-    setBonusTab("sales");
+  const reset = (employee: Employee) => {
     setBonusSalesPreview(null);
     setBonusSalesCustomPct(employee.salesBonusPct ? String(employee.salesBonusPct) : "");
     setBonusSalesLocationId(employee.salesBonusPctLocationId ? String(employee.salesBonusPctLocationId) : "");
     setBonusSalesPeriod("thisMonth");
     setBonusSalesStart("");
     setBonusSalesEnd("");
-    setBalesRows([emptyBalesRow(employee.balesBonusRate != null ? String(employee.balesBonusRate) : "")]);
-    setBalesPeriod("thisMonth");
-    setBonusDate(toIsoLocalDate(new Date()));
-    setBonusNotes("");
-    setOpen(true);
   };
 
   const fetchSalesPreview = async () => {
@@ -98,6 +70,39 @@ export function useEmployeeBonusDialog(
     } finally {
       setBonusSalesLoading(false);
     }
+  };
+
+  return {
+    reset,
+    props: {
+      bonusSalesPreview,
+      setBonusSalesPreview,
+      bonusSalesCustomPct,
+      setBonusSalesCustomPct,
+      bonusSalesLocationId,
+      setBonusSalesLocationId,
+      bonusSalesPeriod,
+      setBonusSalesPeriod,
+      bonusSalesStart,
+      setBonusSalesStart,
+      bonusSalesEnd,
+      setBonusSalesEnd,
+      bonusSalesLoading,
+      fetchSalesPreview,
+    },
+  };
+}
+
+/** The bales/units tab: rows of location × quantity × rate, quantities loaded per row. */
+function useBonusBalesTab(env: PayrollActionEnv) {
+  const [balesRows, setBalesRows] = useState<BaleBonusRow[]>([emptyBalesRow("")]);
+  const [balesPeriod, setBalesPeriod] = useState<BonusPeriod>("thisMonth");
+  const [balesStart, setBalesStart] = useState("");
+  const [balesEnd, setBalesEnd] = useState("");
+
+  const reset = (employee: Employee) => {
+    setBalesRows([emptyBalesRow(employee.balesBonusRate != null ? String(employee.balesBonusRate) : "")]);
+    setBalesPeriod("thisMonth");
   };
 
   const setRowLoading = (idx: number, loading: boolean, qty?: string) =>
@@ -119,30 +124,89 @@ export function useEmployeeBonusDialog(
     }
   };
 
-  const getBonusAmount = (): number => {
-    if (bonusTab === "sales") {
-      if (!bonusSalesPreview) return 0;
-      return (parseFloat(bonusSalesPreview.totalSalesAmount || "0") * parseFloat(bonusSalesCustomPct || "0")) / 100;
-    }
-    return balesRows.reduce((sum, row) => sum + parseFloat(row.qty || "0") * parseFloat(row.rate || "0"), 0);
+  return {
+    reset,
+    props: {
+      balesRows,
+      setBalesRows,
+      balesPeriod,
+      setBalesPeriod,
+      balesStart,
+      setBalesStart,
+      balesEnd,
+      setBalesEnd,
+      fetchBalesQty,
+    },
+  };
+}
+
+type BonusTab = "sales" | "bales";
+
+function bonusAmount(tab: BonusTab, salesPreview: SalesPreview | null, salesPct: string, balesRows: BaleBonusRow[]) {
+  if (tab === "sales") {
+    if (!salesPreview) return 0;
+    return (parseFloat(salesPreview.totalSalesAmount || "0") * parseFloat(salesPct || "0")) / 100;
+  }
+  return balesRows.reduce((sum, row) => sum + parseFloat(row.qty || "0") * parseFloat(row.rate || "0"), 0);
+}
+
+function describeBonus(
+  tab: BonusTab,
+  salesPreview: SalesPreview | null,
+  salesPct: string,
+  balesRows: BaleBonusRow[],
+  directory: Pick<PayrollDirectory, "locations" | "allCompanyLocations">
+): string {
+  const parts: string[] = [];
+  if (tab === "sales" && salesPreview) {
+    parts.push(`Sales bonus ${salesPct}% on ${salesPreview.locationName}`);
+  } else {
+    balesRows
+      .filter((row) => parseFloat(row.qty || "0") > 0 && parseFloat(row.rate || "0") > 0)
+      .forEach((row) => {
+        const loc =
+          directory.locations.find((location) => location.id === parseInt(row.locationId)) ??
+          directory.allCompanyLocations.find((location) => location.id === parseInt(row.locationId));
+        parts.push(`${parseFloat(row.qty)} bales @ ${row.rate} (${loc?.name ?? row.locationId})`);
+      });
+  }
+  return parts.join(", ") || "Bonus";
+}
+
+export interface EmployeeBonusController {
+  openBonus: (employee: Employee) => void;
+  dialogProps: BonusDialogProps;
+}
+
+/**
+ * The single-employee bonus calculator: a sales % bonus or a bales/units bonus,
+ * either deposited now or saved to the pending bulk bonus.
+ */
+export function useEmployeeBonusDialog(
+  env: PayrollActionEnv,
+  directory: Pick<PayrollDirectory, "locations" | "allCompanyLocations">,
+  pending: Pick<PendingBonuses, "savePendingBonus">
+): EmployeeBonusController {
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
+  const [open, setOpen] = useState(false);
+  const [bonusTab, setBonusTab] = useState<BonusTab>("sales");
+  const [bonusDate, setBonusDate] = useState(toIsoLocalDate(new Date()));
+  const [bonusNotes, setBonusNotes] = useState("");
+  const sales = useBonusSalesTab(env);
+  const bales = useBonusBalesTab(env);
+
+  const openBonus = (employee: Employee) => {
+    setSelectedEmployee(employee);
+    setBonusTab("sales");
+    sales.reset(employee);
+    bales.reset(employee);
+    setBonusDate(toIsoLocalDate(new Date()));
+    setBonusNotes("");
+    setOpen(true);
   };
 
-  const describeBonus = (): string => {
-    const parts: string[] = [];
-    if (bonusTab === "sales" && bonusSalesPreview) {
-      parts.push(`Sales bonus ${bonusSalesCustomPct}% on ${bonusSalesPreview.locationName}`);
-    } else {
-      balesRows
-        .filter((row) => parseFloat(row.qty || "0") > 0 && parseFloat(row.rate || "0") > 0)
-        .forEach((row) => {
-          const loc =
-            directory.locations.find((location) => location.id === parseInt(row.locationId)) ??
-            directory.allCompanyLocations.find((location) => location.id === parseInt(row.locationId));
-          parts.push(`${parseFloat(row.qty)} bales @ ${row.rate} (${loc?.name ?? row.locationId})`);
-        });
-    }
-    return parts.join(", ") || "Bonus";
-  };
+  const { bonusSalesPreview, bonusSalesCustomPct } = sales.props;
+  const getBonusAmount = () => bonusAmount(bonusTab, bonusSalesPreview, bonusSalesCustomPct, bales.props.balesRows);
 
   const saveBonusToPending = () => {
     if (!selectedEmployee) return;
@@ -150,7 +214,7 @@ export function useEmployeeBonusDialog(
     if (amount <= 0) return;
     pending.savePendingBonus(selectedEmployee.id, {
       amount,
-      description: describeBonus(),
+      description: describeBonus(bonusTab, bonusSalesPreview, bonusSalesCustomPct, bales.props.balesRows, directory),
       employeeName: `${selectedEmployee.firstName} ${selectedEmployee.lastName}`,
     });
     setOpen(false);
@@ -172,9 +236,9 @@ export function useEmployeeBonusDialog(
     },
     onSuccess: () => {
       env.toast({ title: "Saved", description: "Bonus recorded successfully" });
-      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       if (selectedEmployee)
-        queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee.id] });
+        void queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee.id] });
       setOpen(false);
     },
     onError: env.showError("Save failed"),
@@ -195,29 +259,8 @@ export function useEmployeeBonusDialog(
       selectedEmployee,
       bonusTab,
       setBonusTab,
-      bonusSalesPreview,
-      setBonusSalesPreview,
-      bonusSalesCustomPct,
-      setBonusSalesCustomPct,
-      bonusSalesLocationId,
-      setBonusSalesLocationId,
-      bonusSalesPeriod,
-      setBonusSalesPeriod,
-      bonusSalesStart,
-      setBonusSalesStart,
-      bonusSalesEnd,
-      setBonusSalesEnd,
-      bonusSalesLoading,
-      fetchSalesPreview,
-      balesRows,
-      setBalesRows,
-      balesPeriod,
-      setBalesPeriod,
-      balesStart,
-      setBalesStart,
-      balesEnd,
-      setBalesEnd,
-      fetchBalesQty,
+      ...sales.props,
+      ...bales.props,
       bonusDate,
       setBonusDate,
       bonusNotes,

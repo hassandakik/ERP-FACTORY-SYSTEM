@@ -79,11 +79,7 @@ export function EmployeesTabContent({
                   Salary
                 </p>
                 <p className="font-mono text-sm font-medium">
-                  {employee.monthlySalaryZmw != null ? (
-                    <NativeSalaryDisplay employee={employee} />
-                  ) : (
-                    formatAmount(parseFloat(employee.monthlySalary || "0"))
-                  )}
+                  {employee.monthlySalaryZmw != null ? <NativeSalaryDisplay employee={employee} /> : formatAmount(parseFloat(employee.monthlySalary || "0"))}
                 </p>
               </div>
               <div>

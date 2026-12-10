@@ -1,6 +1,6 @@
-import { assertApprovedZmwVoucherRate, ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { assertApprovedZmwVoucherRate, ZambiaVoucherRateError } from "../accounting/zambiaVoucherRatePolicy";
 import { toMoney, MoneyDecimal } from "../../lib/money";
-import type { ErpVoucherLine } from "../../services/accounting/erpVoucherPosting";
+import type { ErpVoucherLine } from "../accounting/erpVoucherPosting";
 
 /** The selected company's date-specific approved rate, never a display-only rate. */
 export async function payrollPaymentRate(companyId: number, date: string, currency?: string, suppliedRate?: string | number | null) {

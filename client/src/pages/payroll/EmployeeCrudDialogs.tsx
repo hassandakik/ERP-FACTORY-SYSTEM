@@ -23,9 +23,7 @@ export function EmployeeCrudDialogs({ records, groups, employeeGroups, employeeS
     setCreateEmployeeDialogOpen,
     createEmployeeForm,
     createEmployeeMutation,
-    deleteConflict,
-    setDeleteConflict,
-    handleForceDeleteEmployee,
+    deleteConflict, setDeleteConflict, handleForceDeleteEmployee,
   } = records;
   const {
     createGroupDialogOpen,

@@ -90,7 +90,7 @@ export function useWorkerPayments(
     },
     onSuccess: () => {
       env.toast({ title: "Saved", description: `Paid ${selectedPayments.length} workers` });
-      queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
       setBulkPaymentDialogOpen(false);
       bulkPaymentForm.reset();
       setWorkerOverrides({});
