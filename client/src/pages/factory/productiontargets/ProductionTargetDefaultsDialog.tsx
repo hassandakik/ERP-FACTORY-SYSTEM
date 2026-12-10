@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ProductionWorkerLinkControl } from "./ProductionWorkerLinkControl";
 import { SearchField } from "@/components/ui/search-field";
@@ -50,7 +51,7 @@ export function ProductionTargetDefaultsDialog({
         data-testid="dialog-production-target-defaults"
       >
         <DialogHeader className="shrink-0 border-b px-5 py-4">
-          <div className="flex flex-wrap items-start justify-between gap-3 pr-7">
+          <div className="flex flex-wrap items-start justify-between gap-3 pe-7">
             <div>
               <DialogTitle className="flex items-center gap-2">
                 <CalendarClock className="h-4 w-4 text-primary" />
@@ -84,7 +85,7 @@ export function ProductionTargetDefaultsDialog({
               <TableRow>
                 <TableHead className="min-w-[230px]">{tr("person")}</TableHead>
                 <TableHead className="min-w-[180px]">{tr("category")}</TableHead>
-                <TableHead className="w-[170px] text-right">{tr("dailyDefaultTarget")}</TableHead>
+                <TableHead className="w-[170px] text-end">{tr("dailyDefaultTarget")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -146,14 +147,13 @@ export function ProductionTargetDefaultsDialog({
                       />
                     </TableCell>
                     <TableCell>
-                      <Input
-                        type="number"
+                      <NumericInput
                         min="0"
                         step="1"
                         value={draftDefaults[row.personId]?.targetBales ?? ""}
                         disabled={isLoading || saveMutation.isPending}
                         onChange={(event) => updateTargetDefault(row, targetValue(event.target.value))}
-                        className="text-right tabular-nums"
+                        className="text-end tabular-nums"
                         data-testid={`input-production-default-target-${row.personId}`}
                       />
                     </TableCell>
@@ -178,7 +178,7 @@ export function ProductionTargetDefaultsDialog({
             disabled={isLoading || changedRecords.length === 0 || saveMutation.isPending}
             data-testid="button-save-production-defaults"
           >
-            {saveMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {saveMutation.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
             {saveMutation.isPending ? tr("saving") : tr("saveChanges")}
           </Button>
         </DialogFooter>

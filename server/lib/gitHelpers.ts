@@ -12,7 +12,7 @@ import { hasIntercompanyTradesTable } from "./intercompanyTradeAvailability";
 import { containers, companies, suppliers, intercompanyTrades, intercompanyDestinationReceipts } from "../../shared/schema";
 import { activeLinkedReceipt } from "../services/intercompany/activeLinkedReceipt";
 import { linkedReceiptEffectiveDate } from "../services/intercompany/linkedReceiptEffectiveFields";
-import { hasLinkedOffloadReadSchema } from "../services/intercompany/linkedOffloadReadModel";
+import { hasLinkedOffloadReadSchema } from "../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   ACTIVE_STATUSES,

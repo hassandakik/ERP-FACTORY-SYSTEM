@@ -18,7 +18,7 @@ vi.mock("../server/auth", () => ({
   requireNonPOS: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
-vi.mock("../server/routes/_helpers", () => {
+vi.mock("../server/routes/helpers/_helpers", () => {
   const passThrough = vi.fn(() => (_req: unknown, _res: unknown, next: () => void) => next());
   return {
     spreadsheetUpload: { single: passThrough, fields: passThrough },
@@ -67,7 +67,7 @@ vi.mock("../server/lib/logger", () => ({
   },
 }));
 
-import { registerChatbotPoImportRoutes } from "../server/routes/chatbotPoImportRoutes";
+import { registerChatbotPoImportRoutes } from "../server/routes/chatbot/chatbotPoImportRoutes";
 
 type Handler = (req: any, res: any) => Promise<unknown> | unknown;
 

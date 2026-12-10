@@ -28,7 +28,7 @@ export function StockTransferDesktopSourceCell({ model, index }: { model: StockT
   } = model;
 
   return (
-    <div className="w-28 sm:w-40 border-r h-9 sm:h-10">
+    <div className="w-28 sm:w-40 border-e h-9 sm:h-10">
       <input
         type="text"
         value={

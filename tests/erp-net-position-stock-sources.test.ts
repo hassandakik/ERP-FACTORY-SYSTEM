@@ -4,7 +4,7 @@ import {
   erpOtwSource,
   readErpNetPositionOtw,
   type ErpOtwContext,
-} from "../server/services/accounting/erpNetPositionOtw";
+} from "../server/services/accounting/erp-net-position-otw/erpNetPositionOtw";
 
 const harness = vi.hoisted(() => ({
   stock: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("../server/db", () => ({
     select: harness.select,
   },
 }));
-vi.mock("../server/services/inventory/stockValuation", () => ({ companyStockValue: harness.stock }));
+vi.mock("../server/services/inventory/stock-valuation/stockValuation", () => ({ companyStockValue: harness.stock }));
 vi.mock("@shared/schema", () => ({
   containers: {
     companyId: "company_id",

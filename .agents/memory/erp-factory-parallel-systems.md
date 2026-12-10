@@ -13,7 +13,7 @@ implementation across company types. Instead there are two fully parallel trees:
 - Factory: `factory_containers` table (Drizzle `factoryContainers` in `shared/schema/factory.ts`),
   `factoryContainerTrackingService.ts` (explicit mirror, says so in its own header comment),
   `server/routes/factory/factoryContainerTrackingRoutes.ts` and `factoryContainersRoutes.ts`,
-  `client/src/pages/factory/FactoryContainers.tsx` / `FactoryOtwTrackingTab.tsx`.
+  `client/src/pages/factory/factory-containers/FactoryContainers.tsx` / `FactoryOtwTrackingTab.tsx`.
 
 Routing to one tree vs the other happens at the top of the app
 (`AuthenticatedApp.tsx` picks `FactoryShell` vs `ErpRoutes` based on `isFactoryCompany`);

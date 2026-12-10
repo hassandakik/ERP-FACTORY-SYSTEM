@@ -58,8 +58,8 @@ export function ReplacePrepaidContainerDialog({
           </DialogDescription>
         </DialogHeader>
         {replaceAmountWarning && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-700 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+          <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground flex items-start gap-2">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning-soft-foreground" />
             <div className="flex-1">
               <p className="font-semibold mb-1">Duty amounts differ — click again to confirm</p>
               <p>
@@ -82,7 +82,7 @@ export function ReplacePrepaidContainerDialog({
                 <button
                   key={r.id}
                   data-testid={`button-replace-pick-${r.id}`}
-                  className={`w-full flex items-center gap-3 px-3 py-2 text-left hover-elevate ${isWarned ? "bg-amber-50/60 dark:bg-amber-950/20" : ""}`}
+                  className={`w-full flex items-center gap-3 px-3 py-2 text-start hover-elevate ${isWarned ? "bg-amber-50/60 dark:bg-amber-950/20" : ""}`}
                   onClick={() => {
                     if (!replaceTarget) return;
                     if (amountsDiffer && !isWarned) {
@@ -99,14 +99,15 @@ export function ReplacePrepaidContainerDialog({
                       confirmDifferentAmount: amountsDiffer ? true : undefined,
                     });
                   }}
+                  disabled={replacePrepaidMutation.isPending}
                 >
                   <span className="font-mono font-semibold text-sky-700 dark:text-sky-300 w-36 shrink-0">
                     {r.containerNumber}
                   </span>
                   <span className="text-muted-foreground grow">{r.supplierCode ?? r.supplierName ?? "—"}</span>
                   <span className="font-mono text-muted-foreground shrink-0">{r.numberPlate ?? ""}</span>
-                  <span className="font-semibold text-right shrink-0 w-20">{formatUsd(r.dutyFee, 0)}</span>
-                  {amountsDiffer && <AlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />}
+                  <span className="font-semibold text-end shrink-0 w-20">{formatUsd(r.dutyFee, 0)}</span>
+                  {amountsDiffer && <AlertTriangle className="h-3 w-3 text-warning-soft-foreground shrink-0" />}
                 </button>
               );
             })

@@ -4,6 +4,7 @@ import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
 import { downloadNoPriceBaleOrderSheet, downloadPricedBaleOrderSheet } from "./baleOrderSheetExport";
 import { useBaleProductsState } from "./useBaleProductsState";
+import { API } from "@/lib/api/endpoints";
 
 export function useBaleProductsMutations({
   activeProducts,
@@ -53,8 +54,8 @@ export function useBaleProductsMutations({
       return response.json();
     },
     onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/categories"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.categories.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
 
       const cols = result.detectedColumns || {};
@@ -144,7 +145,7 @@ export function useBaleProductsMutations({
       return result;
     },
     onSuccess: (result: { product: FactoryBaleProduct; balesUpdated: number }) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"], exact: false });
       if (editingProduct && result.product.name !== editingProduct.name) {
         // Factory query keys include URL suffixes and company scopes.
@@ -179,7 +180,7 @@ export function useBaleProductsMutations({
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      void queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       toast({ title: "Label color updated" });
     },
     onError: (error: Error) => {
@@ -196,7 +197,7 @@ export function useBaleProductsMutations({
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setEditingProduct(null);
       toast({ title: "Product deleted", description: "The product has been removed." });
     },
@@ -214,7 +215,7 @@ export function useBaleProductsMutations({
       return response.json();
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setSelectedIds(new Set());
       toast({
         title: variables.active ? "Products unhidden" : "Products hidden",

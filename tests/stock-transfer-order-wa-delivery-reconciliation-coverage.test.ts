@@ -1,6 +1,6 @@
 /**
  * Administrator reconciliation of approved Stock Transfer Order WhatsApp Excel
- * deliveries (server/services/stockTransferOrderWaDeliveryReconciliation.ts)
+ * deliveries (server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation.ts)
  * against the real database, inside one rolled-back transaction per test.
  * Refusals come first: invalid identifiers, unknown / unapproved batches,
  * missing delivery records, same-chat aliasing, stale status, provider ids,
@@ -13,7 +13,7 @@ import type { PoolClient } from "pg";
 import {
   reconcileStockTransferOrderWaDelivery,
   StockTransferOrderDeliveryReconciliationError,
-} from "../server/services/stockTransferOrderWaDeliveryReconciliation";
+} from "../server/services/stock-transfer-order-wa-delivery-reconciliation/stockTransferOrderWaDeliveryReconciliation";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createStoWaFixture, STO_DEST_CHAT, STO_GROUP_CHAT, STO_PHONE } from "./helpers/stockTransferOrderWaFixture";
 

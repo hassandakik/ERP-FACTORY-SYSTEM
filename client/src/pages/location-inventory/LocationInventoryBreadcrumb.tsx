@@ -37,13 +37,13 @@ export function LocationInventoryBreadcrumb({
           <button className="hover:underline hover:text-foreground transition-colors" onClick={goBackToLocations}>
             Locations
           </button>
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
           {selectedGroup ? (
             <>
               <button className="hover:underline hover:text-foreground transition-colors" onClick={onBackToLocation}>
                 {selectedLocationLocal.name}
               </button>
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
               <span className="text-foreground font-medium">{selectedGroup.groupName}</span>
             </>
           ) : viewAllItems ? (
@@ -51,7 +51,7 @@ export function LocationInventoryBreadcrumb({
               <button className="hover:underline hover:text-foreground transition-colors" onClick={onBackToLocation}>
                 {selectedLocationLocal.name}
               </button>
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
               <span className="text-foreground font-medium">All Items</span>
             </>
           ) : (

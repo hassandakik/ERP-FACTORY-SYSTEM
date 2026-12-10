@@ -6,7 +6,7 @@
 import React from "react";
 import { screen } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
-import SalesReportDetail from "@/pages/SalesReportDetail";
+import SalesReportDetail from "@/pages/salesreportdetail/SalesReportDetail";
 import { line } from "./salesReportFixtures";
 
 const ROUTE = "/sales-report/detail?startDate=2026-11-28&endDate=2026-11-28";

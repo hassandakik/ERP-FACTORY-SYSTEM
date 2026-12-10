@@ -115,3 +115,17 @@ input[type="password"]::-webkit-credentials-auto-fill-button,
 input[type="password"]::-webkit-strong-password-auto-fill-button {
   display: none !important;
 }
+
+/* ── Safe-area insets on landscape phones ─────────────────────────────────
+   A landscape iPhone is 844–932px wide, so the max-width block above never
+   applies, yet the app keeps the phone layout there (ERP_PHONE_LAYOUT_QUERY in
+   lib/breakpoints.ts) and the notch sits on the left or right edge. Pad the
+   side insets only: the top inset is zero in landscape, and the shells size
+   themselves to the viewport height, so vertical padding would overflow. */
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) {
+  #root {
+    box-sizing: border-box;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}

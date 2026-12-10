@@ -1,4 +1,4 @@
-import { retiredFactorySackExclusion } from "./verifiedRetiredFactorySack";
+import { retiredFactorySackExclusion } from "./retail-sack-custody/verifiedRetiredFactorySack";
 /**
  * Phase 2 receipt intake drafts. A draft is not a supplier purchase and must
  * not contribute to inventory, payable or net position. Confirmed pending
@@ -13,9 +13,9 @@ import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { pendingSackReceiptSchema } from "./retailPendingSackService";
+import { pendingSackReceiptSchema } from "./retail-sack-custody/retailPendingSackService";
 import { normalizeCurrencyCode, validateHistoricalRate } from "../accounting/currencyAmounts";
-import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
+import { lockSackReceiptNamespaceTx } from "./retail-sack-custody/retailSackReceiptReferenceGuard";
 
 export const SACK_INTAKE_DRAFT = "sack_intake_draft";
 const kind = SACK_INTAKE_DRAFT;

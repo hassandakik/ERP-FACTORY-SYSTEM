@@ -9,7 +9,7 @@ import {
   buildCanonicalInvoiceExcel,
   buildCanonicalInvoicePdf,
   type CanonicalInvoiceDocument,
-} from "../server/services/factoryInvoiceDocumentService";
+} from "../server/services/invoice-document/factoryInvoiceDocumentService";
 
 const invoice: CanonicalInvoiceDocument = {
   version: 1,

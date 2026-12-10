@@ -42,7 +42,7 @@ function workflowJobs(text) {
   for (const line of lines) {
     if (!inJobs) { if (/^jobs:\s*(?:#.*)?$/.test(line)) inJobs = true; continue; }
     if (/^\S/.test(line) && line.trim() !== "") { finish(); break; }
-    const job = line.match(/^  ([A-Za-z0-9_-]+):\s*(?:#.*)?$/);
+    const job = line.match(/^ {2}([A-Za-z0-9_-]+):\s*(?:#.*)?$/);
     if (job) { finish(); current = { name: job[1], lines: [line] }; continue; }
     if (current) current.lines.push(line);
   }

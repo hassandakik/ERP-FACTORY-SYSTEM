@@ -114,6 +114,10 @@ export const factoryPressingConfirmations = pgTable("factory_pressing_confirmati
   requestId: varchar("request_id", { length: 120 }).notNull(),
   deviceCapturedAt: timestamp("device_captured_at", { withTimezone: true }),
   confirmedAt: timestamp("confirmed_at", { withTimezone: true }).notNull().defaultNow(),
+  // Migration 0059: server receipt time (NULL on older rows = confirmedAt) and
+  // which clock dated the scan: server | device | server_fallback (flagged).
+  receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow(),
+  confirmedAtSource: varchar("confirmed_at_source", { length: 20 }).notNull().default("server"),
   productionDate: date("production_date").notNull(),
   timezoneName: varchar("timezone_name", { length: 100 }).notNull(),
   voidedAt: timestamp("voided_at", { withTimezone: true }),
@@ -132,6 +136,7 @@ export const factoryPressingConfirmations = pgTable("factory_pressing_confirmati
   sessionIdentityFk: foreignKey({ name: "factory_pressing_confirmations_session_identity_fk", columns: [t.companyId, t.sessionId, t.machineId, t.assignmentId, t.userId], foreignColumns: [factoryPressingSessions.companyId, factoryPressingSessions.id, factoryPressingSessions.machineId, factoryPressingSessions.assignmentId, factoryPressingSessions.userId] }).onDelete("restrict"),
   shiftFk: foreignKey({ name: "factory_pressing_confirmations_shift_fk", columns: [t.companyId, t.shiftId], foreignColumns: [factoryPressingShifts.companyId, factoryPressingShifts.id] }).onDelete("restrict"),
   weightCheck: check("factory_pressing_confirmations_weight_ck", sql`${t.weightKg} >= 0`),
+  confirmedAtSourceCheck: check("factory_pressing_confirmations_confirmed_at_source_ck", sql`${t.confirmedAtSource} IN ('server', 'device', 'server_fallback')`),
   voidCheck: check("factory_pressing_confirmations_void_ck", sql`(${t.voidedAt} IS NULL AND ${t.voidedBy} IS NULL) OR (${t.voidedAt} IS NOT NULL AND ${t.voidedBy} IS NOT NULL)`),
 }));
 

@@ -24,7 +24,7 @@ import {
   recountRetailStockCountLines,
   recordRetailStockCountEntry,
   updateRetailStockCountLine,
-} from "../../services/retail/retailStockCount";
+} from "../../services/retail/retail-stock-count/retailStockCount";
 import { currentUserId } from "./retailPosContext";
 import {
   registerRetailStockCountSessionRoutes,

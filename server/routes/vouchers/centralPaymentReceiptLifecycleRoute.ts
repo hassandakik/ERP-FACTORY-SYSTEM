@@ -14,7 +14,7 @@ import {
 import { storage } from "../../storage";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employeeBalancePosting";
-import { buildPaymentReceiptPostingRequest } from "../../services/accounting/paymentReceiptPosting";
+import { buildPaymentReceiptPostingRequest } from "../../services/accounting/payment-receipt/paymentReceiptPosting";
 import { syncContainerChargeVoucherEditTx } from "../../services/containers/offload-lifecycle/charge-voucher-sync";
 import { paymentReceiptWhatsAppPrompt } from "./paymentReceiptWhatsAppPrompt";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
@@ -34,6 +34,7 @@ import {
   type CentralPaymentReceiptBody,
 } from "./buildLegacyPaymentReceiptEditTarget";
 import { phase9PaymentFollowUpCaptureActive } from "../../edge/paymentOutbox";
+import { expectedVoucherVersion } from "../../services/accounting/voucher/voucherEditVersion";
 export { buildLegacyPaymentReceiptEditTarget } from "./buildLegacyPaymentReceiptEditTarget";
 
 async function updateActivePaymentReceipt(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -146,6 +147,10 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
         companyId,
         newVoucherDate: String(body.voucherDate),
         newEffectiveDate: body.effectiveDate ? String(body.effectiveDate) : null,
+        versionCheck: {
+          expectedVersion: expectedVoucherVersion(body),
+          route: "PATCH /api/vouchers/:id/payment-receipt",
+        },
       });
 
       const built = await buildPaymentReceiptPostingRequest({

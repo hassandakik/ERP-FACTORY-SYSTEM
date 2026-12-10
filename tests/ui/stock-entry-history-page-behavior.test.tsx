@@ -214,7 +214,7 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuSeparator: () => null,
 }));
 
-import StockEntryHistory from "@/pages/StockEntryHistory";
+import StockEntryHistory from "@/pages/stockentryhistory/StockEntryHistory";
 
 describe("stock entry history page behavior", () => {
   beforeEach(() => {

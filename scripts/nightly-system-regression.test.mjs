@@ -59,7 +59,7 @@ test("nightly inventory audit captures real data and a clearly unreviewed classi
 
 test("reviewable training videos narrate every visible control as H.264 + AAC MP4 within the duration ceiling", () => {
   const recorder = read("scripts/record-training-guides.mjs");
-  const rows = recorder.split("\n").filter((line) => /^  "(?:factory|erp)-[^"]+": .*steps: \[/.test(line));
+  const rows = recorder.split("\n").filter((line) => /^ {2}"(?:factory|erp)-[^"]+": .*steps: \[/.test(line));
   assert.equal(rows.length, 16, "all current training topics need a script");
   for (const row of rows) {
     const match = row.match(/steps: (\[.*\]) \},?$/);
@@ -110,7 +110,7 @@ test("reviewable training videos narrate every visible control as H.264 + AAC MP
   assert.ok(!/urllib|requests|http/.test(tts), "voice synthesis makes no network calls");
   const validator = read("scripts/validate-training-recording.mjs");
   const uploader = read("scripts/upload-reviewed-training-vercel.mjs");
-  const api = read("server/routes/trainingMediaRoutes.ts");
+  const api = read("server/routes/training-media/trainingMediaRoutes.ts");
   const gateway = read("training/gateway/api/upload-url.js");
   const signer = read("training/gateway/api/sign.js");
   assert.ok(validator.includes('"screen.mp4"'));
@@ -194,7 +194,7 @@ test("nightly publication is automatic but only for validated recordings of the 
   assert.ok(gateway.includes("supersedeGraceMs") && gateway.includes("replacedAt > supersededCutoff"), "a just-replaced recording outlives the ERP's manifest cache");
   assert.ok(!/del\([^)]*manifestKey/.test(gateway), "the manifest itself is never deleted");
   assert.ok(uploader.includes('grant(jwt, { operation: "prune" })'), "each publication removes superseded media");
-  const api = read("server/routes/trainingMediaRoutes.ts");
+  const api = read("server/routes/training-media/trainingMediaRoutes.ts");
   assert.ok(api.includes("export async function loadPublishedTrainingRegistry()") && api.includes("MANIFEST_TTL_MS"), "the ERP re-reads the manifest without a deploy");
   assert.ok(api.includes('app.get("/api/training/media", requireAuth'));
 });
@@ -235,7 +235,7 @@ test("the shared nightly file keeps each schedule and pull request on its own jo
     const start = workflow.indexOf("\n  " + name + ":\n");
     assert.ok(start >= 0, name);
     const rest = workflow.slice(start + 1);
-    const next = rest.slice(1).search(/\n  [a-z][a-z0-9-]*:\n/);
+    const next = rest.slice(1).search(/\n {2}[a-z][a-z0-9-]*:\n/);
     return next < 0 ? rest : rest.slice(0, next + 1);
   };
   for (const cron of ['"15 2 * * *"', '"17 2 * * *"', '"17 3 * * 0"']) assert.ok(workflow.includes("cron: " + cron), cron);

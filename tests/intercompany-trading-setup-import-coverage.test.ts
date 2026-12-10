@@ -26,8 +26,8 @@ import {
   withinTrustedPair,
   type Policy,
 } from "../server/services/intercompany/getTradingSetup";
-import type { WorkbookPreview } from "../server/services/intercompany/containerTradingWorkbook";
-import { validateWorkbookSelections } from "../server/services/intercompany/containerTradingWorkbook";
+import type { WorkbookPreview } from "../server/services/intercompany/container-trading-workbook/containerTradingWorkbook";
+import { validateWorkbookSelections } from "../server/services/intercompany/container-trading-workbook/containerTradingWorkbook";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,

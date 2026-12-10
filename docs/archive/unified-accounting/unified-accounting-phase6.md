@@ -121,7 +121,7 @@ parameters can select another company or trigger a stock write.
 
 ERP page: **`/accounting/erp-inventory`**
 
-New UI `client/src/pages/ErpInventoryAccounting.tsx` provides:
+New UI `client/src/pages/erp-inventory-accounting/ErpInventoryAccounting.tsx` provides:
 - accounting mode (Periodic, Perpetual or Supplier Partner), applied cutover
   date, posting-ready flag;
 - the existing cutover readiness blockers;

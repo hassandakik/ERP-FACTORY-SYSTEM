@@ -67,7 +67,7 @@ export function AccountTransactionRowsTableBody({
           <TableCell className="py-3 text-xs text-muted-foreground tabular-nums font-mono" colSpan={colSpanMid - 1}>
             <span className="font-semibold text-foreground">Opening Balance</span>
           </TableCell>
-          <TableCell className="text-right font-mono py-3 text-sm tabular-nums">
+          <TableCell className="text-end font-mono py-3 text-sm tabular-nums">
             {!hideBalances &&
               (isSupplier
                 ? openingBalance < 0
@@ -77,7 +77,7 @@ export function AccountTransactionRowsTableBody({
                   ? fmt(openingBalance)
                   : "—")}
           </TableCell>
-          <TableCell className="text-right font-mono py-3 text-sm tabular-nums">
+          <TableCell className="text-end font-mono py-3 text-sm tabular-nums">
             {!hideBalances &&
               (isSupplier
                 ? openingBalance > 0
@@ -87,11 +87,11 @@ export function AccountTransactionRowsTableBody({
                   ? fmt(Math.abs(openingBalance))
                   : "—")}
           </TableCell>
-          <TableCell className="text-right font-mono font-semibold py-3 text-sm tabular-nums">
+          <TableCell className="text-end font-mono font-semibold py-3 text-sm tabular-nums">
             {!hideBalances && (
               <>
                 {fmt(Math.abs(openingBalance))}
-                <span className="ml-1 text-[11px] opacity-60">
+                <span className="ms-1 text-[11px] opacity-60">
                   {isSupplier ? (openingBalance > 0 ? "Cr" : "Dr") : openingBalance >= 0 ? "Dr" : "Cr"}
                 </span>
               </>
@@ -154,7 +154,7 @@ export function AccountTransactionRowsTableBody({
               </TableCell>
             )}
             {!hideBalances && (
-              <TableCell className="py-3 text-right font-mono text-sm tabular-nums">
+              <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
                 {v.totalDebit > 0 ? (
                   <span className="text-foreground">
                     {formatTransactionAmount && v.transactionCurrency
@@ -167,7 +167,7 @@ export function AccountTransactionRowsTableBody({
               </TableCell>
             )}
             {!hideBalances && (
-              <TableCell className="py-3 text-right font-mono text-sm tabular-nums">
+              <TableCell className="py-3 text-end font-mono text-sm tabular-nums">
                 {v.totalCredit > 0 ? (
                   <span className="text-foreground">
                     {formatTransactionAmount && v.transactionCurrency
@@ -180,11 +180,11 @@ export function AccountTransactionRowsTableBody({
               </TableCell>
             )}
             {!hideBalances && (
-              <TableCell className="py-3 text-right font-mono text-sm tabular-nums font-semibold">
+              <TableCell className="py-3 text-end font-mono text-sm tabular-nums font-semibold">
                 {v.runningBalance != null ? (
                   <>
                     {fmt(Math.abs(v.runningBalance))}
-                    <span className="ml-1 text-[11px] font-normal opacity-50">
+                    <span className="ms-1 text-[11px] font-normal opacity-50">
                       {v.runningBalance >= 0 ? "Dr" : "Cr"}
                     </span>
                   </>
@@ -211,10 +211,10 @@ export function AccountTransactionRowsTableBody({
         <>
           <TableRow className="bg-muted/20 border-t-2 text-xs font-medium text-muted-foreground">
             <TableCell className="py-2 print:hidden" />
-            <TableCell colSpan={colSpanMid} className="py-2 text-right pr-4 text-xs text-muted-foreground">
+            <TableCell colSpan={colSpanMid} className="py-2 text-end pe-4 text-xs text-muted-foreground">
               Opening Balance
             </TableCell>
-            <TableCell className="py-2 text-right font-mono tabular-nums text-sm">
+            <TableCell className="py-2 text-end font-mono tabular-nums text-sm">
               {isSupplier
                 ? openingBalance < 0
                   ? fmt(Math.abs(openingBalance))
@@ -223,7 +223,7 @@ export function AccountTransactionRowsTableBody({
                   ? fmt(openingBalance)
                   : "—"}
             </TableCell>
-            <TableCell className="py-2 text-right font-mono tabular-nums text-sm">
+            <TableCell className="py-2 text-end font-mono tabular-nums text-sm">
               {isSupplier
                 ? openingBalance > 0
                   ? fmt(openingBalance)
@@ -236,27 +236,27 @@ export function AccountTransactionRowsTableBody({
           </TableRow>
           <TableRow className="bg-muted/20 text-xs font-medium text-muted-foreground">
             <TableCell className="py-2 print:hidden" />
-            <TableCell colSpan={colSpanMid} className="py-2 text-right pr-4 text-xs text-muted-foreground">
+            <TableCell colSpan={colSpanMid} className="py-2 text-end pe-4 text-xs text-muted-foreground">
               {showDestination && destinationFilter !== "all" ? "Period Total (all destinations)" : "Period Total"}
             </TableCell>
-            <TableCell className="py-2 text-right font-mono tabular-nums text-sm">
+            <TableCell className="py-2 text-end font-mono tabular-nums text-sm">
               {totalDebit > 0 ? fmt(totalDebit) : "—"}
             </TableCell>
-            <TableCell className="py-2 text-right font-mono tabular-nums text-sm">
+            <TableCell className="py-2 text-end font-mono tabular-nums text-sm">
               {totalCredit > 0 ? fmt(totalCredit) : "—"}
             </TableCell>
             <TableCell className="py-2" />
           </TableRow>
           <TableRow className="bg-muted/50 border-t text-sm font-semibold">
             <TableCell className="py-2.5 print:hidden" />
-            <TableCell colSpan={colSpanMid} className="py-2.5 text-right pr-4">
+            <TableCell colSpan={colSpanMid} className="py-2.5 text-end pe-4">
               Closing Balance
             </TableCell>
             <TableCell className="py-2.5" />
             <TableCell className="py-2.5" />
-            <TableCell className="py-2.5 text-right font-mono tabular-nums">
+            <TableCell className="py-2.5 text-end font-mono tabular-nums">
               {fmt(Math.abs(closingBalance))}
-              <span className="ml-1 text-[11px] font-normal opacity-60">{balSide(closingBalance)}</span>
+              <span className="ms-1 text-[11px] font-normal opacity-60">{balSide(closingBalance)}</span>
             </TableCell>
           </TableRow>
         </>

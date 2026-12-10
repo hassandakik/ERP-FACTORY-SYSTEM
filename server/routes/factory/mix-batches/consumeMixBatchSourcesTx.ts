@@ -4,11 +4,12 @@ import { logAudit } from "../../helpers/auditHelpers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { factoryContainers, factoryRawStock, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
-import { containerUsdRate, rawSourceUsdRate } from "../../../services/factory/baleCostBasis";
+import { containerUsdRate, rawSourceUsdRate } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";
 import { toMoney } from "../../../lib/money";
 import { requireMixRawStockCapacity } from "../../../services/factory/mixRawStockQuantityGuard";
 import { requireMixLifecycleAvailable } from "../../../services/factory/mixLifecycle";
+import { changeFactoryRawStockUsedKgTx } from "../../../services/factory/factoryStockState";
 import type { DbTransaction } from "../../../db";
 import type { parseMixBatchCreateRequest } from "./parseMixBatchCreateRequest";
 import type { insertMixBatchTx } from "./insertMixBatchTx";
@@ -75,10 +76,7 @@ export async function consumeMixBatchSourcesTx(
       requestedKg: weight.toFixed(3),
       source: `container #${containerId}`,
     });
-    await tx
-      .update(factoryRawStock)
-      .set({ usedKg: sql`${factoryRawStock.usedKg} + ${weight.toFixed()}` })
-      .where(eq(factoryRawStock.id, rawStock.id));
+    await changeFactoryRawStockUsedKgTx(tx, { companyId, rawStockId: rawStock.id, deltaKg: weight.toFixed() });
 
     mixCost.add(weight, costUsd, { supplierId: ctnSupplierId, containerId });
     mixCost.addPriceDifference(weight, costUsd, await containerUsdRate(tx, companyId, containerId));

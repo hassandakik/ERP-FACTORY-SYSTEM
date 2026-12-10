@@ -5,7 +5,7 @@ description: The built Sales Report page fetches /api/sales-report/summary etc.,
 
 ## What happened
 
-`build/viteSalesReportInvalidationPlugin.ts` rewrites `client/src/pages/SalesReportLegacy.tsx`
+`build/viteSalesReportInvalidationPlugin.ts` rewrites `client/src/pages/sales-report/SalesReportLegacy.tsx`
 at build time — **unconditionally**, not behind `ENABLE_SALES_REPORT_BANDWIDTH` — so every
 production bundle requests the compact endpoints:
 
@@ -15,7 +15,7 @@ production bundle requests the compact endpoints:
 
 Those three lived in `server/routes/stats/salesReportBandwidthRoutes.ts`, which was registered
 only by `server/routes/stats/index.ts` — a barrel **nothing imports**. The registry the server
-actually mounts is `server/routes/statsRoutes.ts`. Consequences:
+actually mounts is `server/routes/stats/statsRoutes.ts`. Consequences:
 
 - The request matched no route and fell through to the SPA fallback
   (`app.use("/{*splat}")` → `index.html`, HTTP **200 + HTML**).
@@ -27,7 +27,7 @@ actually mounts is `server/routes/statsRoutes.ts`. Consequences:
   `/api/sales-report` endpoint — the one in the page's *source* — always worked, so the query
   and the SQL were never suspects.
 
-Fix: register `registerSalesReportBandwidthRoutes(app)` in `server/routes/statsRoutes.ts`
+Fix: register `registerSalesReportBandwidthRoutes(app)` in `server/routes/stats/statsRoutes.ts`
 (before `registerStatsDataRoutes`), and reduce `server/routes/stats/index.ts` to a re-export so
 two lists cannot drift again.
 

@@ -10,7 +10,7 @@ import {
   buildExactInventoryPlan,
   restoreExactCutoverStock,
   synchronizeExactCutoverStock,
-} from "../server/routes/sp/spMigrationFinalCutoverInventory";
+} from "../server/routes/sp/migration-rehearsal/spMigrationFinalCutoverInventory";
 import {
   cleanupSpMigrationPair,
   createSpMigrationPair,

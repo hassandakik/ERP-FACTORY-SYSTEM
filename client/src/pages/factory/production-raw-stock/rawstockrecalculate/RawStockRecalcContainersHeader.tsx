@@ -23,11 +23,11 @@ export function RawStockRecalcContainersHeader({
         <TableHead>Container</TableHead>
         <TableHead>Status</TableHead>
         <TableHead>Supplier</TableHead>
-        <TableHead className="text-right">Received (kg)</TableHead>
-        <TableHead className="text-right">Remaining (kg)</TableHead>
-        <TableHead className="text-right">Current $/kg</TableHead>
-        <TableHead className="text-right">Corrected $/kg</TableHead>
-        <TableHead className="text-right">Change</TableHead>
+        <TableHead className="text-end">Received (kg)</TableHead>
+        <TableHead className="text-end">Remaining (kg)</TableHead>
+        <TableHead className="text-end">Current $/kg</TableHead>
+        <TableHead className="text-end">Corrected $/kg</TableHead>
+        <TableHead className="text-end">Change</TableHead>
       </TableRow>
     </TableHeader>
   );

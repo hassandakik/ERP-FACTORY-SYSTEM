@@ -15,6 +15,8 @@ import {
   type ProductDraft,
   type RetailProduct,
 } from "./retailInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function useProductEditorDraft(
   product: {
@@ -32,6 +34,8 @@ export function useProductEditorDraft(
     locations: Location[];
   }["open"]
 ) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { toast } = useToast();
   // Create Only adds products without opening stock or new brands (both refused by the server).
   const { isCreateOnly } = useExistingRecordChangeAccess();
@@ -89,17 +93,26 @@ export function useProductEditorDraft(
       queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
       setDraft((current) => ({ ...current, brandId: brand.id }));
       setCreatedBrands((current) => [...current.filter((item) => item.id !== brand.id), brand]);
-      toast({ title: "Brand added", description: brand.name });
+      toast({ title: t("retail.useProductEditorDraft.brandAdded"), description: brand.name });
     },
     onError: (error: Error) =>
-      toast({ title: "Could not add brand", description: error.message, variant: "destructive" }),
+      toast({
+        title: t("retail.useProductEditorDraft.couldNotAddBrand"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 
   const uploadImages = async (files?: FileList | null) => {
     if (!files?.length) return;
     const remaining = MAX_PRODUCT_IMAGES - draft.imageUrls.length;
     if (remaining <= 0) {
-      toast({ title: "Image limit reached", description: `You can upload up to ${MAX_PRODUCT_IMAGES} images.` });
+      toast({
+        title: t("retail.useProductEditorDraft.imageLimitReached"),
+        description: t("retail.useProductEditorDraft.youCanUploadUpToImages", {
+          MAX_PRODUCT_IMAGES: String(MAX_PRODUCT_IMAGES),
+        }),
+      });
       return;
     }
 
@@ -107,8 +120,8 @@ export function useProductEditorDraft(
     const invalidType = selected.find((file) => !ALLOWED_IMAGE_TYPES.has(file.type));
     if (invalidType) {
       toast({
-        title: "Unsupported image",
-        description: "Use JPG, PNG, WEBP or GIF images.",
+        title: t("retail.useProductEditorDraft.unsupportedImage"),
+        description: t("retail.useProductEditorDraft.useJpgPngWebpOrGif"),
         variant: "destructive",
       });
       return;
@@ -116,8 +129,8 @@ export function useProductEditorDraft(
     const tooLarge = selected.find((file) => file.size > MAX_IMAGE_BYTES);
     if (tooLarge) {
       toast({
-        title: "Image too large",
-        description: `${tooLarge.name} is larger than 10 MB.`,
+        title: t("retail.useProductEditorDraft.imageTooLarge"),
+        description: t("retail.useProductEditorDraft.isLargerThan10Mb", { name: String(tooLarge.name) }),
         variant: "destructive",
       });
       return;
@@ -145,7 +158,7 @@ export function useProductEditorDraft(
       toast({ title: selected.length === 1 ? "Image uploaded" : `${selected.length} images uploaded` });
     } catch (error) {
       toast({
-        title: "Image upload failed",
+        title: t("retail.useProductEditorDraft.imageUploadFailed"),
         description: error instanceof Error ? error.message : "Could not upload image",
         variant: "destructive",
       });

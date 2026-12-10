@@ -1,4 +1,4 @@
-import { createPrivateReportStore, type PrivateArchiveStore } from "./privateReportStore";
+import { createPrivateReportStore, type PrivateArchiveStore } from "./automation-grant/privateReportStore";
 import { TemplateError } from "./templateAccess";
 let configured: Promise<PrivateArchiveStore> | undefined;
 export function reportApiStore(): Promise<PrivateArchiveStore> {

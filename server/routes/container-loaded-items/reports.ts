@@ -11,11 +11,12 @@ import { db } from "../../db";
 import { parseId, parseOptionalId } from "../../lib/parseId";
 import { buildAliasMap } from "../helpers/proformaBarcodeHelpers";
 import { supplierProformaLines, supplierProformas } from "@shared/schema";
-import { readVerificationLoadedItems } from "./containerItemsSource";
+import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
 
 import { verifyContainerOwnership } from "./_helpers";
 import { compareProformaToLoaded } from "./verificationComparison";
 import { registerContainerVerificationExportRoutes } from "./registerContainerVerificationExportRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerContainerLoadedItemReportRoutes(app: Express, requireAuth: RequestHandler) {
   registerContainerVerificationSummaryRoutes(app, requireAuth);
@@ -49,7 +50,7 @@ function registerContainerVerificationSummaryRoutes(app: Express, requireAuth: R
               sql`(${supplierProformas.companyId} = ${companyId} OR (${supplierProformas.destinationCompanyId} = ${companyId} AND EXISTS (SELECT 1 FROM companies child WHERE child.id = ${companyId} AND child.parent_company_id = ${supplierProformas.companyId})))`
             )
           );
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         const proformaLines = await db
           .select()

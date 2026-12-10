@@ -70,11 +70,11 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
           <button
             type="button"
             onClick={() => toggleExpanded(groupKey)}
-            className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left transition-colors hover:text-primary"
+            className="flex min-w-0 flex-1 items-center gap-3 py-3 text-start transition-colors hover:text-primary"
             data-testid={`group-toggle-${groupKey}`}
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-background">
-              {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
             </span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">{label}</span>
@@ -84,7 +84,7 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
             </span>
           </button>
 
-          <div className="hidden items-center gap-6 text-right md:flex">
+          <div className="hidden items-center gap-6 text-end md:flex">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Salary</p>
               <p className="text-sm font-semibold tabular-nums">{formatAmount(groupBase)}</p>
@@ -115,8 +115,8 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
                   <TableHead className="w-12"></TableHead>
                   <TableHead className="min-w-[220px]">Worker</TableHead>
                   <TableHead className="min-w-[150px]">Department</TableHead>
-                  <TableHead className="w-32 text-right">Salary</TableHead>
-                  <TableHead className="w-36 text-right">Advance</TableHead>
+                  <TableHead className="w-32 text-end">Salary</TableHead>
+                  <TableHead className="w-36 text-end">Advance</TableHead>
                   <TableHead className="w-28 text-center">Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -150,16 +150,16 @@ export function useCompactRunPayrollSelectionState({ model }: Pick<CompactRunPay
                         </div>
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{worker.department || "—"}</TableCell>
-                      <TableCell className="text-right text-sm font-medium tabular-nums">
+                      <TableCell className="text-end text-sm font-medium tabular-nums">
                         {worker.monthlySalaryZmw != null ? (
                           <NativeSalaryDisplay employee={worker} />
                         ) : (
                           formatAmount(salary)
                         )}
                       </TableCell>
-                      <TableCell className="text-right text-sm tabular-nums">
+                      <TableCell className="text-end text-sm tabular-nums">
                         {advanceBalance > 0 ? (
-                          <span className="font-medium text-amber-600 dark:text-amber-400">
+                          <span className="font-medium text-warning-soft-foreground">
                             -{formatAmount(advanceBalance)}
                           </span>
                         ) : (

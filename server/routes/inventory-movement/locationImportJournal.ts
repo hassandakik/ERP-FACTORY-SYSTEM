@@ -16,6 +16,7 @@
  * exact change of inventory.total_value. A row that leaves the location short
  * holds no value (owner decision 1).
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
@@ -56,7 +57,7 @@ export async function planLocationImport(
       refusal: { status: 400, body: { code: "INVENTORY_IMPORT_KIND_REQUIRED", message: IMPORT_KIND_REQUIRED_MESSAGE } },
     };
   }
-  if (params.importKind === "opening" && params.role !== "Owner" && params.role !== "Developer") {
+  if (params.importKind === "opening" && !hasRolePermission(params.role, "company.owner_or_developer")) {
     return {
       refusal: {
         status: 403,

@@ -7,6 +7,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useHistoricalReplayPreview } from "./useHistoricalReplayPreview";
 import { HistoricalReplayGateGrid } from "./HistoricalReplayGateGrid";
+import { formatNumber } from "@/lib/format/numbers";
 
 function money(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "Unavailable";
@@ -15,10 +16,7 @@ function money(value: number | null | undefined): string {
 }
 
 function number(value: number): string {
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  });
+  return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 }
 
 export function HistoricalReplaySafetyPanel() {
@@ -35,15 +33,15 @@ export function HistoricalReplaySafetyPanel() {
 
   if (previewQuery.isError) {
     return (
-      <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
+      <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-destructive-soft-border bg-destructive-soft p-4">
         <div>
-          <div className="font-medium text-red-700 dark:text-red-400">Historical Replay preview unavailable</div>
+          <div className="font-medium text-destructive-soft-foreground">Historical Replay preview unavailable</div>
           <div className="text-xs text-red-700/80 dark:text-red-400/80">
             {(previewQuery.error as Error)?.message || "The preview could not be calculated."}
           </div>
         </div>
         <Button size="sm" variant="outline" onClick={() => previewQuery.refetch()}>
-          <RefreshCw className="mr-2 h-3.5 w-3.5" /> Retry
+          <RefreshCw className="me-2 h-3.5 w-3.5" /> Retry
         </Button>
       </div>
     );
@@ -53,7 +51,7 @@ export function HistoricalReplaySafetyPanel() {
   const impact = preview?.financialImpact;
   if (!impact) {
     return (
-      <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
+      <div className="mb-4 rounded-lg border border-warning-soft-border bg-warning-soft p-4 text-sm text-warning-soft-foreground">
         Financial impact is not available. Prepare and Apply must not be used until the preview returns exact values.
       </div>
     );
@@ -78,9 +76,9 @@ export function HistoricalReplaySafetyPanel() {
         <div>
           <div className="flex items-center gap-2 font-semibold">
             {impact.allSafetyGatesPassed ? (
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
             ) : (
-              <ShieldAlert className="h-5 w-5 text-amber-600" />
+              <ShieldAlert className="h-5 w-5 text-warning-soft-foreground" />
             )}
             Historical Replay — protected financial preview
           </div>
@@ -94,7 +92,7 @@ export function HistoricalReplaySafetyPanel() {
             {impact.allSafetyGatesPassed ? "All safety gates passed" : "Blocked — resolve issues first"}
           </Badge>
           <Button size="sm" variant="outline" onClick={() => previewQuery.refetch()}>
-            <RefreshCw className="mr-2 h-3.5 w-3.5" /> Refresh
+            <RefreshCw className="me-2 h-3.5 w-3.5" /> Refresh
           </Button>
         </div>
       </div>
@@ -117,8 +115,8 @@ export function HistoricalReplaySafetyPanel() {
       <HistoricalReplayGateGrid gateEntries={gateEntries} />
 
       {(preview.missingSupplierTimelineRows?.length ?? 0) > 0 && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3">
-          <div className="mb-2 text-sm font-semibold text-red-700 dark:text-red-400">
+        <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3">
+          <div className="mb-2 text-sm font-semibold text-destructive-soft-foreground">
             Suppliers with raw-material evidence but no replay timeline
           </div>
           <div className="space-y-1 text-xs">
@@ -128,7 +126,7 @@ export function HistoricalReplaySafetyPanel() {
                 className="flex flex-wrap justify-between gap-2 rounded-sm border bg-card px-2 py-1.5"
               >
                 <span className="font-medium">{row.supplierName}</span>
-                <span className="text-red-700 dark:text-red-400">
+                <span className="text-destructive-soft-foreground">
                   {[
                     row.hasRawStock ? "raw stock" : null,
                     row.hasAdjustment ? "adjustment" : null,
@@ -144,8 +142,8 @@ export function HistoricalReplaySafetyPanel() {
       )}
 
       {(preview.unclassifiedAdjustmentRows?.length ?? 0) > 0 && (
-        <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
+        <div className="space-y-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-warning-soft-foreground">
             <AlertTriangle className="h-4 w-4" />
             Historical additions requiring explicit valuation classification
           </div>
@@ -160,9 +158,9 @@ export function HistoricalReplaySafetyPanel() {
                 <TableRow>
                   <TableHead>Supplier / reference</TableHead>
                   <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Kg</TableHead>
-                  <TableHead className="text-right">Recorded cost/kg</TableHead>
-                  <TableHead className="text-right">Classify</TableHead>
+                  <TableHead className="text-end">Kg</TableHead>
+                  <TableHead className="text-end">Recorded cost/kg</TableHead>
+                  <TableHead className="text-end">Classify</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -175,11 +173,11 @@ export function HistoricalReplaySafetyPanel() {
                       </div>
                     </TableCell>
                     <TableCell>{row.date}</TableCell>
-                    <TableCell className="text-right tabular-nums">{number(row.kg)}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-end tabular-nums">{number(row.kg)}</TableCell>
+                    <TableCell className="text-end tabular-nums">
                       {money(row.costPerKg)} {row.currencyCode}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <div className="flex flex-col items-end gap-2">
                         <Input
                           type="text"
@@ -240,8 +238,8 @@ export function HistoricalReplaySafetyPanel() {
       )}
 
       {(preview.blockedBatches?.length ?? 0) > 0 && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3">
-          <div className="mb-2 text-sm font-semibold text-red-700 dark:text-red-400">Blocked batches</div>
+        <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3">
+          <div className="mb-2 text-sm font-semibold text-destructive-soft-foreground">Blocked batches</div>
           <div className="space-y-1 text-xs">
             {preview.blockedBatches?.map((batch) => (
               <div
@@ -249,7 +247,7 @@ export function HistoricalReplaySafetyPanel() {
                 className="flex flex-wrap justify-between gap-2 rounded-sm border bg-card px-2 py-1.5"
               >
                 <span className="font-mono">{batch.batchCode}</span>
-                <span className="text-red-700 dark:text-red-400">{batch.reasons.join(", ")}</span>
+                <span className="text-destructive-soft-foreground">{batch.reasons.join(", ")}</span>
               </div>
             ))}
           </div>
@@ -261,25 +259,25 @@ export function HistoricalReplaySafetyPanel() {
           <TableHeader>
             <TableRow>
               <TableHead>Supplier</TableHead>
-              <TableHead className="text-right">Remaining kg</TableHead>
-              <TableHead className="text-right">Current rate</TableHead>
-              <TableHead className="text-right">Replay rate</TableHead>
-              <TableHead className="text-right">Current value</TableHead>
-              <TableHead className="text-right">Projected value</TableHead>
-              <TableHead className="text-right">Change</TableHead>
+              <TableHead className="text-end">Remaining kg</TableHead>
+              <TableHead className="text-end">Current rate</TableHead>
+              <TableHead className="text-end">Replay rate</TableHead>
+              <TableHead className="text-end">Current value</TableHead>
+              <TableHead className="text-end">Projected value</TableHead>
+              <TableHead className="text-end">Change</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {impact.supplierImpacts.map((row) => (
               <TableRow key={row.supplierId}>
                 <TableCell className="font-medium">{row.supplierName}</TableCell>
-                <TableCell className="text-right tabular-nums">{number(row.replayRemainingKg)}</TableCell>
-                <TableCell className="text-right font-mono">{formatUsd(row.currentStoredRate, 8)}</TableCell>
-                <TableCell className="text-right font-mono">{formatUsd(row.endingExpectedRate, 8)}</TableCell>
-                <TableCell className="text-right tabular-nums">{money(row.currentValue)}</TableCell>
-                <TableCell className="text-right tabular-nums">{money(row.projectedValue)}</TableCell>
+                <TableCell className="text-end tabular-nums">{number(row.replayRemainingKg)}</TableCell>
+                <TableCell className="text-end font-mono">{formatUsd(row.currentStoredRate, 8)}</TableCell>
+                <TableCell className="text-end font-mono">{formatUsd(row.endingExpectedRate, 8)}</TableCell>
+                <TableCell className="text-end tabular-nums">{money(row.currentValue)}</TableCell>
+                <TableCell className="text-end tabular-nums">{money(row.projectedValue)}</TableCell>
                 <TableCell
-                  className={`text-right font-semibold tabular-nums ${row.valueDifference < 0 ? "text-red-600" : "text-emerald-600"}`}
+                  className={`text-end font-semibold tabular-nums ${row.valueDifference < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                 >
                   {money(row.valueDifference)}
                 </TableCell>

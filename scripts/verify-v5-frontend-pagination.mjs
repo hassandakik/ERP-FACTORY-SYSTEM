@@ -8,15 +8,14 @@ import { moduleFamilyFiles, readModuleFamily } from "./lib/readModuleFamily.mjs"
 const ROOT = process.cwd();
 const read = async (relativePath) => readModuleFamily(path.join(ROOT, relativePath));
 
-const [main, client, server, plugin, source] = await Promise.all([
+const [main, client, server, source] = await Promise.all([
   read("client/src/main.tsx"),
   read("client/src/lib/v5AllocationPaginationClient.ts"),
-  read("server/routes/factory/factoryStockAllocationV5PaginationRoutes.ts"),
-  read("build/viteHeavyListPaginationPlugin.ts"),
-  read("client/src/pages/factory/FactoryStockAllocationV5.tsx"),
+  read("server/routes/factory/stock-allocation-v5-pagination/factoryStockAllocationV5PaginationRoutes.ts"),
+  read("client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx"),
 ]);
-const createPage = await read("client/src/pages/factory/FactoryStockAllocationV5CreateProforma.tsx");
-const editPage = await read("client/src/pages/factory/FactoryStockAllocationV5EditProforma.tsx");
+const createPage = await read("client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5CreateProforma.tsx");
+const editPage = await read("client/src/pages/factory/stock-allocation-v5-proforma/FactoryStockAllocationV5EditProforma.tsx");
 const model = await read("client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model.tsx");
 
 assert.match(main, /import "\.\/lib\/v5AllocationPaginationClient";/, "main.tsx must install V5 pagination");
@@ -56,11 +55,6 @@ assert.doesNotMatch(client, /v5-allocation-page-previous/, "manual Previous pagi
 assert.doesNotMatch(client, /v5-allocation-page-size/, "manual page-size pagination must stay removed");
 assert.match(client, /handleRouteState/, "route changes must reset transient bridge modes");
 
-assert.match(
-  plugin,
-  /V5_ALLOCATION_MODEL_SUFFIX|V5_ALLOCATION_COMPONENT_SEGMENT/,
-  "Vite plugin must target the split V5 allocation screen"
-);
 assert.match(model, /fetchAllV5AllocationData/, "V5 model must import the complete-data loader");
 assert.match(createPage, /fetchAllV5AllocationData\(\)/, "create page must load every V5 allocation page");
 assert.match(source, /\/factory\/stock-allocation-v5\/proformas\/new/, "create must navigate to a new page");
@@ -68,10 +62,6 @@ assert.match(source, /proformas\/\$\{proforma\.proformaId\}\/edit/, "Edit Profor
 assert.match(editPage, /fetchAllV5AllocationData\(\)/, "edit page must load the complete catalog");
 assert.match(model, /const complete = await fetchAllV5AllocationData\(new URLSearchParams\(\)\)/, "draft editing must load complete rows");
 assert.match(model, /const complete = await fetchAllV5AllocationData\(exportParams\)/, "Excel must load all filtered pages");
-assert.match(plugin, /V5_ALLOCATION_MODEL_SUFFIX/, "obsolete build-time V5 transformations must be skipped");
-assert.doesNotMatch(plugin, /openEditDrawerWithAllRows/, "build plugin must not reinstate removed popup state");
-assert.match(plugin, /Missing transform target/, "source drift must fail loudly");
-assert.match(plugin, /Ambiguous transform target/, "ambiguous replacements must fail loudly");
 
 const exactSourceMarkers = [
   'import { fetchAllV5AllocationData } from "@/lib/v5AllocationPaginationClient";',
@@ -83,7 +73,7 @@ const exactSourceMarkers = [
 // Markers are checked per module: each must exist somewhere in the page or model
 // family, and must not repeat inside any single module (transforms work per file).
 const markerModules = [
-  ...moduleFamilyFiles(path.join(ROOT, "client/src/pages/factory/FactoryStockAllocationV5.tsx")),
+  ...moduleFamilyFiles(path.join(ROOT, "client/src/pages/factory/factorystockallocationv5/FactoryStockAllocationV5.tsx")),
   ...moduleFamilyFiles(path.join(ROOT, "client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model.tsx")),
 ].map((file) => fs.readFileSync(file, "utf8"));
 for (const marker of exactSourceMarkers) {
@@ -115,8 +105,6 @@ console.log(
         "full-page editing with complete catalog",
         "complete draft rows",
         "complete filtered Excel export",
-        "removed obsolete edit-drawer transform",
-        "fail-loud remaining source transforms",
       ],
     },
     null,

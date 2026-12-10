@@ -11,6 +11,7 @@ import type { ViewVoucherEntry } from ".././types";
 import type { PurchaseOrderDialogData } from "./types";
 import { purchaseOrderLinks } from "./purchaseOrderLinks";
 import { PurchaseAccountingEntries, purchaseAccountingEntries } from "./PurchaseAccountingEntries";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function PurchaseVoucherEntries({
   viewVoucherEntries,
@@ -72,10 +73,7 @@ export function PurchaseVoucherEntries({
                 Balance:{" "}
                 <span className="font-mono">
                   ${" "}
-                  {parseFloat(poSupplierBalance).toLocaleString(undefined, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 0,
-                  })}
+                  {formatNumber(parseFloat(poSupplierBalance), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                 </span>
               </p>
             )}
@@ -133,23 +131,23 @@ export function PurchaseVoucherEntries({
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
             <TableHead>Item Name</TableHead>
-            <TableHead className="text-right">Qty</TableHead>
-            {!isPOSUser && <TableHead className="text-right">Rate</TableHead>}
-            {!isPOSUser && <TableHead className="text-right">Total</TableHead>}
+            <TableHead className="text-end">Qty</TableHead>
+            {!isPOSUser && <TableHead className="text-end">Rate</TableHead>}
+            {!isPOSUser && <TableHead className="text-end">Total</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
           {purchaseItems.map((entry) => (
             <TableRow key={entry.id}>
               <TableCell className="font-medium">{entry.stockItemName || entry.accountName}</TableCell>
-              <TableCell className="text-right font-mono">{parseFloat(entry.quantity || "0")}</TableCell>
+              <TableCell className="text-end font-mono">{parseFloat(entry.quantity || "0")}</TableCell>
               {!isPOSUser && (
-                <TableCell className="text-right font-mono">
+                <TableCell className="text-end font-mono">
                   {entry.rate != null ? formatAmount(entry.rate) : "-"}
                 </TableCell>
               )}
               {!isPOSUser && (
-                <TableCell className="text-right font-mono">
+                <TableCell className="text-end font-mono">
                   {entry.totalAmount != null ? formatAmount(entry.totalAmount) : "-"}
                 </TableCell>
               )}

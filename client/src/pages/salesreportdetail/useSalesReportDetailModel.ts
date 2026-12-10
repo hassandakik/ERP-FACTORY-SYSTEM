@@ -51,6 +51,7 @@ export function useSalesReportDetailModel() {
   const locationId = params.get("locationId") || "";
   const stockItemId = params.get("stockItemId") || "";
   const stockGroupId = params.get("stockGroupId") || "";
+  const stockGroupName = params.get("stockGroupName") || "";
   const searchTerm = params.get("searchTerm") || "";
   const grouping = params.get("grouping") || "daily";
   const allCompanies = params.get("allCompanies") === "true";
@@ -63,6 +64,7 @@ export function useSalesReportDetailModel() {
   if (locationId && locationId !== "all") queryParams.append("locationId", locationId);
   if (stockItemId && stockItemId !== "all") queryParams.append("stockItemId", stockItemId);
   if (stockGroupId && stockGroupId !== "all") queryParams.append("stockGroupId", stockGroupId);
+  if (allCompanies && stockGroupName) queryParams.append("stockGroupName", stockGroupName);
   if (allCompanies && companyFilter) queryParams.append("companyFilter", companyFilter);
   const queryString = queryParams.toString();
 

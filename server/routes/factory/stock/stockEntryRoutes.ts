@@ -13,7 +13,7 @@ import { db } from "../../../db";
 import { isFactorySessionLocation } from "../../helpers/companyOwnership";
 import { requireAuth } from "../../../auth";
 import { adjustInventory } from "../../../inventoryHelper";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryBaleProducts, factoryBales, stockItems } from "@shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";

@@ -85,7 +85,7 @@ export function FactoryWorkerAdvancesPanelCardSection({
                 {salaryBal > 0 && (
                   <Badge
                     variant="outline"
-                    className="border-amber-400 text-amber-700 dark:text-amber-400"
+                    className="border-warning text-warning-soft-foreground"
                     data-testid="badge-advance-salary-balance"
                   >
                     Salary Ded: {fmt(salaryBal)}
@@ -118,7 +118,7 @@ export function FactoryWorkerAdvancesPanelCardSection({
                       }}
                       data-testid="button-bulk-repay-all"
                     >
-                      <RotateCcw className="h-4 w-4 mr-1" /> Repay All Loans
+                      <RotateCcw className="h-4 w-4 me-1" /> Repay All Loans
                     </Button>
                   </>
                 )}
@@ -132,7 +132,7 @@ export function FactoryWorkerAdvancesPanelCardSection({
               onClick={() => setShowAdvanceForm(true)}
               data-testid="button-new-advance"
             >
-              <Plus className="h-4 w-4 mr-1" /> Add Advance
+              <Plus className="h-4 w-4 me-1" /> Add Advance
             </Button>
           )}
         </div>

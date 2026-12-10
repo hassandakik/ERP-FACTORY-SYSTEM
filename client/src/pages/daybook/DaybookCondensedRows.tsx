@@ -103,14 +103,14 @@ function CondensedOffloadRow({
     .join(" — ");
   return (
     <TableRow className="bg-muted/20">
-      <TableCell className="sticky left-0 bg-inherit z-10 pl-16 max-w-0 w-full overflow-hidden">
+      <TableCell className="sticky start-0 bg-inherit z-10 ps-16 max-w-0 w-full overflow-hidden">
         <div className="truncate text-sm" title={desc || "—"}>
           {desc || "—"}
         </div>
       </TableCell>
       <TableCell />
       {!ctx.hideAmounts && (
-        <TableCell className="text-right">
+        <TableCell className="text-end">
           <div className="flex items-center justify-end gap-2">
             <span className="text-sm font-mono">{ctx.formatAmount(Number(o.itemsTotal))}</span>
             <CondensedViewButton onView={() => ctx.navigate(`/offloads/${o.id}`)} />
@@ -129,7 +129,7 @@ function CondensedVoucherRow({ voucher, ctx }: { voucher: Voucher; ctx: Condense
       : null);
   return (
     <TableRow className="bg-muted/20">
-      <TableCell className="sticky left-0 bg-inherit z-10 pl-16 max-w-0 w-full overflow-hidden">
+      <TableCell className="sticky start-0 bg-inherit z-10 ps-16 max-w-0 w-full overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
           <div className="truncate text-sm" title={vDesc || voucher.voucherNumber}>
             {vDesc || voucher.voucherNumber}
@@ -147,7 +147,7 @@ function CondensedVoucherRow({ voucher, ctx }: { voucher: Voucher; ctx: Condense
       </TableCell>
       <TableCell />
       {!ctx.hideAmounts && (
-        <TableCell className="text-right">
+        <TableCell className="text-end">
           <div className="flex items-center justify-end gap-2">
             <span className="text-sm font-mono">
               {voucher.retailTransferId ? "—" : ctx.formatAmount(voucher.totalAmount)}
@@ -175,25 +175,25 @@ function CondensedTypeRows({
   const isTypeExpanded = ctx.expandedCondensedGroups.has(typeKey);
   const badge =
     type === "Offload"
-      ? { className: "bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30" }
+      ? { className: "bg-warning-soft text-warning-soft-foreground border-warning-soft-border" }
       : getVoucherTypeBadge(type);
 
   return (
     <Fragment>
       <TableRow className="cursor-pointer hover:bg-muted/40" onClick={() => ctx.toggle(typeKey)}>
-        <TableCell className="sticky left-0 bg-inherit z-10 pl-10">
+        <TableCell className="sticky start-0 bg-inherit z-10 ps-10">
           <div className="flex items-center gap-2">
             {isTypeExpanded ? (
               <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
             ) : (
-              <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" />
+              <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0 rtl:-scale-x-100" />
             )}
             <Badge {...badge}>{type}</Badge>
           </div>
         </TableCell>
-        <TableCell className="text-right text-sm font-mono text-muted-foreground">{tg.rows.length}</TableCell>
+        <TableCell className="text-end text-sm font-mono text-muted-foreground">{tg.rows.length}</TableCell>
         {!ctx.hideAmounts && (
-          <TableCell className="text-right font-mono font-medium">{ctx.formatAmount(tg.total)}</TableCell>
+          <TableCell className="text-end font-mono font-medium">{ctx.formatAmount(tg.total)}</TableCell>
         )}
       </TableRow>
 
@@ -230,21 +230,21 @@ export function CondensedDateRows({
         className="cursor-pointer bg-muted/30 hover:bg-muted/50 font-semibold"
         onClick={() => ctx.toggle(dateKey)}
       >
-        <TableCell className="sticky left-0 bg-inherit z-10 pl-4">
+        <TableCell className="sticky start-0 bg-inherit z-10 ps-4">
           <div className="flex items-center gap-2">
             {isDateExpanded ? (
               <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             ) : (
-              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
             )}
             <span className="text-sm font-semibold">
               {ctx.offloadAlphabetical ? "All dates · A–Z" : ctx.formatDisplayDate(parseISO(date))}
             </span>
           </div>
         </TableCell>
-        <TableCell className="text-right text-sm font-mono text-muted-foreground">{totalCount}</TableCell>
+        <TableCell className="text-end text-sm font-mono text-muted-foreground">{totalCount}</TableCell>
         {!ctx.hideAmounts && (
-          <TableCell className="text-right font-mono font-semibold">{ctx.formatAmount(dg.total)}</TableCell>
+          <TableCell className="text-end font-mono font-semibold">{ctx.formatAmount(dg.total)}</TableCell>
         )}
       </TableRow>
 

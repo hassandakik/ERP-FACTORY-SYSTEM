@@ -64,7 +64,7 @@ AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;
 const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     data-slot="alert-dialog-header"
-    className={cn("flex min-w-0 flex-col space-y-2 text-left", className)}
+    className={cn("flex min-w-0 flex-col space-y-2 text-start", className)}
     {...props}
   />
 );

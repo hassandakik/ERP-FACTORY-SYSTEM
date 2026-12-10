@@ -4,10 +4,10 @@ import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import type { Props } from "./property-rental/types";
-import { useRentalCashAccounts, useRentalUnits } from "@/properties/hooks/useRentalUnits";
-import { useRentalReconciliationPayments } from "@/properties/hooks/useRentalPayments";
-import { getRentalModulePolicy } from "@/properties/config/rentalModulePolicy";
-import { hasHassanPropertiesHistoricalReportingPolicy } from "@/properties/config/historicalRentReportingPolicy";
+import { useRentalCashAccounts, useRentalUnits } from "@/hooks/rental/useRentalUnits";
+import { useRentalReconciliationPayments } from "@/hooks/rental/useRentalPayments";
+import { getRentalModulePolicy } from "@/pages/properties/config/rentalModulePolicy";
+import { hasHassanPropertiesHistoricalReportingPolicy } from "@/pages/properties/config/historicalRentReportingPolicy";
 import type { ReconciliationSnapshot } from "./property-rental/components/PaymentsReconciliation";
 
 export function usePropertyRentalPageUiState(rentalModule: Props["rentalModule"], unitType: Props["unitType"]) {

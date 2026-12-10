@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStockItemCreateForm, type StockItemCreateDialogProps } from "./useStockItemCreateForm";
@@ -167,7 +168,7 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                   <FormItem>
                     <FormLabel>Opening Qty</FormLabel>
                     <FormControl>
-                      <Input {...field} value={field.value ?? ""} type="number" step="0.001" placeholder="0" />
+                      <NumericInput {...field} value={field.value ?? ""} step="0.001" placeholder="0" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -180,7 +181,7 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                   <FormItem>
                     <FormLabel>Opening Rate</FormLabel>
                     <FormControl>
-                      <Input {...field} value={field.value ?? ""} type="number" step="0.01" placeholder="0.00" />
+                      <NumericInput {...field} value={field.value ?? ""} step="0.01" placeholder="0.00" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -193,7 +194,7 @@ export function StockItemCreateDialog({ open, onOpenChange }: StockItemCreateDia
                   <FormItem>
                     <FormLabel>Opening Value</FormLabel>
                     <FormControl>
-                      <Input {...field} value={field.value ?? ""} type="number" step="0.01" placeholder="0.00" />
+                      <NumericInput {...field} value={field.value ?? ""} step="0.01" placeholder="0.00" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

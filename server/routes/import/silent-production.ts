@@ -4,29 +4,15 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
-import { randomUUID } from "node:crypto";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { z } from "zod";
-import { and, eq } from "drizzle-orm";
-import { inventory } from "@shared/schema";
 import { getErrorMessage } from "../../lib/httpHandlers";
-import { inventoryQuantity, toInventoryDecimal } from "../../lib/inventoryMath";
-import { parseMoneyInput } from "../../lib/money";
 import { allStockItemsOwned, ownLocationIds } from "../helpers/companyOwnership";
 import { logger } from "../../lib/logger";
-import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
-import { adjustInventory } from "../../inventoryHelper";
-import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
-import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
-import {
-  inventoryMovementLine,
-  postInventoryMovementJournalTx,
-  type InventoryMovementLine,
-} from "../../services/accounting/perpetualInventory/inventoryMovementJournal";
-
-const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
+import { applySilentProduction } from "../../services/inventory/silentProductionService";
 
 /** The handler reads ids with parseInt and amounts with parseMoneyInput. */
 const numberOrString = z.union([z.number(), z.string()]);
@@ -56,7 +42,7 @@ export function registerSilentProductionRoutes(app: Express) {
     validateRequest(silentProductionInput),
     async (req, res) => {
       try {
-        if (req.user?.role !== "Developer") {
+        if (!hasRolePermission(req.user?.role, "system.developer")) {
           return res.status(403).json({ message: "Developer access required" });
         }
         const companyId = req.session.currentCompanyId;
@@ -83,78 +69,12 @@ export function registerSilentProductionRoutes(app: Express) {
         ) {
           return res.status(400).json({ message: "Stock item not found" });
         }
-        const operationId = randomUUID();
-        const occurredAt = new Date().toISOString();
-        let applied = 0;
-
-        await db.transaction(async (tx) => {
-          const movementLines: InventoryMovementLine[] = [];
-          for (let index = 0; index < items.length; index++) {
-            const item = items[index];
-            const parsedQty = parseMoneyInput(item.quantity);
-            const normalizedQty = parsedQty ? Number(inventoryQuantity(parsedQty.abs())) : 0;
-            const parsedRate = parseMoneyInput(item.rate || "0");
-            const rate = parsedRate && parsedRate.gte(0) ? parsedRate.toNumber() : 0;
-            if (normalizedQty <= 0 || !item.stockItemId) continue;
-
-            const stockItemId = parseInt(item.stockItemId);
-            if (!Number.isInteger(stockItemId) || stockItemId <= 0) continue;
-
-            let movementUnitCost = rate;
-            if (type === "Consumption") {
-              const [existingInventory] = await tx
-                .select({ averageRate: inventory.averageRate })
-                .from(inventory)
-                .where(and(eq(inventory.stockItemId, stockItemId), eq(inventory.locationId, locId)))
-                .limit(1);
-              movementUnitCost = Math.max(toInventoryDecimal(existingInventory?.averageRate).toNumber(), 0);
-            }
-
-            const delta = type === "Production" ? normalizedQty : -normalizedQty;
-            const adjustment = await adjustInventory(
-              tx,
-              locId,
-              stockItemId,
-              delta,
-              companyId,
-              type === "Production" ? rate : undefined
-            );
-            movementLines.push(inventoryMovementLine(adjustment, { stockItemId, locationId: locId }));
-            await postStockMovementTx(
-              tx,
-              {
-                companyId,
-                stockItemId,
-                kind: "adjustment",
-                quantity: inventoryQuantity(normalizedQty),
-                unitCost: String(movementUnitCost),
-                fromLocationId: type === "Consumption" ? locId : undefined,
-                toLocationId: type === "Production" ? locId : undefined,
-                occurredAt,
-                source: {
-                  sourceType: type === "Production" ? "silent_production" : "silent_consumption",
-                  sourceId: operationId,
-                  idempotencyKey: `silent-production:${companyId}:${operationId}:${index}:${stockItemId}`,
-                },
-                allowNegativeStock: true,
-              },
-              canonicalStockMovementAdapter
-            );
-            applied++;
-          }
-          // Wave 11: under perpetual inventory the ledger moves with the sub-ledger.
-          await postInventoryMovementJournalTx(tx, {
-            companyId,
-            sourceType: type === "Production" ? "silent-production" : "silent-consumption",
-            sourceId: operationId,
-            date: occurredAt.slice(0, 10),
-            reference: `${type} ${operationId.slice(0, 8)}`,
-            lines: movementLines,
-            offsetAccountCode: "INVENTORY_ADJUSTMENT",
-            narration: type === "Production" ? "Silent production" : "Silent consumption",
-            actor: req.user ? { userId: String(req.user.id), username: String(req.user.username) } : null,
-            locationId: locId,
-          });
+        const { applied } = await applySilentProduction({
+          companyId,
+          locationId: locId,
+          type,
+          items,
+          actor: req.user ? { userId: String(req.user.id), username: String(req.user.username) } : null,
         });
 
         res.json({ success: true, applied, type });

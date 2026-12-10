@@ -5,8 +5,8 @@ import {
   setScheduleRecipientsSchema,
   DELIVERY_LIMITS,
 } from "../shared/reportBuilder/deliveryCommands";
-import { classifyUploadResponse, sendReportWorkbook } from "../server/services/reportBuilder/reportWhatsAppTransport";
-import { artifactDigest } from "../server/services/reportBuilder/generatedArtifact";
+import { classifyUploadResponse, sendReportWorkbook } from "../server/services/reportBuilder/automation-grant/reportWhatsAppTransport";
+import { artifactDigest } from "../server/services/reportBuilder/automation-grant/generatedArtifact";
 import { requestGreenApiUpload } from "../server/services/whatsappGreenApiTransport";
 vi.mock("../server/services/whatsappGreenApiTransport", () => ({ requestGreenApiUpload: vi.fn() }));
 const id = "00000000-0000-4000-8000-000000000001",

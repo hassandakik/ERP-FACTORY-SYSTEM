@@ -26,7 +26,7 @@ const TEST_PREFIX = "w11sp";
 const today = new Date().toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sequence = 0;
 
 async function newItem(): Promise<{ id: number; code: string }> {

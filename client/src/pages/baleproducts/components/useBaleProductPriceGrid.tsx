@@ -7,6 +7,7 @@ import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryBaleProduct } from "@shared/schema";
+import { API } from "@/lib/api/endpoints";
 
 type PriceField = "productionPrice" | "sellingPrice";
 type PriceCell = { id: number; field: PriceField; value: string };
@@ -52,7 +53,7 @@ export function useBaleProductPriceGrid(
         clearTimeout(refreshTimer.current);
         refreshTimer.current = null;
         void queryClient.invalidateQueries({
-          queryKey: companyQueryKey("/api/factory/bale-products", companyId),
+          queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
           refetchType: "none",
         });
         void queryClient.invalidateQueries({
@@ -91,7 +92,7 @@ export function useBaleProductPriceGrid(
       refreshTimer.current = null;
       const refetchType = mounted.current ? "active" : "none";
       void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/bale-products", companyId),
+        queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
         refetchType,
       });
       void queryClient.invalidateQueries({
@@ -134,7 +135,7 @@ export function useBaleProductPriceGrid(
     }
     const value = amount.toFixed(2);
     const { id, field } = edit;
-    const key = companyQueryKey("/api/factory/bale-products", companyId);
+    const key = companyQueryKey(API.factory.baleProducts.path, companyId);
     if (refreshTimer.current) {
       clearTimeout(refreshTimer.current);
       refreshTimer.current = null;
@@ -209,7 +210,7 @@ export function useBaleProductPriceGrid(
           inputMode="decimal"
           aria-label={label}
           aria-busy={write?.status === "saving"}
-          className="w-full min-w-20 rounded border border-primary bg-background px-1 py-0.5 text-right outline-none"
+          className="w-full min-w-20 rounded border border-primary bg-background px-1 py-0.5 text-end outline-none"
           value={edit.value}
           onChange={(event) => setEdit({ ...edit, value: event.target.value })}
           onKeyDown={(event) => onPriceKey(event, product.id, field)}
@@ -227,7 +228,7 @@ export function useBaleProductPriceGrid(
             : "Click to edit; Enter saves and moves down; arrow keys navigate; Escape cancels"
         }
         aria-busy={write?.status === "saving"}
-        className={`w-full min-w-16 cursor-text rounded px-1 py-0.5 text-right hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring ${write?.status === "failed" ? "text-destructive ring-1 ring-destructive" : write?.status === "saving" ? "opacity-70" : ""}`}
+        className={`w-full min-w-16 cursor-text rounded px-1 py-0.5 text-end hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring ${write?.status === "failed" ? "text-destructive ring-1 ring-destructive" : write?.status === "saving" ? "opacity-70" : ""}`}
         onClick={() => {
           const next = cellFor(product, field);
           if (edit) void save(next);

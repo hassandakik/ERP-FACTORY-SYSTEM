@@ -11,9 +11,9 @@ import { AlertTriangle, Pencil } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
+import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { daybookComparisonOrderId } from "./daybookComparisonOrder";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formatNumber";
@@ -36,7 +36,7 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
       <DialogContent className="max-w-md" data-testid="dialog-cost-edit-daybook">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Pencil className="h-4 w-4 text-amber-500" />
+            <Pencil className="h-4 w-4 text-warning-soft-foreground" />
             Edit Container Cost
           </DialogTitle>
           <DialogDescription>
@@ -50,7 +50,7 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
             const isBaseMaterial = costEditEntry.txType === "OFFLOAD_RAW_STOCK";
             return (
               <div className="space-y-4 py-1">
-                <div className="rounded-md border bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 p-3 text-sm space-y-1">
+                <div className="rounded-md border bg-warning-soft text-warning-soft-foreground p-3 text-sm space-y-1">
                   <div className="flex items-start gap-2">
                     <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
                     <div className="space-y-1">
@@ -72,8 +72,7 @@ function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
                 </div>
                 <div>
                   <Label className="text-sm font-medium">New amount ({costEditEntry.currencyCode}) *</Label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     step="0.01"
                     min="0"
                     value={model.costEditAmount}

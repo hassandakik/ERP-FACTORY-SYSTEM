@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { EditableShippingField } from "./InvoiceOrderRow";
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 import { StopRowActivation } from "@/components/StopRowActivation";
 
 interface Props {
@@ -133,7 +133,7 @@ export function EditableShippingCell({ orderId, field, value, multiline = false,
           title={recordChanges.reason ?? (value || "Click to edit")}
           onClick={startEdit}
           disabled={!recordChanges.allowed}
-          className="group flex w-full min-h-7 items-center gap-1 text-left hover:text-foreground"
+          className="group flex w-full min-h-7 items-center gap-1 text-start hover:text-foreground"
           aria-label={recordChanges.reason ?? `Edit ${field}`}
           data-testid={`edit-inline-${field}-${orderId}`}
         >

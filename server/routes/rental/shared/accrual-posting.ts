@@ -16,7 +16,7 @@ import { writeAuditEvent } from "../../../services/audit";
 import { assertTransactionCompanyScope } from "../../../services/security/transactionCompanyScope";
 import { attachKitweAccrualFx } from "../../../services/rental/kitweAccrualFx";
 import { isRentRecognitionHeld } from "../../../services/rental/rentRecognitionHold";
-import { postErpVoucherTx, type ErpVoucherLine } from "../../../services/accounting/erpVoucherPosting";
+import { postErpVoucherTx, type ErpVoucherLine } from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 
 /** Who posts an accrual run, and from where (wave 18 A: audited in the posting transaction). */
 export interface RentAccrualPostingOptions {

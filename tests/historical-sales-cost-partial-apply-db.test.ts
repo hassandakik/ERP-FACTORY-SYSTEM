@@ -6,18 +6,18 @@
  * the original values; each step refuses a wrong confirmation, hash or state.
  * The pool is routed into one rolled-back transaction per case.
  */
-import { buildHistoricalSalesCostRepairDryRun } from "../server/services/inventory/historicalSalesCostRepair";
+import { buildHistoricalSalesCostRepairDryRun } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair";
 import {
   HISTORICAL_SALES_COST_PARTIAL_APPLY_MODE,
   applyHistoricalSalesCostPartial,
   previewHistoricalSalesCostPartialApply,
   rollbackHistoricalSalesCostPartial,
   verifyHistoricalSalesCostPartialApply,
-} from "../server/services/inventory/historicalSalesCostPartialApply";
+} from "../server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApply";
 import {
   partialApplyConfirmation,
   partialRollbackConfirmation,
-} from "../server/services/inventory/historicalSalesCostPartialApplyGuards";
+} from "../server/services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApplyGuards";
 import { HscrFixture } from "./helpers/historicalSalesCostRepairDbFixture";
 
 const CHECKPOINT = "2026-02-01T00:00:00Z";

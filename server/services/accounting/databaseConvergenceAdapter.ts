@@ -4,13 +4,13 @@ import type { db } from "../../db";
 
 /** The concrete drizzle transaction handle, inferred from the shared client. */
 type DrizzleTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-import { classifyVoucherLedgerExpectation } from "./voucherLedgerExpectation";
+import { classifyVoucherLedgerExpectation } from "./accounting-audit/voucherLedgerExpectation";
 import {
   ConvergenceReconciliationError,
   type AccountingConvergenceSnapshot,
   type ConvergenceReconciliationAdapter,
   type StockConvergenceSnapshot,
-} from "./convergenceReconciliation";
+} from "./convergence/convergenceReconciliation";
 
 export type AuthoritativeStockSnapshotLoader = (input: {
   tx: DrizzleTransaction;

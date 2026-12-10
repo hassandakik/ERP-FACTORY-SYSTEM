@@ -8,9 +8,9 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Upload, Download, CheckCircle2 } from "lucide-react";
-import { utils, read, ExcelJS } from "@/lib/excelHelper";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { API } from "@/lib/api/endpoints";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -37,6 +37,7 @@ export function UpdateCategoriesTab() {
   } | null>(null);
 
   const downloadTemplate = async () => {
+    const { ExcelJS } = await import("@/lib/excelHelper");
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Categories");
     ws.columns = [
@@ -54,6 +55,7 @@ export function UpdateCategoriesTab() {
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { read, utils } = await import("@/lib/excelHelper");
     const f = e.target.files?.[0];
     if (!f) return;
     setResult(null);
@@ -104,8 +106,8 @@ export function UpdateCategoriesTab() {
       });
       const data = await res.json();
       setResult(data);
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Update Complete",
         description: `${data.updated} items updated${data.notFound ? `, ${data.notFound} item codes not found` : ""}${data.categoryNotFound ? `, ${data.categoryNotFound} category names not found` : ""}`,
@@ -146,7 +148,7 @@ export function UpdateCategoriesTab() {
           </div>
 
           <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-categories-template">
-            <Download className="h-4 w-4 mr-2" /> Download template
+            <Download className="h-4 w-4 me-2" /> Download template
           </Button>
 
           <div className="space-y-2">
@@ -218,10 +220,10 @@ export function UpdateCategoriesTab() {
               <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b">
-                    <th className="text-left p-2 text-sm font-medium w-8">#</th>
-                    <th className="text-left p-2 text-sm font-medium">Item Code</th>
-                    <th className="text-left p-2 text-sm font-medium">Category</th>
-                    <th className="text-left p-2 text-sm font-medium">Status</th>
+                    <th className="text-start p-2 text-sm font-medium w-8">#</th>
+                    <th className="text-start p-2 text-sm font-medium">Item Code</th>
+                    <th className="text-start p-2 text-sm font-medium">Category</th>
+                    <th className="text-start p-2 text-sm font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -256,7 +258,7 @@ export function UpdateCategoriesTab() {
                 disabled={isProcessing || validCount === 0 || !!result}
                 data-testid="button-update-categories"
               >
-                <Upload className="h-4 w-4 mr-2" />
+                <Upload className="h-4 w-4 me-2" />
                 {isProcessing ? "Updating..." : `Update ${validCount} Item${validCount !== 1 ? "s" : ""}`}
               </Button>
               {result && (

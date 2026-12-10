@@ -1,5 +1,5 @@
 import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
-import { computeHistoricalFactoryInventory } from "../../../services/factory/netPositionHistoricalInventory";
+import { computeHistoricalFactoryInventory } from "../../../services/factory/netpositionhistoricalinventory/netPositionHistoricalInventory";
 
 type NetPositionAccount = {
   name: string;

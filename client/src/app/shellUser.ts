@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 export type AppUserRole = "Admin" | "Owner" | "Developer" | "Manager" | "User" | string;
 
 export interface ShellUser {
@@ -8,5 +9,5 @@ export interface ShellUser {
 }
 
 export function canUseAdminSearch(user: Pick<ShellUser, "role">): boolean {
-  return user.role === "Admin" || user.role === "Owner" || user.role === "Developer";
+  return hasRolePermission(user.role, "company.privileged");
 }

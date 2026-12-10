@@ -14,12 +14,12 @@ import { requireAuth } from "../../../auth";
 import { validateRequest } from "../../../lib/validateRequest";
 import { createAndPrintInput } from "./balesPressingRoutesSchemas";
 
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryBaleProducts, factoryPressingBatches, factoryBales, factoryBaleSequences } from "@shared/schema";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { registerFactoryMixBatchRoutes } from "../mix-batches";
 import { registerFactoryBaleExportRoutes } from "../bale-exports";
-import { registerFactoryFxRatesRoutes } from "../factoryFxRatesRoutes";
+import { registerFactoryFxRatesRoutes } from "./factoryFxRatesRoutes";
 import {
   registerBaleBatchCreationRoutes,
   QUANTITY_MESSAGE,

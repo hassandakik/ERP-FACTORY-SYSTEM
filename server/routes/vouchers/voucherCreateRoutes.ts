@@ -1,12 +1,13 @@
-import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { assertApprovedZmwVoucherRate } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 import { infrastructurePostingIdentity } from "../../services/accounting/infrastructureVoucherIdentity";
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { errorBody, getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { storage } from "../../storage";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { getCurrentExchangeRate } from "../_helpers";
-import { triggerIntercompanyNotifications } from "../intercompanyNotificationRoutes";
+import { getCurrentExchangeRate } from "../helpers/_helpers";
+import { triggerIntercompanyNotifications } from "../intercompany-notification/intercompanyNotificationRoutes";
 import { notifyErpCommitted } from "../../lib/erpLifecycleNotifications";
 import { autoReallocateLoansAccounts } from "../../lib/transporterAllocation";
 import { type InsertVoucher } from "@shared/schema";
@@ -14,9 +15,19 @@ import { type InsertVoucher } from "@shared/schema";
 import Decimal from "decimal.js";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
-import { prepareVoucherWithEntriesCreate } from "./prepareVoucherWithEntriesCreate";
+import {
+  createVoucherWithEntries,
+  type VoucherWithEntriesCreateInput,
+} from "../../services/accounting/voucher/voucherWithEntriesCreate";
+import { RequestRefusal, sendRequestRefusal } from "../../lib/requestRefusal";
+import { erpRequestSourceId, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import {
+  validateManualVoucherEntryAmounts,
+  type ValidatedManualVoucherTotals,
+} from "../../services/accounting/manualVoucherEntryValidation";
 import { validateRequest } from "../../lib/validateRequest";
 import { createVoucherInput, createVoucherWithEntriesInput } from "./voucherCreateRoutesSchemas";
+import { apiError } from "@shared/i18n/serverMessages";
 
 /**
  * After saving a journal voucher, if it has a customer entry + a ledger account entry,
@@ -27,10 +38,10 @@ import { createVoucherInput, createVoucherWithEntriesInput } from "./voucherCrea
 export function registerVoucherCreateRoutes(app: Express) {
   app.post("/api/vouchers", requireAuth, validateRequest(createVoucherInput), async (req, res) => {
     try {
-      const isPOS = req.user?.role === "POS";
+      const isPOS = hasRolePermission(req.user?.role, "pos.terminal");
       const voucherType = req.body.voucherType;
       if (isPOS && voucherType !== "StockTransfer" && voucherType !== "Stock Transfer" && voucherType !== "Transfer") {
-        return res.status(403).json({ message: "Access denied: This resource is not available for POS users" });
+        return res.status(403).json(apiError("POS_ROUTE_FORBIDDEN"));
       }
       // Wave 12: stock adjustment types come only from POST /api/stock-adjustments.
       const stockTypeRefusal = stockVoucherTypeRefusal(voucherType);
@@ -53,7 +64,7 @@ export function registerVoucherCreateRoutes(app: Express) {
         ([, value]) => value === undefined || value === null || value === ""
       );
       if (missingVoucherField) {
-        return res.status(400).json({ message: "Invalid request data", field: missingVoucherField[0] });
+        return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: missingVoucherField[0] });
       }
 
       // The body used to be spread straight into the insert, so a caller could
@@ -82,10 +93,10 @@ export function registerVoucherCreateRoutes(app: Express) {
         }
         totalAmount = parsedTotal.toFixed(2);
       } catch {
-        return res.status(400).json({ message: "Invalid request data", field: "totalAmount" });
+        return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "totalAmount" });
       }
       if (req.body.optional !== undefined && typeof req.body.optional !== "boolean") {
-        return res.status(400).json({ message: "Invalid request data", field: "optional" });
+        return res.status(400).json({ ...apiError("REQUEST_VALIDATION_FAILED"), field: "optional" });
       }
       const textField = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
       const exchangeRate = await getCurrentExchangeRate(companyId);
@@ -162,9 +173,7 @@ export function registerVoucherCreateRoutes(app: Express) {
         companyId: _cid,
       });
       try {
-        const voucherWithEntriesCreateResult = await prepareVoucherWithEntriesCreate(req, res);
-        if (voucherWithEntriesCreateResult.done) return voucherWithEntriesCreateResult.value;
-        const { createdVoucher, createdEntries } = voucherWithEntriesCreateResult;
+        const { createdVoucher, createdEntries } = await createVoucherWithEntries(voucherWithEntriesCreateInput(req));
 
         const result = { voucher: createdVoucher, entries: createdEntries };
 
@@ -205,6 +214,7 @@ export function registerVoucherCreateRoutes(app: Express) {
         );
         res.json(result);
       } catch (error: unknown) {
+        if (sendRequestRefusal(res, error)) return;
         logger.error("Voucher with-entries create failed", {
           module: "vouchers",
           action: "createWithEntries",
@@ -222,4 +232,42 @@ export function registerVoucherCreateRoutes(app: Express) {
   );
 
   // Create Payment or Receipt voucher with all entries in one batch
+}
+
+/**
+ * Parse and pre-check POST /api/vouchers/with-entries into the service input. A refusal
+ * is thrown as RequestRefusal with the status and body the route always sent.
+ */
+function voucherWithEntriesCreateInput(req: Request): VoucherWithEntriesCreateInput {
+  const { voucher, entries } = req.body;
+  // Wave 12: stock adjustment types come only from POST /api/stock-adjustments.
+  const stockTypeRefusal = stockVoucherTypeRefusal(voucher?.voucherType);
+  if (stockTypeRefusal) throw new RequestRefusal(stockTypeRefusal.status, stockTypeRefusal.body);
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) throw new RequestRefusal(400, { message: "No company selected" });
+  if (!voucher || !entries || !Array.isArray(entries) || entries.length === 0) {
+    throw new RequestRefusal(400, { message: "Voucher and entries are required" });
+  }
+  // Payloads the central engine does not take land here, so apply its
+  // amount rules: exact decimal balance, no negative or both-sided lines.
+  let validatedTotals: ValidatedManualVoucherTotals;
+  try {
+    validatedTotals = validateManualVoucherEntryAmounts(entries, { optional: voucher.optional === true });
+  } catch (validationError: unknown) {
+    if (validationError instanceof PostingValidationError) {
+      throw new RequestRefusal(400, { message: validationError.message, code: validationError.code });
+    }
+    throw validationError;
+  }
+  const idempotencyHeader = String(req.get("X-Idempotency-Key") ?? "").trim();
+  return {
+    companyId,
+    user: { userId: String(req.session.userId), username: req.session.username || "unknown" },
+    actor: sessionPostingActor(req, "Voucher with entries"),
+    sourceId: `${companyId}:${idempotencyHeader || String(voucher.voucherNumber ?? "") || erpRequestSourceId(req)}`,
+    idempotencyKey: idempotencyHeader || null,
+    voucher,
+    entries,
+    validatedTotals,
+  };
 }

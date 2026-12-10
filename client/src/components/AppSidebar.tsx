@@ -1,4 +1,6 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Package, Settings, Book, MessageCircle, AlertTriangle, KeyRound, ArrowRight } from "lucide-react";
+import { sessionKeys } from "@/lib/queryKeys";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS, ERP_UTILITY_ITEMS } from "@/app/erpPageRegistry";
 
@@ -70,7 +72,7 @@ export function useErpVisibleSections(user?: SidebarUser): {
   });
 
   const { data: companySettings } = useQuery<SidebarCompanySettings>({
-    queryKey: companyQueryKey("/api/company-settings", selectedCompany?.id),
+    queryKey: sessionKeys.companySettings(selectedCompany?.id),
     ...stableSettingsQueryPolicy,
     enabled: !!selectedCompany?.id && (user?.currentRole ?? user?.role) !== "ERP Tester",
   });
@@ -86,7 +88,7 @@ export function useErpVisibleSections(user?: SidebarUser): {
       posExcelImportEnabled: companySettings?.posExcelImportEnabled,
     });
 
-  const isDeveloper = role === "Developer";
+  const isDeveloper = hasRolePermission(role, "system.developer");
 
   // Keep authorized standalone pages visible even when they also exist inside a hub.
   // A hub must be an additional navigation path, not a replacement for existing tabs.
@@ -241,11 +243,11 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
               className="flex items-center gap-2.5 rounded-md py-1.5 text-sm text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground transition-colors"
               style={{ borderLeft: "2px solid transparent", paddingLeft: "8px", paddingRight: "10px" }}
             >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />
               <span className="flex-1 leading-tight">Conflicts</span>
               <Badge
                 variant="outline"
-                className="text-xs min-w-5 justify-center border-orange-500/40 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-400"
+                className="text-xs min-w-5 justify-center border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
                 data-testid="badge-conflict-count"
               >
                 {conflictCount}

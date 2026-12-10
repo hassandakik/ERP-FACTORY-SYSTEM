@@ -3,9 +3,16 @@
  * presentational USD translations, so they must clear financial read caches
  * after (and only after) the audited company rate transaction commits.
  *
- * This handles the current Node process. Current group snapshots bypass their
- * five-minute cache separately so other Render workers cannot serve old FX.
+ * invalidateCompanyFxRateCaches clears the current Node process;
+ * invalidateCompanyFxRateCachesEverywhere also publishes the clear to every
+ * other instance over LISTEN/NOTIFY (audit 4.8, lib/clusterCacheInvalidation).
+ * Current group snapshots also bypass their five-minute cache.
  */
+import {
+  type ClusterCacheInvalidationBus,
+  type ClusterCacheInvalidationOptions,
+  startClusterCacheInvalidation,
+} from "../../lib/clusterCacheInvalidation";
 import { _invalidateCachedWhere } from "../shared/ttlCache";
 import { _icCache } from "../../routes/import-cycle/_helpers";
 
@@ -28,4 +35,31 @@ export function invalidateCompanyFxRateCaches(companyId: number): number {
   const icKey = `import-cycle-balance:${companyId}`;
   const invalidatedImportCycle = _icCache.delete(icKey) ? 1 : 0;
   return invalidatedShared + invalidatedImportCycle;
+}
+
+let relay: ClusterCacheInvalidationBus | null = null;
+
+/**
+ * Starts listening for the rate-cache clears other instances publish
+ * (audit 4.8); server/index.ts calls it once at startup.
+ */
+export function startCompanyFxRateCacheRelay(
+  pool: ClusterCacheInvalidationOptions["pool"],
+  instanceId?: string
+): ClusterCacheInvalidationBus {
+  relay ??= startClusterCacheInvalidation({
+    pool,
+    instanceId,
+    handlers: { "company-fx-rate": (companyId) => void invalidateCompanyFxRateCaches(companyId) },
+  });
+  return relay;
+}
+
+/** Clears this instance's caches and asks every other instance to clear theirs. */
+export function invalidateCompanyFxRateCachesEverywhere(companyId: number): number {
+  const removed = invalidateCompanyFxRateCaches(companyId);
+  if (relay && Number.isSafeInteger(companyId) && companyId > 0) {
+    void relay.publish({ kind: "company-fx-rate", companyId });
+  }
+  return removed;
 }

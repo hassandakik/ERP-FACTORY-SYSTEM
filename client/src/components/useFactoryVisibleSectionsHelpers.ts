@@ -1,7 +1,7 @@
 // Extracted from ./useFactoryVisibleSections.ts
 import { type NavItem, type NavSection } from "@/components/sidebar/sidebarPrimitives";
 import { FACTORY_SIDEBAR_PAGES } from "@/app/factoryAccessRegistry";
-import { FACTORY_SALES_DISPATCH_ROUTES } from "@/factory/config/navigationPresentation";
+import { FACTORY_SALES_DISPATCH_ROUTES } from "@/pages/factory/config/navigationPresentation";
 
 interface FactoryNavItem extends NavItem {
   accessKey: string;

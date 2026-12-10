@@ -113,7 +113,7 @@ vi.mock("@/contexts/CursorNavContext", () => ({
 // ── 1. Dashboard ──────────────────────────────────────────────────────────────
 describe("Dashboard", () => {
   it("renders page title heading", async () => {
-    const { default: Dashboard } = await import("@/pages/Dashboard");
+    const { default: Dashboard } = await import("@/pages/dashboard/Dashboard");
     renderWithProviders(<Dashboard />);
     // PageHeader always renders data-testid="text-page-title"
     expect(await screen.findByTestId("text-page-title")).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe("Dashboard", () => {
 // ── 2. Accounts ───────────────────────────────────────────────────────────────
 describe("Accounts page", () => {
   it("renders 'Accounts Overview' heading", async () => {
-    const { default: Accounts } = await import("@/pages/Accounts");
+    const { default: Accounts } = await import("@/pages/accounts/Accounts");
     renderWithProviders(<Accounts />);
     const heading = await screen.findByTestId("text-page-title");
     expect(heading).toHaveTextContent("Accounts Overview");
@@ -171,7 +171,7 @@ describe("InventoryHub", () => {
 // ── 7. SalesReport ────────────────────────────────────────────────────────────
 describe("SalesReport", () => {
   it("renders 'Sales Report' heading", async () => {
-    const { default: SalesReport } = await import("@/pages/SalesReport");
+    const { default: SalesReport } = await import("@/pages/sales-report/SalesReport");
     renderWithProviders(<SalesReport />);
     const heading = await screen.findByTestId("text-page-title");
     expect(heading).toHaveTextContent("Sales Report");
@@ -181,7 +181,7 @@ describe("SalesReport", () => {
 // ── 8. Settings ───────────────────────────────────────────────────────────────
 describe("Settings", () => {
   it.each(["Admin", "Owner"])("restores Preferences for %s without exposing Christmas Mode", async (role) => {
-    const { default: Settings } = await import("@/pages/Settings");
+    const { default: Settings } = await import("@/pages/settings/Settings");
     renderWithProviders(<Settings />, {
       seedQueries: [[["/api/auth/me"], { id: "test-user", role }]],
     });
@@ -190,7 +190,7 @@ describe("Settings", () => {
   });
 
   it("keeps both Preferences and Christmas Mode available to developers", async () => {
-    const { default: Settings } = await import("@/pages/Settings");
+    const { default: Settings } = await import("@/pages/settings/Settings");
     renderWithProviders(<Settings />, {
       seedQueries: [[["/api/auth/me"], { id: "test-user", role: "Developer" }]],
     });
@@ -199,7 +199,7 @@ describe("Settings", () => {
   });
 
   it("does not expose privileged Settings entries to ordinary users", async () => {
-    const { default: Settings } = await import("@/pages/Settings");
+    const { default: Settings } = await import("@/pages/settings/Settings");
     renderWithProviders(<Settings />, {
       seedQueries: [[["/api/auth/me"], { id: "test-user", role: "User" }]],
     });
@@ -210,7 +210,7 @@ describe("Settings", () => {
   it.each(["Owner", "User", "POS", "View Only"])(
     "hides internal Settings pages and empty category headings for %s",
     async (role) => {
-      const { default: Settings } = await import("@/pages/Settings");
+      const { default: Settings } = await import("@/pages/settings/Settings");
       renderWithProviders(<Settings />, {
         seedQueries: [[["/api/auth/me"], { id: "test-user", role, currentRole: role }]],
       });
@@ -233,7 +233,7 @@ describe("Settings", () => {
   );
 
   it("restores only the standard System Tools to Admin", async () => {
-    const { default: Settings } = await import("@/pages/Settings");
+    const { default: Settings } = await import("@/pages/settings/Settings");
     renderWithProviders(<Settings />, {
       seedQueries: [[["/api/auth/me"], { id: "test-admin", role: "Admin", currentRole: "Admin" }]],
     });
@@ -251,7 +251,7 @@ describe("Settings", () => {
   });
 
   it("keeps internal Settings sections and headings visible in Developer mode", async () => {
-    const { default: Settings } = await import("@/pages/Settings");
+    const { default: Settings } = await import("@/pages/settings/Settings");
     renderWithProviders(<Settings />, {
       seedQueries: [[["/api/auth/me"], { id: "test-dev", role: "Developer", currentRole: "Developer" }]],
     });
@@ -272,7 +272,7 @@ describe("Settings", () => {
   });
 
   it("respects the active company role instead of a Developer base role", async () => {
-    const { default: Settings } = await import("@/pages/Settings");
+    const { default: Settings } = await import("@/pages/settings/Settings");
     renderWithProviders(<Settings />, {
       seedQueries: [[["/api/auth/me"], { id: "test-dev", role: "Developer", currentRole: "Admin" }]],
     });
@@ -286,7 +286,7 @@ describe("Settings", () => {
   });
 
   it("renders settings shell with non-empty content", async () => {
-    const { default: Settings } = await import("@/pages/Settings");
+    const { default: Settings } = await import("@/pages/settings/Settings");
     const { container } = renderWithProviders(<Settings />);
     // Settings delegates to sub-hubs; assert the root container mounted content
     await vi.waitFor(() => expect(container.firstChild).not.toBeNull());
@@ -297,7 +297,7 @@ describe("Settings", () => {
 // ── 9. FactoryWorkersHub ──────────────────────────────────────────────────────
 describe("FactoryWorkersHub", () => {
   it("renders the section tabs", async () => {
-    const { default: FactoryWorkersHub } = await import("@/pages/factory/FactoryWorkersHub");
+    const { default: FactoryWorkersHub } = await import("@/pages/factory/workers-hub/FactoryWorkersHub");
     // Hub tabs fail closed until access for the selected company (id 1) is known.
     renderWithProviders(<FactoryWorkersHub />, {
       seedQueries: [[[FACTORY_MY_ACCESS_URL, mockCompany.selectedCompany.id], factoryFullAccess()]],
@@ -308,7 +308,7 @@ describe("FactoryWorkersHub", () => {
   });
 
   it("keeps the desktop roster table in a sideways scroll container and toggles its filters", async () => {
-    const { default: FactoryWorkersHub } = await import("@/pages/factory/FactoryWorkersHub");
+    const { default: FactoryWorkersHub } = await import("@/pages/factory/workers-hub/FactoryWorkersHub");
     renderWithProviders(<FactoryWorkersHub />, {
       seedQueries: [[[FACTORY_MY_ACCESS_URL, mockCompany.selectedCompany.id], factoryFullAccess()]],
     });
@@ -334,7 +334,7 @@ describe("FactoryWorkersHub", () => {
 describe("FactoryCustomers page", () => {
   // Rendered only as the Parties hub "Customers" tab; the hub PageHeader owns the page title.
   it("renders the customers directory without a second page title", async () => {
-    const { default: FactoryCustomers } = await import("@/pages/factory/FactoryCustomers");
+    const { default: FactoryCustomers } = await import("@/pages/factory/factorycustomers/FactoryCustomers");
     renderWithProviders(<FactoryCustomers />);
     expect(await screen.findByTestId("factory-customers-directory")).toBeInTheDocument();
     expect(screen.queryByTestId("text-page-title")).not.toBeInTheDocument();
@@ -347,7 +347,7 @@ describe("FactoryCustomers page", () => {
 // extraction did not break the component graph.
 describe("FactoryDaybook page", () => {
   it("renders the page title heading", async () => {
-    const { default: FactoryDaybook } = await import("@/pages/factory/FactoryDaybook");
+    const { default: FactoryDaybook } = await import("@/pages/factory/daybook/FactoryDaybook");
     renderWithProviders(<FactoryDaybook />);
     const heading = await screen.findByTestId("text-page-title");
     expect(heading).toHaveTextContent("Factory Daybook");
@@ -356,7 +356,7 @@ describe("FactoryDaybook page", () => {
   it("opens the tab named in ?tab= once access is known and keeps it in the URL", async () => {
     window.history.replaceState({}, "", "/factory/daybook?tab=activity");
     try {
-      const { default: FactoryDaybook } = await import("@/pages/factory/FactoryDaybook");
+      const { default: FactoryDaybook } = await import("@/pages/factory/daybook/FactoryDaybook");
       renderWithProviders(<FactoryDaybook />, {
         seedQueries: [[[FACTORY_MY_ACCESS_URL, mockCompany.selectedCompany.id], factoryFullAccess()]],
       });
@@ -385,7 +385,7 @@ describe("PropertiesRentalShops page", () => {
 // Added before decomposing StockTransferOrder.tsx in Phase 4.
 describe("StockTransferOrder page", () => {
   it("renders the page title heading", async () => {
-    const { default: StockTransferOrder } = await import("@/pages/StockTransferOrder");
+    const { default: StockTransferOrder } = await import("@/pages/stock-transfer-order/StockTransferOrder");
     renderWithProviders(<StockTransferOrder />);
     expect(await screen.findByTestId("text-page-title")).toBeInTheDocument();
   });

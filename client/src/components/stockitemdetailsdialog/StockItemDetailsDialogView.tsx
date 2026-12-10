@@ -180,7 +180,7 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
                       disabled={createAliasMutation.isPending}
                       data-testid="button-add-alias"
                     >
-                      <Plus className="h-4 w-4 mr-2" />
+                      <Plus className="h-4 w-4 me-2" />
                       Add Alias
                     </Button>
                   </div>
@@ -199,6 +199,7 @@ export function StockItemDetailsDialogView(props: { dialog: StockItemDetailsDial
                           {alias.description && <p className="text-sm text-muted-foreground">{alias.description}</p>}
                         </div>
                         <Button
+                          aria-label="Delete"
                           size="sm"
                           variant="ghost"
                           onClick={() => handleDeleteAlias(alias.id)}

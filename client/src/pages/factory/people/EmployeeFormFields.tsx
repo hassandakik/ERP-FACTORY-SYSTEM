@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { PersonFormSection } from "./PersonFormDialog";
 
@@ -95,8 +96,7 @@ export function EmployeeFormFields({
         )}
         <div className="space-y-1">
           <Label className="text-xs">Monthly Salary</Label>
-          <Input
-            type="number"
+          <NumericInput
             min="0"
             step="0.01"
             value={values.monthlySalary}

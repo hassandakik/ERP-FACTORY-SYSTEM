@@ -54,12 +54,12 @@ export function WhatsAppExportSection() {
   return (
     <div className="border rounded-md">
       <button
-        className="w-full flex items-center justify-between p-4 text-left"
+        className="w-full flex items-center justify-between p-4 text-start"
         onClick={() => setExpanded((v) => !v)}
         data-testid="button-whatsapp-section-toggle"
       >
         <div className="flex items-center gap-3">
-          <MessageSquare className="h-5 w-5 text-green-600" />
+          <MessageSquare className="h-5 w-5 text-success-soft-foreground" />
           <div>
             <p className="font-semibold">WhatsApp Export</p>
             <p className="text-sm text-muted-foreground">Green API credentials, recipients, and master on/off switch</p>
@@ -67,11 +67,11 @@ export function WhatsAppExportSection() {
         </div>
         <div className="flex items-center gap-2">
           {settings?.enabled && (
-            <Badge variant="secondary" className="text-green-700 bg-green-100 dark:bg-green-950 dark:text-green-300">
+            <Badge variant="secondary" className="text-success-soft-foreground bg-success-soft">
               Active
             </Badge>
           )}
-          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
         </div>
       </button>
 
@@ -131,9 +131,9 @@ export function WhatsAppExportSection() {
                   data-testid="button-check-main-instance-state"
                 >
                   {instanceStateLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <Loader2 className="h-4 w-4 animate-spin me-2" />
                   ) : (
-                    <RefreshCw className="h-4 w-4 mr-2" />
+                    <RefreshCw className="h-4 w-4 me-2" />
                   )}
                   Check Status
                 </Button>
@@ -142,7 +142,7 @@ export function WhatsAppExportSection() {
                 (instanceStateData.state === "authorized" ? (
                   <Badge
                     variant="secondary"
-                    className="gap-1 text-green-700 bg-green-100 dark:bg-green-950 dark:text-green-300"
+                    className="gap-1 text-success-soft-foreground bg-success-soft"
                   >
                     <CheckCircle className="h-3 w-3" />
                     Authorized
@@ -150,7 +150,7 @@ export function WhatsAppExportSection() {
                 ) : instanceStateData.state === "sleepMode" ? (
                   <Badge
                     variant="secondary"
-                    className="gap-1 text-amber-700 bg-amber-100 dark:bg-amber-950 dark:text-amber-300"
+                    className="gap-1 text-warning-soft-foreground bg-warning-soft"
                   >
                     <Moon className="h-3 w-3" />
                     Sleeping
@@ -158,7 +158,7 @@ export function WhatsAppExportSection() {
                 ) : instanceStateData.state === "notAuthorized" ? (
                   <Badge
                     variant="secondary"
-                    className="gap-1 text-red-700 bg-red-100 dark:bg-red-950 dark:text-red-300"
+                    className="gap-1 text-destructive-soft-foreground bg-destructive-soft"
                   >
                     <XCircle className="h-3 w-3" />
                     Not authorized
@@ -166,7 +166,7 @@ export function WhatsAppExportSection() {
                 ) : instanceStateData.state === "yellowCard" ? (
                   <Badge
                     variant="secondary"
-                    className="gap-1 text-orange-700 bg-orange-100 dark:bg-orange-950 dark:text-orange-300"
+                    className="gap-1 text-warning-soft-foreground bg-warning-soft"
                   >
                     <AlertTriangle className="h-3 w-3" />
                     Warning
@@ -179,7 +179,7 @@ export function WhatsAppExportSection() {
                 ))}
             </div>
             {instanceStateData?.state === "sleepMode" && (
-              <p className="text-xs text-amber-700 dark:text-amber-400 mt-2 bg-amber-50 dark:bg-amber-950/40 rounded-sm px-2 py-1.5">
+              <p className="text-xs text-warning-soft-foreground mt-2 bg-warning-soft rounded-sm px-2 py-1.5">
                 Your Green API instance is in sleep mode. Log in to{" "}
                 <a
                   href="https://console.green-api.com"
@@ -193,7 +193,7 @@ export function WhatsAppExportSection() {
               </p>
             )}
             {instanceStateData?.state === "notAuthorized" && (
-              <p className="text-xs text-red-700 dark:text-red-400 mt-2 bg-red-50 dark:bg-red-950/40 rounded-sm px-2 py-1.5">
+              <p className="text-xs text-destructive-soft-foreground mt-2 bg-destructive-soft rounded-sm px-2 py-1.5">
                 Your WhatsApp session has expired. Go to{" "}
                 <a
                   href="https://console.green-api.com"

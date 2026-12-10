@@ -230,7 +230,7 @@ function getNetProfitPipeline(): CapturedNetProfitPipeline {
     },
   } as unknown as Express;
 
-  // Keep the ERP response wrappers in the same order as server/routes/statsRoutes.ts.
+  // Keep the ERP response wrappers in the same order as server/routes/stats/statsRoutes.ts.
   // Supplier Partner projection is deliberately omitted because SP companies are
   // not eligible for Group Net Position.
   registerStatsMultiCurrencyRoutes(captureApp);

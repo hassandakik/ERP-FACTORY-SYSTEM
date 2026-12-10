@@ -5,7 +5,7 @@
  * nothing, error/empty states and the read-only view.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import FactoryMasterBales from "@/pages/factory/FactoryMasterBales";
+import FactoryMasterBales from "@/pages/factory/bales-hub/FactoryMasterBales";
 import type { MasterBaleOptions, MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { choose, FACTORY_AXE } from "../invoices/factoryTestKit";

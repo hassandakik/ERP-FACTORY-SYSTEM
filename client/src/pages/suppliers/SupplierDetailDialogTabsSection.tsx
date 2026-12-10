@@ -6,7 +6,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, ExternalLink, EyeOff, FileText } from "lucide-react";
 import { format } from "date-fns";
-import { typeBadgeClass, type SupplierPurchaseOrder } from "./supplierDisplay";
+import { type SupplierPurchaseOrder } from "./supplierDisplay";
+import { voucherTypePillClass } from "@/lib/statusColors";
 import { useSupplierDetailDialogState, type SupplierDetailTab } from "./useSupplierDetailDialogState";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 
@@ -89,11 +90,11 @@ export function SupplierDetailDialogTabsSection({
       <div className="px-6 pt-3 pb-0 shrink-0 flex items-center gap-3 flex-wrap">
         <TabsList className="min-w-0 flex-1" aria-label="Supplier details">
           <TabsTrigger value="transactions" data-testid="tab-transactions">
-            <DollarSign className="h-3.5 w-3.5 mr-1.5" />
+            <DollarSign className="h-3.5 w-3.5 me-1.5" />
             Transactions
           </TabsTrigger>
           <TabsTrigger value="purchase-orders" data-testid="tab-purchase-orders">
-            <FileText className="h-3.5 w-3.5 mr-1.5" />
+            <FileText className="h-3.5 w-3.5 me-1.5" />
             Purchase Orders {sortedPOs.length > 0 && `(${sortedPOs.length})`}
           </TabsTrigger>
         </TabsList>
@@ -101,7 +102,7 @@ export function SupplierDetailDialogTabsSection({
           <Button
             variant={hidePayments ? "default" : "outline"}
             size="sm"
-            className="text-xs gap-1.5 ml-auto"
+            className="text-xs gap-1.5 ms-auto"
             onClick={onToggleHidePayments}
             data-testid="button-hide-payments"
           >
@@ -156,9 +157,9 @@ export function SupplierDetailDialogTabsSection({
                   <TableHead className="h-9 text-xs font-semibold">Destination</TableHead>
                   <TableHead className="h-9 text-xs font-semibold">Type</TableHead>
                   <TableHead className="h-9 text-xs font-semibold">Ref</TableHead>
-                  <TableHead className="h-9 text-xs font-semibold text-right">Debit</TableHead>
-                  <TableHead className="h-9 text-xs font-semibold text-right">Credit</TableHead>
-                  <TableHead className="h-9 text-xs font-semibold text-right">
+                  <TableHead className="h-9 text-xs font-semibold text-end">Debit</TableHead>
+                  <TableHead className="h-9 text-xs font-semibold text-end">Credit</TableHead>
+                  <TableHead className="h-9 text-xs font-semibold text-end">
                     {destinationFilter === "all" ? "Balance" : "Net"}
                   </TableHead>
                 </TableRow>
@@ -189,7 +190,7 @@ export function SupplierDetailDialogTabsSection({
                         <TableCell className="py-2.5">
                           <Badge
                             variant="secondary"
-                            className={`text-xs ${typeBadgeClass[isPayment ? "Payment" : txn.voucherType] || ""}`}
+                            className={`text-xs ${voucherTypePillClass(isPayment ? "Payment" : txn.voucherType, "")}`}
                           >
                             {isPayment ? "Payment" : txn.voucherType}
                           </Badge>
@@ -215,13 +216,13 @@ export function SupplierDetailDialogTabsSection({
                             </button>
                           )}
                         </TableCell>
-                        <TableCell className="py-2.5 text-right font-mono">
+                        <TableCell className="py-2.5 text-end font-mono">
                           {txn.debit > 0 ? formatAmount(txn.debit) : "—"}
                         </TableCell>
-                        <TableCell className="py-2.5 text-right font-mono">
+                        <TableCell className="py-2.5 text-end font-mono">
                           {txn.credit > 0 ? formatAmount(txn.credit) : "—"}
                         </TableCell>
-                        <TableCell className="py-2.5 text-right font-mono font-semibold">
+                        <TableCell className="py-2.5 text-end font-mono font-semibold">
                           {formatAmount(
                             destinationFilter === "all" ? txn.balance : (runningDestinationNet.get(txn) ?? 0)
                           )}
@@ -300,7 +301,7 @@ export function SupplierDetailDialogTabsSection({
                     <span className="sm:hidden">Destination</span>
                     <span className="hidden sm:inline">{poHeaders.render("destination", "desktop")}</span>
                   </TableHead>
-                  <TableHead className="h-9 text-xs font-semibold text-right">Total</TableHead>
+                  <TableHead className="h-9 text-xs font-semibold text-end">Total</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -332,7 +333,7 @@ export function SupplierDetailDialogTabsSection({
                       </Badge>
                     </TableCell>
                     <TableCell className="py-3 text-sm">{po.destinationCompanyName || "Unassigned"}</TableCell>
-                    <TableCell className="py-3 text-right font-mono font-semibold">
+                    <TableCell className="py-3 text-end font-mono font-semibold">
                       {formatAmount(po.totalAmount)}
                     </TableCell>
                   </TableRow>

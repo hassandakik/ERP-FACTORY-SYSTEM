@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { CombinedAccount } from "@/components/AccountAutocomplete";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 import type { useVoucherFxWallets } from "./useVoucherFxWallets";
+import { API } from "@/lib/api/endpoints";
 
 export function useVoucherFxWalletSelection(
   { fxWallets }: Pick<ReturnType<typeof useVoucherFxWallets>, "fxWallets">,
@@ -134,7 +135,7 @@ export function useVoucherFxWalletSelection(
       eligible: boolean;
     };
   }>({
-    queryKey: ["/api/factory/suppliers", selectedCompany?.id, fxSupplierId, "balance", "fx-payment"],
+    queryKey: [API.factory.suppliers.path, selectedCompany?.id, fxSupplierId, "balance", "fx-payment"],
     queryFn: async () => {
       const response = await fetch(`/api/factory/suppliers/${fxSupplierId}/balance?fxEurPayout=true`, {
         credentials: "include",

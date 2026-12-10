@@ -3,7 +3,7 @@ import {
   ConvergenceReconciliationError,
   reconcileConvergenceTx,
   type ConvergenceReconciliationAdapter,
-} from "../server/services/accounting/convergenceReconciliation";
+} from "../server/services/accounting/convergence/convergenceReconciliation";
 
 function txStub() {
   return { execute: vi.fn().mockResolvedValue(undefined) };

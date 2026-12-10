@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   retailSupplierPurchaseSchema,
   retailSupplierPurchaseFingerprint,
-} from "../server/services/retail/retailSupplierPurchaseService";
+} from "../server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService";
 
 const request = (overrides: Record<string, unknown> = {}) => ({
   idempotencyKey: "supplier-import-test-20261024-0001",

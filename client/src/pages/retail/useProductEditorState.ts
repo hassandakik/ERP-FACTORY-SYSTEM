@@ -12,6 +12,8 @@ import {
 } from "./retailInventoryTypes";
 import { checkVariantImages, saveProduct, uploadVariantFiles } from "./productEditorSave";
 import { useProductEditorDraft } from "./useProductEditorDraft";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 
 /** Image order is persisted; the first photo is the inventory cover image. */
 export function putPhotoFirst(images: string[], index: number): string[] {
@@ -47,7 +49,7 @@ function variantImageUploader({ draft, setDraft, toast, setUploadingVariantIndex
       toast({ title: selected.length === 1 ? "Variant image uploaded" : `${selected.length} variant images uploaded` });
     } catch (error) {
       toast({
-        title: "Variant image upload failed",
+        title: retailText("retail.useProductEditorState.variantImageUploadFailed"),
         description: error instanceof Error ? error.message : "Could not upload variant image",
         variant: "destructive",
       });
@@ -72,6 +74,8 @@ function useSaveProductMutation({
   toast: DraftState["toast"];
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return useMutation({
     mutationFn: () => saveProduct({ draft, brands, hideInitialStock, product }),
     onSuccess: () => {
@@ -84,7 +88,11 @@ function useSaveProductMutation({
       onOpenChange(false);
     },
     onError: (error: Error) =>
-      toast({ title: "Could not save product", description: error.message, variant: "destructive" }),
+      toast({
+        title: t("retail.useProductEditorState.couldNotSaveProduct"),
+        description: error.message,
+        variant: "destructive",
+      }),
   });
 }
 

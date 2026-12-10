@@ -27,7 +27,7 @@ import {
   companyStockValuation,
   companyStockValuationAsOf,
   companyStockValue,
-} from "../server/services/inventory/stockValuation";
+} from "../server/services/inventory/stock-valuation/stockValuation";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 
@@ -40,7 +40,7 @@ const day = (offset: number) => {
 const today = day(0);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let inactiveLocationId: number;
 
 function findKey(value: unknown, key: string): unknown {

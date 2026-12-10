@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ updates: [] as Array<Record<string, unknown>> }));
 
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
-vi.mock("../server/routes/factory/_helpers", () => ({ recalculateOrderTotals: async () => undefined }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ recalculateOrderTotals: async () => undefined }));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const rowsFor = (table: never) => {
@@ -47,7 +47,7 @@ vi.mock("../server/db", async () => {
   return { db };
 });
 
-import { registerOrderPricingRoutes } from "../server/routes/factory/customer-orders/orderPricingRoutes";
+import { registerOrderPricingRoutes } from "../server/routes/factory/customer-orders/order-pricing/orderPricingRoutes";
 
 describe("order pricing exact money", () => {
   it("prices per-kg bales exactly in the repair", async () => {

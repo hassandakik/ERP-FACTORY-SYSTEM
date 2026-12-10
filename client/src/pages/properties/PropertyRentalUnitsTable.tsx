@@ -79,10 +79,10 @@ export function PropertyRentalUnitsTable({
               const balanceClass =
                 outstanding > 0
                   ? isPropertiesRental
-                    ? "text-green-600 dark:text-green-400"
-                    : "text-red-600 dark:text-red-400"
+                    ? "text-success-soft-foreground"
+                    : "text-destructive-soft-foreground"
                   : prepaid > 0 && isPropertiesRental
-                    ? "text-red-600 dark:text-red-400"
+                    ? "text-destructive-soft-foreground"
                     : "text-muted-foreground";
               return (
                 <TableRow
@@ -119,11 +119,11 @@ export function PropertyRentalUnitsTable({
                       <span className="text-muted-foreground">{contract?.notes || "—"}</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">
                     {contract ? fmtMoneyCurrency(contract.rentalAmount, contract.currency) : "—"}
                   </TableCell>
                   <PropertyRentalGuaranteeCell u={u} isPropertiesRental={isPropertiesRental} />
-                  <TableCell className={`text-right tabular-nums font-semibold ${balanceClass}`}>
+                  <TableCell className={`text-end tabular-nums font-semibold ${balanceClass}`}>
                     {u.outstanding !== null
                       ? fmtMoneyCurrency(
                           isPropertiesRental && outstanding <= 0 ? Math.max(prepaid, 0) : outstanding,
@@ -133,12 +133,12 @@ export function PropertyRentalUnitsTable({
                   </TableCell>
                   {!isPropertiesRental && (
                     <TableCell
-                      className={`text-right tabular-nums ${prepaid > 0 ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                      className={`text-end tabular-nums ${prepaid > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
                     >
                       {contract ? fmtMoneyCurrency(Math.max(prepaid, 0), contract.currency) : "—"}
                     </TableCell>
                   )}
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                  <TableCell className="text-end tabular-nums text-muted-foreground">
                     {(u.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(u.scheduledAmount, contract?.currency) : "—"}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">
@@ -147,7 +147,7 @@ export function PropertyRentalUnitsTable({
                   <TableCell className="whitespace-nowrap text-muted-foreground">
                     {contract ? format(new Date(contract.startDate), "dd MMM yyyy") : "—"}
                   </TableCell>
-                  <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                  <TableCell className="text-end" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-1">
                       {canManageUnit && (
                         <Button
@@ -168,7 +168,7 @@ export function PropertyRentalUnitsTable({
                         aria-label={`Manage ${u.unitNumber}`}
                         onClick={() => setOpenUnitId(u.id)}
                       >
-                        <ChevronRight className="h-4 w-4" />
+                        <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
                       </Button>
                     </div>
                   </TableCell>

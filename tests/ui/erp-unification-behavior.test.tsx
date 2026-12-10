@@ -39,20 +39,20 @@ describe("ERP core barrel", () => {
     expect(core.ErpPendingButton).toBeDefined();
 
     // A page that needs them imports them itself.
-    await import("@/pages/Customers");
+    await import("@/pages/parties-hub/Customers");
     expect(evaluated).toEqual({ form: true, erpData: true });
   });
 });
 
 describe("ERP page grants are keyed by the selected company", () => {
   it.each([
-    ["Daybook", () => import("@/pages/Daybook")],
+    ["Daybook", () => import("@/pages/daybook/Daybook")],
     ["Vouchers", () => import("@/pages/Vouchers")],
-    ["StockItems", () => import("@/pages/StockItems")],
-    ["Containers", () => import("@/pages/Containers")],
-    ["TransactionJournal", () => import("@/pages/TransactionJournal")],
-    ["AnalyticsLegacy", () => import("@/pages/AnalyticsLegacy")],
-    ["AccountsLegacy", () => import("@/pages/AccountsLegacy")],
+    ["StockItems", () => import("@/pages/stock-hub/StockItems")],
+    ["Containers", () => import("@/pages/containers-page/Containers")],
+    ["TransactionJournal", () => import("@/pages/transactionjournal/TransactionJournal")],
+    ["AnalyticsLegacy", () => import("@/pages/analytics/AnalyticsLegacy")],
+    ["AccountsLegacy", () => import("@/pages/accounts/AccountsLegacy")],
   ] as const)("%s", async (_name, load) => {
     const { default: Screen } = await (load as () => Promise<{ default: React.ComponentType }>)();
     renderPage(<Screen />, { company: { id: COMPANY }, axe: AXE });

@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { parseId, parseOptionalId } from "../../../lib/parseId";
 import { HttpError, sendHttpError } from "../../../lib/httpHandlers";
@@ -19,7 +20,7 @@ import { logAudit } from "../../helpers/auditHelpers";
 
 import { getFactoryCompanyId, writeDaybookEntry } from "./_helpers";
 import { toMoney } from "../../../lib/money";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 
 // The handler reads an optional ?companyId and parses the id itself.
 const deleteRepaymentInput = {
@@ -36,7 +37,7 @@ export function registerWorkerRepaymentDeleteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const currentRole = req.session.currentRole;
-        if (currentRole !== "Admin" && currentRole !== "Owner" && currentRole !== "Developer") {
+        if (!hasRolePermission(currentRole, "company.privileged")) {
           return res.status(403).json({ message: "Only Admin or Owner can delete repayments" });
         }
         const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);

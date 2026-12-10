@@ -1,6 +1,6 @@
 // Extracted from ./execute.ts to keep that module under the source-size cap.
 import type Decimal from "decimal.js";
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../../db";
 import * as schema from "@shared/schema";
 import { reverseExistingOffload } from "./reverse";
@@ -11,6 +11,7 @@ import { ContainerOffloadLifecycleInput } from "./types";
 import { firstRow } from "../../../lib/queryResult";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import { postInventoryMovementJournalTx } from "../../accounting/perpetualInventory/inventoryMovementJournal";
+import { setInventoryValuationTx } from "../../inventory/inventory-balance-writes/inventoryBalanceWrites";
 import {
   isPreCutoverOffloadChangeTx,
   postPreCutoverOffloadMovementTx,
@@ -82,21 +83,21 @@ export async function persistContainerOffloadLifecycle(
     const correctionRows = await tx.execute(
       sql`SELECT * FROM inventory WHERE location_id = ${input.locationId} AND stock_item_id = ${correction.stockItemId} FOR UPDATE`
     );
-    const row = firstRow<InventoryLockRow>(correctionRows);
+    const row = firstRow<InventoryLockRow & { average_rate: string }>(correctionRows);
     if (!row) continue;
     const existingQuantity = toMoney(row.quantity);
     if (!existingQuantity.gt(0)) continue;
     const correctRate = toMoney(correction.correctRate);
     const correctedValue = existingQuantity.times(correctRate).toDecimalPlaces(2);
     const valueDelta = correctedValue.minus(toMoney(row.total_value));
-    await tx
-      .update(schema.inventory)
-      .set({
-        averageRate: correctRate.toFixed(7),
-        totalValue: correctedValue.toFixed(2),
-        lastUpdated: new Date(),
-      })
-      .where(eq(schema.inventory.id, row.id));
+    await setInventoryValuationTx(tx, {
+      companyId: input.companyId,
+      locationId: input.locationId,
+      stockItemId: correction.stockItemId,
+      before: { id: row.id, quantity: row.quantity, averageRate: row.average_rate, totalValue: row.total_value },
+      averageRate: correctRate.toFixed(7),
+      totalValue: correctedValue.toFixed(2),
+    });
     correctionLines.push({
       stockItemId: correction.stockItemId,
       locationId: input.locationId,

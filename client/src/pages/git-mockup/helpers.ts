@@ -1,4 +1,5 @@
 import type { ApiAllocatedRow, ApiAllocStatus, EnrichedContainerApi } from "./types";
+import { formatNumber } from "@/lib/format/numbers";
 
 /**
  * GET /api/git/containers paginates at 50 rows per page by default. The GIT
@@ -17,7 +18,7 @@ export function gitContainersUrl(
 }
 
 export function fmt(n: number, decimals = 0) {
-  return n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return formatNumber(n, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 export function fmtD(d: string | null) {
@@ -29,28 +30,28 @@ export function fmtD(d: string | null) {
 export const parseNum = (v: string | null | undefined): number => parseFloat(v ?? "0") || 0;
 
 export const COMPANY_COLORS: { bg: string; text: string }[] = [
-  { bg: "bg-yellow-400", text: "text-yellow-950" },
-  { bg: "bg-orange-400", text: "text-orange-950" },
+  { bg: "bg-yellow-400", text: "text-warning-soft-foreground" },
+  { bg: "bg-orange-400", text: "text-warning-soft-foreground" },
   { bg: "bg-teal-600", text: "text-white" },
   { bg: "bg-green-600", text: "text-white" },
   { bg: "bg-purple-600", text: "text-white" },
   { bg: "bg-cyan-600", text: "text-white" },
-  { bg: "bg-red-600", text: "text-white" },
+  { bg: "bg-destructive", text: "text-white" },
   { bg: "bg-blue-600", text: "text-white" },
   { bg: "bg-indigo-600", text: "text-white" },
 ];
 
 export function getRealRowBg(r: EnrichedContainerApi): string {
   // Keep the row-state palette consistent with the workbook legend in both themes.
-  if (r.isOverdue) return "bg-red-50 dark:bg-red-500/10";
-  if (r.status === "At Port" && !r.docReceived) return "bg-rose-50 dark:bg-rose-500/10";
-  if (r.docsReadyNotSent) return "bg-amber-50 dark:bg-amber-500/10";
-  if (r.daysDelayed !== null && r.daysDelayed > 0) return "bg-orange-50 dark:bg-orange-500/10";
+  if (r.isOverdue) return "bg-destructive-soft";
+  if (r.status === "At Port" && !r.docReceived) return "bg-destructive-soft";
+  if (r.docsReadyNotSent) return "bg-warning-soft";
+  if (r.daysDelayed !== null && r.daysDelayed > 0) return "bg-warning-soft";
   if (!r.docReceived && r.eta) {
     const eta = Date.parse(`${r.eta}T12:00:00Z`);
     const daysUntilEta = (eta - Date.now()) / 86_400_000;
     if (Number.isFinite(daysUntilEta) && daysUntilEta >= 0 && daysUntilEta <= 14) {
-      return "bg-yellow-50 dark:bg-yellow-500/10";
+      return "bg-warning-soft";
     }
   }
   return "";

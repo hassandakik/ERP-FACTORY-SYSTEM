@@ -28,7 +28,7 @@ export function OfflinePrepDatasetDetails({
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="mt-2 space-y-1 max-h-60 overflow-y-auto pr-1">
+        <div className="mt-2 space-y-1 max-h-60 overflow-y-auto pe-1">
           {packs.map((pack) => {
             const packResults = progress.results.filter((r) => r.packId === pack.id);
             if (packResults.length === 0) return null;
@@ -40,10 +40,10 @@ export function OfflinePrepDatasetDetails({
                   {pack.label}
                 </div>
                 {packResults.map((r) => (
-                  <div key={r.datasetId} className="flex items-center justify-between text-xs py-0.5 pl-4">
+                  <div key={r.datasetId} className="flex items-center justify-between text-xs py-0.5 ps-4">
                     <div className="flex items-center gap-1.5">
                       {r.success ? (
-                        <CheckCircle2 className="h-3 w-3 text-green-600 dark:text-green-400 shrink-0" />
+                        <CheckCircle2 className="h-3 w-3 text-success-soft-foreground shrink-0" />
                       ) : (
                         <XCircle className="h-3 w-3 text-destructive shrink-0" />
                       )}

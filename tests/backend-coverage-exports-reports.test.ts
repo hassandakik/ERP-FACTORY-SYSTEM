@@ -20,7 +20,7 @@ const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 const LARGE_ROW_COUNT = 600;
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let factoryCompanyId = 0;
 let spCompanyId = 0;
 
@@ -69,7 +69,7 @@ async function selectCompany(companyId: number): Promise<void> {
 
 beforeAll(async () => {
   ctx = await seedTestData(PREFIX);
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
 
   const login = await agent
     .post("/api/auth/login")

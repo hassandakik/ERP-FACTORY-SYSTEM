@@ -49,11 +49,11 @@ function V5MobileTotals({ totals }: { totals: NonNullable<Model["totals"]> }) {
     <div className="grid grid-cols-2 gap-2 rounded-xl border bg-muted/30 p-3" data-testid="v5-mobile-totals">
       <div>
         <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Stock</div>
-        <div className="font-mono text-sm font-bold text-green-700 dark:text-green-400">{totals.stockAvailable}</div>
+        <div className="font-mono text-sm font-bold text-success-soft-foreground">{totals.stockAvailable}</div>
       </div>
       <div>
         <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Expected</div>
-        <div className="font-mono text-sm font-bold text-amber-600 dark:text-amber-400">{totals.expectedToLoad}</div>
+        <div className="font-mono text-sm font-bold text-warning-soft-foreground">{totals.expectedToLoad}</div>
       </div>
       <div>
         <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Loaded</div>

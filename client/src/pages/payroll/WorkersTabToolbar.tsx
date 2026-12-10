@@ -12,10 +12,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Banknote, CheckCheck, ChevronDown, Plus, UserRoundPlus, Users } from "lucide-react";
 import type { Employee } from "@shared/schema";
-import type { usePayrollModel } from "./usePayrollModel";
 import type { WorkerGroup } from "./payrollTypes";
 
-type PayrollModel = ReturnType<typeof usePayrollModel>;
 type WorkerStatusFilter = "all" | "active" | "inactive";
 
 interface WorkersTabToolbarProps {
@@ -27,14 +25,14 @@ interface WorkersTabToolbarProps {
   workersOnly: Employee[];
   allSelected: boolean;
   canCreateWorkerGroup: boolean;
-  setCreateWorkerGroupDialogOpen: (val: boolean) => void;
+  onCreateWorkerGroup: () => void;
   workerGroupsOnly: WorkerGroup[];
   openGroupManager: (group: WorkerGroup) => void;
   canCreateWorker: boolean;
-  setNewWorkerDialogOpen: (val: boolean) => void;
+  onNewWorker: () => void;
   canChangeExistingRecords: boolean;
-  setBulkPaymentDialogOpen: (val: boolean) => void;
-  selectedPayments: PayrollModel["selectedPayments"];
+  onPaySelected: () => void;
+  selectedPayments: Employee[];
 }
 
 export function WorkersTabToolbar({
@@ -46,13 +44,13 @@ export function WorkersTabToolbar({
   workersOnly,
   allSelected,
   canCreateWorkerGroup,
-  setCreateWorkerGroupDialogOpen,
+  onCreateWorkerGroup,
   workerGroupsOnly,
   openGroupManager,
   canCreateWorker,
-  setNewWorkerDialogOpen,
+  onNewWorker,
   canChangeExistingRecords,
-  setBulkPaymentDialogOpen,
+  onPaySelected,
   selectedPayments,
 }: WorkersTabToolbarProps) {
   return (
@@ -91,25 +89,22 @@ export function WorkersTabToolbar({
             disabled={workersOnly.length === 0}
             data-testid="button-select-all-workers"
           >
-            <CheckCheck className="mr-2 h-4 w-4" />
+            <CheckCheck className="me-2 h-4 w-4" />
             {allSelected ? "Deselect All" : "Select All"}
           </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="button-worker-groups">
-                <Users className="mr-2 h-4 w-4" />
+                <Users className="me-2 h-4 w-4" />
                 Groups
-                <ChevronDown className="ml-1.5 h-3.5 w-3.5" />
+                <ChevronDown className="ms-1.5 h-3.5 w-3.5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               {canCreateWorkerGroup && (
-                <DropdownMenuItem
-                  onClick={() => setCreateWorkerGroupDialogOpen(true)}
-                  data-testid="button-create-worker-group"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
+                <DropdownMenuItem onClick={onCreateWorkerGroup} data-testid="button-create-worker-group">
+                  <Plus className="me-2 h-4 w-4" />
                   Create Group
                 </DropdownMenuItem>
               )}
@@ -120,7 +115,7 @@ export function WorkersTabToolbar({
                   onClick={() => openGroupManager(group)}
                   data-testid={`button-open-worker-group-${group.id}`}
                 >
-                  <Users className="mr-2 h-4 w-4" />
+                  <Users className="me-2 h-4 w-4" />
                   <span className="truncate">{group.name}</span>
                 </DropdownMenuItem>
               ))}
@@ -128,18 +123,14 @@ export function WorkersTabToolbar({
           </DropdownMenu>
 
           {canCreateWorker && (
-            <Button variant="outline" onClick={() => setNewWorkerDialogOpen(true)} data-testid="button-create-worker">
-              <UserRoundPlus className="mr-2 h-4 w-4" />
+            <Button variant="outline" onClick={onNewWorker} data-testid="button-create-worker">
+              <UserRoundPlus className="me-2 h-4 w-4" />
               New Worker
             </Button>
           )}
           {canChangeExistingRecords && (
-            <Button
-              onClick={() => setBulkPaymentDialogOpen(true)}
-              disabled={selectedPayments.length === 0}
-              data-testid="button-bulk-payment"
-            >
-              <Banknote className="mr-2 h-4 w-4" />
+            <Button onClick={onPaySelected} disabled={selectedPayments.length === 0} data-testid="button-bulk-payment">
+              <Banknote className="me-2 h-4 w-4" />
               Pay Selected ({selectedPayments.length})
             </Button>
           )}

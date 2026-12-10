@@ -1,4 +1,5 @@
 // Extracted from ./accountMigrationSafeRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { randomUUID } from "crypto";
 import type { Express, Request, Response } from "express";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -66,7 +67,7 @@ export function registerAccountMigrationExecuteRoutes(app: Express) {
         const databaseScope = await resolveAccountMigrationDatabaseScope(req, srcCompanyId, destCompanyId);
         if (req.body.expectedFreightHandoverDigest) {
           if (
-            req.session.currentRole !== "Developer" ||
+            !hasRolePermission(req.session.currentRole, "system.developer") ||
             !req.session.userId ||
             ![srcCompanyId, destCompanyId].includes(databaseScope.activeCompanyId)
           )

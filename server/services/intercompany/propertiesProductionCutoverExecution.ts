@@ -1,20 +1,21 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents } from "@shared/schema";
 import { db, pool, type DbTransaction } from "../../db";
 import { pinnedDbClient, runWithPinnedDbClient } from "../../lib/pinnedDbClient";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { auditDigest } from "./cutoverAuditCore";
+import { auditDigest } from "./payment-core/cutoverAuditCore";
 import { checkpointCutoverAudit } from "./cutoverAuditResources";
-import { withPropertiesCutoverAuditScope, type AuditInput } from "./capturePropertiesCutoverBaseline";
+import { withPropertiesCutoverAuditScope, type AuditInput } from "./capture-cutover-baseline/capturePropertiesCutoverBaseline";
 import {
   applyPropertiesCutoverWithProvisioningTx,
   type ProvisionedCutoverInput,
-} from "./propertiesParentCutoverRehearsal";
+} from "./payment-core/propertiesParentCutoverRehearsal";
 import { withAuthorizedProductionCutoverWriter } from "./propertiesTestCutoverAuthority";
-import { captureProductionGroupPositionTx } from "./propertiesCutoverPinnedReports";
-import { productionOtwDatabase, productionOtwTarget, type ProductionDatabaseIdentity } from "./propertiesProductionCutoverApproval";
-import { TradingImportError } from "./containerTradingWorkbook";
-import { compareProductionOtwPoReferenceCounts, productionOtwPoReferenceCounts } from "./verifyOtwPoReferenceScope";
+import { captureProductionGroupPositionTx } from "./payment-core/propertiesCutoverPinnedReports";
+import { productionOtwDatabase, productionOtwTarget, type ProductionDatabaseIdentity } from "./historical-receipt/propertiesProductionCutoverApproval";
+import { TradingImportError } from "./container-trading-workbook/containerTradingWorkbook";
+import { compareProductionOtwPoReferenceCounts, productionOtwPoReferenceCounts } from "./payment-core/verifyOtwPoReferenceScope";
 
 export type ProductionOtwInput = Omit<
   ProvisionedCutoverInput,
@@ -122,7 +123,7 @@ export async function readPropertiesProductionCutoverStatus(input: AuditInput) {
 }
 
 export async function commitPropertiesProductionOtwCutover(input: ProductionOtwInput) {
-  if (!productionOtwTarget() || input.role !== "Developer" || pinnedDbClient()) {
+  if (!productionOtwTarget() || !hasRolePermission(input.role, "system.developer") || pinnedDbClient()) {
     throw new TradingImportError(403, "Production transfer requires Developer access on the production service");
   }
   const requestDigest = productionOtwRequestDigest(input);

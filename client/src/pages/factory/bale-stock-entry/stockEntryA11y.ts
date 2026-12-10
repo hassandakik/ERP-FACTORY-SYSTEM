@@ -3,7 +3,7 @@
  * together with each control's test id so the components keep their length.
  * The wording matches the phone card layout of the same cart.
  */
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 
 type CartLine = { productId: number; product?: { name?: string | null } | null };
 

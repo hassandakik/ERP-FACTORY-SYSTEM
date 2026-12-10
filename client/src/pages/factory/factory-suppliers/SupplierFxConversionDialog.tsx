@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { ArrowRightLeft, Globe } from "lucide-react";
 import { SupplierWithBalance } from "./factorySupplierTypes";
@@ -147,8 +148,7 @@ export function SupplierFxConversionDialog({
 
           <div>
             <Label>Amount ({fxConversionForm.selectedCurrency})</Label>
-            <Input
-              type="number"
+            <NumericInput
               step="any"
               min="0"
               placeholder="0.00"
@@ -168,8 +168,7 @@ export function SupplierFxConversionDialog({
           ) : (
             <div>
               <Label>Exchange Rate (USD per 1 {fxConversionForm.selectedCurrency})</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="any"
                 min="0"
                 placeholder={`e.g. 1.10 (USD per 1 ${fxConversionForm.selectedCurrency})`}

@@ -12,6 +12,7 @@ import {
 } from "./ContainerFormDialogEnsureDatedAutoFxRate";
 import { useContainerFormDialogFormState } from "./useContainerFormDialogFormState";
 import { useContainerFormDialogCreation } from "./useContainerFormDialogCreation";
+import { API } from "@/lib/api/endpoints";
 
 export function useContainerFormDialogState({
   open,
@@ -170,9 +171,9 @@ export function useContainerFormDialogState({
       return container;
     },
     onSuccess: (_, vars) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
       toast({
         title: "Container saved",
         description: parseFloat(vars.data.commissionAmount || "0") > 0 ? "Commission linked." : "Container updated.",

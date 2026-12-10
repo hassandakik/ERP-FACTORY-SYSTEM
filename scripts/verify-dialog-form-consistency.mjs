@@ -6,7 +6,6 @@ import path from "node:path";
 const ROOT = process.cwd();
 const read = (file) => fs.readFile(path.join(ROOT, file), "utf8");
 
-const workflowDialog = await read("client/src/components/ui/workflow-dialog.tsx");
 const confirmDialog = await read("client/src/components/ConfirmDialog.tsx");
 const confirmationShim = await read("client/src/components/ConfirmationDialog.tsx");
 const dialog = await read("client/src/components/ui/dialog.tsx");
@@ -18,25 +17,6 @@ const sheet = await read("client/src/components/ui/sheet.tsx");
 const form = await read("client/src/components/ui/form.tsx");
 const select = await read("client/src/components/ui/select.tsx");
 const failures = [];
-
-for (const token of [
-  "WorkflowDialog",
-  "WorkflowDialogTone",
-  "DialogHeader",
-  "DialogTitle",
-  "DialogDescription",
-  "DialogBody",
-  "DialogFooter",
-  'tone === "destructive" ? "destructive"',
-  "max-h-[calc(var(--app-viewport-height)-1rem)]",
-  "wrap-break-word",
-  'aria-busy={isPending ? "true"',
-  "motion-reduce:animate-none",
-  "disableConfirm || isPending",
-  'type="button"',
-]) {
-  if (!workflowDialog.includes(token)) failures.push(`Workflow dialog contract missing: ${token}`);
-}
 
 for (const token of [
   "ConfirmDialog",
@@ -117,7 +97,7 @@ for (const token of [
   if (!select.includes(token)) failures.push(`Select consistency contract missing: ${token}`);
 }
 
-for (const source of [workflowDialog, confirmDialog, dialog, alertDialog, sheet, form, select]) {
+for (const source of [confirmDialog, dialog, alertDialog, sheet, form, select]) {
   for (const forbidden of [
     "/api/",
     "useMutation(",

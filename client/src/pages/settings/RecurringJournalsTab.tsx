@@ -143,7 +143,7 @@ export function RecurringJournalsTab() {
           disabled={create.isPending || !voucherNumber.trim()}
           data-testid="button-add-recurring-journal"
         >
-          {create.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plus className="h-4 w-4 mr-2" />}
+          {create.isPending ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Plus className="h-4 w-4 me-2" />}
           Add Recurring Journal
         </Button>
       </div>

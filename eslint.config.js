@@ -47,6 +47,61 @@ const sharedTabsOnly = [
 const clientTsxFiles = ["client/src/**/*.tsx"];
 const clientTsxTestFiles = ["client/src/**/*.test.tsx"];
 
+// Node's globals, for the scripts/*.mjs block (no `globals` package is installed).
+const nodeGlobals = Object.fromEntries(
+  [
+    "AbortController",
+    "AbortSignal",
+    "Blob",
+    "Buffer",
+    "FormData",
+    "Headers",
+    "Request",
+    "Response",
+    "TextDecoder",
+    "TextEncoder",
+    "URL",
+    "URLSearchParams",
+    "clearImmediate",
+    "clearInterval",
+    "clearTimeout",
+    "console",
+    "crypto",
+    "fetch",
+    "global",
+    "globalThis",
+    "performance",
+    "process",
+    "queueMicrotask",
+    "setImmediate",
+    "setInterval",
+    "setTimeout",
+    "structuredClone",
+    // Browser names used inside Playwright page.evaluate() callbacks, which
+    // run in the page rather than in Node.
+    "CSS",
+    "CustomEvent",
+    "Element",
+    "Event",
+    "HTMLAnchorElement",
+    "HTMLElement",
+    "HTMLInputElement",
+    "HTMLTextAreaElement",
+    "caches",
+    "document",
+    "getComputedStyle",
+    "history",
+    "innerHeight",
+    "innerWidth",
+    "localStorage",
+    "location",
+    "matchMedia",
+    "navigator",
+    "requestAnimationFrame",
+    "window",
+  ].map((name) => [name, "readonly"])
+);
+
 export default tseslint.config(
   {
     // Warnings are not a separate tier here: every rule is an error. Inline
@@ -66,7 +121,7 @@ export default tseslint.config(
       "server/vite.ts",
       "postcss.config.js",
       "capacitor.config.ts",
-      "scripts/**",
+      "scripts/**/*.{js,cjs,ts,sh,sql}",
       "*.js",
     ],
   },
@@ -210,16 +265,16 @@ export default tseslint.config(
     files: [
       "client/src/pages/ConflictCenter.tsx",
       "client/src/pages/dashboard/useDashboardData.ts",
-      "client/src/pages/factory/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx",
+      "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetailStateAndAddRideDialog.tsx",
       "client/src/pages/factory/factorycontainerloadingscan/useProformaComparison.ts",
       "client/src/pages/factory/factoryfinancialsnapshot/useFactoryFinancialSnapshotData.ts",
-      "client/src/pages/factory/useFactoryDispatchBatchScanState.tsx",
-      "client/src/pages/factory/useFactoryInvoiceLoadingScanData.ts",
+      "client/src/pages/factory/dispatch-batch-scan/useFactoryDispatchBatchScanState.tsx",
+      "client/src/pages/factory/factoryinvoiceloadingscan/useFactoryInvoiceLoadingScanData.ts",
       "client/src/pages/factory/useFactoryNetPositionState.ts",
-      "client/src/pages/factory/useFactoryPendingLoadingsData.ts",
-      "client/src/pages/factory/useFactoryPriorityScanSession.ts",
-      "client/src/pages/factory/useGroundScanState.tsx",
-      "client/src/pages/factory/usePriorityScanLoadingControlState.ts",
+      "client/src/pages/factory/pendingloadings/useFactoryPendingLoadingsData.ts",
+      "client/src/pages/factory/priority-scan/useFactoryPriorityScanSession.ts",
+      "client/src/pages/factory/bale-stock-entry/useGroundScanState.tsx",
+      "client/src/pages/factory/pendingloadings/usePriorityScanLoadingControlState.ts",
       "client/src/pages/pos/hooks/usePosQueries.ts",
       "client/src/pages/settings/ActiveUsersSection.tsx",
       "client/src/pages/settings/ExportCenter.tsx",
@@ -245,10 +300,10 @@ export default tseslint.config(
     // handlers, no database access and no transactions of their own.
     files: [
       "server/routes.ts",
-      "server/routes/inventoryRoutes.ts",
+      "server/routes/inventory/inventoryRoutes.ts",
       "server/routes/customerRoutes.ts",
-      "server/routes/authRoutes.ts",
-      "server/routes/reportsRoutes.ts",
+      "server/routes/auth/authRoutes.ts",
+      "server/routes/reports/reportsRoutes.ts",
     ],
     rules: {
       "no-restricted-syntax": [
@@ -275,10 +330,10 @@ export default tseslint.config(
     // database, storage layer, schema tables or the ORM directly.
     files: [
       "server/routes.ts",
-      "server/routes/inventoryRoutes.ts",
+      "server/routes/inventory/inventoryRoutes.ts",
       "server/routes/customerRoutes.ts",
-      "server/routes/authRoutes.ts",
-      "server/routes/reportsRoutes.ts",
+      "server/routes/auth/authRoutes.ts",
+      "server/routes/reports/reportsRoutes.ts",
       "server/routes/supplierRoutes.ts",
     ],
     rules: {
@@ -299,13 +354,13 @@ export default tseslint.config(
     // Pages migrated to the shared ERP core import it once per file (formerly
     // pinned by a source-text test).
     files: [
-      "client/src/pages/Customers.tsx",
-      "client/src/pages/CompanyCustomers*.tsx",
-      "client/src/pages/useCompanyCustomers*.{ts,tsx}",
-      "client/src/pages/Suppliers*.tsx",
-      "client/src/pages/useSuppliersState.tsx",
-      "client/src/pages/StockInSalesReport*.{ts,tsx}",
-      "client/src/pages/ItemMarketAnalysis.tsx",
+      "client/src/pages/parties-hub/Customers.tsx",
+      "client/src/pages/parties-hub/CompanyCustomers*.tsx",
+      "client/src/pages/parties-hub/useCompanyCustomers*.{ts,tsx}",
+      "client/src/pages/suppliers/Suppliers*.tsx",
+      "client/src/pages/suppliers/useSuppliersState.tsx",
+      "client/src/pages/stock-in-sales-report/StockInSalesReport*.{ts,tsx}",
+      "client/src/pages/item-market-analysis/ItemMarketAnalysis.tsx",
     ],
     rules: {
       // This list replaces the general and client .tsx no-restricted-syntax
@@ -320,6 +375,19 @@ export default tseslint.config(
           message: "Import the shared ERP core once per file.",
         },
       ],
+    },
+  },
+  {
+    // Repository scripts (gates, migrations, repairs) are plain Node ESM. They
+    // get the same rules as the application, plus no-undef: without a type
+    // checker behind them, an undefined name is only caught here.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: nodeGlobals },
+    rules: {
+      "no-undef": "error",
+      // Script functions named use*() are not React hooks.
+      "react-hooks/rules-of-hooks": "off",
+      "react-hooks/exhaustive-deps": "off",
     },
   },
   configPrettier

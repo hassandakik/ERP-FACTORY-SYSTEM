@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toMoney } from "../server/lib/money";
 import { supplierUsdEquivalent } from "../server/routes/factory/suppliers/balance/supplierUsdEquivalent";
-import { buildFactoryVoucherRequest } from "../server/services/factory/factoryVoucherPosting";
+import { buildFactoryVoucherRequest } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 
 describe("ABO SOBHI DIRECT isolated correction — company 12 container 82", () => {
   it("identifies exactly EUR 858.40 of goods payable from the stored 0.36 rate", () => {

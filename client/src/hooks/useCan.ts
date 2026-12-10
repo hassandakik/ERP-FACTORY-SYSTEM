@@ -5,6 +5,7 @@
  * authoritative. V2 shadow rules MUST NOT grant access or override legacy
  * restrictions. Every operation still needs its real backend boundary.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -90,14 +91,14 @@ export function decideLegacyCan(input: {
     return { allowed: false, pending: false, reason: "missing_company" };
   }
   if (!legacyAllowed) return { allowed: false, pending: false, reason: "caller_restricted" };
-  if (role === "ERP Tester" && resource.startsWith("system.")) {
+  if (hasRolePermission(role, "restricted.erp_tester") && resource.startsWith("system.")) {
     return { allowed: false, pending: false, reason: "tester_settings" };
   }
-  if (role === "View Only" && MUTATING.has(action)) {
+  if (hasRolePermission(role, "restricted.view_only") && MUTATING.has(action)) {
     return { allowed: false, pending: false, reason: "view_only" };
   }
   if (
-    role === "Create Only" &&
+    hasRolePermission(role, "restricted.create_only") &&
     (CREATE_ONLY_DENIED.has(action) ||
       (action === "create" &&
         input.verifiedCreateOnly !== true &&
@@ -105,20 +106,19 @@ export function decideLegacyCan(input: {
   ) {
     return { allowed: false, pending: false, reason: "create_only_unverified" };
   }
-  if (role === "Create Only" && resource.startsWith("system.")) {
+  if (hasRolePermission(role, "restricted.create_only") && resource.startsWith("system.")) {
     return { allowed: false, pending: false, reason: "create_only_unverified" };
   }
 
-  if (featureKey && role !== "Admin" && role !== "Developer") {
+  if (featureKey && !hasRolePermission(role, "system.admin")) {
     if (permissionsError) return { allowed: false, pending: false, reason: "permission_unavailable" };
     if (!permissionsReady || !permissions) return { allowed: false, pending: true, reason: "loading" };
     const stored = permissions.find((item) => item.featureKey === featureKey)?.enabled;
-    const allowed =
-      role === "Create Only"
-        ? isCreateOnlyFeatureAllowed(featureKey, stored)
-        : role === "Normal User"
-          ? stored === true
-          : stored !== false;
+    const allowed = hasRolePermission(role, "restricted.create_only")
+      ? isCreateOnlyFeatureAllowed(featureKey, stored)
+      : hasRolePermission(role, "company.normal_user")
+        ? stored === true
+        : stored !== false;
     if (!allowed) return { allowed: false, pending: false, reason: "legacy_restricted" };
   }
   return { allowed: true, pending: false, reason: "allowed_by_legacy" };
@@ -141,7 +141,7 @@ export function useCan(
   const query = useQuery<LegacyPermissionRow[]>({
     queryKey: companyQueryKey("/api/my-permissions", companyId ?? undefined),
     ...accessQueryPolicy,
-    enabled: hasContext && !!options.featureKey && role !== "Admin" && role !== "Developer",
+    enabled: hasContext && !!options.featureKey && !hasRolePermission(role, "system.admin"),
     refetchOnWindowFocus: true,
     refetchInterval: hasContext && !!options.featureKey ? 30_000 : false,
   });

@@ -6,7 +6,7 @@ import {
 import type { DbTransaction } from "../../db";
 import { normalizeVoucherEntryAmounts } from "../accounting/currencyAmounts";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../accounting/voucherCorrection";
-import { retireVouchersTx } from "../accounting/voucherRetirement";
+import { retireVouchersTx } from "../accounting/voucher-retirement/voucherRetirement";
 import { writeAuditEvent } from "../audit";
 import { savedRetailSupplierPurchaseItems } from "./retailSupplierPurchaseHistory";
 

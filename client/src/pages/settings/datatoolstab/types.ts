@@ -65,3 +65,56 @@ export interface MergeLogEntry {
   notes: string | null;
   source?: "historical";
 }
+
+/** A location row from /api/locations, as the data tools read it. */
+export type DataToolsLocation = { id: number; name: string; [key: string]: unknown };
+
+/** A row from /api/stock-items/light, as the data tools read it. */
+export type DataToolsStockItem = { id: number; code: string; name: string; [key: string]: unknown };
+
+/** A row from /api/inventory-by-location/:id. */
+export type LocationInventoryRow = {
+  stockItemId: number;
+  stockItemName: string;
+  stockItemCode: string;
+  quantity: string;
+};
+
+/** One editable line of the silent production / consumption manual entry. */
+export type SilentProdItemRow = {
+  stockItemId: string;
+  stockItemName: string;
+  quantity: string;
+  rate: string;
+  currentQty: number;
+};
+
+export type SilentProdType = "Production" | "Consumption";
+
+/** One parsed line from /api/inventory/silent-transfer/parse. */
+export type SilentTransferItem = {
+  rowNum: number;
+  barcode: string;
+  stockItemId: number;
+  stockItemName: string;
+  uom: string;
+  quantity: number;
+  currentStock: number;
+  averageRate: number;
+  afterTransfer: number;
+};
+
+export type SilentTransferWarnItem = SilentTransferItem & { warnReason: string };
+
+export type SilentTransferErrorLine = { rowNum: number; barcode: string; reason: string };
+
+export type SilentTransferStep = "setup" | "validation" | "done";
+
+/** One validated row of the stock import file. */
+export type StockImportRow = {
+  Item_barcode: string;
+  stockGroupCode?: string;
+  quantity: string;
+  rate: string;
+  value: string;
+};

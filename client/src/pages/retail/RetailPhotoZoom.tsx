@@ -12,6 +12,8 @@ import {
   type PhotoPoint,
   type PhotoSize,
 } from "./retailPhotoZoomGeometry";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 const ZERO = { x: 0, y: 0 };
 const EMPTY_SIZE = { width: 0, height: 0 };
@@ -31,6 +33,8 @@ interface RetailPhotoZoomProps {
 
 /** The viewer is keyed by photo identity so each photo starts fitted and centered. */
 export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoomProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const viewportRef = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, PhotoPoint>());
   const [viewport, setViewport] = useState<PhotoSize>(EMPTY_SIZE);
@@ -135,7 +139,11 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
         <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground" aria-live="polite">
           {position}
         </span>
-        <div className="flex items-center gap-1.5" role="group" aria-label="Photo zoom controls">
+        <div
+          className="flex items-center gap-1.5"
+          role="group"
+          aria-label={t("retail.retailPhotoZoom.photoZoomControls")}
+        >
           <Button
             type="button"
             size="icon"
@@ -143,11 +151,15 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
             className="h-10 w-10"
             onClick={() => stepZoom(-0.5)}
             disabled={!ready || !zoomed}
-            aria-label="Zoom out photo"
+            aria-label={t("retail.retailPhotoZoom.zoomOutPhoto")}
           >
             <ZoomOut className="h-4 w-4" />
           </Button>
-          <span className="min-w-12 text-center text-xs tabular-nums" aria-label="Zoom level" aria-live="polite">
+          <span
+            className="min-w-12 text-center text-xs tabular-nums"
+            aria-label={t("retail.retailPhotoZoom.zoomLevel")}
+            aria-live="polite"
+          >
             {Math.round(bounded.scale * 100)}%
           </span>
           <Button
@@ -157,7 +169,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
             className="h-10 w-10"
             onClick={() => stepZoom(0.5)}
             disabled={!ready || bounded.scale >= MAX_PHOTO_ZOOM}
-            aria-label="Zoom in photo"
+            aria-label={t("retail.retailPhotoZoom.zoomInPhoto")}
           >
             <ZoomIn className="h-4 w-4" />
           </Button>
@@ -169,7 +181,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
             onClick={() => setView(FIT_PHOTO)}
             disabled={!ready || !zoomed}
           >
-            Fit photo
+            {t("retail.retailPhotoZoom.fitPhoto")}
           </Button>
         </div>
       </div>
@@ -178,7 +190,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
           ref={viewportRef}
           role="group"
           tabIndex={0}
-          aria-label="Photo viewer. Use plus and minus to zoom, zero to fit, and arrow keys to pan when zoomed."
+          aria-label={t("retail.retailPhotoZoom.photoViewerUsePlusAndMinus")}
           className={cn(
             "absolute inset-0 flex touch-none select-none items-center justify-center overflow-hidden overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             zoomed ? "cursor-grab active:cursor-grabbing" : ready && "cursor-zoom-in"
@@ -199,7 +211,7 @@ export function RetailPhotoZoom({ src, alt, position, children }: RetailPhotoZoo
           {failed ? (
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
               <ImageIcon className="h-8 w-8" aria-hidden="true" />
-              <span>Photo unavailable</span>
+              <span>{t("retail.retailPhotoZoom.photoUnavailable")}</span>
             </div>
           ) : (
             <img

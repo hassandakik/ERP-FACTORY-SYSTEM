@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
-import { buildCutoverReadiness } from "../server/routes/sp/spMigrationCutoverReadiness";
+import { buildCutoverReadiness } from "../server/routes/sp/migration-rehearsal/spMigrationCutoverReadiness";
 import {
   cleanupSpMigrationPair,
   createSpMigrationPair,

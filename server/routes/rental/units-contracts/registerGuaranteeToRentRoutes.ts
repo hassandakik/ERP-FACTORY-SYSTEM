@@ -14,7 +14,7 @@ import {
   erpRequestSourceId,
   postErpVoucherTx,
   sessionPostingActor as postingActor,
-} from "../../../services/accounting/erpVoucherPosting";
+} from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { registerGuaranteeToStatementRoutes } from "./registerGuaranteeToStatementRoutes";
 
 export function registerGuaranteeToRentRoutes(

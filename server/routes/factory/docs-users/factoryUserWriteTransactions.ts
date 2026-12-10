@@ -1,9 +1,11 @@
 // Extracted from ./registerFactoryUserWriteRoutes.ts (factory user create/update persistence).
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { z } from "zod";
 import { db, pool, type DbTransaction } from "../../../db";
 import { factoryUserPageAccess, factoryUserProfiles, userCompanyRoles, users } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
-import { hashPassword } from "../../_helpers";
+import { hashPassword } from "../../helpers/_helpers";
+import { PASSWORD_TOO_SHORT_MESSAGE, isPasswordTooShort } from "@shared/passwordPolicy";
 import {
   bumpCredentialVersion,
   revokeUserCompanySessions,
@@ -21,8 +23,8 @@ export async function newFactoryUserRejection(username: string | undefined, pass
   if (!username || !password) {
     return "Username and password are required";
   }
-  if (password.length < 4) {
-    return "Password must be at least 4 characters";
+  if (isPasswordTooShort(password)) {
+    return PASSWORD_TOO_SHORT_MESSAGE;
   }
 
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.username, username)).limit(1);
@@ -105,7 +107,7 @@ export function rejectFactoryUserUpdate(
   body: UpdateFactoryUserBody
 ): FactoryUserUpdateRejection | null {
   const { password, username } = body;
-  if (membershipRole === "Developer" && !isDeveloper) {
+  if (hasRolePermission(membershipRole, "system.developer") && !isDeveloper) {
     return { status: 403, message: "Cannot modify this account" };
   }
   // Username/password live on the global identity record, not on a tenant
@@ -114,8 +116,8 @@ export function rejectFactoryUserUpdate(
   if (!isDeveloper && (password !== undefined || username !== undefined)) {
     return { status: 403, message: "Only Developer can change global user credentials" };
   }
-  if (password !== undefined && password && password.length < 4) {
-    return { status: 400, message: "Password must be at least 4 characters" };
+  if (password !== undefined && password && isPasswordTooShort(password)) {
+    return { status: 400, message: PASSWORD_TOO_SHORT_MESSAGE };
   }
   return null;
 }

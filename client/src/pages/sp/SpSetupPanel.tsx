@@ -49,12 +49,12 @@ export default function SpSetupPanel() {
               </CardDescription>
             </div>
             {status?.isConfigured ? (
-              <Badge variant="outline" className="text-green-600 border-green-600/40">
-                <CheckCircle2 className="h-3 w-3 mr-1" /> Configured
+              <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border">
+                <CheckCircle2 className="h-3 w-3 me-1" /> Configured
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-amber-600 border-amber-600/40">
-                <AlertCircle className="h-3 w-3 mr-1" /> Not set up
+              <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
+                <AlertCircle className="h-3 w-3 me-1" /> Not set up
               </Badge>
             )}
           </div>
@@ -90,7 +90,7 @@ export default function SpSetupPanel() {
           )}
 
           {status?.bankAccounts?.length === 0 && (
-            <div className="flex items-start gap-2 text-sm text-amber-600 bg-amber-50 dark:bg-amber-950/20 rounded-md p-3">
+            <div className="flex items-start gap-2 text-sm text-warning-soft-foreground bg-warning-soft rounded-md p-3">
               <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
               <span>
                 No bank accounts found. Add at least one bank account for prepaid payments and sales receipts.
@@ -99,7 +99,7 @@ export default function SpSetupPanel() {
           )}
 
           {supplierLinkGapCount > 0 ? (
-            <div className="flex items-start gap-2 text-sm text-amber-600 bg-amber-50 dark:bg-amber-950/20 rounded-md p-3">
+            <div className="flex items-start gap-2 text-sm text-warning-soft-foreground bg-warning-soft rounded-md p-3">
               <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
               <span>
                 {supplierLinkGapCount} Goods-OTW voucher{supplierLinkGapCount === 1 ? "" : "s"} need supplier-ledger
@@ -107,7 +107,7 @@ export default function SpSetupPanel() {
               </span>
             </div>
           ) : (
-            <div className="flex items-start gap-2 text-sm text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/20 rounded-md p-3">
+            <div className="flex items-start gap-2 text-sm text-success-soft-foreground bg-success-soft rounded-md p-3">
               <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
               <span>Container suppliers and Goods-OTW voucher headers are synchronized.</span>
             </div>
@@ -124,9 +124,9 @@ export default function SpSetupPanel() {
             data-testid="button-sp-setup"
           >
             {setupMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Zap className="h-4 w-4 mr-2" />
+              <Zap className="h-4 w-4 me-2" />
             )}
             {status?.isConfigured ? "Repair & Re-run Setup" : "Initialize Setup"}
           </Button>
@@ -144,12 +144,12 @@ export default function SpSetupPanel() {
               </CardDescription>
             </div>
             {goldenCoastReady ? (
-              <Badge variant="outline" className="text-green-600 border-green-600/40">
-                <CheckCircle2 className="h-3 w-3 mr-1" /> Ready
+              <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border">
+                <CheckCircle2 className="h-3 w-3 me-1" /> Ready
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-amber-600 border-amber-600/40">
-                <AlertCircle className="h-3 w-3 mr-1" /> Action needed
+              <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
+                <AlertCircle className="h-3 w-3 me-1" /> Action needed
               </Badge>
             )}
           </div>
@@ -166,9 +166,9 @@ export default function SpSetupPanel() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       {role.status === "ok" ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground shrink-0" />
                       ) : (
-                        <AlertCircle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                        <AlertCircle className="h-3.5 w-3.5 text-warning-soft-foreground shrink-0" />
                       )}
                       <span className="font-medium">{role.name ?? role.expectedName}</span>
                       <span className="font-mono text-xs text-muted-foreground">{role.code ?? "not created"}</span>
@@ -184,7 +184,7 @@ export default function SpSetupPanel() {
                       )}
                     </div>
                     {role.issues?.length > 0 && (
-                      <p className="text-xs text-amber-600 mt-0.5">{role.issues.join(" · ")}</p>
+                      <p className="text-xs text-warning-soft-foreground mt-0.5">{role.issues.join(" · ")}</p>
                     )}
                     {role.warnings?.length > 0 && (
                       <p className="text-xs text-muted-foreground mt-0.5">{role.warnings.join(" · ")}</p>
@@ -210,13 +210,13 @@ export default function SpSetupPanel() {
               {phase13.hadiAccount ? (
                 <IntercompanyReadinessRow account={phase13.hadiAccount} />
               ) : (
-                <p className="text-xs text-amber-600">
+                <p className="text-xs text-warning-soft-foreground">
                   {releaseDebtEnglish(
                     "HADI-side readiness needs parent-company authorization. Re-run Golden Coast setup to verify and repair it."
                   )}
                 </p>
               )}
-              {phase13.blockers?.length > 0 && <p className="text-xs text-amber-600">{phase13.blockers.join(" · ")}</p>}
+              {phase13.blockers?.length > 0 && <p className="text-xs text-warning-soft-foreground">{phase13.blockers.join(" · ")}</p>}
             </div>
           )}
 
@@ -245,9 +245,9 @@ export default function SpSetupPanel() {
             data-testid="button-gc-setup"
           >
             {goldenCoastMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <Landmark className="h-4 w-4 mr-2" />
+              <Landmark className="h-4 w-4 me-2" />
             )}
             {goldenCoastReady ? "Re-verify Golden Coast & HADI" : "Provision / Repair Golden Coast & HADI"}
           </Button>
@@ -263,8 +263,8 @@ export default function SpSetupPanel() {
                 The dedicated Supplier Partner sales flow applies this entry automatically.
               </CardDescription>
             </div>
-            <Badge variant="outline" className="text-green-600 border-green-600/40">
-              <ShieldCheck className="h-3 w-3 mr-1" /> Automatic
+            <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border">
+              <ShieldCheck className="h-3 w-3 me-1" /> Automatic
             </Badge>
           </div>
         </CardHeader>

@@ -10,7 +10,8 @@ import { logger } from "../../../../lib/logger";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
 import { factoryBales } from "@shared/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, count } from "drizzle-orm";
+import { sendBoundedList } from "../../../../lib/sqlListPage";
 
 export function registerRawStockUnlinkedBaleRoutes(app: Express) {
   // Get all bales with no mix batch link (unlinked / not yet sourced from raw stock)
@@ -19,27 +20,32 @@ export function registerRawStockUnlinkedBaleRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const bales = await db
-        .select({
-          id: factoryBales.id,
-          baleCode: factoryBales.baleCode,
-          referenceNumber: factoryBales.referenceNumber,
-          productName: factoryBales.productName,
-          weightKg: factoryBales.weightKg,
-          status: factoryBales.status,
-          pressedAt: factoryBales.pressedAt,
-        })
-        .from(factoryBales)
-        .where(
-          and(
-            eq(factoryBales.companyId, companyId),
-            sql`${factoryBales.mixBatchId} IS NULL`,
-            eq(factoryBales.status, "IN_STOCK")
-          )
-        )
-        .orderBy(desc(factoryBales.pressedAt));
+      const scope = and(
+        eq(factoryBales.companyId, companyId),
+        sql`${factoryBales.mixBatchId} IS NULL`,
+        eq(factoryBales.status, "IN_STOCK")
+      );
+      const pageOfBales = (limit: number, offset: number) =>
+        db
+          .select({
+            id: factoryBales.id,
+            baleCode: factoryBales.baleCode,
+            referenceNumber: factoryBales.referenceNumber,
+            productName: factoryBales.productName,
+            weightKg: factoryBales.weightKg,
+            status: factoryBales.status,
+            pressedAt: factoryBales.pressedAt,
+          })
+          .from(factoryBales)
+          .where(scope)
+          .orderBy(desc(factoryBales.pressedAt), desc(factoryBales.id))
+          .limit(limit)
+          .offset(offset);
 
-      res.json(bales);
+      return await sendBoundedList(req, res, {
+        rows: pageOfBales,
+        count: async () => (await db.select({ n: count() }).from(factoryBales).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching unlinked bales:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

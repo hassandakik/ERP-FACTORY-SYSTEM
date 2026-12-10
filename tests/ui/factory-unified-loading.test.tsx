@@ -4,7 +4,7 @@ import { renderWithProviders } from "./helpers";
 import { factoryFullAccess, pageState, resetPageState, stubFetchRoutes } from "./pageMocks";
 import FactoryInvoicing from "@/pages/factory/FactoryInvoicing";
 import FactoryLoadingsHub from "@/pages/factory/FactoryLoadingsHub";
-import FactoryPendingLoadings from "@/pages/factory/FactoryPendingLoadings";
+import FactoryPendingLoadings from "@/pages/factory/pendingloadings/FactoryPendingLoadings";
 
 vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
 vi.mock("@/contexts/AppModeContext", async () => (await import("./pageMocks")).appModeMock);
@@ -14,7 +14,7 @@ vi.mock("@/contexts/DateFormatContext", async () => (await import("./pageMocks")
 vi.mock("@/contexts/ConnectivityContext", async () => (await import("./pageMocks")).connectivityMock);
 vi.mock("@/contexts/LocationContext", async () => (await import("./pageMocks")).locationContextMock);
 vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks")).cursorNavMock);
-vi.mock("@/pages/factory/FactoryContainerLoadingScan", () => ({
+vi.mock("@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan", () => ({
   default: () => <div data-testid="loading-scan-stub" />,
 }));
 

@@ -7,7 +7,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
-import FactoryInvoiceLoadingScan from "@/pages/factory/FactoryInvoiceLoadingScan";
+import FactoryInvoiceLoadingScan from "@/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingScan";
 import type { LoadingSummaryResponse } from "@/pages/factory/factoryinvoiceloadingscan/types";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { SESSIONS, SUMMARY, loadingSummary, withoutOpenSession } from "./invoiceLoadingFixtures";

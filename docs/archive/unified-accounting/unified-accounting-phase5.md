@@ -17,17 +17,17 @@
 
 ## Implemented files
 
-- `server/services/accounting/monetaryFxRates.ts` — authenticated company-scoped rate calculation on/before the selected business date.
-- `server/services/accounting/monetaryFxValuation.ts` — historical/native bank and cash monetary movement buckets and dated USD translation.
-- `server/services/accounting/realizedFxService.ts` — matched partial-invoice/payments' prorated historical base basis, gain/loss preview, idempotent authorized posting, source tracking, and reversal status.
+- `server/services/accounting/monetary-fx/monetaryFxRates.ts` — authenticated company-scoped rate calculation on/before the selected business date.
+- `server/services/accounting/monetary-fx/monetaryFxValuation.ts` — historical/native bank and cash monetary movement buckets and dated USD translation.
+- `server/services/accounting/realized-fx/realizedFxService.ts` — matched partial-invoice/payments' prorated historical base basis, gain/loss preview, idempotent authorized posting, source tracking, and reversal status.
 - `server/services/accounting/ensureMonetaryFxSchema.ts` — additive ledger-independent recognition evidence (not a new financial ledger).
-- `server/routes/monetaryFxRoutes.ts` — secured API.
-- `client/src/pages/MonetaryFxAccounting.tsx` — shared tri-module valuation and realization interface.
+- `server/routes/unified/monetaryFxRoutes.ts` — secured API.
+- `client/src/pages/monetary-fx/MonetaryFxAccounting.tsx` — shared tri-module valuation and realization interface.
 - `server/services/rental/rentalPaymentRate.ts` — Rental dated payment rate now delegates to the shared convention-aware resolver.
 - `server/services/rental/rentalPaymentPostingService.ts` — immediate Rental payments now resolve their dated rate **inside their existing posting transaction**.
 - `server/services/accounting/currencyAmounts.ts` — AUD accepted without changing earlier currency IDs.
-- `server/services/accounting/systemAccounts.ts` — optional `FX-REALIZED` system account for gain/expense treatment, separate from historical `FX-REVALUATION` entries.
-- `server/services/accounting/partyOpenItemService.ts` — linked realized FX journals and their reversals do not masquerade as new open invoices/payments; an active realized-FX voucher must be reversed through the existing audited flow before its source match can be voided.
+- `server/services/accounting/system-accounts/systemAccounts.ts` — optional `FX-REALIZED` system account for gain/expense treatment, separate from historical `FX-REVALUATION` entries.
+- `server/services/accounting/party-open-item/partyOpenItemService.ts` — linked realized FX journals and their reversals do not masquerade as new open invoices/payments; an active realized-FX voucher must be reversed through the existing audited flow before its source match can be voided.
 
 ## Source rates and conventions
 

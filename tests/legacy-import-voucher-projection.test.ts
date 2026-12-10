@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { projectLegacyImportVouchers } from "../server/services/intercompany/legacyImportVoucherProjection";
+import { projectLegacyImportVouchers } from "../server/services/intercompany/daybook-legacy-import-consolidation/legacyImportVoucherProjection";
 
 const v = (id: number, description: string, companyId = 7) => ({
   _type: "voucher",
@@ -46,7 +46,7 @@ describe("legacy container import daybook projection", () => {
 import {
   deletionVoucherIds,
   effectiveImportPayload,
-} from "../server/services/intercompany/linkedTradePhysicalDeleteHelpers";
+} from "../server/services/intercompany/linked-trade-physical-delete/linkedTradePhysicalDeleteHelpers";
 
 describe("consolidated legacy import evidence", () => {
   it("uses the single consolidated Purchase voucher instead of the removed Sales/Journal vouchers", () => {

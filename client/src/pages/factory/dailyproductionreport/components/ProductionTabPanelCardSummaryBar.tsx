@@ -71,9 +71,9 @@ export function ProductionTabPanelCardSummaryBar({
                       <span
                         className={`text-base font-bold px-3 py-0.5 rounded-md ${
                           productionProfitValue > 0
-                            ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300"
+                            ? "bg-success-soft text-success-soft-foreground"
                             : productionProfitValue < 0
-                              ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+                              ? "bg-destructive-soft text-destructive-soft-foreground"
                               : "bg-muted text-muted-foreground"
                         }`}
                         data-testid="text-profit-value"
@@ -82,11 +82,11 @@ export function ProductionTabPanelCardSummaryBar({
                         {fmtMoney(productionProfitValue)}
                       </span>
                       {productionProfitValue > 0 ? (
-                        <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
                       ) : productionProfitValue === 0 ? (
                         <Minus className="h-4 w-4 text-muted-foreground" />
                       ) : (
-                        <TrendingDown className="h-4 w-4 text-red-600 dark:text-red-400" />
+                        <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
                       )}
                     </div>
                     <div className="w-px h-5 bg-border" />
@@ -137,7 +137,7 @@ export function ProductionTabPanelCardSummaryBar({
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-muted-foreground">Total</span>
                     <span
-                      className={`text-base font-bold ${isPositive ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
+                      className={`text-base font-bold ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
                       data-testid="text-weight-total"
                     >
                       {fmtKg(totalKg)}
@@ -189,9 +189,9 @@ export function ProductionTabPanelExpandableCardSection({
                 <TableHead>Batch Code</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right">Weight (kg)</TableHead>
-                {!costsHidden && <TableHead className="text-right">Cost / kg</TableHead>}
-                {!costsHidden && <TableHead className="text-right">Total Cost</TableHead>}
+                <TableHead className="text-end">Weight (kg)</TableHead>
+                {!costsHidden && <TableHead className="text-end">Cost / kg</TableHead>}
+                {!costsHidden && <TableHead className="text-end">Total Cost</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -216,14 +216,14 @@ export function ProductionTabPanelExpandableCardSection({
                   <TableCell className="text-sm text-muted-foreground">
                     {b.batchDate || b.createdAt?.slice(0, 10) || "—"}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm">{fmtKg(parseFloat(b.totalWeightKg))}</TableCell>
+                  <TableCell className="text-end font-mono text-sm">{fmtKg(parseFloat(b.totalWeightKg))}</TableCell>
                   {!costsHidden && (
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="text-end font-mono text-sm">
                       {`${Number(b.costPerKg || 0).toFixed(4)}`}
                     </TableCell>
                   )}
                   {!costsHidden && (
-                    <TableCell className="text-right font-mono font-semibold">
+                    <TableCell className="text-end font-mono font-semibold">
                       {fmtMoney(parseFloat(b.totalCost))}
                     </TableCell>
                   )}
@@ -235,12 +235,12 @@ export function ProductionTabPanelExpandableCardSection({
                 <td colSpan={3} className="px-4 py-2 text-sm font-semibold text-muted-foreground">
                   Totals
                 </td>
-                <td className="px-4 py-2 text-right font-mono font-bold">
+                <td className="px-4 py-2 text-end font-mono font-bold">
                   {fmtKg(data?.rawMaterial.totalWeightKg ?? 0)}
                 </td>
                 {!costsHidden && <td />}
                 {!costsHidden && (
-                  <td className="px-4 py-2 text-right font-mono font-bold">
+                  <td className="px-4 py-2 text-end font-mono font-bold">
                     {fmtMoney(data?.rawMaterial.totalCost ?? 0)}
                   </td>
                 )}

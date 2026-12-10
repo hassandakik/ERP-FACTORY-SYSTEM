@@ -32,7 +32,7 @@ const ProductOption = memo(function ProductOption({
       type="button"
       role="option"
       aria-selected={active}
-      className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-b px-3 py-3 text-left transition-colors last:border-0 sm:px-4 sm:py-2.5 ${
+      className={`flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-b px-3 py-3 text-start transition-colors last:border-0 sm:px-4 sm:py-2.5 ${
         active ? "bg-primary/10" : "hover:bg-muted/50"
       }`}
       onClick={() => onSelectProduct(p)}
@@ -154,7 +154,7 @@ export function StockEntryScanner({
         </label>
         <MobileBarcodeScanner onScan={onCameraScan} className="stock-entry-camera mb-3" />
         <div className="relative group">
-          <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
+          <div className="pointer-events-none absolute inset-y-0 start-3 flex items-center">
             <ScanLine className="h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary" />
           </div>
           <Input
@@ -179,7 +179,7 @@ export function StockEntryScanner({
               onScanInputChange(e.target.value);
             }}
             onKeyDown={handleKeyDown}
-            className="stock-entry-scan-input h-12 rounded-xl border-2 pl-11 text-base shadow-xs transition-all focus-visible:ring-primary/20 sm:h-12"
+            className="stock-entry-scan-input h-12 rounded-xl border-2 ps-11 text-base shadow-xs transition-all focus-visible:ring-primary/20 sm:h-12"
             data-testid="input-scan-product"
           />
 

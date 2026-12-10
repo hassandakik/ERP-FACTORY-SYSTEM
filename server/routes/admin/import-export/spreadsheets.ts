@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { storage } from "../../../storage";
@@ -143,10 +144,7 @@ export function registerSpreadsheetRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const isAdmin =
-        req.session?.currentRole === "Admin" ||
-        req.session?.currentRole === "Owner" ||
-        req.session?.currentRole === "Developer";
+      const isAdmin = hasRolePermission(req.session?.currentRole, "company.privileged");
       const sheets = await storage.getLiveSpreadsheets(companyId, !isAdmin);
       res.json(sheets);
     } catch (error: unknown) {
@@ -162,7 +160,7 @@ export function registerSpreadsheetRoutes(app: Express) {
     async (req: import("express").Request, res) => {
       try {
         const role = req.session?.currentRole;
-        if (role !== "Admin" && role !== "Owner" && role !== "Developer") {
+        if (!hasRolePermission(role, "company.privileged")) {
           return res.status(403).json({ message: "Admin or Owner role required" });
         }
         const companyId = req.session.currentCompanyId;
@@ -184,7 +182,7 @@ export function registerSpreadsheetRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const role = req.session?.currentRole;
-        if (role !== "Admin" && role !== "Owner" && role !== "Developer") {
+        if (!hasRolePermission(role, "company.privileged")) {
           return res.status(403).json({ message: "Admin or Owner role required" });
         }
         const companyId = req.session.currentCompanyId;
@@ -208,7 +206,7 @@ export function registerSpreadsheetRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const role = req.session?.currentRole;
-        if (role !== "Admin" && role !== "Owner" && role !== "Developer") {
+        if (!hasRolePermission(role, "company.privileged")) {
           return res.status(403).json({ message: "Admin or Owner role required" });
         }
         const companyId = req.session.currentCompanyId;

@@ -3,12 +3,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { RealtimeInvalidationMessage, RealtimeInvalidationTopic } from "@shared/realtimeInvalidation";
 import type { BandwidthInvalidationScope } from "@/lib/bandwidthInvalidationPolicy";
 import { isFxRateDependentQuery } from "@shared/fxRateQueryInvalidation";
+import { API } from "@/lib/api/endpoints";
 
 // Heavy analytical queries that are intentionally excluded from automatic WS invalidation.
 // These are expensive to compute, have a manual Refresh button, and should not jump
 // around every time any write happens anywhere in the system.
 const STABLE_QUERY_PREFIXES = [
-  "/api/auth/me", // staleTime=Infinity on purpose — spurious auth re-checks cause login redirects
+  API.auth.me.path, // staleTime=Infinity on purpose — spurious auth re-checks cause login redirects
   "/api/stats/net-profit", // full balance-sheet computation; user refreshes manually
   "/api/reports/net-profit-statement", // P&L report; heavy computation
   "/api/balance-sheet", // balance sheet; heavy computation
@@ -17,13 +18,22 @@ const STABLE_QUERY_PREFIXES = [
 
 const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]> = {
   inventory: [
-    "/api/locations",
+    API.locations.list.path,
     "/api/inventory",
     "/api/stock",
     "/api/bales",
     "/api/location-inventory",
     "/api/factory/ground-scan-items",
     "/api/factory/stock-entry/in-stock-locations",
+    "/api/production-bales",
+    "/api/bale-transfers",
+    "/api/pending-barcodes",
+    "/api/bale-label-prints",
+    "/api/waste-dispatches",
+    "/api/mix-batches",
+    "/api/production-raw-stock",
+    "/api/bale-products",
+    "/api/bale-product-categories",
   ],
   pos: [
     "/api/pos",
@@ -38,8 +48,8 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/accounts",
     "/api/voucher",
     "/api/ledger",
-    "/api/daybook",
-    "/api/factory/daybook",
+    API.daybook.root.path,
+    API.factory.daybook.path,
     "/api/fiscal-transfers",
     "/api/global-transactions",
     "/api/global/transactions",
@@ -49,43 +59,80 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/reports/net-profit",
     "/api/balance-sheet",
     "/api/dashboard-payable-accounts",
-    "/api/factory/customers", // This list includes live account balances.
+    API.factory.customers.path, // This list includes live account balances.
+    "/api/accounting",
+    "/api/cost-centers",
+    "/api/recurring-journals",
+    "/api/fiscal-period",
+    "/api/transporter-statement",
+    "/api/transporter-entry",
+    "/api/agent-accounts",
+    "/api/freight-accounts",
+    "/api/intercompany",
+    "/api/inter-company",
+    "/api/simple-company-transfer",
+    "/api/snapshot-pinned-accounts",
   ],
   factory: ["/api/factory/"],
   scans: ["/api/factory/daily-bale-scans", "/api/factory/ground-scan-items"],
-  payroll: ["/api/factory/payroll", "/api/factory-payroll"],
+  payroll: [
+    "/api/factory/payroll",
+    "/api/factory-payroll",
+    "/api/payroll",
+    "/api/salary-advances",
+    "/api/insurance",
+    "/api/employee-groups",
+    "/api/worker-groups",
+  ],
   containers: [
-    "/api/containers",
+    API.containers.list.path,
     "/api/import",
     "/api/sp/",
     "/api/supplier-proforma",
     "/api/factory/ground-scan-items",
+    "/api/container",
+    "/api/intercompany-container-trading",
+    "/api/purchase-orders",
+    "/api/po-import",
+    "/api/offloads",
+    "/api/tracking-defaults",
+    "/api/supplier-profit-check",
+    "/api/git/",
+    "/api/ai-import",
   ],
   reference: [
-    "/api/suppliers",
-    "/api/customers",
-    "/api/employees",
-    "/api/locations",
-    "/api/stock-groups",
+    API.suppliers.list.path,
+    API.customers.list.path,
+    API.employees.list.path,
+    API.locations.list.path,
+    API.stockGroups.list.path,
     "/api/stock-categories",
     "/api/stock-grades",
-    "/api/stock-items",
-    "/api/ledger-accounts",
-    "/api/bank-accounts",
+    API.stockItems.list.path,
+    API.ledgerAccounts.list.path,
+    API.bankAccounts.list.path,
     "/api/fixed-assets",
     "/api/company-settings",
-    "/api/user/preferences",
-    "/api/factory/bale-products",
-    "/api/factory/categories",
-    "/api/factory/settings",
-    "/api/factory/my-access",
+    "/api/user-preferences",
+    API.factory.baleProducts.path,
+    API.factory.categories.path,
+    API.factory.settings.path,
+    API.factory.myAccess.path,
     "/api/factory/users",
-    "/api/factory/customers",
-    "/api/factory/suppliers",
-    "/api/factory/workers",
-    "/api/factory/employees",
+    API.factory.customers.path,
+    API.factory.suppliers.path,
+    API.factory.workers.path,
+    API.factory.employees.path,
     "/api/factory/worker-categories",
     "/api/factory/cash-accounts",
+    "/api/bale-products",
+    "/api/bale-product-categories",
+    "/api/location-price-groups",
+    "/api/employee-groups",
+    "/api/worker-groups",
+    "/api/agent-accounts",
+    "/api/freight-accounts",
+    "/api/intercompany-links",
   ],
   communications: [
     "/api/notifications",
@@ -93,8 +140,45 @@ const TOPIC_QUERY_PREFIXES: Record<RealtimeInvalidationTopic, readonly string[]>
     "/api/business-alerts",
     "/api/chat",
     "/api/user-notes",
+    "/api/user/notes",
+    "/api/tickets",
+    "/api/whatsapp",
+    "/api/export",
+    "/api/excel-export",
+    "/api/daily-export",
   ],
   presence: ["/api/user-presence"],
+  retail: ["/api/retail", "/api/daybook/retail-transfers"],
+  properties: ["/api/properties", "/api/erp/rental", "/api/accounting/rentals"],
+  admin: [
+    "/api/users",
+    "/api/user-company-roles",
+    "/api/permissions",
+    "/api/my-permissions",
+    "/api/settings",
+    "/api/erp-user-page-access",
+    "/api/user-feature-overrides",
+    "/api/erp-user-hidden-costs",
+    "/api/my-erp-pages",
+    "/api/user-locations",
+    "/api/user-location-cash-accounts",
+    API.companies.list.path,
+    "/api/user/companies",
+    "/api/system",
+    "/api/notification-rules",
+    "/api/seasonal",
+    "/api/approvals",
+    "/api/ai-agent",
+    "/api/admin/users",
+    API.factory.myAccess.path,
+  ],
+  documents: [
+    "/api/files",
+    "/api/file-folders",
+    "/api/live-spreadsheets",
+    "/api/erp-worker-docs",
+    "/api/report-builder",
+  ],
 };
 
 // Normal writes should feel live. A short trailing debounce still folds an import,
@@ -212,5 +296,8 @@ export function bandwidthScopeFor(invalidation: PendingInvalidation): BandwidthI
   if (invalidation.blanket) return "all";
   // A rate revision may reprice cached account/customer reference reads as
   // well as live financial snapshots. Flush both browser cache layers.
-  return invalidation.topics.has("reference") || invalidation.topics.has("fx") ? "all" : "live";
+  // Access and company changes alter what every cached read may show.
+  return invalidation.topics.has("reference") || invalidation.topics.has("fx") || invalidation.topics.has("admin")
+    ? "all"
+    : "live";
 }

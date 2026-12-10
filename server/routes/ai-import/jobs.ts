@@ -11,7 +11,7 @@ import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { jobActionInput, uploadInput } from "./aiImportSchemas";
-import { spreadsheetUpload } from "../_helpers";
+import { spreadsheetUpload } from "../helpers/_helpers";
 import { readExcel, sheetToJson } from "../../excelHelper";
 import { aiImportJobs, aiImportRows } from "@shared/schema";
 import { eq, and } from "drizzle-orm";

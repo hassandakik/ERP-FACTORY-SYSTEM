@@ -3,7 +3,7 @@
  * Pure logic: no database, no production mutation.
  */
 import { describe, expect, it } from "vitest";
-import { classifyManualFxCorrectionPreflight } from "../server/services/accounting/manualFxCorrectionPreflight";
+import { classifyManualFxCorrectionPreflight } from "../server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight";
 
 const ready = {
   found: true,

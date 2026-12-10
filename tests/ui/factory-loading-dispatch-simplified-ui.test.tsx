@@ -2,19 +2,19 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import Overview from "@/pages/factory/FactoryLoadingDispatchOverview";
-import Detail from "@/pages/factory/FactoryLoadingDispatchDetail";
+import Overview from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchOverview";
+import Detail from "@/pages/factory/loading-dispatch/FactoryLoadingDispatchDetail";
 
-vi.mock("@/pages/factory/FactoryLoadingDispatchScanner", () => ({
+vi.mock("@/pages/factory/loading-dispatch/FactoryLoadingDispatchScanner", () => ({
   default: ({ embedded }: { embedded: boolean }) => embedded && <input aria-label="Bale barcode" />,
 }));
-vi.mock("@/pages/factory/FactoryLoadingDispatchLifecycle", () => ({
+vi.mock("@/pages/factory/loading-dispatch/FactoryLoadingDispatchLifecycle", () => ({
   default: ({ compact }: { compact: boolean }) => compact && <button>End Dispatch</button>,
 }));
-vi.mock("@/pages/factory/FactoryLoadingDispatchFinance", () => ({
+vi.mock("@/pages/factory/loading-dispatch/FactoryLoadingDispatchFinance", () => ({
   default: () => <section>Financial preview</section>,
 }));
-vi.mock("@/pages/factory/FactoryLoadingDispatchPostingPanel", () => ({
+vi.mock("@/pages/factory/loading-dispatch/FactoryLoadingDispatchPostingPanel", () => ({
   default: () => <section>Posting panel</section>,
 }));
 afterEach(cleanup);

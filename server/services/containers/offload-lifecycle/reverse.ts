@@ -3,7 +3,7 @@ import type { DbTransaction } from "../../../db";
 import { and, eq, sql } from "drizzle-orm";
 import { reverseInventoryByExactValue } from "../../../inventoryHelper";
 import * as schema from "@shared/schema";
-import { retireVouchersTx } from "../../accounting/voucherRetirement";
+import { retireVouchersTx } from "../../accounting/voucher-retirement/voucherRetirement";
 import { createDatabaseStockMovementAdapter } from "../../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
 

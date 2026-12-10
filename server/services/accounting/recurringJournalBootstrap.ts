@@ -3,7 +3,7 @@ import { vouchers } from "@shared/schema";
 import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { runInCompanyPostingScope } from "./scheduledPostingScope";
-import { upsertRecurringJournalFromVoucher } from "./recurringJournalService";
+import { upsertRecurringJournalFromVoucher } from "./recurring-journal/recurringJournalService";
 
 const BOOTSTRAP_COMPANY_ID_ENV = "RECURRING_JOURNAL_BOOTSTRAP_COMPANY_ID";
 const BOOTSTRAP_VOUCHER_NUMBER_ENV = "RECURRING_JOURNAL_BOOTSTRAP_VOUCHER_NUMBER";

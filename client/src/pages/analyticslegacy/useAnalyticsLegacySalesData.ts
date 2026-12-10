@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { LocationSales, POSTransaction } from "./types";
 import { useAnalyticsLegacyFilters } from "./useAnalyticsLegacyFilters";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function useAnalyticsLegacySalesData() {
   const filterState = useAnalyticsLegacyFilters();
   const {
@@ -71,17 +72,17 @@ export function useAnalyticsLegacySalesData() {
   const getDateRange = () => {
     const today = new Date();
     let startDate = "";
-    let endDate = today.toLocaleDateString("en-CA");
+    let endDate = toIsoLocalDate(today);
     if (selectedPeriod === "today") {
       startDate = endDate;
     } else if (selectedPeriod === "month") {
       const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
       const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      startDate = firstDayOfMonth.toLocaleDateString("en-CA");
-      endDate = lastDayOfMonth.toLocaleDateString("en-CA");
+      startDate = toIsoLocalDate(firstDayOfMonth);
+      endDate = toIsoLocalDate(lastDayOfMonth);
     } else if (selectedPeriod === "year") {
       const firstDayOfYear = new Date(today.getFullYear(), 0, 1);
-      startDate = firstDayOfYear.toLocaleDateString("en-CA");
+      startDate = toIsoLocalDate(firstDayOfYear);
     } else if (selectedPeriod === "range") {
       if (!rangeStart || !rangeEnd) return {};
       return { startDate: rangeStart, endDate: rangeEnd };
@@ -107,17 +108,17 @@ export function useAnalyticsLegacySalesData() {
   const getDetailsDateRange = () => {
     const today = new Date();
     let startDate = "";
-    let endDate = today.toLocaleDateString("en-CA");
+    let endDate = toIsoLocalDate(today);
     if (detailsPeriod === "today") {
       startDate = endDate;
     } else if (detailsPeriod === "month") {
       const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
       const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-      startDate = firstDayOfMonth.toLocaleDateString("en-CA");
-      endDate = lastDayOfMonth.toLocaleDateString("en-CA");
+      startDate = toIsoLocalDate(firstDayOfMonth);
+      endDate = toIsoLocalDate(lastDayOfMonth);
     } else if (detailsPeriod === "year") {
       const firstDayOfYear = new Date(today.getFullYear(), 0, 1);
-      startDate = firstDayOfYear.toLocaleDateString("en-CA");
+      startDate = toIsoLocalDate(firstDayOfYear);
     }
     return detailsPeriod === "all" ? {} : { startDate, endDate };
   };

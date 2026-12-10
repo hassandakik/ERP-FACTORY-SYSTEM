@@ -1,5 +1,5 @@
 // Extracted from ./statsNetProfitRoutes.ts
-import { readErpNetPositionOtw } from "../../services/accounting/erpNetPositionOtw";
+import { readErpNetPositionOtw } from "../../services/accounting/erp-net-position-otw/erpNetPositionOtw";
 import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNetPositionTransit";
 import { computeRentalOutstanding } from "./netProfitRentalSection";
 import { type NetPositionPartyLine } from "../../services/accounting/balances/netPositionParties";

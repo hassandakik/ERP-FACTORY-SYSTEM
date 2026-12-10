@@ -18,8 +18,8 @@ export function POImportSuccessSummary({
   return (
     <div className="px-3 py-3">
       <div className="flex items-center gap-2 mb-2">
-        <Check className="h-4 w-4 text-green-600" />
-        <span className="text-sm font-semibold text-green-700 dark:text-green-400">PO Imported Successfully</span>
+        <Check className="h-4 w-4 text-success-soft-foreground" />
+        <span className="text-sm font-semibold text-success-soft-foreground">PO Imported Successfully</span>
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
         <span className="text-muted-foreground">PO Number</span>
@@ -62,7 +62,7 @@ export function POImportSuccessSummary({
                 void downloadVerification(result.availableProformas[0].id, result.availableProformas[0].reference)
               }
             >
-              <Download className="h-3 w-3 mr-1.5" />
+              <Download className="h-3 w-3 me-1.5" />
               {result.availableProformas[0].reference}
             </Button>
           ) : (
@@ -76,7 +76,7 @@ export function POImportSuccessSummary({
                   data-testid={`button-download-proforma-${p.id}`}
                   onClick={() => void downloadVerification(p.id, p.reference)}
                 >
-                  <Download className="h-3 w-3 mr-1.5 shrink-0" />
+                  <Download className="h-3 w-3 me-1.5 shrink-0" />
                   {p.reference}
                 </Button>
               ))}

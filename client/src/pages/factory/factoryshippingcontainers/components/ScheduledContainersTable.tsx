@@ -1,6 +1,7 @@
 /** Scheduled containers — a separate company-scoped schedule above container availability. */
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { ActionsHead } from "./ActionsHead";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Check, ChevronDown, ChevronRight, Loader2, Plus, Trash2, X } from "lucide-react";
@@ -37,12 +38,12 @@ export function ScheduledContainersTable() {
         <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${expanded ? "border-b" : ""}`}>
           <button
             type="button"
-            className="flex flex-1 items-center gap-2 text-left text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
             onClick={() => setExpanded((value) => !value)}
             aria-expanded={expanded}
             data-testid="button-toggle-scheduled"
           >
-            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
             <span>Scheduled Containers</span>
             <span className="text-xs text-muted-foreground">({activeRows.length})</span>
           </button>
@@ -56,7 +57,7 @@ export function ScheduledContainersTable() {
               disabled={adding}
               data-testid="button-add-scheduled"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Add Row
+              <Plus className="h-3.5 w-3.5 me-1" /> Add Row
             </Button>
           )}
         </div>
@@ -78,7 +79,7 @@ export function ScheduledContainersTable() {
                 {isLoading ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
+                      <Loader2 className="h-4 w-4 animate-spin inline me-2" />
                       Loading…
                     </TableCell>
                   </TableRow>
@@ -86,7 +87,7 @@ export function ScheduledContainersTable() {
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-destructive">
                       Could not load scheduled containers.
-                      <Button size="sm" variant="outline" className="ml-3" onClick={() => void refetch()}>
+                      <Button size="sm" variant="outline" className="ms-3" onClick={() => void refetch()}>
                         Retry
                       </Button>
                     </TableCell>
@@ -123,8 +124,7 @@ export function ScheduledContainersTable() {
                             />
                           </TableCell>
                           <TableCell>
-                            <Input
-                              type="number"
+                            <NumericInput
                               min="0"
                               value={editing.scheduledContainers}
                               onChange={(e) => setEditing({ ...editing, scheduledContainers: e.target.value })}
@@ -156,15 +156,17 @@ export function ScheduledContainersTable() {
                           <TableCell>
                             <div className="flex items-center gap-1">
                               <Button
+                                aria-label="Save"
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => saveMutation.mutate(editing)}
                                 disabled={saveMutation.isPending}
                                 data-testid={`button-scheduled-save-${row.id}`}
                               >
-                                <Check className="h-3.5 w-3.5 text-green-600" />
+                                <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
                               </Button>
                               <Button
+                                aria-label="Cancel"
                                 size="icon"
                                 variant="ghost"
                                 onClick={() => setEditing(null)}
@@ -191,6 +193,7 @@ export function ScheduledContainersTable() {
                             <div className="flex items-center justify-end gap-1">
                               {recordChanges.allowed && (
                                 <Button
+                                  aria-label="Delete"
                                   size="icon"
                                   variant="ghost"
                                   onClick={(e) => {

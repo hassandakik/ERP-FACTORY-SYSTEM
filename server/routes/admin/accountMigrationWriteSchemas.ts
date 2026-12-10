@@ -2,7 +2,7 @@ import { z } from "zod";
 import { emptyQuery, type RequestSchemas } from "../../lib/validateRequest";
 
 // positiveInt()/idArray() run Number(...) on each id and keep their own 400
-// answers; client/src/pages/useAccountMigrationState.ts sends parseInt(...),
+// answers; client/src/pages/account-migration/useAccountMigrationState.ts sends parseInt(...),
 // which is null in JSON when nothing is selected.
 const looseId = z.union([z.number(), z.string()]);
 const looseCompanyId = looseId.nullable().optional();

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { ledgerAccounts, locations, userCompanyRoles } from "@shared/schema";
@@ -45,10 +46,10 @@ export async function enforceUserLocationConfigurationScope(req: Request, res: R
   // scope. Every location/account lookup below is still company-owned and is
   // validated against that target company. All other roles stay pinned to the
   // active company exactly as before.
-  if (route.companyId !== activeCompanyId && actorRole !== "Developer") {
+  if (route.companyId !== activeCompanyId && !hasRolePermission(actorRole, "system.developer")) {
     return deny(req, res, "USER_LOCATION_COMPANY_MISMATCH");
   }
-  const scopeCompanyId = actorRole === "Developer" ? route.companyId : activeCompanyId;
+  const scopeCompanyId = hasRolePermission(actorRole, "system.developer") ? route.companyId : activeCompanyId;
 
   const targetRoles = await db
     .select({

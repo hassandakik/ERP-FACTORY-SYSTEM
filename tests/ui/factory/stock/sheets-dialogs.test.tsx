@@ -8,6 +8,11 @@ import { respond, type RenderedPage } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
 import { SHEETS_URL, openSheets, stockRow } from "./sheetsFixtures";
 
+/** Pack and piece counts are numeric text fields; the notes field is a plain textbox. */
+function numberFields(box: ReturnType<typeof within>) {
+  return box.getAllByRole("textbox").filter((element) => element.hasAttribute("inputmode"));
+}
+
 async function openDialog(page: RenderedPage, button: string) {
   await stockRow("Grey Sack");
   await page.user.click(screen.getByRole("button", { name: button }));
@@ -24,8 +29,12 @@ describe("Sheets and sacks item form", () => {
     await stockRow("Grey Sack");
     await page.user.click(screen.getByTestId("button-add-item"));
     const box = within(await screen.findByRole("dialog", { name: "Add Item" }));
-    await page.user.click(box.getByRole("button", { name: "Add Item" }));
-    expect(await screen.findByText("Name is required")).toBeInTheDocument();
+    // A name is required: the button stays disabled and the field says why once it is left.
+    expect(box.getByRole("button", { name: "Add Item" })).toBeDisabled();
+    await page.user.click(box.getByLabelText(/^Name/));
+    await page.user.tab();
+    expect(await box.findByText("Name is required")).toBeInTheDocument();
+    expect(box.getByLabelText(/^Name/)).toHaveAttribute("aria-invalid", "true");
     expect(page.writes()).toEqual([]);
 
     await choose(page, box.getByRole("combobox", { name: "Type" }), "Sack");
@@ -97,9 +106,9 @@ describe("Sheets and sacks deduct and restock", () => {
     const page = openSheets({ api: (api) => api.patch(SHEETS_URL + "/:id/deduct", { ok: true }) });
     const box = await openDialog(page, "Deduct Purple Sheet 50kg");
     expect(summary(box, "Current stock")).toBe("1,200 pcs");
-    const [packs, pieces] = box.getAllByRole("spinbutton");
+    const [packs, pieces] = numberFields(box);
     await page.user.type(packs, "3");
-    expect(pieces).toHaveValue(300);
+    expect(pieces).toHaveValue("300");
     expect(summary(box, "Remaining after deduction")).toBe("900 pcs");
     await page.user.type(box.getByPlaceholderText("e.g. Used in production batch #42"), "Batch 7");
     await page.user.click(box.getByRole("button", { name: "Deduct 300 pcs" }));
@@ -115,7 +124,7 @@ describe("Sheets and sacks deduct and restock", () => {
     });
     const box = await openDialog(page, "Deduct Grey Sack");
     expect(box.getByRole("button", { name: /^Deduct/ })).toBeDisabled();
-    await page.user.type(box.getByRole("spinbutton"), "450");
+    await page.user.type(numberFields(box)[0], "450");
     expect(summary(box, "Remaining after deduction")).toBe("0 pcs");
     await page.user.click(box.getByRole("button", { name: "Deduct 450 pcs" }));
     await waitFor(() =>
@@ -127,7 +136,7 @@ describe("Sheets and sacks deduct and restock", () => {
   it("restocks by packs or switches to loose pieces", async () => {
     const page = openSheets({ api: (api) => api.patch(SHEETS_URL + "/:id/restock", { ok: true }) });
     const box = await openDialog(page, "Add Stock Purple Sheet 50kg");
-    const [packs, pieces] = box.getAllByRole("spinbutton");
+    const [packs, pieces] = numberFields(box);
     await page.user.type(packs, "2");
     expect(summary(box, "New total after add")).toBe("1,400 pcs");
     expect(pieces).toHaveAttribute("readonly");
@@ -150,7 +159,7 @@ describe("Sheets and sacks deduct and restock", () => {
     });
     const box = await openDialog(page, "Add Stock Grey Sack");
     expect(box.getByRole("button", { name: "Add Stock" })).toBeDisabled();
-    await page.user.type(box.getByRole("spinbutton"), "5");
+    await page.user.type(numberFields(box)[0], "5");
     await page.user.click(box.getByRole("button", { name: "Add 5 pcs" }));
     expect(await screen.findByText("Ledger closed")).toBeInTheDocument();
     await page.user.click(box.getByRole("button", { name: "Cancel" }));

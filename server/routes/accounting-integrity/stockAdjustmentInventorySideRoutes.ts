@@ -18,7 +18,7 @@ import {
   StockAdjustmentInventoryRefusal,
   applyStockAdjustmentInventorySide,
   planStockAdjustmentInventorySide,
-} from "../../services/accounting/stockAdjustmentInventorySide";
+} from "../../services/accounting/stock-adjustment-inventory-side/stockAdjustmentInventorySide";
 
 const PLAN_HASH = /^[0-9a-f]{64}$/;
 // Shape only: the handler keeps its confirm and plan hash checks and messages.

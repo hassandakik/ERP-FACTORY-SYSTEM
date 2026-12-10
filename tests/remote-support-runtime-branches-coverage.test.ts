@@ -9,12 +9,12 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-type Runtime = typeof import("../server/services/remoteSupportRuntime");
+type Runtime = typeof import("../server/services/remote-support-runtime/remoteSupportRuntime");
 
 async function boot(env: Record<string, string | undefined>): Promise<Runtime> {
   vi.resetModules();
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value as string);
-  return import("../server/services/remoteSupportRuntime");
+  return import("../server/services/remote-support-runtime/remoteSupportRuntime");
 }
 
 afterEach(() => {

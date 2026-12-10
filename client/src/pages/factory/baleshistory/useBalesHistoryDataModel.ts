@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useBalesHistoryUiState } from "./useBalesHistoryUiState";
+import { API } from "@/lib/api/endpoints";
 
 export function useBalesHistoryDataModel() {
   const balesHistoryUiState = useBalesHistoryUiState();
@@ -87,11 +88,11 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("DELETE", `/api/factory/bales/${id}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
       toast({ title: "Bale deleted" });
       setDeleteConfirm(null);
     },
@@ -108,7 +109,7 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("PATCH", `/api/factory/bales/${id}/status`, { status });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
       toast({ title: "Status updated" });
@@ -125,7 +126,7 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("PATCH", "/api/factory/bales/bulk-status", { ids, status });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
       setSelectedIds(new Set());
@@ -144,8 +145,8 @@ export function useBalesHistoryDataModel() {
       return await modeApiRequest("PATCH", `/api/factory/bales/${id}/product-name`, { name });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bales"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
       setEditingNameId(null);
       toast({ title: "Product name updated" });
     },
@@ -156,7 +157,7 @@ export function useBalesHistoryDataModel() {
   });
 
   const { data: returnToStockOrderInfo, isLoading: orderInfoLoading } = useQuery({
-    queryKey: companyQueryKey("/api/factory/bales", selectedCompany?.id, returnToStockBale?.bale?.id, "order-info"),
+    queryKey: companyQueryKey(API.factory.bales.path, selectedCompany?.id, returnToStockBale?.bale?.id, "order-info"),
     queryFn: async () => {
       if (!returnToStockBale) return null;
       const res = await modeApiRequest("GET", `/api/factory/bales/${returnToStockBale.bale.id}/order-info`);

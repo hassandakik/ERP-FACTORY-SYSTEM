@@ -3,7 +3,7 @@ import { customers, insertCustomerSchema, ledgerAccounts, type Customer, type In
 
 import { db, type DbTransaction } from "../../db";
 import { storage } from "../../storage";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { getCustomersWithBalances } from "./customerBalanceQuery";
 import { loadCustomerLedgerEntryRows } from "../../services/accounting/balances/customerLedgerStatement";
 import { CustomerRouteError } from "./customerErrors";
@@ -11,7 +11,7 @@ import {
   assertAccountChangeAllowed,
   countAccountLines,
   lockAccountRow,
-} from "../../services/accounting/accountHistoryPolicy";
+} from "../../services/accounting/account/accountHistoryPolicy";
 import type { CustomerAuditActor } from "./customerRequestContext";
 import { capturePcCustomerCreateTx, capturePcCustomerUpdateTx } from "./customerPcCapture";
 import { capturePcPartyDeleteTx, pcPartyDeleteSnapshotTx } from "../../offline/pcLocal/partyDeleteCapture";

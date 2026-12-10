@@ -3,7 +3,7 @@ import {
   applyFxUsdAdjustmentOverrides,
   normalizeFxUsdAdjustment,
   FxUsdAdjustmentOverrideError,
-} from "../server/services/accounting/fxCorrectionAmountOverrides";
+} from "../server/services/accounting/fx-revaluation-correction/fxCorrectionAmountOverrides";
 
 const lines = [
   { accountKind: "ledger" as const, accountId: 10, accountName: "CASH", currency: "CFA", adjustmentUsd: "-2520.83" },

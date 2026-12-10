@@ -2,11 +2,11 @@
 import { Trash2, Plus, Minus, PackageOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { BaleLogoPickerPopover } from "./BaleLogoPickerPopover";
-import { ActionsTableHead } from "../ActionsTableHead";
+import { ActionsTableHead } from "../shared/ActionsTableHead";
 import {
   qtyInputProps,
   qtyMinusProps,
@@ -78,9 +78,9 @@ export function StockEntryCartTable({
           <TableRow className="stock-entry-table-header bg-muted/30">
             <TableHead className="w-[40%]">Product</TableHead>
             <TableHead className="w-[15%] text-center">Bale Qty</TableHead>
-            <TableHead className="w-[15%] text-right">Kg / Bale</TableHead>
+            <TableHead className="w-[15%] text-end">Kg / Bale</TableHead>
             <TableHead className="w-[20%]">Finalized By</TableHead>
-            <ActionsTableHead className="w-[10%] text-right" />
+            <ActionsTableHead className="w-[10%] text-end" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -123,8 +123,7 @@ export function StockEntryCartTable({
                   >
                     <Minus className="h-3 w-3" />
                   </Button>
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={item.qty}
                     onChange={(e) => onSetQty(item.productId, parseInt(e.target.value) || 0)}
                     onKeyDown={(e) => handleCellKeyDown(e, item.productId, "qty")}
@@ -144,12 +143,11 @@ export function StockEntryCartTable({
               </TableCell>
               <TableCell>
                 <div className="flex items-center justify-end gap-1.5">
-                  <Input
-                    type="number"
+                  <NumericInput
                     value={item.weightPerBaleKg}
                     onChange={(e) => onUpdateWeight(item.productId, parseFloat(e.target.value) || 0)}
                     onKeyDown={(e) => handleCellKeyDown(e, item.productId, "weight")}
-                    className="h-7 w-16 text-right font-medium"
+                    className="h-7 w-16 text-end font-medium"
                     step="0.1"
                     {...weightInputProps(item)}
                   />
@@ -184,7 +182,7 @@ export function StockEntryCartTable({
                   />
                 </div>
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-end">
                 <Button
                   variant="ghost"
                   size="icon"

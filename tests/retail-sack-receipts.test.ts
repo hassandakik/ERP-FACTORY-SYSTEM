@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
-import { postRetailSupplierPurchase } from "../server/services/retail/retailSupplierPurchaseService";
+import { postRetailSupplierPurchase } from "../server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService";
 import { getRetailSupplierPurchaseDetail, listRetailSupplierPurchases } from "../server/services/retail/retailSupplierPurchaseHistory";
 import { parseRetailReceiptFilters } from "../server/services/retail/retailReceiptFilters";
 import { buildRetailSupplierReceiptLabelItems } from "../client/src/pages/retail/retailSupplierReceiptLabels";

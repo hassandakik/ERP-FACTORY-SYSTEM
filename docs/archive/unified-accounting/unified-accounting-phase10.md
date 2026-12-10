@@ -27,7 +27,7 @@ invent a past value for a mutable record.
 
 ### A. Historical financial workpaper
 
-Added `server/services/accounting/historicalFinancialWorkpaper.ts`.
+Added `server/services/accounting/historical-financial-workpaper/historicalFinancialWorkpaper.ts`.
 
 For a **single company explicitly selected in the authenticated session**
 and an ISO business date `asOfDate`:
@@ -165,7 +165,7 @@ a second independent accounting balance engine.
 
 ## API
 
-Registered in `server/routes/historicalAccountingRoutes.ts` and
+Registered in `server/routes/unified/historicalAccountingRoutes.ts` and
 `server/routes/applicationRoutes.ts`.
 
 | Method | Endpoint | Behavior |
@@ -184,7 +184,7 @@ backfill or correction route was added.
 
 ## UI and integrations
 
-New shared `client/src/pages/HistoricalAccounting.tsx`:
+New shared `client/src/pages/historical/HistoricalAccounting.tsx`:
 
 - ERP: `/accounting/history`
 - Factory: `/factory/accounting/history`

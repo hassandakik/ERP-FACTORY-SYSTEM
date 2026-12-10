@@ -1,7 +1,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
-import { OffloadDetailItemsAndCharges } from "@/pages/OffloadDetailItemsAndCharges";
+import { OffloadDetailItemsAndCharges } from "@/pages/offload-detail/OffloadDetailItemsAndCharges";
 import { SupplierDetailDialogTabsSection } from "@/pages/suppliers/SupplierDetailDialogTabsSection";
 import { supplierReturnsCopy } from "@/i18n/supplierReturnsTranslations";
 

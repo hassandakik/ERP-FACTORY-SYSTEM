@@ -133,8 +133,8 @@ Formatting corrections used `node node_modules/prettier/bin/prettier.cjs --write
 - `client/src/lib/priorityPrintPreflight.test.ts`
 - `client/src/lib/priorityPrintPreflight.ts`
 - `client/src/lib/labelHtml.ts` (formatting)
-- `client/src/pages/factory/PriorityScanLoadingControl.tsx` (formatting)
-- `server/routes/factory/customer-orders/priorityScanConfigRoutes.ts` (formatting)
+- `client/src/pages/factory/pendingloadings/PriorityScanLoadingControl.tsx` (formatting)
+- `server/routes/factory/customer-orders/priority-scan-config/priorityScanConfigRoutes.ts` (formatting)
 - `tests/automatic-priority-end-to-end-scenarios.test.ts`
 - `tests/automatic-priority-physical-deletion.test.ts`
 - `tests/automatic-priority-print-batch.test.ts`

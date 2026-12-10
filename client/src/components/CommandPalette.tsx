@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useLocation } from "wouter";
 import {
@@ -71,7 +72,7 @@ export function CommandPalette({
   // FactoryRoutes and PropertiesRoutes guard pages using user.role; their
   // command search must not grant a route based on a different role field.
   const shellRole = appMode === "factory" || appMode === "properties" ? (user?.role ?? "") : effectiveRole;
-  const canSeeAdminCommands = shellRole === "Admin" || shellRole === "Developer";
+  const canSeeAdminCommands = hasRolePermission(shellRole, "system.admin");
 
   const isControlled = externalOpen !== undefined;
   const open = isControlled ? externalOpen : internalOpen;
@@ -163,7 +164,9 @@ export function CommandPalette({
     );
     return buildEntries(factorySections, [
       ...accessibleExtras,
-      ...(shellRole === "Developer" ? [...FACTORY_ACCOUNTING_CONTEXT, ...FACTORY_MAINTENANCE_CONTEXT] : []),
+      ...(hasRolePermission(shellRole, "system.developer")
+        ? [...FACTORY_ACCOUNTING_CONTEXT, ...FACTORY_MAINTENANCE_CONTEXT]
+        : []),
     ]);
   }, [factorySections, factoryIsPinnedVisible, factoryIsHubTabVisible, shellRole]);
 
@@ -269,7 +272,7 @@ export function CommandPalette({
             }}
             data-testid="command-ask-ai"
           >
-            <Sparkles className="mr-2 h-4 w-4 text-primary" />
+            <Sparkles className="me-2 h-4 w-4 text-primary" />
             <div className="flex flex-col">
               <span>Ask AI Assistant</span>
               <span className="text-xs text-muted-foreground">Open the ERP AI chatbot</span>

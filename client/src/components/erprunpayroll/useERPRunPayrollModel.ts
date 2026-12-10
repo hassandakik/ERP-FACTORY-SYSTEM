@@ -6,6 +6,7 @@ import type { PayrollRun } from "./types";
 import { getRunDateHeaders } from "./erpRunPayrollDates";
 import { useERPRunPayrollMutations } from "./useERPRunPayrollMutations";
 import { useERPRunPayrollTemplateRows } from "./useERPRunPayrollTemplateRows";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function useERPRunPayrollModel() {
   const erpRunPayrollMutations = useERPRunPayrollMutations(printRun);
@@ -25,7 +26,7 @@ export function useERPRunPayrollModel() {
     const hasPayrollDed = totalPayrollDed > 0;
     const cur = hs.selectedCompany?.displayCurrency || "$";
     const fmt = (n: number) =>
-      `${cur}\u00A0${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      `${cur}\u00A0${formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
     const statusBadge =
       run.status === "PAID"

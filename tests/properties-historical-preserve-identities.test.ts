@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   groupHistoricalStockConflicts,
   historicalStockAssignments,
-} from "../server/services/intercompany/historicalOtwStockMapping";
+} from "../server/services/intercompany/payment-core/historicalOtwStockMapping";
 
 const item = (
   id: number,

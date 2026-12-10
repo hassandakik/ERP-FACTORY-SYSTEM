@@ -15,7 +15,7 @@ const required = {
     "eq(auditLog.companyId, companyId)",
     "getOperationalEventSnapshot",
   ],
-  "server/routes/authRoutes.ts": ["registerActivityOverviewRoutes"],
+  "server/routes/auth/authRoutes.ts": ["registerActivityOverviewRoutes"],
   "docs/archive/logging-phases-8-9.md": ["Phase 8", "Phase 9", "No schema migration"],
 };
 

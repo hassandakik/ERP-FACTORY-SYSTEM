@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProformaCapacitySnapshot } from "../server/routes/factory/customer-orders/proformaCapacity";
+import { buildProformaCapacitySnapshot } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
 import {
   allocateRemainingProformaLines,
   evaluateProformaArticleCapacity,

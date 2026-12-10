@@ -40,8 +40,8 @@ export function AdvanceTableRow({
         <span className="font-medium">{advance.employeeName}</span>
       </TableCell>
       <TableCell>{formatDisplayDate(advance.advanceDate)}</TableCell>
-      <TableCell className="text-right font-mono">{formatAmount(parseFloat(advance.amount))}</TableCell>
-      <TableCell className="text-right font-mono font-bold text-amber-600 dark:text-amber-400">
+      <TableCell className="text-end font-mono">{formatAmount(parseFloat(advance.amount))}</TableCell>
+      <TableCell className="text-end font-mono font-bold text-warning-soft-foreground">
         {formatAmount(parseFloat(advance.remainingBalance))}
       </TableCell>
       <TableCell>
@@ -55,13 +55,13 @@ export function AdvanceTableRow({
             Fully Paid
           </Badge>
         ) : (
-          <Badge variant="outline" className="border-amber-500 text-amber-500">
+          <Badge variant="outline" className="border-warning text-warning-soft-foreground">
             Outstanding
           </Badge>
         )}
       </TableCell>
       <TableCell className="text-sm text-muted-foreground max-w-[180px] truncate">{advance.notes || "—"}</TableCell>
-      <TableCell className="text-right">
+      <TableCell className="text-end">
         <div className="flex justify-end gap-1">
           {canReassignAdvance && (
             <Button
@@ -89,11 +89,12 @@ export function AdvanceTableRow({
               title="Record Repayment"
               data-testid={`button-repay-advance-${advance.id}`}
             >
-              <ArrowDownCircle className="h-4 w-4 text-green-600" />
+              <ArrowDownCircle className="h-4 w-4 text-success-soft-foreground" />
             </Button>
           )}
           {recordChanges.allowed && (
             <Button
+              aria-label="Delete"
               size="icon"
               variant="ghost"
               className="text-destructive"
@@ -104,6 +105,7 @@ export function AdvanceTableRow({
                   deleteAdvanceMutation.mutate(advance.id);
                 }
               }}
+              disabled={deleteAdvanceMutation.isPending}
               data-testid={`button-delete-advance-${advance.id}`}
             >
               <Trash2 className="h-4 w-4" />

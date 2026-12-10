@@ -78,7 +78,7 @@ if (voucherRoutes.includes("const companies = await storage.getAllCompanies()"))
   failures.push("voucherQueryRoutes still loads every company for supplier cross-company reads");
 }
 
-const offloadRoutes = read("server/routes/offloadRoutes.ts");
+const offloadRoutes = read("server/routes/debug/offloadRoutes.ts");
 for (const required of [
   "assertActiveCompanyAccess(req)",
   "offload.companyId !== access.activeCompanyId",

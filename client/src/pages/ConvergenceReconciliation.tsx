@@ -71,7 +71,7 @@ export default function ConvergenceReconciliation() {
     <div className="space-y-4 sm:p-4" data-testid="page-convergence-reconciliation">
       <PageHeader title="Convergence Reconciliation" subtitle="Check documents against the evidence behind them">
         <Button variant="outline" onClick={() => refetch()} disabled={isFetching} data-testid="button-refresh">
-          <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+          <RefreshCw className={`me-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </PageHeader>
@@ -104,7 +104,7 @@ export default function ConvergenceReconciliation() {
               </CardHeader>
               <CardContent>
                 {data.clean ? (
-                  <span className="flex items-center gap-2 font-medium text-emerald-600">
+                  <span className="flex items-center gap-2 font-medium text-success-soft-foreground">
                     <CheckCircle2 className="h-5 w-5" /> Everything agrees
                   </span>
                 ) : (
@@ -140,11 +140,11 @@ export default function ConvergenceReconciliation() {
                   <>
                     <Badge variant="outline" data-testid="badge-accounting-count">
                       <span>Accounting</span>
-                      <span className="ml-1">{accountingCount}</span>
+                      <span className="ms-1">{accountingCount}</span>
                     </Badge>
                     <Badge variant="outline" data-testid="badge-inventory-count">
                       <span>Inventory</span>
-                      <span className="ml-1">{inventoryCount}</span>
+                      <span className="ms-1">{inventoryCount}</span>
                     </Badge>
                   </>
                 )}
@@ -162,8 +162,8 @@ export default function ConvergenceReconciliation() {
                       <TableHead>Domain</TableHead>
                       <TableHead>Record</TableHead>
                       <TableHead>Finding</TableHead>
-                      <TableHead className="text-right">Expected</TableHead>
-                      <TableHead className="text-right">Recorded</TableHead>
+                      <TableHead className="text-end">Expected</TableHead>
+                      <TableHead className="text-end">Recorded</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -180,8 +180,8 @@ export default function ConvergenceReconciliation() {
                         <TableCell className="font-mono text-xs in-data-[mobile-cards=true]:break-all">
                           {entry.code}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs">{entry.expected}</TableCell>
-                        <TableCell className="text-right font-mono text-xs">{entry.actual}</TableCell>
+                        <TableCell className="text-end font-mono text-xs">{entry.expected}</TableCell>
+                        <TableCell className="text-end font-mono text-xs">{entry.actual}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

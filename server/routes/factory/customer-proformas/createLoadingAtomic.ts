@@ -1,8 +1,8 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../../db";
-import { writeDaybookEntry, recalculateOrderTotals } from "../_helpers";
+import { writeDaybookEntry, recalculateOrderTotals } from "../helpers/_helpers";
 import { syncLoadingStartedDaybookTotal } from "../customer-orders/loadingDaybookAmount";
-import { syncProformaReservations } from "../_stockReservationHelper";
+import { syncProformaReservations } from "../stock-allocation-v2/_stockReservationHelper";
 import {
   factoryBaleProducts,
   factoryBales,
@@ -12,7 +12,7 @@ import {
   customerOrderBales,
   customers,
 } from "@shared/schema";
-import { getProformaCapacitySnapshot } from "../customer-orders/proformaCapacity";
+import { getProformaCapacitySnapshot } from "../customer-orders/proforma-capacity/proformaCapacity";
 import { acquireProformaCapacityTransactionLock } from "../customer-orders/proformaCapacityConcurrency";
 import {
   allocateRemainingProformaLines,

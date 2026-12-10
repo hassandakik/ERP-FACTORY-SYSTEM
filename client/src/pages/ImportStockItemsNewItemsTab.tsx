@@ -37,7 +37,7 @@ export function NewItemsTab() {
         </CardHeader>
         <CardContent className="space-y-4">
           <Button variant="outline" onClick={downloadTemplate} data-testid="button-download-template">
-            <Download className="h-4 w-4 mr-2" />
+            <Download className="h-4 w-4 me-2" />
             Download Template
           </Button>
           <div className="space-y-2">
@@ -92,10 +92,10 @@ export function NewItemsTab() {
               <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b">
-                    <th className="text-left p-2 text-sm font-medium">Code</th>
-                    <th className="text-left p-2 text-sm font-medium">Name</th>
-                    <th className="text-left p-2 text-sm font-medium">Unit</th>
-                    <th className="text-left p-2 text-sm font-medium">Stock Group</th>
+                    <th className="text-start p-2 text-sm font-medium">Code</th>
+                    <th className="text-start p-2 text-sm font-medium">Name</th>
+                    <th className="text-start p-2 text-sm font-medium">Unit</th>
+                    <th className="text-start p-2 text-sm font-medium">Stock Group</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -121,7 +121,7 @@ export function NewItemsTab() {
                 disabled={isProcessing || errors.length > 0 || importComplete}
                 data-testid="button-import"
               >
-                <Upload className="h-4 w-4 mr-2" />
+                <Upload className="h-4 w-4 me-2" />
                 {isProcessing ? "Importing..." : "Import Stock Items"}
               </Button>
               {importComplete && (

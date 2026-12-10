@@ -8,7 +8,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "poimportacct";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let parentCompanyId: number;
 let supplierId: number;
 let childSupplierId: number;
@@ -158,6 +158,7 @@ beforeAll(async () => {
   const [supplier] = await db
     .insert(schema.suppliers)
     .values({
+      companyId: parentCompanyId,
       code: `${TEST_PREFIX.toUpperCase()}SUP`,
       legalName: `${TEST_PREFIX} Supplier`,
       email: `${TEST_PREFIX}@example.test`,

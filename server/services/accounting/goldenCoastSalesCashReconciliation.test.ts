@@ -15,22 +15,22 @@ import Decimal from "decimal.js";
 import {
   buildGoldenCoastPhase6SpecialLocationDeductionPosting,
   planGoldenCoastPhase6SpecialLocationDeduction,
-} from "./goldenCoastSpecialLocationDeduction";
-import type { GoldenCoastPhase5SalePlan } from "./goldenCoastPosSale";
+} from "./golden-coast/goldenCoastSpecialLocationDeduction";
+import type { GoldenCoastPhase5SalePlan } from "./golden-coast-pos-sale/goldenCoastPosSale";
 import {
   buildGoldenCoastPhase7TransferPostings,
   goldenCoastPhase7TransferDigest,
   parseGoldenCoastPhase7TransferInput,
   planGoldenCoastPhase7Transfer,
-} from "./goldenCoastHadiTransfer";
+} from "./golden-coast-hadi-transfer/goldenCoastHadiTransfer";
 import {
   GoldenCoastPhase10SettlementError,
   buildGoldenCoastPhase10SettlementPosting,
   goldenCoastPhase10SettlementDigest,
   parseGoldenCoastPhase10SettlementInput,
   planGoldenCoastPhase10Settlement,
-} from "./goldenCoastSalesCashSettlement";
-import { gcSalesCashPayableBalance, gcSalesCashSettleablePayable } from "./goldenCoastSalesCashPayable";
+} from "./golden-coast-sales-cash-settlement/goldenCoastSalesCashSettlement";
+import { gcSalesCashPayableBalance, gcSalesCashSettleablePayable } from "./golden-coast/goldenCoastSalesCashPayable";
 
 const COMPANY_ID = 7;
 const HADI_COMPANY_ID = 8;

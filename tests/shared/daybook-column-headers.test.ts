@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daybookColumnContract } from "@shared/daybookColumnHeaders";
-import { daybookHeaderOrder, daybookHeaderWhere } from "../../server/routes/daybookColumnFilterSql";
+import { daybookHeaderOrder, daybookHeaderWhere } from "../../server/routes/voucher/daybookColumnFilterSql";
 
 describe("ERP and Properties Daybook column contract", () => {
   it("binds mixed-row conditions without interpolating user values", () => {

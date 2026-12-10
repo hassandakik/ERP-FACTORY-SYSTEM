@@ -16,7 +16,7 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import {
   PaymentReceiptInputError,
   postPaymentReceiptVoucherTx,
-} from "../services/accounting/paymentReceiptVoucherPosting";
+} from "../services/accounting/payment-receipt-voucher-posting/paymentReceiptVoucherPosting";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import type { Phase9PaymentVoucherInputs } from "./paymentEnvelope.mjs";

@@ -20,6 +20,7 @@ import type {
   ProfitData,
 } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
+import { API } from "@/lib/api/endpoints";
 
 type GlobalErrorMarker = {
   _handledGlobally?: unknown;
@@ -112,9 +113,9 @@ export function useDashboardData() {
   // normalize only for this observer. Other screens use the exact same query
   // key and may already have cached either the envelope or a legacy bare array.
   const { data: allAccounts = [] } = useQuery<AccountsAllPayload<Account>, Error, Account[]>({
-    queryKey: ["/api/accounts/all", selectedCompany?.id],
+    queryKey: [API.accounts.all.path, selectedCompany?.id],
     queryFn: async () => {
-      const response = await modeApiRequest("GET", "/api/accounts/all");
+      const response = await modeApiRequest("GET", API.accounts.all.path);
       if (!response.ok) throw new Error("Failed to fetch accounts");
       return (await response.json()) as AccountsAllPayload<Account>;
     },

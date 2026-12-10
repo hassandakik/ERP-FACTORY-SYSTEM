@@ -24,7 +24,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const PREFIX = "wave17cretail";
 const TIMEZONE = "Pacific/Kiritimati"; // UTC+14: its business date is often not the UTC date
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let variantId = 0;
 
 async function purgeRetailRows(companyId: number) {

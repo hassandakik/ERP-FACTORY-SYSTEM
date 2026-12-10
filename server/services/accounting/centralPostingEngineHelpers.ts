@@ -1,7 +1,7 @@
 // Extracted from ./centralPostingEngine.ts
 import { createHash } from "crypto";
 import Decimal from "decimal.js";
-import type { VoucherEntryInsertFields, VoucherInsertFields } from "./accountingTypes";
+import type { VoucherEntryInsertFields, VoucherInsertFields } from "./account/accountingTypes";
 import { PostingValidationError } from "./postingValidationError";
 
 const TARGET_FIELDS = [

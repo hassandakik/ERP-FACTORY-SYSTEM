@@ -36,13 +36,13 @@ vi.mock("../server/services/accounting/inventoryControlAccount", () => ({
 vi.mock("../server/services/accounting/perpetualInventory/linkedJournal", () => ({
   ledgerAccountByCodeTx: vi.fn(),
 }));
-vi.mock("../server/services/factory/factoryVoucherPosting", () => ({ postFactoryVoucherTx: vi.fn() }));
+vi.mock("../server/services/factory/factory-voucher-posting/factoryVoucherPosting", () => ({ postFactoryVoucherTx: vi.fn() }));
 vi.mock("../server/services/inventory/databaseStockMovementAdapter", () => ({
   createDatabaseStockMovementAdapter: vi.fn(),
 }));
 vi.mock("../server/services/inventory/stockMovementIntegrityService", () => ({ postStockMovementTx: vi.fn() }));
 
-import { registerErpSupplierReturnRoutes } from "../server/routes/erpSupplierReturnRoutes";
+import { registerErpSupplierReturnRoutes } from "../server/routes/debug/erpSupplierReturnRoutes";
 
 type Handler = (req: unknown, res: unknown, next: () => void) => unknown;
 const routes = new Map<string, Handler[]>();

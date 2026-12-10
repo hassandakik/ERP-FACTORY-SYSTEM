@@ -31,7 +31,7 @@ import { adjustInventory } from "../../inventoryHelper";
 import { MoneyDecimal, toMoney, type MoneyInput } from "../../lib/money";
 import { firstRow, resultRows } from "../../lib/queryResult";
 import { postInventoryMovementJournalTx } from "../accounting/perpetualInventory/inventoryMovementJournal";
-import { restoreIssuedValueTx, reverseReceivedValueTx, reversalDate } from "./valueExactReversal";
+import { restoreIssuedValueTx, reverseReceivedValueTx, reversalDate } from "./value-exact-reversal/valueExactReversal";
 
 const ZERO = new MoneyDecimal(0);
 

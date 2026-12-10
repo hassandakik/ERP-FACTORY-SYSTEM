@@ -154,8 +154,8 @@ export function FactoryAllContainersReport() {
                   <TableHead>Container #</TableHead>
                   <TableHead>Supplier</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Total KG</TableHead>
-                  <TableHead className="text-right">Goods Value</TableHead>
+                  <TableHead className="text-end">Total KG</TableHead>
+                  <TableHead className="text-end">Goods Value</TableHead>
                 </TableRow>
               </TableHeader>
               {groups.map(([key, group]) => (
@@ -167,10 +167,10 @@ export function FactoryAllContainersReport() {
                         <TableCell className="font-mono text-xs">{container.containerNumber}</TableCell>
                         <TableCell className="text-sm">{container.supplierName || "No Supplier"}</TableCell>
                         <TableCell className="text-xs">{factoryReportStatus(container.status)}</TableCell>
-                        <TableCell className="text-right font-mono text-xs">
+                        <TableCell className="text-end font-mono text-xs">
                           {formatQty(number(container.totalKg) ?? 0, 3)} kg
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs">
+                        <TableCell className="text-end font-mono text-xs">
                           {amount
                             ? `${formatGoods(amount.amount, container.currencyCode || "USD")}${amount.estimated ? " *" : ""}`
                             : "—"}
@@ -182,7 +182,7 @@ export function FactoryAllContainersReport() {
                     <TableCell colSpan={3}>
                       {group.name} — {group.rows.length} containers
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs">{formatQty(group.weight, 3)} kg</TableCell>
+                    <TableCell className="text-end font-mono text-xs">{formatQty(group.weight, 3)} kg</TableCell>
                     <TableCell />
                   </TableRow>
                 </TableBody>

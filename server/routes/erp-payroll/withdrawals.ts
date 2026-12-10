@@ -1,5 +1,5 @@
-import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "./payrollPaymentCurrency";
-import { ZambiaVoucherRateError } from "../../services/accounting/zambiaVoucherRatePolicy";
+import { payrollPaymentRate, payrollPaymentLines, payrollPaymentMeta } from "../../services/payroll/payrollPaymentCurrency";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
 /**
  * payrollRoutes: PayrollWithdrawal endpoints.
  *
@@ -13,14 +13,14 @@ import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { withdrawEmployeeInput } from "./payrollWriteSchemas";
-import { syncEmployeeBalancesFromEntries } from "../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../helpers/_helpers";
 import { bankAccounts, employees, ledgerAccounts } from "@shared/schema";
 import {
   erpRequestSourceId,
   pairLines,
   postErpVoucherTx,
   sessionPostingActor,
-} from "../../services/accounting/erpVoucherPosting";
+} from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { parseMoneyInput } from "../../lib/money";
 
 export function registerPayrollWithdrawalRoutes(app: Express) {

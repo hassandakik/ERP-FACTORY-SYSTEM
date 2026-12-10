@@ -92,7 +92,7 @@ export function NotificationsCenterPopoverSection({
           {totalBadge > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-0.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center pointer-events-none"
+              className="absolute -top-0.5 -end-0.5 h-4 min-w-4 px-0.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center pointer-events-none"
               data-testid="badge-notif-count"
             >
               {totalBadge > 99 ? "99+" : totalBadge}
@@ -170,12 +170,12 @@ export function NotificationsCenterPopoverSection({
             >
               {tab.label}
               {tab.id === "intercompany" && (icCountData?.count ?? 0) > 0 && (
-                <span className="ml-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
+                <span className="ms-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
                   {icCountData!.count}
                 </span>
               )}
               {tab.id === "all" && (unreadData?.count ?? 0) > 0 && (
-                <span className="ml-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
+                <span className="ms-1 inline-flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold">
                   {unreadData!.count}
                 </span>
               )}

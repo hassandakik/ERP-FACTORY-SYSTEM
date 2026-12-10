@@ -1,5 +1,6 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 import type { Phase3SharedUiEntry } from "./sharedUiPhase3TranslationTypes";
+import { isUsableTranslationEntry } from "./translationTemplateSafety";
 
 type TemplateMatcher = {
   parts: readonly string[];
@@ -90,12 +91,10 @@ function captureTemplateValues(value: string, parts: readonly string[]): string[
 export function createPhase3TemplateTranslator(entries: readonly Phase3SharedUiEntry[]) {
   const matchers: readonly TemplateMatcher[] = entries.flatMap((entry) => {
     if (!entry.en.includes("${")) return [];
+    // A template whose fixed text is only separators or a single short word
+    // would match unrelated sentences and capture table data.
+    if (!isUsableTranslationEntry(entry.en, [entry.ar, entry.fr])) return [];
     const parts = splitTemplate(entry.en);
-    const staticText = parts.join("");
-
-    // A template containing only business values/separators should not become
-    // a broad matcher that can capture arbitrary table data.
-    if (!/[A-Za-z]/.test(staticText)) return [];
 
     return [
       {

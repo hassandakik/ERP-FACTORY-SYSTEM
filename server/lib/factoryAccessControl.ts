@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
@@ -125,7 +126,8 @@ export async function getFactoryAccessState(req: Request): Promise<FactoryAccess
  */
 export function hasExplicitNormalUserFactoryGrant(state: FactoryAccessState | null): boolean {
   return (
-    state?.role === "Normal User" &&
+    !!state &&
+    hasRolePermission(state.role, "company.normal_user") &&
     state.explicitFactoryAccess === true &&
     state.hasFactoryAccess &&
     !state.fullAccess &&

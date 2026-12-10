@@ -1,12 +1,14 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
 import { factoryDispatchTranslations } from "./factoryDispatchTranslations";
+import { formDialogTranslations } from "./formDialogTranslations";
 
 type SharedEntry = Record<ApplicationLanguage, string>;
 
 /** Exact UI labels only. Stored business values remain protected. */
 export const sharedInterfaceTranslations: SharedEntry[] = [
   ...factoryDispatchTranslations,
+  ...formDialogTranslations,
   { en: "Qty / Container", ar: "الكمية لكل حاوية", fr: "Quantité par conteneur" },
   { en: "Total KG", ar: "إجمالي الكيلوغرامات", fr: "Poids total (kg)" },
   { en: "Shortages", ar: "النواقص", fr: "Manquants" },
@@ -114,7 +116,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Customer Orders", ar: "طلبات العملاء", fr: "Commandes clients" },
   { en: "Customer Proformas", ar: "الفواتير الأولية للعملاء", fr: "Proformas clients" },
   { en: "Sheets & Sacks", ar: "الأغطية والأكياس", fr: "Feuilles et sacs" },
-  { en: "Workers", ar: "العمال", fr: "Travailleurs" },
+  { en: "Workers", ar: "العمال", fr: "Ouvriers" },
   { en: "Payroll", ar: "الرواتب", fr: "Paie" },
   { en: "Properties", ar: "العقارات", fr: "Propriétés" },
   { en: "Units", ar: "الوحدات", fr: "Unités" },
@@ -143,12 +145,12 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Recent Sales", ar: "المبيعات الأخيرة", fr: "Ventes récentes" },
   { en: "Payment Method", ar: "طريقة الدفع", fr: "Mode de paiement" },
   { en: "Cash", ar: "نقدي", fr: "Espèces" },
-  { en: "Credit", ar: "آجل", fr: "Crédit" },
+  { en: "Credit", ar: "دائن", fr: "Crédit" },
   { en: "Amount Paid", ar: "المبلغ المدفوع", fr: "Montant payé" },
   { en: "Balance Due", ar: "الرصيد المستحق", fr: "Solde dû" },
   { en: "Complete Sale", ar: "إتمام البيع", fr: "Finaliser la vente" },
   { en: "Void Sale", ar: "إلغاء البيع", fr: "Annuler la vente" },
-  { en: "Receipt", ar: "الإيصال", fr: "Reçu" },
+  { en: "Receipt", ar: "قبض", fr: "Encaissement" },
   { en: "Print Receipt", ar: "طباعة الإيصال", fr: "Imprimer le reçu" },
 
   // Shared actions and filters
@@ -160,7 +162,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Filters", ar: "عوامل التصفية", fr: "Filtres" },
   { en: "Clear Filters", ar: "مسح عوامل التصفية", fr: "Effacer les filtres" },
   { en: "Apply Filters", ar: "تطبيق عوامل التصفية", fr: "Appliquer les filtres" },
-  { en: "All", ar: "الكل", fr: "Tous" },
+  { en: "All", ar: "الكل", fr: "Tout" },
   { en: "Active", ar: "نشط", fr: "Actif" },
   { en: "Inactive", ar: "غير نشط", fr: "Inactif" },
   { en: "Pending", ar: "قيد الانتظار", fr: "En attente" },
@@ -184,6 +186,11 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Save Changes", ar: "حفظ التغييرات", fr: "Enregistrer les modifications" },
   { en: "Cancel", ar: "إلغاء", fr: "Annuler" },
   { en: "Close", ar: "إغلاق", fr: "Fermer" },
+  // Accessible names of icon-only buttons (aria-label), translated at runtime.
+  { en: "Show password", ar: "إظهار كلمة المرور", fr: "Afficher le mot de passe" },
+  { en: "Hide password", ar: "إخفاء كلمة المرور", fr: "Masquer le mot de passe" },
+  { en: "Helpful", ar: "مفيد", fr: "Utile" },
+  { en: "Not helpful", ar: "غير مفيد", fr: "Pas utile" },
   { en: "Confirm", ar: "تأكيد", fr: "Confirmer" },
   { en: "Continue", ar: "متابعة", fr: "Continuer" },
   { en: "Back", ar: "رجوع", fr: "Retour" },
@@ -237,7 +244,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Export Excel (Filtered)", ar: "تصدير Excel (النتائج المصفاة)", fr: "Exporter vers Excel (résultats filtrés)" },
   { en: "Export Excel (Session)", ar: "تصدير Excel (الجلسة)", fr: "Exporter vers Excel (session)" },
   { en: "Export PDF (Session)", ar: "تصدير PDF (الجلسة)", fr: "Exporter en PDF (session)" },
-  { en: "Template download failed", ar: "فشل تنزيل النموذج", fr: "Échec du téléchargement du modèle" },
+  { en: "Template download failed", ar: "فشل تنزيل القالب", fr: "Échec du téléchargement du modèle" },
   {
     en: "Export Excel (System Sales Form)",
     ar: "تصدير Excel (نموذج مبيعات النظام)",
@@ -389,7 +396,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Description", ar: "الوصف", fr: "Description" },
   { en: "Category", ar: "الفئة", fr: "Catégorie" },
   { en: "Location", ar: "الموقع", fr: "Emplacement" },
-  { en: "Company", ar: "الشركة", fr: "Entreprise" },
+  { en: "Company", ar: "الشركة", fr: "Société" },
   { en: "Customer", ar: "العميل", fr: "Client" },
   { en: "Supplier", ar: "المورد", fr: "Fournisseur" },
   { en: "Product", ar: "المنتج", fr: "Produit" },
@@ -711,7 +718,7 @@ export const sharedInterfaceTranslations: SharedEntry[] = [
   { en: "Status sheet pages", ar: "صفحات ورقة الحالة", fr: "Pages de la feuille de statut" },
   { en: "Stock allocation sections", ar: "أقسام تخصيص المخزون", fr: "Sections d’affectation du stock" },
   { en: "Factory supplier sections", ar: "أقسام موردي المصنع", fr: "Sections fournisseurs de l’usine" },
-  { en: "Worker sections", ar: "أقسام العمال", fr: "Sections des travailleurs" },
+  { en: "Worker sections", ar: "أقسام العمال", fr: "Sections des ouvriers" },
   { en: "Factory payroll sections", ar: "أقسام رواتب المصنع", fr: "Sections de la paie de l’usine" },
   { en: "Factory worker details", ar: "تفاصيل عامل المصنع", fr: "Détails du travailleur de l’usine" },
   { en: "Factory worker list sections", ar: "أقسام قائمة عمال المصنع", fr: "Sections de la liste des travailleurs" },

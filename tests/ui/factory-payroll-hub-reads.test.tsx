@@ -2,7 +2,7 @@ import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import { renderPage, type RenderPageOptions } from "./pageHarness";
 import { queryClient } from "@/lib/queryClient";
-import FactoryPayrollHub from "@/pages/factory/FactoryPayrollHub";
+import FactoryPayrollHub from "@/pages/factory/payroll-hub/FactoryPayrollHub";
 
 const worker = {
   id: 7,

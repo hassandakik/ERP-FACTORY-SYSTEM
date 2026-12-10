@@ -7,7 +7,7 @@ import { db } from "../../db";
 import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { PostingValidationError } from "../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
 import { sendInventoryCutoverRefusal } from "../../services/accounting/perpetualInventory/cutoverRefusal";
 import { reverseVoucherTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { capturePcReversalTx, pcReversalSnapshotTx } from "./reversalPcCapture";

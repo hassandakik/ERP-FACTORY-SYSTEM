@@ -106,7 +106,7 @@ describe("Sales Report Cost Profit", () => {
 
     // The all-time view (empty dates) is the one that loads the reconciliation diagnostic.
     window.history.replaceState(null, "", "/sales-report?startDate=&endDate=");
-    const { default: SalesReport } = await import("@/pages/SalesReport");
+    const { default: SalesReport } = await import("@/pages/sales-report/SalesReport");
     renderWithProviders(<SalesReport />);
 
     await waitFor(() => expect(api.callsTo("GET", "/api/sales-report/cogs-reconciliation")).not.toHaveLength(0));

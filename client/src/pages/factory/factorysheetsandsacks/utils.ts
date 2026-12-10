@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 /**
  * Pure helpers and lookup tables for the FactorySheetsAndSacks page.
  *
@@ -21,7 +22,7 @@ export const COLOR_PRESETS = [
 ] as const;
 
 export function fmt(n: string | number) {
-  return parseFloat(String(n) || "0").toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatNumber(parseFloat(String(n) || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function fmtInt(n: string | number | null | undefined) {

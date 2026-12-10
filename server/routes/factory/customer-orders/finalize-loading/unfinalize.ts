@@ -4,13 +4,14 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
 import { getClientDate } from "../../../../lib/dateUtils";
 import { db } from "../../../../db";
 import { requireAuth } from "../../../../auth";
-import { writeDaybookEntry } from "../../_helpers";
+import { writeDaybookEntry } from "../../helpers/_helpers";
 import {
   factoryBales,
   customerOrders,
@@ -24,7 +25,7 @@ import {
 import { eq, and, sql } from "drizzle-orm";
 import { syncFactoryInvoiceTx } from "../../../../services/accounting/perpetualInventory/factoryInvoice";
 import { hasLiveFinancialTripTx } from "../../../../services/factory/dispatchTripFinancialGuards";
-import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../../services/accounting/voucher-retirement/voucherRetirement";
 import { z } from "zod";
 import {
   emptyBody,
@@ -56,7 +57,7 @@ export function registerOrderUnfinalizeRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
 
         const role = (session.currentRole || session.role || "").toLowerCase();
-        if (role !== "admin" && role !== "owner" && role !== "developer") {
+        if (!hasRolePermissionIgnoringCase(role, "company.privileged")) {
           return res.status(403).json({ message: "Only admin/owner can force-sync bale statuses" });
         }
 

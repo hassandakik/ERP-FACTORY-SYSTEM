@@ -1,6 +1,6 @@
 /**
  * GET /api/factory/v5/stock-allocation in its paginated SQL form
- * (server/routes/factory/registerFactoryStockAllocationV5PaginationRoutes.ts)
+ * (server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts)
  * against real rows in one rolled-back transaction per test.
  *
  * Pinned: page/offset paging and headers, totals over the filtered set,

@@ -70,6 +70,12 @@ describe("isProtectedAccountingRequest", () => {
     ["PATCH", "/api/payroll/runs/8", { action: "pay" }],
     ["patch", "/api/factory/payrolls/2/mark-paid", {}],
     ["PATCH", "/api/factory/payrolls/2/fix-accounting", {}],
+    // Audit S-05: money/stock creates that replay through a durable operation.
+    ["POST", "/api/factory/supplier-fx-transfers", { fromAmount: "10" }],
+    ["POST", "/api/factory/suppliers/4/bulk-fx-settlement", { totalAmount: "10" }],
+    ["POST", "/api/factory/suppliers/4/bulk-fx-settlement", { totalAmount: "10", dryRun: false }],
+    ["POST", "/api/bale-transfers", { items: [] }],
+    ["POST", "/api/waste-dispatches", { items: [] }],
   ])("protects %s %s", (method, url, data) => {
     expect(rules.isProtectedAccountingRequest(method, url, data)).toBe(true);
   });
@@ -104,6 +110,10 @@ describe("isProtectedAccountingRequest", () => {
     ["POST", "/api/factory/pos/sale", "text", "an operational write without an object body"],
     ["DELETE", "/api/inter-company-transfers", {}, "a transfer delete"],
     ["POST", "/api/simple-company-transfer", null, "a transfer without a body"],
+    ["POST", "/api/factory/suppliers/4/bulk-fx-settlement", { dryRun: true }, "a bulk FX preview"],
+    ["POST", "/api/factory/suppliers/4/bulk-fx-settlement/x", {}, "a longer bulk FX path"],
+    ["DELETE", "/api/factory/supplier-fx-transfers", {}, "an FX transfer delete"],
+    ["PUT", "/api/bale-transfers", {}, "a bale transfer PUT"],
   ])("leaves %s %s alone (%s)", (method, url, data) => {
     expect(rules.isProtectedAccountingRequest(method, url, data)).toBe(false);
   });

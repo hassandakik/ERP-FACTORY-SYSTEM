@@ -91,7 +91,7 @@ runs with offline mode on.
 files with the most uncovered lines after a full backend coverage run (the
 ranking is a report, not a committed baseline; the last snapshot, taken at
 `5ea0d04c`, is in git history as `config/backend-coverage-gap-baseline.json`). The top four are the historical sales-cost repair modules in
-`server/services/inventory/historicalSalesCostRepair*.ts` (about 1,000 lines at
+`server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair*.ts` (about 1,000 lines at
 0%), which makes them the first Phase 2 target.
 
 ## Removal candidates

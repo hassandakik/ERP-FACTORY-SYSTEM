@@ -18,8 +18,8 @@ import {
   RetailApprovalReuseError,
   verifyRetailApprovalToken,
 } from "../../services/retail/retailDiscountApproval";
-import { effectiveManualDiscountPercent, hasManualAdjustment } from "../../services/retail/retailPricing";
-import { listActiveRetailPromotions } from "../../services/retail/retailPromotions";
+import { effectiveManualDiscountPercent, hasManualAdjustment } from "../../services/retail/retail-pricing/retailPricing";
+import { listActiveRetailPromotions } from "../../services/retail/retail-promotions/retailPromotions";
 import { loadRetailSettings } from "../../services/retail/retailSettings";
 import {
   createRetailSaleInTx,
@@ -27,7 +27,7 @@ import {
   prepareRetailSalePricing,
   type RetailSaleInput,
   type RetailSaleLineRequest,
-} from "../../services/retail/retailSaleService";
+} from "../../services/retail/retail-sale/retailSaleService";
 import { aggregateRetailCartItems } from "../../services/retail/retailStockMath";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { saleInput } from "./registerRetailCartRoutes";

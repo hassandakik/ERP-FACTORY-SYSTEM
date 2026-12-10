@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
 import { companies, locations } from "@shared/schema";
@@ -5,7 +6,7 @@ import { requireAuth, requireNonPOS } from "../auth";
 import { db } from "../db";
 import { requireRetailLocationScope } from "./pos/retailLocationAccess";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { getRetailDashboard, runRetailAudit } from "../services/retail/retailReporting";
+import { getRetailDashboard, runRetailAudit } from "../services/retail/retail/retailReporting";
 import {
   getRetailStockReport,
   getRetailVariantSalesReport,
@@ -115,7 +116,7 @@ async function reportLocation(req: Request, res: Response, companyId: number, co
   const requested = parseOptionalPositiveInteger(req.query.locationId);
   const scope = await requireRetailLocationScope(req, res, companyId, requested);
   if (!scope) return null;
-  if (scope.role === "POS" || (companyWide && scope.locations)) {
+  if (hasRolePermission(scope.role, "pos.terminal") || (companyWide && scope.locations)) {
     res.status(403).json({ message: "This report requires company-wide Retail access." });
     return null;
   }

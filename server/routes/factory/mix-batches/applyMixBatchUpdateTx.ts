@@ -3,7 +3,7 @@ import type { Request } from "express";
 import { logAudit } from "../../helpers/auditHelpers";
 import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
-import { writeDaybookEntry } from "../_helpers";
+import { writeDaybookEntry } from "../helpers/_helpers";
 import { factoryDaybookEntries, factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { recordFactoryStockValueEventTx } from "../../../services/factory/factoryStockValueEvents";

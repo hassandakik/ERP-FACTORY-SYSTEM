@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-import { insertLog } from "../server/routes/factory/factorySheetsAndSacksRoutes";
+import { insertLog } from "../server/routes/factory/sheets-and-sacks/factorySheetsAndSacksRoutes";
 
 function fakeClient() {
   const query = vi.fn(async () => ({ rows: [] }));

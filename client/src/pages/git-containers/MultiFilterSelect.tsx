@@ -56,7 +56,7 @@ export function MultiFilterSelect({
           data-testid={testId}
         >
           <span className="truncate">{triggerLabel}</span>
-          <ChevronDown className="h-3 w-3 shrink-0 ml-1 opacity-50" />
+          <ChevronDown className="h-3 w-3 shrink-0 ms-1 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-56 p-1" align="start">

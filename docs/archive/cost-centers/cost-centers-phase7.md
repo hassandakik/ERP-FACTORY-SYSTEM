@@ -103,7 +103,7 @@ The same panel is available beneath Reports in:
   evidence, status immutability, source-total constraints and audit columns.
 - `migrations/meta/_journal.json`: registered immediately after Phase 6.
 - `shared/schema/cost-centers.ts`: Drizzle Phase 7 batch and evidence types.
-- `server/routes/costCenterHistoricalRoutes.ts`: historical filters,
+- `server/routes/cost-center-historical/costCenterHistoricalRoutes.ts`: historical filters,
   dry run, immutable batch recheck, atomic manual application, audit,
   read-only USD/native reconciliation, batch details and list.
 - `server/routes/applicationRoutes.ts`: registers Phase 7 endpoints before
@@ -113,7 +113,7 @@ The same panel is available beneath Reports in:
 - `client/src/components/financial/CostCenterHistorical.tsx`: same
   responsive workflow for ERP and Factory, including typed APPLY
   confirmation, preview details and batch history.
-- `client/src/pages/CostCenters.tsx`: mounts the new shared UI.
+- `client/src/pages/cost-centers/CostCenters.tsx`: mounts the new shared UI.
 
 ## API contract
 

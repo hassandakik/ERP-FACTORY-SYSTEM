@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { type Express, type Request, type Response } from "express";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -118,7 +119,7 @@ export async function handlePosSaleEdit(
     }
     // Editing another cashier's assigned-location sale must not expose COGS,
     // profits, ledger accounts or internal stock valuations in the response.
-    if (req.user?.role === "POS" && result.status === 200 && result.body?.voucher) {
+    if (hasRolePermission(req.user?.role, "pos.terminal") && result.status === 200 && result.body?.voucher) {
       const voucher = result.body.voucher;
       const safeVoucher = {
         id: voucher.id,

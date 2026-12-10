@@ -49,7 +49,7 @@ import express from "express";
 import request from "supertest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { registerWhatsAppRoutes } from "../server/routes/whatsappRoutes";
+import { registerWhatsAppRoutes } from "../server/routes/whatsapp/whatsappRoutes";
 
 const PERMISSION = "exp_whatsapp_send";
 

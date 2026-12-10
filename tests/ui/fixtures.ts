@@ -112,6 +112,7 @@ export function buildSupplier(overrides: Partial<Wire<Supplier>> = {}): Wire<Sup
   const id = overrides.id ?? nextId("supplier");
   return {
     id,
+    companyId: 1,
     code: `SUP-${id}`,
     legalName: `Supplier ${id}`,
     email: `supplier${id}@example.test`,

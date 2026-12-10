@@ -9,6 +9,8 @@ import {
   captureCompanyMutationSnapshot,
 } from "./companyCacheScope";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
 /* ── Timezone-aware date utility ───────────────────────────────────────────── */
 // Stores the configured timezone for the current company.
 // Defaults to the browser's local timezone so behaviour is unchanged until a
@@ -68,7 +70,7 @@ export let _redirectFn: ((href: string) => void) | null = null;
 
 // Routes that must never trigger session verification to avoid recursion or
 // interfering with the login flow itself.
-export const AUTH_PATHS = new Set(["/api/auth/me", "/api/auth/login", "/api/auth/logout", "/api/csrf-token"]);
+export const AUTH_PATHS = new Set([API.auth.me.path, "/api/auth/login", "/api/auth/logout", "/api/csrf-token"]);
 
 export function expiredSessionResponse(): Response {
   return new Response(JSON.stringify({ message: "Session expired", code: "SESSION_EXPIRED" }), {
@@ -85,11 +87,11 @@ export function setFactoryAccountingModuleAccess(allowed: boolean | null): void 
 
 export function isFactoryAccountingRead(pathname: string | null, method: string): boolean {
   if (method !== "GET" || !pathname) return false;
-  return pathname === "/api/ledger-accounts" || pathname === "/api/bank-accounts";
+  return pathname === API.ledgerAccounts.list.path || pathname === API.bankAccounts.list.path;
 }
 
 export function isFactoryAccountsAllRead(pathname: string | null, method: string): boolean {
-  return method === "GET" && pathname === "/api/accounts/all";
+  return method === "GET" && pathname === API.accounts.all.path;
 }
 
 export function emptyJsonArrayResponse(): Response {
@@ -129,7 +131,7 @@ export function getAppDate(): string {
       // Invalid timezone string — fall through to browser local
     }
   }
-  return new Date().toLocaleDateString("en-CA");
+  return toIsoLocalDate(new Date());
 }
 
 export function isNetworkError(error: unknown): boolean {

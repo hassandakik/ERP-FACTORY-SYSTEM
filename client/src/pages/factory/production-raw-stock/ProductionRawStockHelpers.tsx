@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { useSupplierCategoriesData } from "./useSupplierCategoriesData";
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 
 const categoryTrigger = (id: number) => ({
   className: "h-7 w-40 text-xs",
@@ -137,7 +137,7 @@ export function SupplierCategoriesDialog({ open, onClose }: { open: boolean; onC
                     disabled={!newCatName.trim() || createMutation.isPending}
                     data-testid="button-create-category"
                   >
-                    <Plus className="h-4 w-4 mr-1" />
+                    <Plus className="h-4 w-4 me-1" />
                     Add
                   </Button>
                 </div>

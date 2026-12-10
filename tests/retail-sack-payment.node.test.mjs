@@ -4,7 +4,7 @@ import {
   allocateSackPayment,
   sackPaymentMoney,
   sackPaymentCents,
-} from "../server/services/retail/factorySackPaymentModel.mjs";
+} from "../server/services/retail/retail-sack-custody/factorySackPaymentModel.mjs";
 test("partial and full allocations conserve receipt cents across subsequent payments", () => {
   const opening = { 7: "100.01", 8: "0.99" };
   const after = allocateSackPayment(

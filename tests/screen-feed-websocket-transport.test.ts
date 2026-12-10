@@ -17,16 +17,16 @@ import {
   cleanupScreenFeedWebSocket,
   handleScreenFeedWebSocketMessage,
   screenFeedSocketKey,
-} from "../server/services/screenFeedWebSocketTransport";
+} from "../server/services/screen-feed-web-socket-transport/screenFeedWebSocketTransport";
 import {
   registerRemoteControlTab,
   resetRemoteControlSessionStateForTests,
-} from "../server/services/remoteControlSessionService";
+} from "../server/services/remote-control-session/remoteControlSessionService";
 import {
   getRemoteSupportRuntimeSnapshot,
   resetRemoteSupportMetrics,
   updateRemoteSupportFlags,
-} from "../server/services/remoteSupportRuntime";
+} from "../server/services/remote-support-runtime/remoteSupportRuntime";
 
 type Message = Record<string, unknown>;
 function fakeSocket(open = true) {

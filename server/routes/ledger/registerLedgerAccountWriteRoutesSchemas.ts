@@ -41,7 +41,7 @@ export const updateLedgerAccountInput = {
   params: stringIdParams,
   query: emptyQuery,
   body: z.strictObject({
-    // Sent by client/src/pages/useLegacyAccountGroupsState.ts; not used (the path id wins).
+    // Sent by client/src/pages/account-groups/useLegacyAccountGroupsState.ts; not used (the path id wins).
     id: z.unknown().optional(),
     companyId: z.number().optional(),
     name: z.string().optional(),

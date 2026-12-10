@@ -92,6 +92,8 @@ export interface JournalVoucherToEdit {
   notes?: string | null;
   optional?: boolean;
   effectiveDate?: string | null;
+  /** Sent back on save so a stale edit is refused (client/src/lib/voucherEditVersion.ts). */
+  editVersion?: string | null;
 }
 
 export type JournalFormData = z.infer<typeof journalFormSchema>;

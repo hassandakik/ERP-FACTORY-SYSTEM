@@ -13,7 +13,7 @@ vi.mock("../server/lib/permissionMiddleware", () => ({
 
 const { registerScreenFeedRoutes } = await import("../server/routes/screenFeedRoutes");
 const { restoreRemoteSupportBootDefaults, updateRemoteSupportFlags } =
-  await import("../server/services/remoteSupportRuntime");
+  await import("../server/services/remote-support-runtime/remoteSupportRuntime");
 
 function appForRole(role: string) {
   const app = express();

@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,63 +12,31 @@ import { BulkDialogsContent } from "./BulkDialogsContent";
 export type { BulkDialogsProps } from "./BulkDialogsTypes";
 
 export function BulkDialogs({
-  bulkDepositDialogOpen,
-  setBulkDepositDialogOpen,
-  bulkDepositDate,
-  setBulkDepositDate,
-  bulkDepositNotes,
-  setBulkDepositNotes,
+  deposit,
+  withdrawal,
+  bonus,
   employeeStaff,
-  bulkDepositSelections,
-  bulkDepositAmounts,
-  setBulkDepositAmounts,
-  handleSelectAllEmployees,
-  handleToggleEmployeeDeposit,
-  bulkDepositTotal,
-  validSelectedEmployees,
-  bulkDepositMutation,
-  bulkWithdrawalDialogOpen,
-  setBulkWithdrawalDialogOpen,
-  bulkWithdrawalDate,
-  setBulkWithdrawalDate,
-  bulkWithdrawalAccountType,
-  setBulkWithdrawalAccountType,
-  bulkWithdrawalAccountId,
-  setBulkWithdrawalAccountId,
-  bulkWithdrawalNotes,
-  setBulkWithdrawalNotes,
-  bulkWithdrawalAmounts,
-  setBulkWithdrawalAmounts,
-  bulkWithdrawalMutation,
   cashAccounts,
   bankAccounts,
-  bulkBonusDialogOpen,
-  setBulkBonusDialogOpen,
-  bulkBonusStep,
-  setBulkBonusStep,
-  bulkBonusDate,
-  setBulkBonusDate,
-  bulkBonusNotes,
-  setBulkBonusNotes,
-  bulkBonusAutoMonth,
-  setBulkBonusAutoMonth,
-  bulkBonusAutoStart,
-  setBulkBonusAutoStart,
-  bulkBonusAutoEnd,
-  setBulkBonusAutoEnd,
-  autoCalculateBonuses,
-  bulkBonusAutoLoading,
-  bulkBonusAutoPctLocationId,
-  setBulkBonusAutoPctLocationId,
-  bulkBonusAmounts,
-  setBulkBonusAmounts,
-  pendingBonuses,
-  bulkBonusBreakdowns,
-  bulkBonusMutation,
-  handlePrintBulkBonus,
   locations,
   allCompanyLocations,
 }: BulkDialogsProps) {
+  const {
+    bulkDepositDialogOpen,
+    setBulkDepositDialogOpen,
+    bulkDepositDate,
+    setBulkDepositDate,
+    bulkDepositNotes,
+    setBulkDepositNotes,
+    bulkDepositSelections,
+    bulkDepositAmounts,
+    setBulkDepositAmounts,
+    handleSelectAllEmployees,
+    handleToggleEmployeeDeposit,
+    bulkDepositTotal,
+    validSelectedEmployees,
+    bulkDepositMutation,
+  } = deposit;
   const { formatAmount } = useCurrencyContext();
 
   return (
@@ -124,9 +93,9 @@ export function BulkDialogs({
                         />
                       </TableHead>
                       <TableHead>Employee</TableHead>
-                      <TableHead className="text-right">Monthly Salary</TableHead>
-                      <TableHead className="text-right min-w-[150px]">Deposit Amount</TableHead>
-                      <TableHead className="text-right">Current Balance</TableHead>
+                      <TableHead className="text-end">Monthly Salary</TableHead>
+                      <TableHead className="text-end min-w-[150px]">Deposit Amount</TableHead>
+                      <TableHead className="text-end">Current Balance</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -158,10 +127,9 @@ export function BulkDialogs({
                               </div>
                             )}
                           </TableCell>
-                          <TableCell className="text-right font-mono">{formatAmount(salary)}</TableCell>
-                          <TableCell className="text-right">
-                            <Input
-                              type="number"
+                          <TableCell className="text-end font-mono">{formatAmount(salary)}</TableCell>
+                          <TableCell className="text-end">
+                            <NumericInput
                               min="0"
                               step="0.01"
                               inputMode="decimal"
@@ -174,12 +142,12 @@ export function BulkDialogs({
                                   [emp.id]: event.target.value,
                                 }))
                               }
-                              className="ml-auto h-8 w-32 text-right font-mono"
+                              className="ms-auto h-8 w-32 text-end font-mono"
                               aria-label={`Deposit amount for ${emp.firstName} ${emp.lastName}`}
                               data-testid={`input-bulk-deposit-amount-${emp.id}`}
                             />
                           </TableCell>
-                          <TableCell className="text-right font-mono text-muted-foreground">
+                          <TableCell className="text-end font-mono text-muted-foreground">
                             {formatAmount(parseFloat(emp.calculatedBalance || "0"))}
                           </TableCell>
                         </TableRow>
@@ -194,7 +162,7 @@ export function BulkDialogs({
               <div className="text-sm">
                 <span className="text-muted-foreground">Total deposit: </span>
                 <span className="font-semibold font-mono">{formatAmount(bulkDepositTotal)}</span>
-                <span className="text-muted-foreground ml-2">
+                <span className="text-muted-foreground ms-2">
                   ({validSelectedEmployees.length} employee{validSelectedEmployees.length !== 1 ? "s" : ""})
                 </span>
               </div>
@@ -223,55 +191,20 @@ export function BulkDialogs({
 
       {/* Bulk Withdrawal Dialog */}
       <BulkDialogsContent
+        withdrawal={withdrawal}
         bankAccounts={bankAccounts}
-        bulkWithdrawalAccountId={bulkWithdrawalAccountId}
-        bulkWithdrawalAccountType={bulkWithdrawalAccountType}
-        bulkWithdrawalAmounts={bulkWithdrawalAmounts}
-        bulkWithdrawalDate={bulkWithdrawalDate}
-        bulkWithdrawalDialogOpen={bulkWithdrawalDialogOpen}
-        bulkWithdrawalMutation={bulkWithdrawalMutation}
-        bulkWithdrawalNotes={bulkWithdrawalNotes}
         cashAccounts={cashAccounts}
         employeeStaff={employeeStaff}
         formatAmount={formatAmount}
-        setBulkWithdrawalAccountId={setBulkWithdrawalAccountId}
-        setBulkWithdrawalAccountType={setBulkWithdrawalAccountType}
-        setBulkWithdrawalAmounts={setBulkWithdrawalAmounts}
-        setBulkWithdrawalDate={setBulkWithdrawalDate}
-        setBulkWithdrawalDialogOpen={setBulkWithdrawalDialogOpen}
-        setBulkWithdrawalNotes={setBulkWithdrawalNotes}
       />
 
       {/* Bulk Bonus Dialog */}
       <BulkBonusDialog
+        bonus={bonus}
         formatAmount={formatAmount}
-        bulkBonusDialogOpen={bulkBonusDialogOpen}
-        setBulkBonusStep={setBulkBonusStep}
-        setBulkBonusDialogOpen={setBulkBonusDialogOpen}
-        bulkBonusStep={bulkBonusStep}
-        bulkBonusDate={bulkBonusDate}
-        setBulkBonusDate={setBulkBonusDate}
-        bulkBonusNotes={bulkBonusNotes}
-        setBulkBonusNotes={setBulkBonusNotes}
-        bulkBonusAutoMonth={bulkBonusAutoMonth}
-        setBulkBonusAutoMonth={setBulkBonusAutoMonth}
-        bulkBonusAutoStart={bulkBonusAutoStart}
-        setBulkBonusAutoStart={setBulkBonusAutoStart}
-        bulkBonusAutoEnd={bulkBonusAutoEnd}
-        setBulkBonusAutoEnd={setBulkBonusAutoEnd}
-        autoCalculateBonuses={autoCalculateBonuses}
-        bulkBonusAutoLoading={bulkBonusAutoLoading}
-        bulkBonusAutoPctLocationId={bulkBonusAutoPctLocationId}
-        setBulkBonusAutoPctLocationId={setBulkBonusAutoPctLocationId}
         locations={locations}
         allCompanyLocations={allCompanyLocations}
         employeeStaff={employeeStaff}
-        pendingBonuses={pendingBonuses}
-        bulkBonusBreakdowns={bulkBonusBreakdowns}
-        bulkBonusAmounts={bulkBonusAmounts}
-        setBulkBonusAmounts={setBulkBonusAmounts}
-        handlePrintBulkBonus={handlePrintBulkBonus}
-        bulkBonusMutation={bulkBonusMutation}
       />
     </>
   );

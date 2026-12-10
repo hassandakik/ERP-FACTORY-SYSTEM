@@ -230,7 +230,7 @@ export async function changedFilesForEvent(env) {
 
 async function main() {
   const filters = parseFilters(process.env.PATH_FILTERS);
-  let changed = null;
+  let changed;
   let reason;
   try {
     ({ files: changed, reason } = await changedFilesForEvent(process.env));

@@ -1,5 +1,5 @@
 // Extracted from ./MixBatchListMixBatchList.tsx
-import { labelled } from "../factoryA11yProps";
+import { labelled } from "../shared/factoryA11yProps";
 import { MixIntegrityAuditControls } from "./MixIntegrityAuditControls";
 import { Button } from "@/components/ui/button";
 import { CardHeader, CardTitle } from "@/components/ui/card";
@@ -60,7 +60,7 @@ export function MixBatchListHeader({
     <CardHeader className="flex flex-col gap-4 border-b border-border/50 bg-linear-to-r from-amber-50/55 via-card to-card p-4 dark:from-amber-500/5 dark:via-card dark:to-card sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
       <div className="min-w-0 space-y-1">
         <CardTitle className="flex items-center gap-2.5 text-lg font-bold tracking-tight sm:text-xl">
-          <Layers className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <Layers className="h-5 w-5 shrink-0 text-warning-soft-foreground" />
           Recent Mix Batches
         </CardTitle>
         <p className="text-xs text-muted-foreground">Historical list of blends and their cost origins</p>
@@ -123,7 +123,7 @@ export function MixBatchListHeader({
             disabled={
               isLoading || isExportingExcel || mixBatches.length === 0 || (exportPeriod === "month" && !exportMonth)
             }
-            className="h-10 gap-2 rounded-xl border-emerald-500/40 bg-emerald-500/5 font-bold text-emerald-700 shadow-sm hover:bg-emerald-500/10 dark:text-emerald-300"
+            className="h-10 gap-2 rounded-xl border-success-soft-border bg-success-soft font-bold text-success-soft-foreground shadow-sm hover:bg-success-soft"
             data-testid="button-export-mix-batch-cost-excel"
           >
             {isExportingExcel ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}

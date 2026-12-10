@@ -74,8 +74,8 @@ export function PosSettingsTab() {
       <Card className="p-6">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
-            <div className="p-3 bg-green-500/10 rounded-lg">
-              <Upload className="h-6 w-6 text-green-500" />
+            <div className="p-3 bg-success-soft rounded-lg">
+              <Upload className="h-6 w-6 text-success-soft-foreground" />
             </div>
             <div>
               <h3 className="font-semibold" data-testid="text-pos-excel-import-title">

@@ -252,7 +252,7 @@
   {
     "en": "voucherDate must be a valid YYYY-MM-DD date",
     "ar": "يجب أن يكون تاريخ السند تاريخًا صالحًا بالتنسيق YYYY-MM-DD",
-    "fr": "La date du bon doit être une date valide au format YYYY-MM-DD"
+    "fr": "La date de la pièce doit être une date valide au format YYYY-MM-DD"
   },
   {
     "en": "Deleted stock adjustments cannot be changed",
@@ -1530,9 +1530,14 @@
     "fr": "Réévaluation des devises — {0}"
   },
   {
-    "en": "Only Excel files (.xlsx, .xls) are allowed",
-    "ar": "يُسمح فقط بملفات Excel بصيغتي .xlsx و.xls",
-    "fr": "Seuls les fichiers Excel (.xlsx, .xls) sont autorisés"
+    "en": "Only Excel workbooks (.xlsx) or CSV files (.csv) are allowed",
+    "ar": "يُسمح فقط بمصنفات Excel ‏(.xlsx) أو ملفات CSV ‏(.csv)",
+    "fr": "Seuls les classeurs Excel (.xlsx) ou les fichiers CSV (.csv) sont autorisés"
+  },
+  {
+    "en": "Legacy Excel .xls files are not supported. Save the file as Excel Workbook (.xlsx) or CSV (.csv) and upload it again.",
+    "ar": "ملفات Excel القديمة بصيغة .xls غير مدعومة. احفظ الملف كمصنف Excel ‏(.xlsx) أو CSV ‏(.csv) ثم ارفعه مرة أخرى.",
+    "fr": "Les anciens fichiers Excel .xls ne sont pas pris en charge. Enregistrez le fichier au format Classeur Excel (.xlsx) ou CSV (.csv) puis importez-le à nouveau."
   },
   {
     "en": "Description is required.",
@@ -2573,7 +2578,7 @@
   {
     "en": "Loading history...",
     "ar": "جارٍ تحميل السجل...",
-    "fr": "Chargement de l’historique..."
+    "fr": "Chargement de l'historique..."
   },
   {
     "en": "Rule Versions",

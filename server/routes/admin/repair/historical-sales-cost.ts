@@ -15,14 +15,14 @@ import {
   applyHistoricalSalesCostRepair,
   buildHistoricalSalesCostRepairDryRun,
   getHistoricalSalesCostRepairRun,
-} from "../../../services/inventory/historicalSalesCostRepair";
+} from "../../../services/inventory/historical-sales-cost-repair/historicalSalesCostRepair";
 import {
   HISTORICAL_SALES_COST_PARTIAL_APPLY_MODE,
   applyHistoricalSalesCostPartial,
   previewHistoricalSalesCostPartialApply,
   rollbackHistoricalSalesCostPartial,
   verifyHistoricalSalesCostPartialApply,
-} from "../../../services/inventory/historicalSalesCostPartialApply";
+} from "../../../services/inventory/historical-sales-cost-partial-apply/historicalSalesCostPartialApply";
 import {
   repairConcurrency,
   actor,

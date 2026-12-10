@@ -1,7 +1,7 @@
 // Extracted from ./voucherJournalRoutes.ts to keep that module under the source-size cap.
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
-import { recalculateOrderTotals } from "../factory/_helpers";
+import { recalculateOrderTotals } from "../factory/helpers/_helpers";
 import { customerBalances, customerOrderCharges, customerOrders } from "@shared/schema";
 import type Decimal from "decimal.js";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../lib/money";

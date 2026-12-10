@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import PressingHourlyTargets from "@/pages/factory/PressingHourlyTargets";
-import { localHour, resultStatus } from "@/pages/factory/usePressingHourlyTargetsState";
+import PressingHourlyTargets from "@/pages/factory/bale-stock-entry/PressingHourlyTargets";
+import { localHour, resultStatus } from "@/pages/factory/bale-stock-entry/usePressingHourlyTargetsState";
 
 const harness = vi.hoisted(() => ({ toast: vi.fn() }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
@@ -75,13 +75,14 @@ describe("Pressing weekly KG schedule editor", () => {
     expect(JSON.parse(String((init as RequestInit).body))).toEqual({ weekday: 3, targetsKg });
   });
 
-  it("refuses a negative hourly value before sending anything", async () => {
+  it("does not accept a negative hourly value", async () => {
     mockServer(true);
     renderTargets();
     fireEvent.click(await screen.findByTestId("pressing-open-daily-schedule"));
-    fireEvent.change(await screen.findByLabelText("Monday target for 09:00–10:00"), { target: { value: "-1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Monday schedule" }));
-    await waitFor(() => expect(harness.toast).toHaveBeenCalled());
+    const field = await screen.findByLabelText("Monday target for 09:00–10:00");
+    // The KG field is a NumericInput with min 0: the minus sign is dropped as it is typed.
+    fireEvent.change(field, { target: { value: "-1" } });
+    expect(field).toHaveValue("1");
     expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
   });
 

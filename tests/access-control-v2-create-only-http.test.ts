@@ -97,12 +97,12 @@ function writeRoutes(): Array<{ method: string; path: string }> {
   return routes;
 }
 
-function send(agent: request.SuperAgentTest, method: string, url: string, body: object = {}): request.Test {
+function send(agent: ReturnType<typeof request.agent>, method: string, url: string, body: object = {}): request.Test {
   const verb = method.toLowerCase() as "post" | "put" | "patch" | "delete";
   return agent[verb](url).send(body);
 }
 
-async function signIn(ctx: TestContext, prefix: string): Promise<request.SuperAgentTest> {
+async function signIn(ctx: TestContext, prefix: string): Promise<ReturnType<typeof request.agent>> {
   const agent = request.agent(ctx.app);
   const login = await agent
     .post("/api/auth/login")
@@ -124,7 +124,7 @@ describe("Create Only enforcement over HTTP", () => {
   let ctx: TestContext;
   let staleCtx: TestContext;
   let otherCtx: TestContext;
-  let agent: request.SuperAgentTest;
+  let agent: ReturnType<typeof request.agent>;
 
   beforeAll(async () => {
     // Mount the same global write guards as production (server/index.ts).

@@ -10,8 +10,8 @@ import { holdLinkedReceiptTx, loadLinkedReceiptHoldStateTx } from "./holdLinkedR
 import { bindLinkedReceiptCorrectionAdapters } from "./linkedReceiptCorrectionAdapters";
 import { assertTradeAccess, rejectEdit, withTradeScope, type EditIdentity } from "./tradeSync";
 import { requireReceivingPairPermission } from "./receivingAccess";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
-import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
+import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 
 export type LinkedReceiptRequest = {
   action:"suspend"|"restore"|"correct-date";expectedVersion:number;expectedPostingDate:string;

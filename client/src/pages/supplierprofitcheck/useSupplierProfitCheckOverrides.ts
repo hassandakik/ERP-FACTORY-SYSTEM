@@ -5,6 +5,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
 import { type ProfitSourceType, type SupplierOption, useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
 import { deriveProfitCheckState } from "./safeModel";
+import { API } from "@/lib/api/endpoints";
 
 interface BulkOverride {
   stockItemId: number;
@@ -28,7 +29,7 @@ export function useSupplierProfitCheckOverrides() {
   // parent company, matching PO/container supplier selection. Keep this cache
   // distinct from strict supplier pickers used by accounting workflows.
   const { data: scopedSuppliers = [] } = useQuery<SupplierOption[]>({
-    queryKey: ["/api/suppliers", companyId, "allow-parent-fallback"],
+    queryKey: [API.suppliers.list.path, companyId, "allow-parent-fallback"],
     enabled: !!companyId,
     queryFn: async () => {
       const response = await fetch("/api/suppliers?allowParentFallback=true", { credentials: "include" });

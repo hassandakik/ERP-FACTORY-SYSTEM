@@ -43,17 +43,17 @@ export function PropertyRentalMobileSummary({
         {
           label: isPropertiesRental ? "TO COLLECT" : "OUTSTANDING",
           value: `${summaryMoney(totals.totalOwed)}`,
-          valueClassName: isPropertiesRental ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400",
+          valueClassName: isPropertiesRental ? "text-success-soft-foreground" : "text-destructive-soft-foreground",
         },
         {
           label: isPropertiesRental ? "OWED TO TENANTS" : "CREDIT",
           value: `${summaryMoney(totals.totalCredit)}`,
-          valueClassName: isPropertiesRental ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400",
+          valueClassName: isPropertiesRental ? "text-destructive-soft-foreground" : "text-success-soft-foreground",
         },
         {
           label: isPropertiesRental ? "GUARANTEE HELD" : "TOTAL GUARANTEE",
           value: guaranteeValue,
-          valueClassName: isPropertiesRental ? "text-red-600 dark:text-red-400" : undefined,
+          valueClassName: isPropertiesRental ? "text-destructive-soft-foreground" : undefined,
         },
         { label: usesRentExpensePaidBasis ? "TOTAL PAID · LEDGER BASIS" : paidLabel, value: paidValue },
       ]}

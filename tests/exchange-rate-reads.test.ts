@@ -16,13 +16,13 @@ import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { pool } from "../server/db";
-import { getOrFetchFxRateToUsd } from "../server/routes/factory/_helpers";
-import { getLatestCfaPerUsd } from "../server/services/accounting/latestCfaPerUsd";
+import { getOrFetchFxRateToUsd } from "../server/routes/factory/helpers/_helpers";
+import { getLatestCfaPerUsd } from "../server/services/accounting/cash-bank-translation-rates/latestCfaPerUsd";
 import {
   FactoryFxRepairPlanHashRequiredError,
   applyFactoryFxLegacyRepair,
   planFactoryFxLegacyRepair,
-} from "../server/services/factory/factoryFxLegacyRepair";
+} from "../server/services/factory/factory-fx-legacy-repair/factoryFxLegacyRepair";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { getLatestExchangeRate } from "../server/storage/accounting/exchange-rates";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
@@ -31,7 +31,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = "wave17crates";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceScope("wave17c-rates-test", work);
 

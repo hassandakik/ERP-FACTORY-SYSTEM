@@ -1,4 +1,5 @@
 // Extracted from ./registerSalesAndStockMovementReportRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { addInventoryValues } from "../../lib/inventoryMath";
@@ -8,8 +9,8 @@ import { requireAuth } from "../../auth";
 import { companies, containerOffloads, containers, suppliers, vouchers } from "@shared/schema";
 import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../lib/money";
-import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linkedOffloadReadModel";
-import { excludeSelectedReportDestinations, readLinkedContainerReportRows } from "./readLinkedContainerReportRows";
+import { hasLinkedOffloadReadSchema } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
+import { excludeSelectedReportDestinations, readLinkedContainerReportRows } from "../../services/stats/readLinkedContainerReportRows";
 
 export function registerContainerReportRoutes(app: Express) {
   app.get("/api/reports/containers", requireAuth, async (req, res) => {
@@ -19,7 +20,7 @@ export function registerContainerReportRoutes(app: Express) {
       const { status, supplierId, startDate, endDate, allCompanies, specificCompanyId } = req.query;
       let reportCompanyIds = [companyId];
       if (allCompanies === "true") {
-        const isDeveloper = req.user?.role === "Developer";
+        const isDeveloper = hasRolePermission(req.user?.role, "system.developer");
         const companyIds = isDeveloper
           ? (await storage.getAllCompanies()).map((company) => company.id)
           : (await storage.getUserCompaniesWithRoles(req.user!.id)).map((membership) => membership.companyId);
@@ -29,7 +30,7 @@ export function registerContainerReportRoutes(app: Express) {
         if (!Number.isInteger(requestedCompanyId) || requestedCompanyId <= 0) {
           return res.status(400).json({ message: "Invalid company selected" });
         }
-        if (req.user?.role !== "Developer" && requestedCompanyId !== companyId) {
+        if (!hasRolePermission(req.user?.role, "system.developer") && requestedCompanyId !== companyId) {
           const memberships = await storage.getUserCompaniesWithRoles(req.user!.id);
           if (!memberships.some((membership) => membership.companyId === requestedCompanyId)) {
             return res.status(403).json({ message: "No access to the requested company" });

@@ -96,7 +96,7 @@ export function AppTopBar({
         data-slot="app-top-bar-actions"
         // Shrinkable: with 44px touch controls on a pinned-sidebar tablet the row is ~20px over,
         // so the company switcher truncates instead of the theme toggle leaving the viewport.
-        className="ml-auto flex min-w-0 flex-nowrap items-center gap-0.5 sm:gap-1.5"
+        className="ms-auto flex min-w-0 flex-nowrap items-center gap-0.5 sm:gap-1.5"
       >
         {extraActions && <div className="hidden items-center sm:flex">{extraActions}</div>}
 

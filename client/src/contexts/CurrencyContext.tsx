@@ -1,4 +1,4 @@
-import { useContext, ReactNode } from "react";
+import { useContext, useMemo, ReactNode } from "react";
 import {
   convertForeignToUsd,
   convertUsdToDisplay,
@@ -25,45 +25,41 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     setCurrency,
   } = useCurrencyProviderState();
 
-  const toggleCurrency = () => {
-    if (!displayCurrency) return;
-    setCurrency(selectedCurrency === baseCurrency ? (displayCurrency as Currency) : (baseCurrency as Currency));
-  };
-
-  const displayState = { selectedCurrency, baseCurrency, displayCurrency, exchangeRate };
-
-  const convertToDisplay = (usdAmount: number): number => convertUsdToDisplay(displayState, usdAmount);
-
-  const convertToUSD = (amount: number): number => convertForeignToUsd(displayState, amount);
-
-  const formatAmountRaw = (amount: number | string | null | undefined): string =>
-    formatNativeMoney(amount, selectedCurrency);
-
-  const formatTransactionAmount = (amount: number | string | null | undefined, currency: string): string =>
-    formatNativeMoney(amount, currency);
-
-  const formatHistoricalBaseAmount = (amount: number | string | null | undefined): string =>
-    formatNativeMoney(amount, "USD");
-
-  const formatAmount = (amount: number | string | null | undefined, currency?: Currency): string =>
-    formatUsdAmountIn(displayState, amount, currency);
-
-  const formatCashAmount = (amount: number | string | null | undefined): string =>
-    formatBaseCashAmount(displayState, amount);
-
-  const formatCurrentCashTranslation = (
-    nativeAmount: number | string | null | undefined,
-    nativeCurrency: string
-  ): string => formatCurrentCashTranslationFor(displayState, nativeAmount, nativeCurrency);
-
-  const formatNewTransactionPreview = (amount: number | string | null | undefined): string =>
-    formatNewTransactionPreviewFor(displayState, amount);
+  // Rebuilt only when the currency state changes, so the 99 consumers of this
+  // context do not re-render on unrelated provider renders.
+  const helpers = useMemo(() => {
+    const displayState = { selectedCurrency, baseCurrency, displayCurrency, exchangeRate };
+    return {
+      toggleCurrency: () => {
+        if (!displayCurrency) return;
+        setCurrency(selectedCurrency === baseCurrency ? (displayCurrency as Currency) : (baseCurrency as Currency));
+      },
+      convertToDisplay: (usdAmount: number): number => convertUsdToDisplay(displayState, usdAmount),
+      convertToUSD: (amount: number): number => convertForeignToUsd(displayState, amount),
+      formatAmountRaw: (amount: number | string | null | undefined): string =>
+        formatNativeMoney(amount, selectedCurrency),
+      formatTransactionAmount: (amount: number | string | null | undefined, currency: string): string =>
+        formatNativeMoney(amount, currency),
+      formatHistoricalBaseAmount: (amount: number | string | null | undefined): string =>
+        formatNativeMoney(amount, "USD"),
+      formatAmount: (amount: number | string | null | undefined, currency?: Currency): string =>
+        formatUsdAmountIn(displayState, amount, currency),
+      formatCashAmount: (amount: number | string | null | undefined): string =>
+        formatBaseCashAmount(displayState, amount),
+      formatCurrentCashTranslation: (
+        nativeAmount: number | string | null | undefined,
+        nativeCurrency: string
+      ): string => formatCurrentCashTranslationFor(displayState, nativeAmount, nativeCurrency),
+      formatNewTransactionPreview: (amount: number | string | null | undefined): string =>
+        formatNewTransactionPreviewFor(displayState, amount),
+    };
+  }, [selectedCurrency, baseCurrency, displayCurrency, exchangeRate, setCurrency]);
 
   return (
     <CurrencyContextValueProvider
       selectedCurrency={selectedCurrency}
       setCurrency={setCurrency}
-      toggleCurrency={toggleCurrency}
+      toggleCurrency={helpers.toggleCurrency}
       exchangeRate={exchangeRate}
       isLoadingRate={isLoadingRate}
       isLoadingCompany={isLoadingCompany}
@@ -71,15 +67,15 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       displayCurrency={displayCurrency}
       isMultiCurrency={isMultiCurrency}
       hasExchangeRate={hasExchangeRate}
-      formatAmount={formatAmount}
-      formatAmountRaw={formatAmountRaw}
-      formatCashAmount={formatCashAmount}
-      formatTransactionAmount={formatTransactionAmount}
-      formatHistoricalBaseAmount={formatHistoricalBaseAmount}
-      formatCurrentCashTranslation={formatCurrentCashTranslation}
-      formatNewTransactionPreview={formatNewTransactionPreview}
-      convertToDisplay={convertToDisplay}
-      convertToUSD={convertToUSD}
+      formatAmount={helpers.formatAmount}
+      formatAmountRaw={helpers.formatAmountRaw}
+      formatCashAmount={helpers.formatCashAmount}
+      formatTransactionAmount={helpers.formatTransactionAmount}
+      formatHistoricalBaseAmount={helpers.formatHistoricalBaseAmount}
+      formatCurrentCashTranslation={helpers.formatCurrentCashTranslation}
+      formatNewTransactionPreview={helpers.formatNewTransactionPreview}
+      convertToDisplay={helpers.convertToDisplay}
+      convertToUSD={helpers.convertToUSD}
       children={children}
     />
   );

@@ -1,8 +1,9 @@
 // Extracted from ./advanceManagementRoutes.ts to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { parseOptionalId } from "../../lib/parseId";
 import { HttpError, sendHttpError } from "../../lib/httpHandlers";
 import { logAudit } from "../helpers/auditHelpers";
-import { retireVouchersForRequestTx } from "../../services/accounting/voucherRetirement";
+import { retireVouchersForRequestTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
@@ -47,7 +48,7 @@ export function registerAdvanceDeleteRoutes(app: Express) {
     async (req: Request, res: Response) => {
       try {
         const currentRole = req.session.currentRole;
-        if (currentRole !== "Admin" && currentRole !== "Owner" && currentRole !== "Developer") {
+        if (!hasRolePermission(currentRole, "company.privileged")) {
           return res.status(403).json({ message: "Only Admin or Owner can delete advances" });
         }
         const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);

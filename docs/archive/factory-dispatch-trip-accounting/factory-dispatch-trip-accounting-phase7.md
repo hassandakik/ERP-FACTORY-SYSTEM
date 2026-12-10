@@ -81,16 +81,16 @@ The approval fingerprint intentionally ignores independent *manual ERP PO file-d
 ## Implemented/updated files
 
 **Backend**
-- `server/routes/factory/customer-orders/loadingDispatchOrderReconciliationModel.ts` — deterministic pure all-truck comparison, anomaly detection, exact money and approval fingerprint.
-- `server/routes/factory/customer-orders/loadingDispatchOrderReconciliationData.ts` — company-scoped financial/physical snapshot reader; validates linked source voucher IDs, fingerprints, and amounts.
-- `server/routes/factory/customer-orders/loadingDispatchOrderReconciliationRoutes.ts` — preview, atomic shortage correction and signed snapshot approval.
+- `server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationModel.ts` — deterministic pure all-truck comparison, anomaly detection, exact money and approval fingerprint.
+- `server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchOrderReconciliationData.ts` — company-scoped financial/physical snapshot reader; validates linked source voucher IDs, fingerprints, and amounts.
+- `server/routes/factory/customer-orders/loading-dispatch-order-reconciliation/loadingDispatchOrderReconciliationRoutes.ts` — preview, atomic shortage correction and signed snapshot approval.
 - `server/routes/factory/customer-orders/loadingDispatchComparisonRoutes.ts` — invoice-number field included in shared order snapshot.
 - `server/routes/factory/customer-orders/bale-scanning/remove.ts` — reject the old unsafe per-bale dispatch correction.
-- `server/routes/factoryRoutes.ts` and `config/route-manifest.json` — register exactly three new routes.
+- `server/routes/factory/factoryRoutes.ts` and `config/route-manifest.json` — register exactly three new routes.
 
 **Frontend**
-- `client/src/pages/factory/FactoryDispatchOrderFinancialReview.tsx` — combined order/trip amounts, remaining differences, finance/voucher status, manual ERP file warnings, approval reason and signoff.
-- `client/src/pages/factory/FactoryLoadingDispatchCompare.tsx` — mounted the new panel on the existing **All Trips** comparison view; removed sequential DELETE calls, added one atomic, approved shortfall removal.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryDispatchOrderFinancialReview.tsx` — combined order/trip amounts, remaining differences, finance/voucher status, manual ERP file warnings, approval reason and signoff.
+- `client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompare.tsx` — mounted the new panel on the existing **All Trips** comparison view; removed sequential DELETE calls, added one atomic, approved shortfall removal.
 
 **Schema and deferred SQL**
 - `shared/schema/factory/dispatch-financials.ts` — typed approval columns/check constraints; no new separate invoice or receivable table.

@@ -8,6 +8,7 @@ import { loadColVisibility } from "./utils";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { QueryClient } from "@tanstack/query-core";
 import type { useSupplierProfitCheckContext } from "./useSupplierProfitCheckContext";
+import { API } from "@/lib/api/endpoints";
 
 export type ProfitSourceType = "all" | "proforma" | "otw_containers";
 
@@ -113,14 +114,14 @@ export function useSupplierProfitCheckInputs(
   const { data: suppliers = [] } = useQuery<SupplierOption[]>({
     queryKey: ["/api/suppliers-all-spc"],
     queryFn: async () => {
-      const response = await fetch("/api/suppliers", { credentials: "include" });
+      const response = await fetch(API.suppliers.list.path, { credentials: "include" });
       return response.ok ? ((await response.json()) as SupplierOption[]) : [];
     },
     staleTime: 5 * 60 * 1000,
   });
 
   const { data: stockGroups = [] } = useQuery<StockGroupOption[]>({
-    queryKey: ["/api/stock-groups", companyId],
+    queryKey: [API.stockGroups.list.path, companyId],
     enabled: !!companyId,
     queryFn: async () => {
       const response = await fetch(`/api/stock-groups?companyId=${companyId}`, { credentials: "include" });
@@ -137,7 +138,7 @@ export function useSupplierProfitCheckInputs(
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/suppliers", companyId] });
+      queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path, companyId] });
       toast({ title: "Supplier stock group updated" });
     },
     onError: (error: unknown) =>
@@ -149,7 +150,7 @@ export function useSupplierProfitCheckInputs(
   });
 
   const { data: proformas = [] } = useQuery<ProformaOption[]>({
-    queryKey: ["/api/suppliers", supplierId, "proformas"],
+    queryKey: [API.suppliers.list.path, supplierId, "proformas"],
     enabled: !!supplierId && sourceType === "proforma",
     queryFn: async () => {
       const response = await fetch(`/api/suppliers/${supplierId}/proformas`, { credentials: "include" });

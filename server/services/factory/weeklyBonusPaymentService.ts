@@ -7,10 +7,10 @@ import type { DbTransaction } from "../../db";
 import { db } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
 import { resultRows } from "../../lib/queryResult";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { writeDaybookEntry } from "./factoryDaybookWriter";
 import { logAudit } from "../../routes/helpers/auditHelpers";
-import { payingAccountTx, expenseAccountTx, type TargetBonusPaymentActor } from "./targetBonusPaymentService";
+import { payingAccountTx, expenseAccountTx, type TargetBonusPaymentActor } from "./target-bonus-payment/targetBonusPaymentService";
 import { isRealBonusDate, exactBonusCents } from "./targetBonusPaymentPolicy";
 import type { WeeklyBonusPaymentCommand } from "./weeklyBonusPaymentPolicy";
 import { weeklyBonusReviewToken } from "./weeklyBonusReviewSnapshot";
@@ -117,7 +117,7 @@ async function conflictingOldBonusTx(
 export async function postWeeklyBonusPayments(
   companyId: number, command: WeeklyBonusPaymentCommand, actor: TargetBonusPaymentActor,
 ) {
-  if (!validId(companyId)) throw new HttpError(400, "Factory company required");
+  if (!validId(companyId)) throw HttpError.coded(400, "FACTORY_COMPANY_REQUIRED");
   if (!actor.userId) throw new HttpError(401, "Signed-in approver required");
   return db.transaction(async tx => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(84023, ${companyId})`);

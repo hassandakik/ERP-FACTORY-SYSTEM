@@ -46,8 +46,8 @@ describe("ExportCenterHelpers behavioral formatting", () => {
 
     expect(runTypeBadgeClass("scheduled")).toContain("bg-blue-100");
     expect(runTypeBadgeClass("manual_email")).toContain("bg-violet-100");
-    expect(runTypeBadgeClass("manual_whatsapp")).toContain("bg-green-100");
-    expect(runTypeBadgeClass("manual_download")).toContain("bg-slate-100");
+    expect(runTypeBadgeClass("manual_whatsapp")).toContain("bg-success-soft");
+    expect(runTypeBadgeClass("manual_download")).toContain("bg-muted");
     expect(runTypeBadgeClass("future_mode")).toBe("bg-muted text-muted-foreground");
   });
 

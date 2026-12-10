@@ -34,7 +34,7 @@ vi.mock("drizzle-orm", () => ({
 vi.mock("../server/services/accounting/openingBalanceCurrency", () => ({
   normalizeOpeningBalanceCurrency: harness.normalizeOpeningBalanceCurrency,
 }));
-vi.mock("../server/services/accounting/cashBankRevaluationService", () => ({
+vi.mock("../server/services/accounting/cash-bank-revaluation/cashBankRevaluationService", () => ({
   getCashBankAccountSummary: harness.getCashBankAccountSummary,
   getCashBankRevaluation: harness.getCashBankRevaluation,
 }));
@@ -65,7 +65,7 @@ vi.mock("../server/db", () => ({
   pool: { query: harness.poolQuery },
 }));
 
-import { normalizeAccountOpeningBalance, registerAccountCurrencyRoutes } from "../server/routes/accountCurrencyRoutes";
+import { normalizeAccountOpeningBalance, registerAccountCurrencyRoutes } from "../server/routes/ledger/accountCurrencyRoutes";
 
 function resHarness() {
   const res = { status: vi.fn(), json: vi.fn() };

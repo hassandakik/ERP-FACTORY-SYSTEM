@@ -4,7 +4,7 @@ Phase 2 extends the shared Phase 1 accounting dimension. No UI, budgets,
 automatic allocations, production postings or P&L changes are introduced here.
 
 ## Changes
-- `server/routes/costCenterRoutes.ts`: one controller mounted at
+- `server/routes/cost-center/costCenterRoutes.ts`: one controller mounted at
   `/api/cost-centers` for ERP and `/api/factory/cost-centers` for Factory Mode.
 - `server/routes/applicationRoutes.ts`: registers both prefixes.
 - `server/middleware/factoryBackendAccessBoundary.ts`: declares Factory

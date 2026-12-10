@@ -2,7 +2,7 @@ import type { Database, RawQueryRow } from "../../db";
 import type { DbTransaction } from "../../db";
 import type { Express, Request, Response, RequestHandler } from "express";
 import { sql } from "drizzle-orm";
-import { checkFactoryAdmin } from "../factory/_helpers";
+import { checkFactoryAdmin } from "../factory/helpers/_helpers";
 import { validateRequest } from "../../lib/validateRequest";
 import { productionBonusDecisionInput } from "./factoryPayrollWriteSchemas";
 import { logAudit } from "../helpers/auditHelpers";

@@ -151,3 +151,6 @@ describe("pass-through and proforma summaries", () => {
     expect(window.fetch).toBe(patched);
   });
 });
+
+// A module, not a script: its top-level names stay out of the scope other test files share when type-checked.
+export {};

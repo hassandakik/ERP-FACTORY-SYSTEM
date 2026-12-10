@@ -12,32 +12,32 @@ import { parseCodeEditResponse } from "../server/chat/codeAgentContext";
 describe("parseCodeEditResponse", () => {
   it("parses a single-file patch wrapped in markdown fences", () => {
     const raw = `\`\`\`json
-{"filePath":"client/src/pages/Agents.tsx","description":"Split the page","originalContent":"","newContent":"export default function Agents() { return null; }"}
+{"filePath":"client/src/pages/agents/Agents.tsx","description":"Split the page","originalContent":"","newContent":"export default function Agents() { return null; }"}
 \`\`\``;
 
     const { filePatchDrafts, finalResponse } = parseCodeEditResponse(raw, {});
 
     expect(filePatchDrafts).toHaveLength(1);
     expect(filePatchDrafts?.[0]).toMatchObject({
-      filePath: "client/src/pages/Agents.tsx",
+      filePath: "client/src/pages/agents/Agents.tsx",
       description: "Split the page",
       newContent: "export default function Agents() { return null; }",
     });
-    expect(finalResponse).toContain("client/src/pages/Agents.tsx");
+    expect(finalResponse).toContain("client/src/pages/agents/Agents.tsx");
     expect(finalResponse).toContain("Click **Apply**");
   });
 
   it("parses a multi-file patch payload and falls back to the session copy for originalContent", () => {
     const originalMap = {
-      "client/src/pages/Agents.tsx": "ORIGINAL-A",
-      "client/src/pages/Suppliers.tsx": "ORIGINAL-B",
+      "client/src/pages/agents/Agents.tsx": "ORIGINAL-A",
+      "client/src/pages/suppliers/Suppliers.tsx": "ORIGINAL-B",
     };
     const raw = `\`\`\`json
 {
   "description": "Split two pages",
   "patches": [
-    {"filePath":"client/src/pages/Agents.tsx","description":"Patch A","newContent":"NEW-A"},
-    {"filePath":"client/src/pages/Suppliers.tsx","description":"Patch B","originalContent":"stale","newContent":"NEW-B"}
+    {"filePath":"client/src/pages/agents/Agents.tsx","description":"Patch A","newContent":"NEW-A"},
+    {"filePath":"client/src/pages/suppliers/Suppliers.tsx","description":"Patch B","originalContent":"stale","newContent":"NEW-B"}
   ]
 }
 \`\`\``;

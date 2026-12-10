@@ -6,8 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 /** Debit lines read green and credit lines red in the desktop grid. */
 export function journalTypeToneClass(type: string): string {
   return type === "DR"
-    ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800"
-    : "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800";
+    ? "bg-success-soft text-success-soft-foreground border-success-soft-border"
+    : "bg-destructive-soft text-destructive-soft-foreground border-destructive-soft-border";
 }
 
 export function JournalTypeSelect({

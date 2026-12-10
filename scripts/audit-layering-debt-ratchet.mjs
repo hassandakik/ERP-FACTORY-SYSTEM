@@ -2,8 +2,8 @@
 /**
  * audit-layering-debt-ratchet.mjs
  *
- * One-way ratchet for three kinds of layering debt that are too large to
- * remove in one change. It counts, per file:
+ * One-way ratchet for layering debt that is too large to remove in one
+ * change. It counts, per file:
  *
  *   raw-fetch      `fetch(` calls in client/src/pages and client/src/components
  *                  (tests excluded). Fix: call the API through apiRequest /
@@ -14,6 +14,18 @@
  *   vi-mock        `vi.mock(` / `vi.doMock(` calls in test files (tests/,
  *                  server/, shared/, client/src). Fix: test through the real
  *                  module, a database fixture, or an injected dependency.
+ *   route-step-chain
+ *                  Route files under server/routes (tests excluded) that use
+ *                  the step-chaining sentinel: a step returns
+ *                  `{ done: true, value: res.status(..).json(..) }` and the
+ *                  handler does `if (step.done) return step.value` (1 per file).
+ *                  Fix: one service function with typed input and output that
+ *                  throws a typed error (e.g. HttpError); the handler answers.
+ *   route-business-logic
+ *                  Route files under server/routes (tests excluded) that write
+ *                  to the database themselves: `db.`/`tx.` transaction, insert,
+ *                  update or delete (1 per file). Fix: move the rules and
+ *                  writes into a service under server/services.
  *
  * The layering-debt-ratchet section of config/ratchets.json holds the exact
  * per-file baseline. The gate fails when a file's count rises above its
@@ -73,6 +85,13 @@ function importsServerDb(root, file, text) {
   return false;
 }
 
+/** `{ done: true as const, value }` / `if (x.done) return x.value`. */
+const STEP_SENTINEL = /\bdone\s*:\s*(?:true|false)\b|\.done\s*\)\s*return\b/;
+/** A transaction, insert, update or delete on the db handle or a transaction (`db`, `tx`, `trx`). */
+const DB_WRITE = /\b(?:db|tx|trx)\s*\.\s*(?:transaction|insert|update|delete)\s*\(/;
+
+const routeFiles = (root) => walk(root, "server/routes").filter((f) => !TEST_FILE.test(f));
+
 export const CHECKS = {
   "raw-fetch": {
     title: "Raw fetch() in a client page or component",
@@ -82,7 +101,7 @@ export const CHECKS = {
   },
   "route-db": {
     title: "Route file importing server/db directly",
-    files: (root) => walk(root, "server/routes").filter((f) => !TEST_FILE.test(f)),
+    files: routeFiles,
     count: (root, file, text) => (importsServerDb(root, file, text) ? 1 : 0),
   },
   "vi-mock": {
@@ -91,8 +110,22 @@ export const CHECKS = {
       ["tests", "server", "shared", "client/src"].flatMap((dir) => walk(root, dir)).filter((f) => TEST_FILE.test(f)),
     count: (_root, _file, text) => countMatches(text, /\bvi\.(?:do)?[mM]ock\s*\(/g),
   },
+  "route-step-chain": {
+    title: "Route file using the { done, value } step-chaining sentinel",
+    files: routeFiles,
+    count: (_root, _file, text) => (STEP_SENTINEL.test(stripComments(text)) ? 1 : 0),
+  },
+  "route-business-logic": {
+    title: "Route file writing to the database itself (transaction/insert/update/delete)",
+    files: routeFiles,
+    count: (_root, _file, text) => (DB_WRITE.test(stripComments(text)) ? 1 : 0),
+  },
 };
 
+/**
+ * @param {string} [root]
+ * @returns {Record<string, Record<string, number>>} per check id, { file: count }
+ */
 export function measure(root = projectRoot) {
   const result = {};
   for (const [id, check] of Object.entries(CHECKS)) {

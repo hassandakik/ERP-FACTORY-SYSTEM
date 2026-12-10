@@ -9,7 +9,11 @@ import { InventoryResults } from "./RetailSackLocationResults";
 import { StockFilters, SackSelectionFilter } from "./RetailSackLocationFilters";
 import { SackReportExcelButton } from "./SackReportExcelButton";
 import { RetailSackOffloadDialog } from "./RetailSackOffloadDialog";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 export function RetailSackLocationInventory(props: InventoryProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const view = useLocationInventory(props);
   const {
     companyId,
@@ -25,17 +29,21 @@ export function RetailSackLocationInventory(props: InventoryProps) {
   } = view;
   if (!active) return null;
   return (
-    <section className="space-y-4" aria-label="Exact sack location inventory">
+    <section className="space-y-4" aria-label={t("retail.retailSackLocationInventory.exactSackLocationInventory")}>
       <InventoryHeader view={view} />
       <div className="rounded-lg border bg-card p-4 space-y-3">
         <StockFilters view={view} />
         <SackSelectionFilter view={view} />
         <div className="flex gap-2">
-          <Button onClick={apply}>Apply filters</Button>
+          <Button onClick={apply}>{t("retail.retailSackLocationInventory.applyFilters")}</Button>
           <Button variant="outline" onClick={clear}>
-            Clear filters
+            {t("retail.retailSackLocationInventory.clearFilters")}
           </Button>
-          {changed && <span className="self-center text-xs text-muted-foreground">Unapplied filter changes</span>}
+          {changed && (
+            <span className="self-center text-xs text-muted-foreground">
+              {t("retail.retailSackLocationInventory.unappliedFilterChanges")}
+            </span>
+          )}
         </div>
       </div>
       <InventoryResults view={view} />
@@ -50,23 +58,23 @@ export function RetailSackLocationInventory(props: InventoryProps) {
         />
       )}
       <p className="text-xs text-muted-foreground">
-        This view reports recorded batch provenance. Submission and subsequent stock-writer protections must be verified
-        before enabling live sack movements.
+        {t("retail.retailSackLocationInventory.thisViewReportsRecordedBatchProvenance")}
       </p>
     </section>
   );
 }
 
 function InventoryHeader({ view }: { view: LocationInventoryView }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { companyId, applied, excelAccess, inventory, onBack, data } = view;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h2 className="text-lg font-semibold">Location Inventory — by sack</h2>
+        <h2 className="text-lg font-semibold">{t("retail.retailSackLocationInventory.locationInventoryBySack")}</h2>
         <p className="text-sm text-muted-foreground">
-          Exact tracked batch quantities and original cost. Ordinary supplier receipts without batch provenance are
-          excluded.
+          {t("retail.retailSackLocationInventory.exactTrackedBatchQuantitiesAndOriginal")}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -78,10 +86,10 @@ function InventoryHeader({ view }: { view: LocationInventoryView }) {
           disabled={!data?.total || inventory.isFetching || inventory.isError}
         />
         <Button variant="outline" onClick={() => void inventory.refetch()} disabled={inventory.isFetching}>
-          Refresh
+          {t("retail.retailSackLocationInventory.refresh")}
         </Button>
         <Button variant="outline" onClick={onBack}>
-          All product inventory
+          {t("retail.retailSackLocationInventory.allProductInventory")}
         </Button>
       </div>
     </div>

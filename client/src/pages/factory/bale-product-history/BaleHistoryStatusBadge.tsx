@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { BaleItem } from "./types";
+import { statusPillClass, tonePillClass } from "@/lib/statusColors";
 
 // Use the same display status in filters, desktop tables, and mobile cards.
 // An in-stock bale currently assigned to loading must be shown as Loading.
@@ -10,30 +11,12 @@ export function getBaleHistoryDisplayStatus(bale: BaleItem): string {
 }
 
 const statusAppearance: Record<string, { label: string; className: string }> = {
-  IN_STOCK: {
-    label: "In Stock",
-    className: "border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  },
-  LOADING: {
-    label: "Loading",
-    className: "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  },
-  SOLD: {
-    label: "Sold",
-    className: "border-blue-500/50 bg-blue-500/15 text-blue-700 dark:text-blue-300",
-  },
-  RESERVED_FOR_ORDER: {
-    label: "Reserved for Order",
-    className: "border-violet-500/50 bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  },
-  DISPATCHED: {
-    label: "Dispatched",
-    className: "border-cyan-500/50 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
-  },
-  DELETED: {
-    label: "Deleted",
-    className: "border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  },
+  IN_STOCK: { label: "In Stock", className: statusPillClass("success") },
+  LOADING: { label: "Loading", className: statusPillClass("warning") },
+  SOLD: { label: "Sold", className: tonePillClass("blue") },
+  RESERVED_FOR_ORDER: { label: "Reserved for Order", className: statusPillClass("accent") },
+  DISPATCHED: { label: "Dispatched", className: tonePillClass("cyan") },
+  DELETED: { label: "Deleted", className: statusPillClass("danger") },
 };
 
 /** The badge's text, also used by the Excel export. */

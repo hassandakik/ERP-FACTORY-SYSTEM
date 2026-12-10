@@ -72,14 +72,6 @@ export interface SupplierPurchaseOrder {
 export const isPaymentRow = (t: SupplierLedgerRow) =>
   t.debit > 0 || t.voucherType === "Payment" || t.voucherType === "Receipt";
 
-export const typeBadgeClass: Record<string, string> = {
-  Payment: "bg-green-500/10 text-green-600 dark:text-green-400",
-  Receipt: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  Journal: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
-  "Credit Note": "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  "Debit Note": "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-};
-
 export const getInitials = (name: string) =>
   name
     .split(" ")
@@ -91,11 +83,11 @@ export const getInitials = (name: string) =>
 const avatarColors = [
   "bg-blue-500/20 text-blue-600 dark:text-blue-400",
   "bg-violet-500/20 text-violet-600 dark:text-violet-400",
-  "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400",
-  "bg-amber-500/20 text-amber-600 dark:text-amber-400",
-  "bg-rose-500/20 text-rose-600 dark:text-rose-400",
+  "bg-success-soft text-success-soft-foreground",
+  "bg-warning-soft text-warning-soft-foreground",
+  "bg-destructive-soft text-destructive-soft-foreground",
   "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400",
-  "bg-orange-500/20 text-orange-600 dark:text-orange-400",
+  "bg-warning-soft text-warning-soft-foreground",
   "bg-indigo-500/20 text-indigo-600 dark:text-indigo-400",
 ];
 

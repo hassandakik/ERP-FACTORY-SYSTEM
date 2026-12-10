@@ -42,7 +42,7 @@ vi.mock("../server/services/pos/postSaleAccounting", () => ({
   buildSaleAccountingLines: harness.buildSaleAccountingLines,
 }));
 // Phase 22 (B): the sale voucher posts through the central engine.
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({ postErpVoucherTx: harness.postErpVoucherTx }));
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({ postErpVoucherTx: harness.postErpVoucherTx }));
 vi.mock("../server/services/pos/deductSaleInventory", () => ({
   lockAndDeductInventoryForSaleItem: harness.lockAndDeductInventoryForSaleItem,
 }));
@@ -58,7 +58,7 @@ vi.mock("../server/storage", () => ({
     getLocationById: harness.getLocationById,
   },
 }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: harness.logAudit,
   runIntercompanyPosTransfer: harness.runIntercompanyPosTransfer,
 }));

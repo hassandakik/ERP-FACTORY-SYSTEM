@@ -12,8 +12,8 @@ import {
   type CentralPostingResult,
   type PostingActor,
 } from "../../services/accounting/centralPostingEngine";
-import { createDatabasePostingDependencies } from "../../services/accounting/databasePostingDependencies";
-import { GoldenCoastPhase8Error } from "../../services/accounting/goldenCoastContainerOffload";
+import { createDatabasePostingDependencies } from "../../services/accounting/database-posting-dependencies/databasePostingDependencies";
+import { GoldenCoastPhase8Error } from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 
 export const postingDependencies = createDatabasePostingDependencies();
 export const PHASE8_MAX_LINES = 100;

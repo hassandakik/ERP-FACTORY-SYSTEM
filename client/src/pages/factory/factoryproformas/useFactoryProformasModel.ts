@@ -151,9 +151,7 @@ export function useFactoryProformasModel() {
     editLineMutation,
     editLineValues,
     editingLine,
-    newDestination,
     newLine,
-    newProformaName,
   });
 
   return {

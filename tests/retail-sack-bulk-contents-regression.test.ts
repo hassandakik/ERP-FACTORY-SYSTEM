@@ -3,8 +3,8 @@ import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { db } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
 import { saveSackIntakeDraft } from "../server/services/retail/retailSackIntakeDraft";
-import { changeSackContents } from "../server/services/retail/changeSackContents";
-import { confirmSackIntake } from "../server/services/retail/confirmSackIntake";
+import { changeSackContents } from "../server/services/retail/change-sack-contents/changeSackContents";
+import { confirmSackIntake } from "../server/services/retail/confirm-sack-intake/confirmSackIntake";
 import { previewSackSubmission } from "../server/services/retail/planSackSubmission";
 import { readPendingSackControl } from "../server/services/retail/readPendingSackControl";
 

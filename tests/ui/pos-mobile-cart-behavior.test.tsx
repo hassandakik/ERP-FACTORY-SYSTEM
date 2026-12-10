@@ -9,6 +9,7 @@ import React, { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { PosMobileLayout } from "@/pages/pos/pos-components/PosMobileLayout";
 import type { SaleRow } from "@/pages/pos/pos-components/posTypes";
+import { posMobileLayoutProps } from "./pos/posMobileLayoutProps";
 
 const item = { code: "P7-ITEM", name: "Browser Item", stock: 10, price: 25, configuredPrice: 20, stockItemId: 1 };
 const second = { code: "P7-TWO", name: "Second Item", stock: 4, price: 8, configuredPrice: 6, stockItemId: 2 };
@@ -35,64 +36,38 @@ function Harness({
   const validRows = rows.filter((row) => row.stockItemId && row.quantity > 0);
   return (
     <PosMobileLayout
-      activeLocation={{ id: 1, name: "Main" } as any}
-      allLocations={[{ id: 1, name: "Main" } as any]}
-      posAssignedLocations={[]}
-      posSelectedLocation={null}
-      setPosSelectedLocation={vi.fn()}
-      setSelectedLocation={vi.fn()}
-      saleDate="2026-09-23"
-      setSaleDate={vi.fn()}
-      paymentAccountType="cash"
-      setPaymentAccountType={vi.fn()}
-      paymentAccountId="1"
-      setPaymentAccountId={vi.fn()}
-      bankAccounts={[]}
-      cashLedgerAccounts={[{ id: 1, name: "Cash" } as any]}
-      isCreditSale={false}
-      setIsCreditSale={vi.fn()}
-      mobileCustomerComboOpen={false}
-      setMobileCustomerComboOpen={vi.fn()}
-      selectedCustomerId=""
-      setSelectedCustomerId={vi.fn()}
-      customerAccounts={[]}
-      searchTerm={searchTerm}
-      setSearchTerm={setSearchTerm}
-      mobileSearchInputRef={React.createRef()}
-      inventory={[item, second, empty]}
-      ensureItemSellable={ensureItemSellable}
-      resolveItemRate={(picked) => ({
-        displayRate: picked.price,
-        normalDisplayRate: picked.price,
-        lastSoldDisplayRate: null,
+      {...posMobileLayoutProps({
+        paymentAccountId: "1",
+        cashLedgerAccounts: [{ id: 1, name: "Cash" } as never],
+        searchTerm,
+        setSearchTerm,
+        inventory: [item, second, empty] as never,
+        ensureItemSellable: ensureItemSellable as never,
+        rows,
+        setRows,
+        updateRow,
+        hasValidItems: validRows.length > 0,
+        onSave: () => onSave(validRows),
+        formatDisplayAmount: (v) => `$ ${v}`,
+        selectItem: (picked, _target, overrides) => {
+          const quantity = overrides?.quantity ?? 1;
+          const rate = overrides?.rate ?? picked.price;
+          setSearchTerm("");
+          setRows((current) => [
+            ...current,
+            {
+              id: `row-${current.length}`,
+              itemName: picked.name,
+              stockItemCode: picked.code,
+              stockItemId: picked.stockItemId,
+              quantity,
+              rate,
+              rateUSD: rate,
+              amount: quantity * rate,
+            },
+          ]);
+        },
       })}
-      selectItem={(picked, _target, overrides) => {
-        const quantity = overrides?.quantity ?? 1;
-        const rate = overrides?.rate ?? picked.price;
-        setSearchTerm("");
-        setRows((current) => [
-          ...current,
-          {
-            id: `row-${current.length}`,
-            itemName: picked.name,
-            stockItemCode: picked.code,
-            stockItemId: picked.stockItemId,
-            quantity,
-            rate,
-            rateUSD: rate,
-            amount: quantity * rate,
-          },
-        ]);
-      }}
-      rows={rows}
-      setRows={setRows}
-      updateRow={updateRow}
-      notes=""
-      setNotes={vi.fn()}
-      saveMutation={{ isPending: false } as any}
-      hasValidItems={validRows.length > 0}
-      handleSaveSale={() => onSave(validRows)}
-      formatDisplayAmount={(v) => `$ ${v}`}
     />
   );
 }

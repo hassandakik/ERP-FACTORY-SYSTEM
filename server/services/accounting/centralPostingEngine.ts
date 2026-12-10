@@ -8,19 +8,20 @@ import type {
   VoucherEntryInsertFields,
   VoucherInsertFields,
   VoucherWithEntries,
-} from "./accountingTypes";
-import { insertVoucherWithEntriesTx } from "./voucherPostingService";
+} from "./account/accountingTypes";
+import { insertVoucherWithEntriesTx } from "./voucher/voucherPostingService";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { resultRows } from "../../lib/queryResult";
 import { PostingValidationError } from "./postingValidationError";
-import { allocateVoucherNumberTx } from "./voucherNumbering";
+import { allocateVoucherNumberTx } from "./voucher/voucherNumbering";
+import { noteRealtimeCompanyWrite } from "../../lib/realtimeWriteScope";
 import {
   assertRoundingRemainder,
   buildRoundingEntry,
   predictedLedgerTotals,
   resolveRoundingAccountIdTx,
 } from "./engineRounding";
-import { GOLDEN_COAST_PHASE11_SOURCE_TYPE as GOLDEN_COAST_MONTHLY_CLOSE_SOURCE_TYPE } from "./goldenCoastCloseIdentity";
+import { GOLDEN_COAST_PHASE11_SOURCE_TYPE as GOLDEN_COAST_MONTHLY_CLOSE_SOURCE_TYPE } from "./shared/goldenCoastCloseIdentity";
 import {
   buildPostingRequestFingerprint,
   type PostingSourceIdentity,
@@ -158,6 +159,9 @@ export async function postBalancedVoucherTx(
     requestFingerprint,
   });
   if (existing) return { ...existing, replayed: true };
+  // Tell that company's open screens, also when it is not the acting company
+  // (an intercompany counterpart).
+  noteRealtimeCompanyWrite(companyId);
 
   await assertPostingPeriodOpen(tx, companyId, request);
 

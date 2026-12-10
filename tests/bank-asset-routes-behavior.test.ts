@@ -78,7 +78,7 @@ vi.mock("../server/auth", () => ({
   // Wave 18 (B): bank PUT and DELETE are Admin/Owner (route-level requireRole).
   requireRole: () => (_req: any, _res: any, next: any) => next(),
 }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   upload: { single: () => (_req: any, _res: any, next: any) => next() },
   spreadsheetUpload: { single: () => (_req: any, _res: any, next: any) => next() },
   logAudit: harness.logAudit,
@@ -136,7 +136,7 @@ vi.mock("@shared/schema", () => ({
   insertFixedAssetSchema: { parse: harness.assetParse },
 }));
 
-import { registerBankAssetRoutes } from "../server/routes/bankAssetRoutes";
+import { registerBankAssetRoutes } from "../server/routes/bank-asset/bankAssetRoutes";
 
 type Handler = (req: any, res: any) => unknown;
 

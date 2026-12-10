@@ -10,6 +10,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import type { DatePreset, StockItem, Sale, StockItemDetails } from "./useStockItemDetailStateTypes";
+import { API } from "@/lib/api/endpoints";
 export type { DatePreset, Sale, InventoryLocation } from "./useStockItemDetailStateTypes";
 
 function getPresetDates(preset: DatePreset): { from: string; to: string } {
@@ -91,7 +92,7 @@ export function useStockItemDetailState() {
   };
 
   const stockItemsQuery = useQuery<StockItem[]>({
-    queryKey: ["/api/stock-items/light"],
+    queryKey: [API.stockItems.light.path],
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,
@@ -106,7 +107,7 @@ export function useStockItemDetailState() {
     error: detailsError,
     refetch: refetchDetails,
   } = useQuery<StockItemDetails | null>({
-    queryKey: ["/api/stock-items", itemId, "details", fromDate, toDate],
+    queryKey: [API.stockItems.list.path, itemId, "details", fromDate, toDate],
     queryFn: async () => {
       const query = new URLSearchParams();
       if (fromDate) query.set("from", fromDate);
@@ -212,22 +213,20 @@ export function StockItemDetailCardSection({
               <TableHeader className="sticky top-0 bg-background">
                 <TableRow>
                   <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
-                  <TableHead className="text-right">Avg Rate</TableHead>
-                  <TableHead className="text-right">Total Value</TableHead>
+                  <TableHead className="text-end">Quantity</TableHead>
+                  <TableHead className="text-end">Avg Rate</TableHead>
+                  <TableHead className="text-end">Total Value</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredInventoryLocations.map((location) => (
                   <TableRow key={location.locationId}>
                     <TableCell className="text-sm">{location.locationName}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">
-                      {formatSmartNumber(location.quantity)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="text-end font-mono text-sm">{formatSmartNumber(location.quantity)}</TableCell>
+                    <TableCell className="text-end font-mono text-sm">
                       {formatAmount(parseFloat(location.averageRate))}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="text-end font-mono text-sm">
                       {formatAmount(parseFloat(location.totalValue))}
                     </TableCell>
                   </TableRow>
@@ -236,7 +235,7 @@ export function StockItemDetailCardSection({
               <TableFooter>
                 <TableRow className="font-semibold">
                   <TableCell>Total</TableCell>
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {formatSmartNumber(
                       filteredInventoryLocations.reduce(
                         (sum, location) => sum + parseFloat(location.quantity || "0"),
@@ -245,7 +244,7 @@ export function StockItemDetailCardSection({
                     )}
                   </TableCell>
                   <TableCell />
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-end font-mono">
                     {formatAmount(
                       filteredInventoryLocations.reduce(
                         (sum, location) => sum + parseFloat(location.totalValue || "0"),

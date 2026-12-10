@@ -35,7 +35,7 @@ The actual Zambia account `FXREVGAI`, ID 4404, name `FX Revaluation Gain/Loss`, 
 The source registry declares the canonical system account `FX-REVALUATION` as **`Indirect Expense`**. The registry's `ensureSystemAccounts` reuses a matching account **by name** without validating the existing account's type in that by-name path (`reused_by_name`); a different-code/wrong-type legacy account can therefore remain in service.
 
 Files:
-- `server/services/accounting/systemAccounts.ts` — canonical system definition, `statusFor` by-name fallback, no by-name type guard.
+- `server/services/accounting/system-accounts/systemAccounts.ts` — canonical system definition, `statusFor` by-name fallback, no by-name type guard.
 - `server/netPositionHelper.ts` — excludes income/expense but includes debit `Asset` balances.
 
 **Required:** Treat FX revaluation as P&L, not as a net-position asset. Fix both misclassification detection and the source/posting conventions; simply retyping this account on live data would leave the still-unrealized synthetic FX row and double-reduce Net Position.
@@ -52,7 +52,7 @@ No `accounting_posting_requests` for company 19 had an FX/revaluation source typ
 
 Files:
 - `server/services/accounting/fxRevaluationPosting.ts` — automatic `fx-unrealized-revaluation` posting, `BASE_ONLY_REVALUATION` native-zero movements, `FX-REVALUATION` counter-line.
-- `server/routes/exchangeRateRoutes.ts` — rate-save entry point.
+- `server/routes/auth/exchangeRateRoutes.ts` — rate-save entry point.
 
 ## 4. Cash source attribution and why the $45.62 virtual loss remains
 
@@ -69,9 +69,9 @@ At 20.9, retranslation of the ZMW sales alone is approximately USD **10,984.6890
 Important: the FX account's `Asset` debit (+45.63) and the synthetic FX loss liability (-45.62) nearly offset **in Net Position**, while the voucher cash credits already reduced cash (-45.63). Thus the user's current net position may look economically right, even though its lines are wrong and the revaluation expense has been misclassified. Never remove only one of these rows; doing so would create an incorrect additional $45+ position movement.
 
 Source:
-- `server/services/accounting/monetaryFxValuationService.ts` — native currency bucket and USD historical-base collector.
-- `server/services/accounting/monetaryFxValuationCore.ts` — independent USD and ZMW buckets.
-- `server/services/accounting/monetaryFxReportOverlay.ts` — `showFxAsRows` generates `FX_UNREALIZED_LOSS`, rounds by visible account row and includes it in liabilities.
+- `server/services/accounting/monetary-fx/monetaryFxValuationService.ts` — native currency bucket and USD historical-base collector.
+- `server/services/accounting/monetary-fx/monetaryFxValuationCore.ts` — independent USD and ZMW buckets.
+- `server/services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay.ts` — `showFxAsRows` generates `FX_UNREALIZED_LOSS`, rounds by visible account row and includes it in liabilities.
 - `server/routes/stats/statsMultiCurrencyRoutes.ts` — live ERP Net Position calls overlay with `showFxAsRows: true`.
 
 ## 5. Sales Report vs Net Position clarification

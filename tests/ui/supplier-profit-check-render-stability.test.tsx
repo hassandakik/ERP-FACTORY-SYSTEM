@@ -28,7 +28,7 @@ vi.mock("@/pages/supplierprofitcheck/SupplierProfitCheckView", () => ({
   },
 }));
 
-import SupplierProfitCheck from "@/pages/SupplierProfitCheck";
+import SupplierProfitCheck from "@/pages/supplierprofitcheck/SupplierProfitCheck";
 
 async function settle() {
   // Several macrotask turns: an effect loop would keep adding renders here.

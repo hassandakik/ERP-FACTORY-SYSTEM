@@ -115,12 +115,14 @@ export function ErpMobileBottomNav({ user, onMore, moreOpen = false }: ErpMobile
   const visibleSections = useVisibleMobileSections(user);
   const hasPrimaryMatch = visibleSections.some((section) => section.isActive(currentPath));
 
+  // No safe-area padding here: on phones #root already pads safe-area-inset-bottom
+  // (styles/foundation/index-mobile-responsive.css), and this nav sits inside it.
   return (
     <nav
       ref={navRef}
       aria-label={t("mobileNav.ariaLabel")}
       data-testid="erp-mobile-bottom-nav"
-      className="no-print shrink-0 border-t bg-background/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-sm supports-backdrop-filter:bg-background/90 sm:hidden"
+      className="no-print shrink-0 border-t bg-background/95 pb-1 backdrop-blur-sm supports-backdrop-filter:bg-background/90 sm:hidden"
     >
       <div
         className="grid min-h-14 items-stretch px-1"

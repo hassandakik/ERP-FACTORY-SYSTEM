@@ -1,7 +1,7 @@
 // Extracted from ./applyEdit.ts
 import { and, eq } from "drizzle-orm";
 import { factorySuppliers, factoryDaybookEntries } from "../../../../shared/schema";
-import { writeDaybookEntry } from "../../../routes/factory/_helpers";
+import { writeDaybookEntry } from "../../../routes/factory/helpers/_helpers";
 import type { DbTransaction } from "../../../db";
 import type { PostOffloadMutationParams } from "./types";
 import type { FactoryContainer } from "@shared/schema";

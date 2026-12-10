@@ -150,7 +150,7 @@ export function buildDaybookDesktopRows({
             setExpandedVoucherId(isExpanded ? null : voucher.id);
           }}
         >
-          <TableCell className="font-medium sticky left-0 bg-inherit z-10">
+          <TableCell className="font-medium sticky start-0 bg-inherit z-10">
             <div className="flex flex-col">
               <span>{formatDisplayDate(parseISO(voucher.voucherDate))}</span>
               <span className="text-xs text-muted-foreground">{formatDisplayTime(voucher.createdAt)}</span>
@@ -162,7 +162,7 @@ export function buildDaybookDesktopRows({
                 {voucher.voucherType}
               </Badge>
               {isDvPendingSync && (
-                <Badge variant="outline" className="text-xs text-amber-600 dark:text-amber-400 border-amber-400">
+                <Badge variant="outline" className="text-xs text-warning-soft-foreground border-warning">
                   Pending sync
                 </Badge>
               )}
@@ -194,13 +194,13 @@ export function buildDaybookDesktopRows({
             </div>
           </TableCell>
           {!hideAmounts && (
-            <TableCell className="text-right font-mono font-medium">
+            <TableCell className="text-end font-mono font-medium">
               {voucher.retailTransferId ? "—" : formatAmount(voucher.totalAmount)}
             </TableCell>
           )}
-          <TableCell className="text-right">
+          <TableCell className="text-end">
             {isDvPendingSync ? (
-              <span className="text-xs text-amber-600 dark:text-amber-400 italic">Pending sync</span>
+              <span className="text-xs text-warning-soft-foreground italic">Pending sync</span>
             ) : (
               <div className="flex items-center justify-end gap-1 opacity-70 hover:opacity-100 group-hover:opacity-100 focus-within:opacity-100 touch:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-150">
                 <Button

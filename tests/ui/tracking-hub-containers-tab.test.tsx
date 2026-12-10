@@ -10,11 +10,11 @@ vi.mock("@/hooks/use-hub-query-state", () => ({ useHubQueryState: () => ["contai
 vi.mock("@/pages/tracking/TrackingContainersTab", () => ({
   default: () => <div data-testid="tracking-containers-boundary" />,
 }));
-vi.mock("@/pages/GITContainers", () => ({ default: () => <div data-testid="bare-git-containers" /> }));
-vi.mock("@/pages/GITMockup", () => ({ default: () => null }));
-vi.mock("@/pages/TransporterStatement", () => ({ default: () => null }));
+vi.mock("@/pages/git-containers/GITContainers", () => ({ default: () => <div data-testid="bare-git-containers" /> }));
+vi.mock("@/pages/git-mockup/GITMockup", () => ({ default: () => null }));
+vi.mock("@/pages/transporterstatement/TransporterStatement", () => ({ default: () => null }));
 
-import TrackingHub from "@/pages/TrackingHub";
+import TrackingHub from "@/pages/hub/TrackingHub";
 
 describe("Tracking hub", () => {
   it("opens Containers OTW inside the recovery boundary", async () => {

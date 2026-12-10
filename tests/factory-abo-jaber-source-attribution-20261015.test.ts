@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toMoney, sumMoney } from "../server/lib/money";
 import { REVIEWED_IMPORT_PAYABLES } from "../scripts/reclassify-factory-import-payables-20261015";
-import { buildFactoryVoucherRequest } from "../server/services/factory/factoryVoucherPosting";
+import { buildFactoryVoucherRequest } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 
 // The repair script itself runs in tests/repair-abo-jaber-script.test.ts and the
 // operational views' exclusion of its journals in

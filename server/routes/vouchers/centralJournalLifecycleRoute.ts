@@ -20,8 +20,8 @@ import { writeVoucherAuditTx } from "../helpers/voucherAuditTrail";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { updateActiveJournal } from "./updateActiveJournal";
 import { isRetailReversibleVoucher } from "../../services/retail/retailVoucherDeletionPolicy";
-import { deleteRetailSystemVoucherTx } from "../../services/retail/retailVoucherDeletion";
-import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { deleteRetailSystemVoucherTx } from "../../services/retail/retail-voucher-deletion/retailVoucherDeletion";
+import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 
 // Phase 22 (B), D8: the counterpart rescale lives in intercompanyCounterpartRescale.ts.
 export {

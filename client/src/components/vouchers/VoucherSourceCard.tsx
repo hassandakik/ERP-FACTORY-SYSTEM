@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface VoucherSourceCardProps {
   /** "Pay From" on a payment voucher, "Receive Into" on a receipt. */
@@ -40,17 +41,14 @@ export function VoucherSourceCard({
 
   const balColor = (v: number) =>
     v < 0
-      ? "text-red-600 dark:text-red-400"
+      ? "text-destructive-soft-foreground"
       : v > 0
-        ? "text-emerald-600 dark:text-emerald-400"
+        ? "text-success-soft-foreground"
         : "text-muted-foreground";
 
   const fmtCurr = (n: number, curr: string) =>
     curr !== "USD"
-      ? `${curr} ${Math.abs(n).toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}`
+      ? `${curr} ${formatNumber(Math.abs(n), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
       : formatAmount(Math.abs(n));
 
   // "Access Cash" → "AC"

@@ -114,11 +114,11 @@ export function ChristmasModeSettingsCard() {
               />
             </div>
             <section
-              className="rounded-2xl border border-amber-300/20 bg-gradient-to-br from-violet-500/10 via-background to-emerald-500/5 p-4 shadow-sm"
+              className="rounded-2xl border border-warning-soft-border bg-gradient-to-br from-violet-500/10 via-background to-emerald-500/5 p-4 shadow-sm"
               data-testid="christmas-control-center"
             >
               <div className="mb-4 flex items-center gap-3">
-                <span className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-2.5 text-amber-600 dark:text-amber-300">
+                <span className="rounded-xl border border-warning-soft-border bg-warning-soft p-2.5 text-warning-soft-foreground">
                   <Gift className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div>
@@ -202,13 +202,13 @@ export function ChristmasModeSettingsCard() {
               </div>
               <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
                 />
                 <Input
                   aria-label="Search Christmas Mode users"
                   placeholder="Search users by username..."
-                  className="pl-9"
+                  className="ps-9"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   disabled={loading || saving}

@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChevronDown, ChevronRight, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
 import { ShippingAvailabilityTableContent } from "./ShippingAvailabilityTableContent";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 const deleteArchivedButton = (id: number) => ({
   "aria-label": "Delete",
@@ -47,12 +48,12 @@ export function ShippingAvailabilityTable() {
         <div className={`flex items-center justify-between px-4 py-3 bg-muted/20 ${expanded ? "border-b" : ""}`}>
           <button
             type="button"
-            className="flex flex-1 items-center gap-2 text-left text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-muted-foreground hover:text-foreground"
             onClick={() => setExpanded((value) => !value)}
             aria-expanded={expanded}
             data-testid="button-toggle-availability"
           >
-            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
             <span>Container Availability</span>
             <span className="text-xs text-muted-foreground">({activeRows.length})</span>
           </button>
@@ -66,7 +67,7 @@ export function ShippingAvailabilityTable() {
               disabled={adding}
               data-testid="button-add-availability"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Add Row
+              <Plus className="h-3.5 w-3.5 me-1" /> Add Row
             </Button>
           )}
         </div>
@@ -88,7 +89,7 @@ export function ShippingAvailabilityTable() {
                 {isLoading ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
+                      <Loader2 className="h-4 w-4 animate-spin inline me-2" />
                       Loading…
                     </TableCell>
                   </TableRow>
@@ -133,7 +134,11 @@ export function ShippingAvailabilityTable() {
           data-testid="button-toggle-archived-availability"
         >
           <span className="flex items-center gap-2">
-            {archivedExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {archivedExpanded ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+            )}
             Archived Container Availability
             <span className="text-xs">({archivedRows.length})</span>
           </span>
@@ -180,12 +185,14 @@ export function ShippingAvailabilityTable() {
                               disabled={archiveMutation.isPending}
                               data-testid={`button-avail-restore-${row.id}`}
                             >
-                              <RotateCcw className="h-3.5 w-3.5 mr-1" /> Restore
+                              <RotateCcw className="h-3.5 w-3.5 me-1" /> Restore
                             </Button>
                             <Button
                               size="icon"
                               variant="ghost"
-                              onClick={() => deleteMutation.mutate(row.id)}
+                              onClick={async () => {
+                                if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
+                              }}
                               disabled={deleteMutation.isPending}
                               {...deleteArchivedButton(row.id)}
                             >

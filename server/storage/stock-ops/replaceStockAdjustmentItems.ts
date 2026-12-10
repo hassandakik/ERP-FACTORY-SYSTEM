@@ -10,7 +10,7 @@ import {
   lineValueMoved,
   restoreIssuedValueTx,
   reverseReceivedValueTx,
-} from "../../services/inventory/valueExactReversal";
+} from "../../services/inventory/value-exact-reversal/valueExactReversal";
 import { canonicalStockMovementAdapter, isProductionAdjustment } from "./updateStockTransfer";
 import type { lockStockAdjustmentVoucher } from "./lockStockAdjustmentVoucher";
 

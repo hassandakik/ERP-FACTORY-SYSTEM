@@ -11,8 +11,8 @@ import { db } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { PostingValidationError, type CentralPostingResult } from "../../services/accounting/centralPostingEngine";
 import { erpRateToDaybookFxRateToUsd } from "../../services/accounting/currencyAmounts";
-import { recalculateOrderTotals } from "../factory/_helpers";
-import type { PostedVoucher, PostedVoucherEntry } from "../../services/accounting/accountingTypes";
+import { recalculateOrderTotals } from "../factory/helpers/_helpers";
+import type { PostedVoucher, PostedVoucherEntry } from "../../services/accounting/account/accountingTypes";
 
 export const GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM = "GC_OWNER_WITHDRAWAL_TEMPLATE_CONFIRM";
 

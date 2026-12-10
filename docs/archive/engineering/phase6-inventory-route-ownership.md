@@ -8,7 +8,7 @@ Phase 5 removed the final active HTTP registrations from `server/routesLegacy.ts
 
 ## Inventory composition
 
-`server/routes/applicationRoutes.ts` registers `registerInventoryRoutes(app)` from `server/routes/inventoryRoutes.ts`.
+`server/routes/applicationRoutes.ts` registers `registerInventoryRoutes(app)` from `server/routes/inventory/inventoryRoutes.ts`.
 
 The inventory registrar delegates to focused modules in preserved order:
 

@@ -9,14 +9,14 @@ import Decimal from "decimal.js";
 import { describe, expect, it, vi } from "vitest";
 
 const created: string[] = [];
-vi.mock("../server/routes/factory/_helpers", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({
   getOrFetchFxRateToUsd: async () => "1",
   getOrCreateLedgerAccount: async (_companyId: number, code: string) => {
     created.push(code);
     return { FACTORY_CHARGES_PAYABLE: 10, FACTORY_FREIGHT_EXPENSE: 20, FACTORY_OC_EXPENSE: 30 }[code] ?? 99;
   },
 }));
-vi.mock("../server/services/factory/containerLandedCost", () => ({
+vi.mock("../server/services/factory/costing-engine/containerLandedCost", () => ({
   computeContainerLandedCost: () => ({
     fxUnresolved: false,
     costPerKg: "1",
@@ -26,7 +26,7 @@ vi.mock("../server/services/factory/containerLandedCost", () => ({
   }),
 }));
 
-import { computeOffloadCosting, type OffloadCostingContext } from "../server/routes/factory/raw-stock/offloadCosting";
+import { computeOffloadCosting, type OffloadCostingContext } from "../server/services/factory/rawStockOffload/offloadCosting";
 
 const base: OffloadCostingContext = {
   companyId: 1,

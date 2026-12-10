@@ -1,0 +1,59 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { sessionKeys } from "./queryKeys";
+
+/**
+ * GET /api/bootstrap: what the app shell reads before the first page asks for
+ * its own data, in one response (server/routes/auth/bootstrapRoutes.ts). Each part
+ * is the exact body its own endpoint returns.
+ */
+export interface AppBootstrap {
+  user: unknown;
+  companies: unknown;
+  languagePreference: unknown;
+  userPreferences: unknown;
+  christmasMode: unknown;
+  companyId: number | null;
+  company: unknown;
+  companySettings: unknown;
+  erpPages: unknown;
+}
+
+export type AppBootstrapOutcome =
+  | { kind: "loaded"; bootstrap: AppBootstrap }
+  /** A confirmed 401: the visitor is signed out. */
+  | { kind: "signed-out" }
+  /** Any other answer (no company yet, older server, error): use the individual endpoints. */
+  | { kind: "unavailable" };
+
+function isBootstrap(value: unknown): value is AppBootstrap {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<AppBootstrap>;
+  return Boolean(candidate.user) && Array.isArray(candidate.companies) && "erpPages" in candidate;
+}
+
+export async function fetchAppBootstrap(signal?: AbortSignal): Promise<AppBootstrapOutcome> {
+  const response = await fetch(sessionKeys.bootstrap()[0], { credentials: "include", cache: "no-store", signal });
+  if (response.status === 401) return { kind: "signed-out" };
+  if (!response.ok || !(response.headers.get("content-type") ?? "").includes("application/json")) {
+    return { kind: "unavailable" };
+  }
+  const body: unknown = await response.json().catch(() => null);
+  return isBootstrap(body) ? { kind: "loaded", bootstrap: body } : { kind: "unavailable" };
+}
+
+/**
+ * Put every part of the bootstrap under the query key its screens already
+ * read, so they find fresh data and do not request it again. The user itself
+ * is the result of the query that loaded the bootstrap, so it is not set here.
+ */
+export function seedBootstrapQueries(client: QueryClient, bootstrap: AppBootstrap): void {
+  client.setQueryData(sessionKeys.userCompanies(), bootstrap.companies);
+  client.setQueryData(sessionKeys.languagePreference(), bootstrap.languagePreference);
+  client.setQueryData(sessionKeys.userPreferences(), bootstrap.userPreferences);
+  client.setQueryData(sessionKeys.christmasMode(), bootstrap.christmasMode);
+  const companyId = bootstrap.companyId;
+  if (companyId == null) return;
+  if (bootstrap.company) client.setQueryData(sessionKeys.company(companyId), bootstrap.company);
+  client.setQueryData(sessionKeys.companySettings(companyId), bootstrap.companySettings);
+  client.setQueryData(sessionKeys.erpPages(companyId), bootstrap.erpPages);
+}

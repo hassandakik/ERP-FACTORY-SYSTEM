@@ -11,7 +11,7 @@ The production fiscal close engine is **not replaced**. Phase 13 builds on:
 
 - `server/storage/accounting/fiscal-periods.ts` — `closeFiscalPeriod` and `reopenFiscalPeriod`, controlling exactly one closing journal per period, with an atomic `fiscal_period_closures` record, original opening-side accounting and closing audit.
 - `server/services/accounting/closedPeriodGuard.ts` — transaction-safe voucher and voucher-entry DB triggers, company-level fiscal advisory locks and closed period writer rejection, with the documented exceptional reopen override.
-- `server/services/accounting/openingBalanceLock.ts` — protects ledger, customer, supplier, bank, employee, Factory supplier and fixed-asset master openings after first close.
+- `server/services/accounting/fiscal-review/openingBalanceLock.ts` — protects ledger, customer, supplier, bank, employee, Factory supplier and fixed-asset master openings after first close.
 - `server/services/audit/voucherAuditTrigger.ts` — voucher/entry DB audit, actor metadata, hash-chain audit log append protections.
 - `server/services/accounting/integrity/trialBalance.ts` and one canonical balance service — historical booked debit/credit, master openings, attributed party balances and explicit unbalanced differences.
 - `server/routes/financialSalesRoutes.ts` — legacy close/reopen endpoints remain operational unless the owning company **explicitly enables** the reviewed-close policy.
@@ -61,7 +61,7 @@ All Phase 13 metadata DDL is additive and idempotent. No initial approval, close
 
 ## Read-only fiscal-close preflight
 
-New `server/services/accounting/fiscalReviewService.ts` implements a company-scoped, dated readiness workpaper:
+New `server/services/accounting/fiscal-review/fiscalReviewService.ts` implements a company-scoped, dated readiness workpaper:
 
 - Validates real ISO calendar dates, start not later than end, existing active Equity account owned by the selected company, and end of the requested period **before the current company business date**.
 - Enforces period chronology against the most recent **closed** period; requires the next period to begin on the day immediately following its end and refuses another close of the same end date.
@@ -122,7 +122,7 @@ The reviewed fiscal-close event is **evidence of completed dual review under cur
 
 ## APIs and UI
 
-New `server/routes/fiscalReviewRoutes.ts`, mounted in `server/routes/applicationRoutes.ts`. All routes require authentication and selected-company scope. Factory additionally applies its established Accounts/View Accounts page gate.
+New `server/routes/unified/fiscalReviewRoutes.ts`, mounted in `server/routes/applicationRoutes.ts`. All routes require authentication and selected-company scope. Factory additionally applies its established Accounts/View Accounts page gate.
 
 | Method | Route | Purpose |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ New `server/routes/fiscalReviewRoutes.ts`, mounted in `server/routes/application
 | GET | `/api/accounting/fiscal-review/history` | Reviewed-close evidence and reopened status |
 | GET | `/api/accounting/fiscal-review/audit` | Company fiscal close/signoff/policy audit trail, latest 250 |
 
-New shared React page: `client/src/pages/FiscalCloseReview.tsx`.
+New shared React page: `client/src/pages/fiscal-close-review/FiscalCloseReview.tsx`.
 
 | Module | Page |
 | --- | --- |

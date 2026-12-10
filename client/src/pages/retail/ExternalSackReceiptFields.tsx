@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import { localISODate } from "./retailSupplierImportSpreadsheet";
 import type { SupplierOption } from "./retailSupplierImportTypes";
 import type { Location } from "./retailInventoryTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 const initialFields = () => ({
   supplier: "",
@@ -73,6 +75,8 @@ type Props = {
 
 const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 export function ExternalSackReceiptFields({ form, disabled, suppliers, locations }: Props) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { fields, set } = form;
   const bind = (field: keyof DraftFields) => ({
     value: fields[field],
@@ -82,9 +86,9 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="text-sm">
-        Supplier
+        {t("retail.externalSackReceiptFields.supplier")}
         <select className={selectClass} {...bind("supplier")}>
-          <option value="">Select supplier</option>
+          <option value="">{t("retail.externalSackReceiptFields.selectSupplier")}</option>
           {suppliers.map((s) => (
             <option key={s.id} value={s.id}>
               {s.legalName || s.name || s.code || s.id}
@@ -93,9 +97,9 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
         </select>
       </label>
       <label className="text-sm">
-        Receiving location
+        {t("retail.externalSackReceiptFields.receivingLocation")}
         <select className={selectClass} {...bind("location")}>
-          <option value="">Select location</option>
+          <option value="">{t("retail.externalSackReceiptFields.selectLocation")}</option>
           {locations
             .filter((l) => l.active !== false)
             .map((l) => (
@@ -106,27 +110,27 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
         </select>
       </label>
       <label className="text-sm">
-        Sack reference
+        {t("retail.externalSackReceiptFields.sackReference")}
         <Input maxLength={100} {...bind("reference")} />
       </label>
       <label className="text-sm">
-        Supplier invoice reference
+        {t("retail.externalSackReceiptFields.supplierInvoiceReference")}
         <Input maxLength={100} {...bind("invoice")} />
       </label>
       <label className="text-sm">
-        Receipt date
+        {t("retail.externalSackReceiptFields.receiptDate")}
         <Input type="date" {...bind("date")} />
       </label>
       <label className="text-sm">
-        Bale type (optional)
+        {t("retail.externalSackReceiptFields.baleTypeOptional")}
         <Input maxLength={240} {...bind("baleType")} />
       </label>
       <label className="text-sm">
-        Article code (optional)
+        {t("retail.externalSackReceiptFields.articleCodeOptional")}
         <Input maxLength={191} {...bind("articleCode")} />
       </label>
       <label className="text-sm">
-        Invoice currency
+        {t("retail.externalSackReceiptFields.invoiceCurrency")}
         <select className={selectClass} {...bind("currency")}>
           {ACCOUNTING_CURRENCY_CODES.map((code) => (
             <option key={code} value={code}>
@@ -136,11 +140,12 @@ export function ExternalSackReceiptFields({ form, disabled, suppliers, locations
         </select>
       </label>
       <label className="text-sm">
-        Total sack cost ({fields.currency})<Input inputMode="decimal" {...bind("cost")} />
+        {tNode("retail.externalSackReceiptFields.totalSackCost", { currency: fields.currency })}
+        <Input inputMode="decimal" {...bind("cost")} />
       </label>
       {fields.currency !== "USD" && (
         <label className="text-sm">
-          Exchange rate ({fields.currency} per 1 USD)
+          {tNode("retail.externalSackReceiptFields.exchangeRatePer1Usd", { currency: fields.currency })}
           <Input inputMode="decimal" {...bind("rate")} />
         </label>
       )}

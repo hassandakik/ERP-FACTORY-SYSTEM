@@ -57,6 +57,10 @@ const compatibilityTranslationFiles = [
 ];
 
 const reviewedTechnicalValues = new Set([
+  // Linked receipt correction and restore (main #3790-#3812): voucher descriptions
+  // stored with the posted journal, i.e. ledger data, not interface text.
+  '${reverse ? "Compensate" : "Repost"} linked receipt ${input.receiptId}, voucher ${doc.id}',
+  "Restore linked receipt ${input.receiptId}, voucher ${doc.id}",
   // Database migration modernization (#3130): operator-only boot diagnostics written to
   // the deployment log when an opt-in verify-only cutover refuses to start. They are never
   // rendered in the application interface, so they are not translatable display text.
@@ -190,6 +194,42 @@ const reviewedTechnicalValues = new Set([
   "RENTAL_PAYMENT_CASH_ACCOUNT_REQUIRED",
   "RENTAL_PAYMENT_HISTORICAL_VOUCHER_MISSING",
   "RENTAL_PAYMENT_ALLOCATION_INCOMPLETE",
+  // Rental accrual and prepaid refusal codes, thrown by the accrual passes and mapped by
+  // the rental routes to translated responses, like the posting-period codes above.
+  "KITWE_RENT_ACCRUAL_VERIFICATION_SCOPE",
+  "KITWE_RENT_ACCRUAL_CONTRACT_SCOPE_CHANGED",
+  "RENTAL_ACCRUAL_INVALID_LEDGER_ROWS",
+  "RENTAL_ACCRUAL_ALREADY_POSTED_OR_ROW_CHANGED",
+  "RENTAL_ACCRUAL_MONTH_STAMP_MISMATCH",
+  "RENTAL_PREPAID_INVALID_MONTH_ID",
+  "RENTAL_PREPAID_MONTH_CHANGED_OR_HELD",
+  "RENTAL_PREPAID_POSTED_PAYMENTS_DO_NOT_MATCH_MONTH",
+  // Ticket service refusal codes; registerTicketListRoutes and ticketRoutes map each code to
+  // a readable (translated) response, so the code itself is never rendered.
+  "TICKET_NOT_FOUND",
+  "TICKET_ACCESS_DENIED",
+  "TICKET_ACTION_DENIED",
+  "TICKET_INVALID_COMMENT",
+  "TICKET_INVALID_ATTACHMENT",
+  "TICKET_RESOLUTION_REQUIRED",
+  "TICKET_REOPEN_REASON_REQUIRED",
+  "TICKET_COMPANY_USER_REQUIRED",
+  "TICKET_CREATE_DENIED",
+  "TICKET_FIELDS_REQUIRED",
+  "TICKET_INVALID_VOUCHER",
+  "TICKET_VOUCHER_NOT_FOUND",
+  // Column type tags ("text" / "number") in table-state definitions; never rendered.
+  "text",
+  // Phone-number input placeholder showing the literal international format to type.
+  "+961XXXXXXXX",
+  // Startup configuration refusal written to the deployment log only.
+  "CSRF_ENFORCE=0 is not allowed in production unless CSRF_ALLOW_WARN_ONLY_IN_PRODUCTION=1 is set.",
+  // Intercompany cutover voucher narrations stored on the ledger, like the statement handover
+  // descriptions above: the stored narration is business data, not interface text.
+  "Historical at-cost OTW",
+  "Reverse unreceived intercompany accounting basis/supplier liability, trade",
+  "Properties parent credit handover —",
+  "Freight account handover:",
 ]);
 
 function argumentValue(name) {
@@ -262,7 +302,7 @@ function loadCompatibilityCoveredValues() {
 function looksLikeCssClassList(value) {
   const tokens = value.trim().split(/\s+/).filter(Boolean);
   if (tokens.length < 2) return false;
-  const utility = /^(?:!?-?(?:bg|text|border|ring|fill|stroke|font|leading|tracking|p[trblxy]?|m[trblxy]?|w|min-w|max-w|h|min-h|max-h|gap|space-[xy]|rounded|shadow|opacity|z|top|right|bottom|left|inset|grid|col|row|flex|items|justify|content|self|place|overflow|overscroll|whitespace|break|truncate|cursor|select|pointer-events|transition|duration|ease|delay|transform|translate|scale|rotate|skew|origin|animate|object|aspect|columns|divide|outline|decoration|underline|line-clamp|sr-only|hidden|block|inline|absolute|relative|fixed|sticky|grow|shrink|basis|order|visible|invisible)(?:[-:\[\]/.%#\w]+)?|(?:hover|focus|active|disabled|checked|data|aria|dark|sm|md|lg|xl|2xl):.+)$/;
+  const utility = /^(?:!?-?(?:bg|text|border|ring|fill|stroke|font|leading|tracking|p[trblxy]?|m[trblxy]?|w|min-w|max-w|h|min-h|max-h|gap|space-[xy]|rounded|shadow|opacity|z|top|right|bottom|left|inset|grid|col|row|flex|items|justify|content|self|place|overflow|overscroll|whitespace|break|truncate|cursor|select|pointer-events|transition|duration|ease|delay|transform|translate|scale|rotate|skew|origin|animate|object|aspect|columns|divide|outline|decoration|underline|line-clamp|sr-only|hidden|block|inline|absolute|relative|fixed|sticky|grow|shrink|basis|order|visible|invisible)(?:[-:[\]/.%#\w]+)?|(?:hover|focus|active|disabled|checked|data|aria|dark|sm|md|lg|xl|2xl):.+)$/;
   return tokens.every((token) => utility.test(token));
 }
 

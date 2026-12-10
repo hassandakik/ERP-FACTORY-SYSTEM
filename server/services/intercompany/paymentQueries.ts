@@ -14,11 +14,11 @@ import { MoneyDecimal } from "../../lib/money";
 import { accessiblePaymentPair } from "./paymentSync";
 import { canAccessPairedCash, pairedCashMemberships } from "./pairedPaymentAuthorization";
 import { type EditIdentity, rejectEdit, withTradeScope } from "./tradeSync";
-import { cents } from "./tradeRevisionMath";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
+import { cents } from "./payment-core/tradeRevisionMath";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
+import { pairCreditsTx, paymentAvailableTx, tradeAppliedTx } from "./payment-core/paymentAllocationCore";
 import { testCutoverTarget } from "./propertiesTestCutoverAuthority";
-import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
-import { pairCreditsTx, paymentAvailableTx, tradeAppliedTx } from "./paymentAllocationCore";
+import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 
 export async function listPaymentRelationships(actor: EditIdentity) {
   return withTradeScope(actor, [], async () => {

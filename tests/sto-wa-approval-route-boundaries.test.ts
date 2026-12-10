@@ -25,8 +25,8 @@ vi.mock("../server/services/whatsappService", async (importOriginal) => ({
   fetchStrictGreenMainChats: wa.chats,
   sendStockTransferOrderApprovalRequest: wa.sendApproval,
 }));
-vi.mock("../server/services/stockTransferOrderWhatsAppApprovalBatch", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/services/stockTransferOrderWhatsAppApprovalBatch")>();
+vi.mock("../server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../server/services/stock-transfer-order-whats-app-approval-batch/stockTransferOrderWhatsAppApprovalBatch")>();
   return {
     ...actual,
     createStockTransferOrderApprovalDraft: (
@@ -34,8 +34,8 @@ vi.mock("../server/services/stockTransferOrderWhatsAppApprovalBatch", async (imp
     ) => (draft.failWith ? Promise.reject(draft.failWith) : actual.createStockTransferOrderApprovalDraft(...args)),
   };
 });
-vi.mock("../server/services/stockTransferOrderWaDeliveryWorker", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../server/services/stockTransferOrderWaDeliveryWorker")>()),
+vi.mock("../server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/services/stock-transfer-order-wa-delivery-worker/stockTransferOrderWaDeliveryWorker")>()),
   queueStockTransferOrderWaDeliveries: delivery.queue,
 }));
 

@@ -16,7 +16,8 @@ import { HttpError } from "../../lib/httpError";
 import { lockPriorityScanQueueTx } from "../../routes/factory/bales/baleStatusWriteGuards";
 import { sanitizeAuditChanges, writeAuditEvent } from "../audit/auditService";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { committedFactoryBaleIds } from "./factoryBaleCommitments";
+import { committedFactoryBaleIds } from "./shared/factoryBaleCommitments";
+import { transitionFactoryBalesTx } from "./factoryStockState";
 import { postFactoryRefTransfer } from "./factoryRefStockTransfer";
 
 type Actor = { userId: string; username: string };
@@ -116,10 +117,9 @@ export async function markFactoryBalesLostTx(
   if (refused) throw new HttpError(409, refused.reference + ": " + (refused.error || "Invalid bale") + ". Nothing changed.");
   const items = rows.map(row => lossRow.parse({ ...row, status: "LOST" }));
   const now = new Date();
-  const changed = await tx.update(factoryBales).set({ status: "LOST", updatedAt: now })
-    .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.status, "IN_STOCK"),
-      isNull(factoryBales.deletedAt), inArray(factoryBales.id, items.map(row => row.baleId))))
-    .returning({ id: factoryBales.id });
+  const changed = await transitionFactoryBalesTx(tx, {
+    companyId, baleIds: items.map(row => row.baleId), fromStatuses: ["IN_STOCK"], toStatus: "LOST", activeOnly: true,
+  });
   if (changed.length !== items.length) throw new HttpError(409, "Bale status changed. Nothing was marked lost.");
 
   // A missing bale is still owned: preserve its last known location, ERP book
@@ -182,10 +182,9 @@ export async function applyFactoryBaleStockActionTx(
   if (!recover && !move) throw new HttpError(400, "Choose a different destination.");
   const reason = notes || (recover ? "Lost bale physically recovered" : "Moved from Barcode Lookup");
   if (recover) {
-    const updated = await tx.update(factoryBales).set({ status: "IN_STOCK", updatedAt: new Date() }).where(and(
-      eq(factoryBales.companyId, companyId), eq(factoryBales.id, bale.id), eq(factoryBales.status, "LOST"),
-      isNull(factoryBales.deletedAt),
-    )).returning({ id: factoryBales.id });
+    const updated = await transitionFactoryBalesTx(tx, {
+      companyId, baleIds: [bale.id], fromStatuses: ["LOST"], toStatus: "IN_STOCK", activeOnly: true,
+    });
     if (!updated.length) throw new HttpError(409, "Bale changed concurrently.");
   }
   const transfer = move ? await postFactoryRefTransfer(tx, companyId, {

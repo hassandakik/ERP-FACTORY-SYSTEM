@@ -27,7 +27,7 @@ import {
 import { isFinancialAuditTable, isPrunableAuditTable } from "../server/services/audit/auditLogRetentionPolicy";
 import { writeAuditEvent } from "../server/services/audit";
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
-import { retireVouchersTx } from "../server/services/accounting/voucherRetirement";
+import { retireVouchersTx } from "../server/services/accounting/voucher-retirement/voucherRetirement";
 import { auditTrailChecks } from "../server/services/accounting/integrity/auditTrailChecks";
 import {
   createTenantDatabaseScope,

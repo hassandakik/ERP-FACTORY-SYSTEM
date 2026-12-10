@@ -1,8 +1,8 @@
-import { validCutoverDate } from "./cutoverAuditCore";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
 import { loadTradeTx } from "./tradeSyncLoadTradeTx";
-import { assertHistoricalReceiptAccountingTx } from "./historicalReceiptAccounting";
-import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
+import { assertHistoricalReceiptAccountingTx } from "./historical-receipt/historicalReceiptAccounting";
+import { validCutoverDate } from "./payment-core/cutoverAuditCore";
+import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 // Extracted from ./paymentSync.ts to keep that module under the source-size cap.
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
@@ -15,10 +15,10 @@ import {
 } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
-import type { ErpVoucherLine } from "../accounting/erpVoucherPosting";
+import type { ErpVoucherLine } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { normalizeCurrencyCode } from "../accounting/currencyAmounts";
 import { type EditIdentity, postingDay, rejectEdit, validateRequestKey } from "./tradeSync";
-import { cents } from "./tradeRevisionMath";
+import { cents } from "./payment-core/tradeRevisionMath";
 import { requirePairedCashAuthorization } from "./pairedPaymentAuthorization";
 import {
   exactManualAllocation,
@@ -26,8 +26,8 @@ import {
   type PaymentCurrency,
   paymentHistoricalRate,
   paymentMoney,
-} from "./paymentMoney";
-import { tradeAppliedTx } from "./paymentAllocationCore";
+} from "./payment-core/paymentMoney";
+import { tradeAppliedTx } from "./payment-core/paymentAllocationCore";
 
 export type CashRef = { type: "bank" | "cash"; id: number };
 

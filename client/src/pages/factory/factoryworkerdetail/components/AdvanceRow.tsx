@@ -61,19 +61,19 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
             onClick={onToggleExpand}
             data-testid={`button-expand-advance-${adv.id}`}
           >
-            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
           </Button>
         </TableCell>
         <TableCell>{formatDate(adv.advanceDate)}</TableCell>
-        <TableCell className="text-right font-mono">{fmt(adv.amount)}</TableCell>
-        <TableCell className="text-right font-mono">{fmt(adv.remainingBalance)}</TableCell>
+        <TableCell className="text-end font-mono">{fmt(adv.amount)}</TableCell>
+        <TableCell className="text-end font-mono">{fmt(adv.remainingBalance)}</TableCell>
         <TableCell>
           <Badge
             variant="outline"
             className={
               isLoan
                 ? "border-blue-400 text-blue-700 dark:text-blue-400"
-                : "border-slate-400 text-slate-700 dark:text-slate-400"
+                : "border-slate-400 text-foreground"
             }
             data-testid={`badge-advance-type-${adv.id}`}
           >
@@ -85,8 +85,8 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
             variant="outline"
             className={
               adv.fullyPaid
-                ? "border-green-500 text-green-700 dark:text-green-400"
-                : "border-amber-400 text-amber-700 dark:text-amber-400"
+                ? "border-success text-success-soft-foreground"
+                : "border-warning text-warning-soft-foreground"
             }
           >
             {adv.fullyPaid ? "Paid" : "Outstanding"}
@@ -96,7 +96,7 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
         <TableCell>
           {onRepay && !adv.fullyPaid && Number(adv.remainingBalance) > 0 && (
             <Button size="sm" variant="outline" onClick={onRepay} data-testid={`button-repay-advance-${adv.id}`}>
-              <RotateCcw className="h-3 w-3 mr-1" /> Repay
+              <RotateCcw className="h-3 w-3 me-1" /> Repay
             </Button>
           )}
         </TableCell>
@@ -112,9 +112,9 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead className="text-xs">Date</TableHead>
-                    <TableHead className="text-xs text-right">Amount</TableHead>
+                    <TableHead className="text-xs text-end">Amount</TableHead>
                     <TableHead className="text-xs">Cash Account</TableHead>
-                    {isLoan && <TableHead className="text-xs text-right">Balance After</TableHead>}
+                    {isLoan && <TableHead className="text-xs text-end">Balance After</TableHead>}
                     <TableHead className="text-xs">Notes</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -122,11 +122,11 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
                   {repaymentsWithRunningBalance.map((r) => (
                     <TableRow key={r.id} data-testid={`row-repayment-${r.id}`}>
                       <TableCell className="text-xs">{formatDate(r.repaymentDate)}</TableCell>
-                      <TableCell className="text-xs text-right font-mono">{fmt(r.amount)}</TableCell>
+                      <TableCell className="text-xs text-end font-mono">{fmt(r.amount)}</TableCell>
                       <TableCell className="text-xs">
                         {r.cashAccountId ? cashAccountMap.get(r.cashAccountId) || `#${r.cashAccountId}` : "\u2014"}
                       </TableCell>
-                      {isLoan && <TableCell className="text-xs text-right font-mono">{fmt(r.balanceAfter)}</TableCell>}
+                      {isLoan && <TableCell className="text-xs text-end font-mono">{fmt(r.balanceAfter)}</TableCell>}
                       <TableCell className="text-xs text-muted-foreground">{r.notes || "\u2014"}</TableCell>
                     </TableRow>
                   ))}

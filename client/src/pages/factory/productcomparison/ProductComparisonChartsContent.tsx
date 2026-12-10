@@ -66,7 +66,7 @@ export function ProductComparisonChartsContent({
       ))}
 
       {period !== "custom" ? (
-        <div className="pc-switch-group ml-0 flex items-center gap-1 rounded-xl border p-1 sm:ml-2">
+        <div className="pc-switch-group ms-0 flex items-center gap-1 rounded-xl border p-1 sm:ms-2">
           <Button
             type="button"
             size="sm"
@@ -132,7 +132,7 @@ export function ProductComparisonChartsContent({
         className="pc-control-button"
       />
 
-      <div className="pc-switch-group ml-0 flex items-center gap-1 rounded-xl border p-1 sm:ml-auto">
+      <div className="pc-switch-group ms-0 flex items-center gap-1 rounded-xl border p-1 sm:ms-auto">
         <Button
           type="button"
           size="sm"
@@ -142,7 +142,7 @@ export function ProductComparisonChartsContent({
           onClick={() => setMetric("bales")}
           data-testid="product-comparison-metric-bales"
         >
-          <Package className="mr-1.5 h-4 w-4" />
+          <Package className="me-1.5 h-4 w-4" />
           {copy.bales}
         </Button>
         <Button
@@ -154,7 +154,7 @@ export function ProductComparisonChartsContent({
           onClick={() => setMetric("weight")}
           data-testid="product-comparison-metric-weight"
         >
-          <Scale className="mr-1.5 h-4 w-4" />
+          <Scale className="me-1.5 h-4 w-4" />
           {copy.weight}
         </Button>
       </div>

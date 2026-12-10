@@ -13,7 +13,7 @@ import {
 const TEST_PREFIX = "xlsexp";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let categoryId: number;
 let bilingualProductId: number;
 let englishOnlyProductId: number;

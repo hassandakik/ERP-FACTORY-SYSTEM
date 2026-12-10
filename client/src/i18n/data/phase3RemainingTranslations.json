@@ -781,6 +781,11 @@
       "fr": "{{0}}supprimé"
     },
     {
+      "en": "${location.name} deleted",
+      "ar": "{{0}}حذفت",
+      "fr": "{{0}}supprimé"
+    },
+    {
       "en": "${sheets.length} page(s) imported.",
       "ar": "{{0}}مستورد",
       "fr": "{{0}}page(s) importée(s)."
@@ -1197,8 +1202,8 @@
     },
     {
       "en": "Absent",
-      "ar": "الممتنعون",
-      "fr": "Sans objet"
+      "ar": "غائب",
+      "fr": "Absent"
     },
     {
       "en": "Absent Days",
@@ -1257,8 +1262,8 @@
     },
     {
       "en": "Access denied: Invalid location",
-      "ar": "مُنع الوصول: المكان غير المستقر",
-      "fr": "Accès refusé: Emplacement non valide"
+      "ar": "تم رفض الوصول: موقع غير صالح",
+      "fr": "Accès refusé : emplacement non valide"
     },
     {
       "en": "Access denied: Location belongs to a different company",
@@ -1782,8 +1787,8 @@
     },
     {
       "en": "Add a note for this loading...",
-      "ar": "أضف مذكرة لهذا التحميل",
-      "fr": "Ajoutez une note pour ce chargement..."
+      "ar": "أضف ملاحظة لهذا التحميل...",
+      "fr": "Ajouter une note pour ce chargement..."
     },
     {
       "en": "Add a note that will appear on the printed statement and Excel export…",
@@ -2872,8 +2877,8 @@
     },
     {
       "en": "All categories",
-      "ar": "جميع الفئات",
-      "fr": "Toutes catégories"
+      "ar": "كل الفئات",
+      "fr": "Toutes les catégories"
     },
     {
       "en": "All Categories",
@@ -2917,7 +2922,7 @@
     },
     {
       "en": "All Companies",
-      "ar": "جميع الشركات",
+      "ar": "كل الشركات",
       "fr": "Toutes les entreprises"
     },
     {
@@ -2942,7 +2947,7 @@
     },
     {
       "en": "All Containers",
-      "ar": "جميع الحاويات",
+      "ar": "كل الحاويات",
       "fr": "Tous les conteneurs"
     },
     {
@@ -2972,7 +2977,7 @@
     },
     {
       "en": "All Customers",
-      "ar": "جميع العملاء",
+      "ar": "كل العملاء",
       "fr": "Tous les clients"
     },
     {
@@ -3002,7 +3007,7 @@
     },
     {
       "en": "All Employees",
-      "ar": "جميع الموظفين",
+      "ar": "كل الموظفين",
       "fr": "Tous les employés"
     },
     {
@@ -3037,8 +3042,8 @@
     },
     {
       "en": "All Grades",
-      "ar": "جميع الخريجين",
-      "fr": "Toutes grades"
+      "ar": "كل الدرجات",
+      "fr": "Toutes les qualités"
     },
     {
       "en": "All groups",
@@ -3057,8 +3062,8 @@
     },
     {
       "en": "All Items",
-      "ar": "جميع البنود",
-      "fr": "Tous les éléments"
+      "ar": "كل الأصناف",
+      "fr": "Tous les articles"
     },
     {
       "en": "All items had validation errors. No transfer was created.",
@@ -3247,13 +3252,13 @@
     },
     {
       "en": "All Statuses",
-      "ar": "جميع الحالات",
+      "ar": "كل الحالات",
       "fr": "Tous les statuts"
     },
     {
       "en": "All stock groups",
-      "ar": "جميع مجموعات الأسهم",
-      "fr": "Tous les groupes de stocks"
+      "ar": "جميع مجموعات المخزون",
+      "fr": "Tous les groupes de stock"
     },
     {
       "en": "All Supplier Items",
@@ -3272,7 +3277,7 @@
     },
     {
       "en": "All Suppliers",
-      "ar": "جميع الموردين",
+      "ar": "كل الموردين",
       "fr": "Tous les fournisseurs"
     },
     {
@@ -3292,8 +3297,8 @@
     },
     {
       "en": "All types",
-      "ar": "جميع الأنواع",
-      "fr": "Tous types"
+      "ar": "كل الأنواع",
+      "fr": "Tous les types"
     },
     {
       "en": "All user role assignments for this company",
@@ -3327,7 +3332,7 @@
     },
     {
       "en": "All Workers",
-      "ar": "جميع العمال",
+      "ar": "كل العمال",
       "fr": "Tous les travailleurs"
     },
     {
@@ -3453,7 +3458,7 @@
     {
       "en": "Already scanned",
       "ar": "تم مسحها بالفعل",
-      "fr": "Déjà scanné"
+      "fr": "Déjà scannée"
     },
     {
       "en": "Already scanned today",
@@ -3667,8 +3672,8 @@
     },
     {
       "en": "Applied",
-      "ar": "التطبيق",
-      "fr": "Montant appliqué"
+      "ar": "مُطبّق",
+      "fr": "Appliqué"
     },
     {
       "en": "Applied (In Calculations)",
@@ -3942,7 +3947,7 @@
     },
     {
       "en": "Article",
-      "ar": "صنف",
+      "ar": "الصنف",
       "fr": "Article"
     },
     {
@@ -3957,8 +3962,8 @@
     },
     {
       "en": "Article code",
-      "ar": "رمز المادة",
-      "fr": "Code des articles"
+      "ar": "رمز الصنف",
+      "fr": "Code article"
     },
     {
       "en": "Article code \"${articleCode}\" is already used by another product",
@@ -4228,7 +4233,7 @@
     {
       "en": "Attendance",
       "ar": "الحضور",
-      "fr": "Participation"
+      "fr": "Présence"
     },
     {
       "en": "Attendance Date",
@@ -4727,8 +4732,8 @@
     },
     {
       "en": "Balanced",
-      "ar": "الرصيد",
-      "fr": "Solde"
+      "ar": "متوازن",
+      "fr": "Équilibrée"
     },
     {
       "en": "Balances & Credit",
@@ -5247,8 +5252,8 @@
     },
     {
       "en": "bales",
-      "ar": "الأعمدة",
-      "fr": "les balles"
+      "ar": "بالات",
+      "fr": "balles"
     },
     {
       "en": "Bales % by Location",
@@ -5342,8 +5347,8 @@
     },
     {
       "en": "Bales Produced",
-      "ar": "Bales Produced",
-      "fr": "Bales produites"
+      "ar": "البالات المنتجة",
+      "fr": "Balles produites"
     },
     {
       "en": "Bales ready for stock entry",
@@ -5487,8 +5492,8 @@
     },
     {
       "en": "barcode",
-      "ar": "barcode",
-      "fr": "Code barre"
+      "ar": "الباركود",
+      "fr": "code-barres"
     },
     {
       "en": "Barcode *",
@@ -5602,12 +5607,12 @@
     },
     {
       "en": "batch",
-      "ar": "دفعة",
+      "ar": "الدفعة",
       "fr": "lot"
     },
     {
       "en": "Batch",
-      "ar": "باتش",
+      "ar": "الدفعة",
       "fr": "Lot"
     },
     {
@@ -6147,7 +6152,7 @@
     },
     {
       "en": "By",
-      "ar": "من قبل",
+      "ar": "بواسطة",
       "fr": "Par"
     },
     {
@@ -6838,7 +6843,7 @@
     {
       "en": "category",
       "ar": "الفئة",
-      "fr": "Catégorie"
+      "fr": "catégorie"
     },
     {
       "en": "Category \"${data.name}\" already exists",
@@ -6957,8 +6962,8 @@
     },
     {
       "en": "Charge name...",
-      "ar": "اسم الشحن...",
-      "fr": "Nom de l'accusation..."
+      "ar": "اسم التكلفة...",
+      "fr": "Nom des frais..."
     },
     {
       "en": "Charge not found",
@@ -7162,7 +7167,7 @@
     },
     {
       "en": "Choose a location from the panel on the left.",
-      "ar": "اختر موقع من اللوحة على اليسار",
+      "ar": "اختر موقعًا من اللوحة الموجودة على اليسار.",
       "fr": "Choisissez un emplacement dans le panneau de gauche."
     },
     {
@@ -7357,7 +7362,7 @@
     },
     {
       "en": "Clear filters",
-      "ar": "مرشحات واضحة",
+      "ar": "مسح عوامل التصفية",
       "fr": "Effacer les filtres"
     },
     {
@@ -7382,7 +7387,7 @@
     },
     {
       "en": "Clear selection",
-      "ar": "اختيار واضح",
+      "ar": "إلغاء التحديد",
       "fr": "Effacer la sélection"
     },
     {
@@ -7572,7 +7577,7 @@
     },
     {
       "en": "Closed",
-      "ar": "مغلق",
+      "ar": "مغلقة",
       "fr": "Fermé"
     },
     {
@@ -8042,8 +8047,8 @@
     },
     {
       "en": "Condensed",
-      "ar": "Condensed",
-      "fr": "Condensés"
+      "ar": "مختصر",
+      "fr": "Condensé"
     },
     {
       "en": "Confidence:",
@@ -8127,7 +8132,7 @@
     },
     {
       "en": "Confirm Finalize",
-      "ar": "الصيغة النهائية",
+      "ar": "تأكيد الإنهاء",
       "fr": "Confirmer la finalisation"
     },
     {
@@ -8302,7 +8307,7 @@
     },
     {
       "en": "container",
-      "ar": "حاويات",
+      "ar": "الحاوية",
       "fr": "conteneur"
     },
     {
@@ -8552,7 +8557,7 @@
     },
     {
       "en": "Container Loading",
-      "ar": "تحميل الحاويات",
+      "ar": "تحميل الحاوية",
       "fr": "Chargement du conteneur"
     },
     {
@@ -8832,8 +8837,8 @@
     },
     {
       "en": "Containers OTW",
-      "ar": "الحاويات",
-      "fr": "Conteneurs OTW"
+      "ar": "حاويات في الطريق",
+      "fr": "Conteneurs en route"
     },
     {
       "en": "Containers OTW — WhatsApp",
@@ -8867,8 +8872,8 @@
     },
     {
       "en": "Continue Scanning",
-      "ar": "تابعوا المسح",
-      "fr": "Continuer la numérisation"
+      "ar": "متابعة المسح",
+      "fr": "Continuer le scan"
     },
     {
       "en": "Contra",
@@ -9467,8 +9472,8 @@
     },
     {
       "en": "Credit Note",
-      "ar": "ملاحظة",
-      "fr": "Note de crédit"
+      "ar": "إشعار دائن",
+      "fr": "Avoir"
     },
     {
       "en": "Credit sale",
@@ -9572,8 +9577,8 @@
     },
     {
       "en": "Current",
-      "ar": "الحالية",
-      "fr": "Actuellement"
+      "ar": "الحالي",
+      "fr": "Actuel"
     },
     {
       "en": "current balance",
@@ -9717,7 +9722,7 @@
     },
     {
       "en": "Custom",
-      "ar": "العرف",
+      "ar": "مخصص",
       "fr": "Personnalisé"
     },
     {
@@ -9787,7 +9792,7 @@
     },
     {
       "en": "Customer created",
-      "ar": "العملاء الذين خلقوا",
+      "ar": "تم إنشاء العميل",
       "fr": "Client créé"
     },
     {
@@ -9837,7 +9842,7 @@
     },
     {
       "en": "Customer name",
-      "ar": "اسم العملاء",
+      "ar": "اسم العميل",
       "fr": "Nom du client"
     },
     {
@@ -10002,8 +10007,8 @@
     },
     {
       "en": "Daily Total",
-      "ar": "المجموع اليومي",
-      "fr": "Total quotidien"
+      "ar": "الإجمالي اليومي",
+      "fr": "Total du jour"
     },
     {
       "en": "Daily Usage Batch (raw material)",
@@ -10778,12 +10783,12 @@
     {
       "en": "Destination:",
       "ar": "الوجهة:",
-      "fr": "Destination:"
+      "fr": "Destination :"
     },
     {
       "en": "Detailed",
-      "ar": "Detailed",
-      "fr": "Détails"
+      "ar": "مفصل",
+      "fr": "Détaillé"
     },
     {
       "en": "Detailed Export",
@@ -10832,8 +10837,8 @@
     },
     {
       "en": "Diff",
-      "ar": "Diff",
-      "fr": "Coupe"
+      "ar": "الفرق",
+      "fr": "Écart"
     },
     {
       "en": "Diff %",
@@ -10848,7 +10853,7 @@
     {
       "en": "Difference",
       "ar": "الفرق",
-      "fr": "Différence"
+      "fr": "Écart"
     },
     {
       "en": "Difference (auto-calculated)",
@@ -10877,8 +10882,8 @@
     },
     {
       "en": "Direction",
-      "ar": "التوجيه",
-      "fr": "Direction"
+      "ar": "الاتجاه",
+      "fr": "Sens"
     },
     {
       "en": "Directly adjust inventory up (Production) or down (Consumption) — no daybook entry, developer only",
@@ -10907,8 +10912,8 @@
     },
     {
       "en": "Discarded",
-      "ar": "مهجورة",
-      "fr": "Rejeté"
+      "ar": "مُلغى",
+      "fr": "Abandonné"
     },
     {
       "en": "Discount %",
@@ -11067,8 +11072,8 @@
     },
     {
       "en": "Docs sent",
-      "ar": "الدكتور أرسل",
-      "fr": "Docs envoyés"
+      "ar": "المستندات المرسلة",
+      "fr": "Documents envoyés"
     },
     {
       "en": "Docs Sent",
@@ -11122,7 +11127,7 @@
     },
     {
       "en": "Documents",
-      "ar": "الوثائق",
+      "ar": "المستندات",
       "fr": "Documents"
     },
     {
@@ -11197,8 +11202,8 @@
     },
     {
       "en": "Download Ref Number template",
-      "ar": "الرقم المرجعي",
-      "fr": "Télécharger le modèle de numéro de référence"
+      "ar": "تنزيل قالب رقم المرجع",
+      "fr": "Télécharger le modèle de référence"
     },
     {
       "en": "Download template:",
@@ -12332,8 +12337,8 @@
     },
     {
       "en": "Edit Voucher",
-      "ar": "Edit Voucher",
-      "fr": "Modifier le bon"
+      "ar": "تعديل السند",
+      "fr": "Modifier la pièce"
     },
     {
       "en": "Edit Worker",
@@ -12487,8 +12492,8 @@
     },
     {
       "en": "Employee Expected",
-      "ar": "الموظفون المتوقعون",
-      "fr": "Employé prévu"
+      "ar": "المتوقع للموظفين",
+      "fr": "Prévision employés"
     },
     {
       "en": "Employee force-deleted",
@@ -12972,8 +12977,8 @@
     },
     {
       "en": "Entries",
-      "ar": "الزيارات",
-      "fr": "Entrées"
+      "ar": "القيود",
+      "fr": "Écritures"
     },
     {
       "en": "Entries will be moved away from this account",
@@ -13237,8 +13242,8 @@
     },
     {
       "en": "Pay from Cash / Bank (USD)",
-      "ar": "الدفع من الصندوق أو البنك (دولار أمريكي)",
-      "fr": "Payer depuis la caisse ou la banque (USD)"
+      "ar": "الدفع من النقد أو البنك (دولار)",
+      "fr": "Payer depuis caisse / banque (USD)"
     },
     {
       "en": "Approved weekly calculation",
@@ -13472,8 +13477,8 @@
     },
     {
       "en": "Excel exported",
-      "ar": "Excel exported",
-      "fr": "Excel exporté"
+      "ar": "تم تصدير ملف Excel",
+      "fr": "Fichier Excel exporté"
     },
     {
       "en": "Excel File (.xlsx)",
@@ -13637,8 +13642,8 @@
     },
     {
       "en": "Expected to Load",
-      "ar": "من المتوقع إلى لواد",
-      "fr": "Charge prévue"
+      "ar": "المتوقع تحميله",
+      "fr": "Chargement prévu"
     },
     {
       "en": "Expected Value",
@@ -13747,8 +13752,8 @@
     },
     {
       "en": "Export CSV",
-      "ar": "Export CSV",
-      "fr": "Exportation CSV"
+      "ar": "تصدير CSV",
+      "fr": "Exporter CSV"
     },
     {
       "en": "Export emailed successfully to all recipients.",
@@ -13987,13 +13992,13 @@
     },
     {
       "en": "Total Weight",
-      "ar": "الوزن الإجمالي",
+      "ar": "إجمالي الوزن",
       "fr": "Poids total"
     },
     {
       "en": "Total KG",
       "ar": "إجمالي الكيلوغرامات",
-      "fr": "Total kg"
+      "fr": "Poids total (kg)"
     },
     {
       "en": "Could not load factory containers.",
@@ -14002,8 +14007,8 @@
     },
     {
       "en": "No containers match the selected filters.",
-      "ar": "لا توجد حاويات تطابق عوامل التصفية المحددة.",
-      "fr": "Aucun conteneur ne correspond aux filtres sélectionnés."
+      "ar": "لا توجد حاويات تطابق عوامل التصفية.",
+      "fr": "Aucun conteneur ne correspond aux filtres."
     },
     {
       "en": "Some goods values are estimates (weight × rate) where final payable was not entered. Different currencies are not combined.",
@@ -14117,8 +14122,8 @@
     },
     {
       "en": "Factory supplier",
-      "ar": "مورد عوامل",
-      "fr": "Fournisseur d'usine"
+      "ar": "مورّد المصنع",
+      "fr": "Fournisseur de l’usine"
     },
     {
       "en": "Factory suppliers",
@@ -14648,7 +14653,7 @@
     {
       "en": "Creating...",
       "ar": "جارٍ الإنشاء...",
-      "fr": "Création en cours..."
+      "fr": "Création..."
     },
     {
       "en": "Create Test Company & User",
@@ -15372,8 +15377,8 @@
     },
     {
       "en": "Failed to load stock groups",
-      "ar": "فشل في تحميل مجموعات الأسهم",
-      "fr": "Échec du chargement des groupes de stocks"
+      "ar": "فشل تحميل مجموعات المخزون",
+      "fr": "Échec du chargement des groupes de stock"
     },
     {
       "en": "Failed to load stock in and sales details",
@@ -15912,8 +15917,8 @@
     },
     {
       "en": "Finalize",
-      "ar": "الصيغة النهائية",
-      "fr": "Finalisation"
+      "ar": "إنهاء",
+      "fr": "Finaliser"
     },
     {
       "en": "Finalize / Counting",
@@ -15947,7 +15952,7 @@
     },
     {
       "en": "Finalized",
-      "ar": "مُعتمد نهائيًا",
+      "ar": "منتهٍ",
       "fr": "Finalisé"
     },
     {
@@ -16567,7 +16572,7 @@
     },
     {
       "en": "Frequency",
-      "ar": "التردد",
+      "ar": "التكرار",
       "fr": "Fréquence"
     },
     {
@@ -16807,7 +16812,7 @@
     },
     {
       "en": "Garbage",
-      "ar": "المرآب",
+      "ar": "النفايات",
       "fr": "Déchets"
     },
     {
@@ -17877,7 +17882,7 @@
     },
     {
       "en": "Import Excel",
-      "ar": "Import Excel",
+      "ar": "استيراد Excel",
       "fr": "Importer Excel"
     },
     {
@@ -18011,6 +18016,11 @@
       "fr": "Importé{{0}}des stocks"
     },
     {
+      "en": "Imported ${response.imported || preview.length} inventory items",
+      "ar": "المستوردة{{0}}بنود المخزون",
+      "fr": "Importé{{0}}des stocks"
+    },
+    {
       "en": "Imported ${result.count} historical bale(s) into stock (${result.totalWeight.toFixed(1)} kg)",
       "ar": "المستوردة{{0}}الأصل التاريخي (الأعمدة) إلى المخزون{{1}}كغم",
       "fr": "Importé{{0}}en stock ({{1}}(kg)"
@@ -18127,8 +18137,8 @@
     },
     {
       "en": "Include zero stock",
-      "ar": "Include zero stock",
-      "fr": "Inclure le stock zéro"
+      "ar": "تضمين المخزون الصفري",
+      "fr": "Inclure le stock nul"
     },
     {
       "en": "Incomplete",
@@ -19447,8 +19457,8 @@
     },
     {
       "en": "Item name",
-      "ar": "الاسم",
-      "fr": "Nom de l'élément"
+      "ar": "اسم الصنف",
+      "fr": "Désignation"
     },
     {
       "en": "Item Name *",
@@ -19512,8 +19522,8 @@
     },
     {
       "en": "items",
-      "ar": "البنود",
-      "fr": "Éléments"
+      "ar": "أصناف",
+      "fr": "articles"
     },
     {
       "en": "Items are required",
@@ -19567,8 +19577,8 @@
     },
     {
       "en": "Items:",
-      "ar": "البنود:",
-      "fr": "Points :"
+      "ar": "الأصناف:",
+      "fr": "Articles :"
     },
     {
       "en": "Job must be confirmed before posting",
@@ -19697,7 +19707,7 @@
     },
     {
       "en": "kg",
-      "ar": "كيلوغرام",
+      "ar": "كغ",
       "fr": "kg"
     },
     {
@@ -19882,8 +19892,8 @@
     },
     {
       "en": "Last bale scanned in this session:",
-      "ar": "آخر قطعة تم مسحها في هذه الدورة:",
-      "fr": "Dernière balle numérisée dans cette session:"
+      "ar": "آخر بالة تم مسحها في هذه الجلسة:",
+      "fr": "Dernière balle scannée dans cette session :"
     },
     {
       "en": "Last Checked",
@@ -19893,7 +19903,7 @@
     {
       "en": "Last Month",
       "ar": "الشهر الماضي",
-      "fr": "Dernier mois"
+      "fr": "Le mois dernier"
     },
     {
       "en": "Last name",
@@ -19923,7 +19933,7 @@
     {
       "en": "Last Scanned",
       "ar": "آخر مسح",
-      "fr": "Dernier balayage"
+      "fr": "Dernier scan"
     },
     {
       "en": "Last Status",
@@ -19987,7 +19997,7 @@
     },
     {
       "en": "Ledger account",
-      "ar": "حساب ليدجر",
+      "ar": "حساب دفتر الأستاذ",
       "fr": "Compte du grand livre"
     },
     {
@@ -20147,8 +20157,8 @@
     },
     {
       "en": "Less Loaded",
-      "ar": "ناقصا",
-      "fr": "Moins chargé"
+      "ar": "تحميل أقل",
+      "fr": "Chargement insuffisant"
     },
     {
       "en": "Less Loaded / Missing",
@@ -20237,7 +20247,7 @@
     },
     {
       "en": "Lines",
-      "ar": "خطوط",
+      "ar": "البنود",
       "fr": "Lignes"
     },
     {
@@ -20247,8 +20257,8 @@
     },
     {
       "en": "Link",
-      "ar": "Link",
-      "fr": "Lien"
+      "ar": "ربط",
+      "fr": "Lier"
     },
     {
       "en": "Link a WhatsApp group before enabling stock reports",
@@ -20552,7 +20562,7 @@
     },
     {
       "en": "Loading Date",
-      "ar": "العنوان",
+      "ar": "تاريخ التحميل",
       "fr": "Date de chargement"
     },
     {
@@ -20592,8 +20602,8 @@
     },
     {
       "en": "Loading history…",
-      "ar": "تاريخ الحب",
-      "fr": "Chargement de l'historique..."
+      "ar": "جارٍ تحميل السجل…",
+      "fr": "Chargement de l’historique…"
     },
     {
       "en": "Loading inventory...",
@@ -20968,7 +20978,7 @@
     {
       "en": "Location Name",
       "ar": "اسم الموقع",
-      "fr": "Nom du lieu"
+      "fr": "Nom de l’emplacement"
     },
     {
       "en": "Location not found after update",
@@ -21327,7 +21337,7 @@
     },
     {
       "en": "Manual",
-      "ar": "الدليل",
+      "ar": "يدوي",
       "fr": "Manuel"
     },
     {
@@ -21737,8 +21747,8 @@
     },
     {
       "en": "Missing",
-      "ar": "مفقودة",
-      "fr": "Manque"
+      "ar": "مفقود",
+      "fr": "Manquant"
     },
     {
       "en": "Missing Bales",
@@ -22057,7 +22067,7 @@
     },
     {
       "en": "Move",
-      "ar": "تحرك",
+      "ar": "نقل",
       "fr": "Déplacer"
     },
     {
@@ -22067,8 +22077,8 @@
     },
     {
       "en": "Move down",
-      "ar": "تحرك",
-      "fr": "Baissez-vous"
+      "ar": "نقل لأسفل",
+      "fr": "Descendre"
     },
     {
       "en": "Move failed",
@@ -22097,8 +22107,8 @@
     },
     {
       "en": "Move up",
-      "ar": "تحرك",
-      "fr": "En haut"
+      "ar": "نقل لأعلى",
+      "fr": "Monter"
     },
     {
       "en": "Moved to ${data.toSupplierName}",
@@ -22327,8 +22337,8 @@
     },
     {
       "en": "Negative Only",
-      "ar": "سلبي فقط",
-      "fr": "Négatif seulement"
+      "ar": "الأرصدة السالبة فقط",
+      "fr": "Soldes négatifs seulement"
     },
     {
       "en": "Negative Stock — All Locations",
@@ -22657,8 +22667,8 @@
     },
     {
       "en": "New Voucher",
-      "ar": "قسائم جديدة",
-      "fr": "Nouveau bon"
+      "ar": "سند جديد",
+      "fr": "Nouvelle pièce"
     },
     {
       "en": "New weight (kg)",
@@ -22852,8 +22862,8 @@
     },
     {
       "en": "No active proforma found. Loading will proceed without price references.",
-      "ar": "لم نجد أي بروموزا نشط الشحن سيستمر بدون إشارات السعر",
-      "fr": "Aucun proforma actif trouvé. Le chargement se fera sans références de prix."
+      "ar": "لا توجد بروفرما نشطة. سيستمر التحميل بدون مراجع أسعار.",
+      "fr": "Aucune proforma active. Le chargement continuera sans référence de prix."
     },
     {
       "en": "No active proformas for this customer.",
@@ -23152,8 +23162,8 @@
     },
     {
       "en": "No bales scanned yet",
-      "ar": "لم يتم مسحها بعد",
-      "fr": "Pas encore de balles scannées"
+      "ar": "لم يتم مسح أي بالات بعد",
+      "fr": "Aucune balle scannée"
     },
     {
       "en": "No bales to import",
@@ -24282,8 +24292,8 @@
     },
     {
       "en": "No locations.",
-      "ar": "لا مواقع",
-      "fr": "Pas d'emplacement."
+      "ar": "لا توجد مواقع.",
+      "fr": "Aucun emplacement."
     },
     {
       "en": "No login history found.",
@@ -24742,8 +24752,8 @@
     },
     {
       "en": "No proforma",
-      "ar": "No proforma",
-      "fr": "Pas de proforma"
+      "ar": "بدون بروفرما",
+      "fr": "Sans proforma"
     },
     {
       "en": "No proforma (unlink)",
@@ -25642,8 +25652,8 @@
     },
     {
       "en": "No.",
-      "ar": "لا",
-      "fr": "C'est pas vrai."
+      "ar": "الرقم",
+      "fr": "N°"
     },
     {
       "en": "No. Workers",
@@ -25857,13 +25867,13 @@
     },
     {
       "en": "Not selected",
-      "ar": "غير مختار",
+      "ar": "غير محدد",
       "fr": "Non sélectionné"
     },
     {
       "en": "Not sent",
-      "ar": "لم ترسل",
-      "fr": "Non envoyé"
+      "ar": "لم تُرسل",
+      "fr": "Non envoyés"
     },
     {
       "en": "Not set",
@@ -26042,7 +26052,7 @@
     },
     {
       "en": "Offline",
-      "ar": "Offline",
+      "ar": "غير متصل",
       "fr": "Hors ligne"
     },
     {
@@ -26057,8 +26067,8 @@
     },
     {
       "en": "Offload",
-      "ar": "الشحنات",
-      "fr": "Décharge"
+      "ar": "التفريغ",
+      "fr": "Déchargement"
     },
     {
       "en": "Offload / Receipt",
@@ -26237,7 +26247,7 @@
     },
     {
       "en": "On The Way",
-      "ar": "على الطريق",
+      "ar": "في الطريق",
       "fr": "En route"
     },
     {
@@ -26612,7 +26622,7 @@
     },
     {
       "en": "Open",
-      "ar": "مفتوح",
+      "ar": "مفتوحة",
       "fr": "Ouvert"
     },
     {
@@ -26967,8 +26977,8 @@
     },
     {
       "en": "Optional note (e.g. Rush order, Handle with care)",
-      "ar": "المذكرة الاختيارية (مثل أمر راش، مع الرعاية)",
-      "fr": "Note facultative (p. ex., commande Rush, poignée avec soin)"
+      "ar": "ملاحظة اختيارية (مثلاً: طلب مستعجل، التعامل بحذر)",
+      "fr": "Note facultative (ex. Urgent, Manipuler avec soin)"
     },
     {
       "en": "Optional note for this entry",
@@ -27132,8 +27142,8 @@
     },
     {
       "en": "Order Summary",
-      "ar": "موجز",
-      "fr": "Sommaire de la commande"
+      "ar": "ملخص الطلب",
+      "fr": "Résumé de la commande"
     },
     {
       "en": "Order verified",
@@ -27218,7 +27228,7 @@
     {
       "en": "Other",
       "ar": "أخرى",
-      "fr": "Autres"
+      "fr": "Autre"
     },
     {
       "en": "Other (Any Account)",
@@ -27377,8 +27387,8 @@
     },
     {
       "en": "Outstanding Balance",
-      "ar": "الرصيد غير المسدد",
-      "fr": "Solde restant"
+      "ar": "الرصيد المستحق",
+      "fr": "Solde impayé"
     },
     {
       "en": "Outstanding:",
@@ -27572,8 +27582,8 @@
     },
     {
       "en": "Paid From",
-      "ar": "دفع من",
-      "fr": "Paiement"
+      "ar": "مدفوع من",
+      "fr": "Payé depuis"
     },
     {
       "en": "Paid From Account",
@@ -27927,7 +27937,7 @@
     },
     {
       "en": "Payment",
-      "ar": "الدفع",
+      "ar": "دفع",
       "fr": "Paiement"
     },
     {
@@ -28282,12 +28292,12 @@
     },
     {
       "en": "Period A",
-      "ar": "الفترة ألف",
+      "ar": "الفترة أ",
       "fr": "Période A"
     },
     {
       "en": "Period B",
-      "ar": "الفترة باء",
+      "ar": "الفترة ب",
       "fr": "Période B"
     },
     {
@@ -28522,8 +28532,8 @@
     },
     {
       "en": "Planned",
-      "ar": "المخطط لها",
-      "fr": "Prévue"
+      "ar": "المخطط",
+      "fr": "Planifié"
     },
     {
       "en": "Plate",
@@ -29302,7 +29312,7 @@
     },
     {
       "en": "Present",
-      "ar": "Present",
+      "ar": "حاضر",
       "fr": "Présent"
     },
     {
@@ -29387,8 +29397,8 @@
     },
     {
       "en": "Preview failed",
-      "ar": "تم فشل العرض",
-      "fr": "L'aperçu a échoué"
+      "ar": "فشلت المعاينة",
+      "fr": "Échec de l'aperçu"
     },
     {
       "en": "Preview generated",
@@ -29577,8 +29587,8 @@
     },
     {
       "en": "Priced",
-      "ar": "السعر(د)",
-      "fr": "Prix"
+      "ar": "مسعّرة",
+      "fr": "Tarifés"
     },
     {
       "en": "Prices already current",
@@ -29892,8 +29902,8 @@
     },
     {
       "en": "Production Profit",
-      "ar": "Production Profit",
-      "fr": "Résultat de la production"
+      "ar": "ربح الإنتاج",
+      "fr": "Bénéfice de production"
     },
     {
       "en": "Production Raw Stock",
@@ -29997,7 +30007,7 @@
     },
     {
       "en": "Proforma",
-      "ar": "فاتورة أولية",
+      "ar": "البروفرما",
       "fr": "Proforma"
     },
     {
@@ -30242,8 +30252,8 @@
     },
     {
       "en": "Purchase Order Deleted",
-      "ar": "أمر الشراء",
-      "fr": "Ordre d'achat supprimé"
+      "ar": "تم حذف أمر شراء",
+      "fr": "Bon de commande supprimé"
     },
     {
       "en": "Purchase order deleted successfully",
@@ -30257,8 +30267,8 @@
     },
     {
       "en": "Purchase Order Updated",
-      "ar": "أمر الشراء المستكمل",
-      "fr": "Mise à jour du bon de commande"
+      "ar": "تم تعديل أمر شراء",
+      "fr": "Bon de commande modifié"
     },
     {
       "en": "Purchase Supplier",
@@ -30317,8 +30327,8 @@
     },
     {
       "en": "Qty / Container",
-      "ar": "Qty / Container",
-      "fr": "Quantité / contenant"
+      "ar": "الكمية لكل حاوية",
+      "fr": "Quantité par conteneur"
     },
     {
       "en": "Qty / KG",
@@ -30702,8 +30712,8 @@
     },
     {
       "en": "Read-only",
-      "ar": "القراءة فقط",
-      "fr": "En lecture seule"
+      "ar": "قراءة فقط",
+      "fr": "Lecture seule"
     },
     {
       "en": "Read-only migration",
@@ -30897,7 +30907,7 @@
     },
     {
       "en": "Received",
-      "ar": "وردت",
+      "ar": "تم الاستلام",
       "fr": "Reçu"
     },
     {
@@ -30912,8 +30922,8 @@
     },
     {
       "en": "Received In",
-      "ar": "وردت في",
-      "fr": "Reçu"
+      "ar": "مستلم في",
+      "fr": "Reçu dans"
     },
     {
       "en": "Received kg",
@@ -31317,8 +31327,8 @@
     },
     {
       "en": "Refreshing…",
-      "ar": "....",
-      "fr": "Rafraîchir..."
+      "ar": "جارٍ التحديث…",
+      "fr": "Actualisation…"
     },
     {
       "en": "Refund Amt",
@@ -31407,13 +31417,13 @@
     },
     {
       "en": "Remove",
-      "ar": "إزالة",
+      "ar": "حذف",
       "fr": "Supprimer"
     },
     {
       "en": "Remove Bale",
-      "ar": "Remove Bale",
-      "fr": "Supprimer Bale"
+      "ar": "إزالة البالة",
+      "fr": "Retirer la balle"
     },
     {
       "en": "Remove bale and return to unloaded",
@@ -31427,8 +31437,8 @@
     },
     {
       "en": "Remove bale from loading?",
-      "ar": "إزالة البال من التحميل؟",
-      "fr": "Enlever la balle du chargement ?"
+      "ar": "إزالة البالة من التحميل؟",
+      "fr": "Retirer la balle du chargement ?"
     },
     {
       "en": "Remove Bale?",
@@ -31532,8 +31542,8 @@
     },
     {
       "en": "Removed By",
-      "ar": "Removed by",
-      "fr": "Supprimé par"
+      "ar": "أزالها",
+      "fr": "Retiré par"
     },
     {
       "en": "removed.",
@@ -31912,8 +31922,8 @@
     },
     {
       "en": "Report",
-      "ar": "التقرير",
-      "fr": "Rapport annuel"
+      "ar": "تقرير",
+      "fr": "Rapport"
     },
     {
       "en": "Report generated successfully",
@@ -32222,8 +32232,8 @@
     },
     {
       "en": "Resume",
-      "ar": "الاستهلاك",
-      "fr": "Résumé"
+      "ar": "استئناف",
+      "fr": "Reprendre"
     },
     {
       "en": "Resume this session",
@@ -32232,7 +32242,7 @@
     },
     {
       "en": "Resuming Loading",
-      "ar": "الاستهلاك",
+      "ar": "استئناف التحميل",
       "fr": "Reprise du chargement"
     },
     {
@@ -32252,8 +32262,8 @@
     },
     {
       "en": "Retry failed",
-      "ar": "تراجع",
-      "fr": "Réessayer a échoué"
+      "ar": "فشلت إعادة المحاولة",
+      "fr": "Échec de la nouvelle tentative"
     },
     {
       "en": "Retry requested",
@@ -32267,8 +32277,8 @@
     },
     {
       "en": "Return bale to stock",
-      "ar": "عودوا إلى الأسهم",
-      "fr": "Retour en stock"
+      "ar": "إرجاع البالة إلى المخزون",
+      "fr": "Remettre la balle en stock"
     },
     {
       "en": "Return to Loading",
@@ -32307,8 +32317,8 @@
     },
     {
       "en": "Reversal failed",
-      "ar": "فشل عكسي",
-      "fr": "Le renversement a échoué"
+      "ar": "فشل العكس",
+      "fr": "Échec de la contrepassation"
     },
     {
       "en": "Reversal journal posted. Month is now eligible to re-accrue.",
@@ -32417,13 +32427,13 @@
     },
     {
       "en": "review",
-      "ar": "الاستعراض",
-      "fr": "Examen"
+      "ar": "مراجعة",
+      "fr": "à vérifier"
     },
     {
       "en": "Review",
-      "ar": "الاستعراض",
-      "fr": "Révision"
+      "ar": "مراجعة",
+      "fr": "Revue"
     },
     {
       "en": "Review all dispatched bales before generating the final invoice.",
@@ -32962,7 +32972,7 @@
     },
     {
       "en": "Sale settings",
-      "ar": "أماكن البيع",
+      "ar": "إعدادات البيع",
       "fr": "Paramètres de vente"
     },
     {
@@ -33072,7 +33082,7 @@
     },
     {
       "en": "Save note",
-      "ar": "مذكرة إنقاذ",
+      "ar": "حفظ الملاحظة",
       "fr": "Enregistrer la note"
     },
     {
@@ -33117,13 +33127,13 @@
     },
     {
       "en": "Saving…",
-      "ar": "إنقاذ...",
-      "fr": "Sauver..."
+      "ar": "جارٍ الحفظ…",
+      "fr": "Enregistrement…"
     },
     {
       "en": "Scan",
-      "ar": "Scan",
-      "fr": "Analyse"
+      "ar": "مسح",
+      "fr": "Scanner"
     },
     {
       "en": "Scan / Add Product",
@@ -33167,8 +33177,8 @@
     },
     {
       "en": "Scan Bale",
-      "ar": "Scan Bale",
-      "fr": "Balise de balayage"
+      "ar": "مسح البالة",
+      "fr": "Scanner une balle"
     },
     {
       "en": "Scan bale barcode / reference number…",
@@ -33247,8 +33257,8 @@
     },
     {
       "en": "Scan failed",
-      "ar": "الشاشة فشلت",
-      "fr": "L'analyse a échoué"
+      "ar": "فشل المسح",
+      "fr": "Échec du scan"
     },
     {
       "en": "Scan first to preview all issues, then apply fixes in one click. An undo snapshot is saved automatically.",
@@ -33277,8 +33287,8 @@
     },
     {
       "en": "Scan or type bale code...",
-      "ar": "أشعة أو فصيلة شفرة...",
-      "fr": "Scanner ou taper le code bale..."
+      "ar": "امسح أو اكتب رمز البالة...",
+      "fr": "Scannez ou saisissez le code de la balle..."
     },
     {
       "en": "Scan ref code / barcode...",
@@ -33302,7 +33312,7 @@
     },
     {
       "en": "Scanned",
-      "ar": "تم مسحها",
+      "ar": "تم المسح",
       "fr": "Scanné"
     },
     {
@@ -33317,8 +33327,8 @@
     },
     {
       "en": "Scanned Bales",
-      "ar": "Bales",
-      "fr": "Bales balayées"
+      "ar": "البالات الممسوحة",
+      "fr": "Balles scannées"
     },
     {
       "en": "Scanned on Ground",
@@ -33462,8 +33472,8 @@
     },
     {
       "en": "Search by name or code...",
-      "ar": "البحث بالاسم أو الرمز...",
-      "fr": "Recherche par nom ou code..."
+      "ar": "ابحث بالاسم أو الرمز...",
+      "fr": "Rechercher par nom ou code..."
     },
     {
       "en": "Search by name or code…",
@@ -33502,8 +33512,8 @@
     },
     {
       "en": "Search by name, container, supplier, grade or category...",
-      "ar": "البحث بالاسم، الحاويات، المورد، الدرجة أو الفئة...",
-      "fr": "Recherche par nom, conteneur, fournisseur, grade ou catégorie..."
+      "ar": "ابحث بالاسم أو الحاوية أو المورد أو الدرجة أو الفئة...",
+      "fr": "Rechercher par nom, conteneur, fournisseur, qualité ou catégorie..."
     },
     {
       "en": "Search by name, nationality, position...",
@@ -33597,7 +33607,7 @@
     },
     {
       "en": "Search containers...",
-      "ar": "حاويات البحث...",
+      "ar": "ابحث عن الحاويات...",
       "fr": "Rechercher des conteneurs..."
     },
     {
@@ -33607,7 +33617,7 @@
     },
     {
       "en": "Search customers...",
-      "ar": "فتش الزبائن",
+      "ar": "ابحث عن العملاء...",
       "fr": "Rechercher des clients..."
     },
     {
@@ -33687,13 +33697,13 @@
     },
     {
       "en": "Search items...",
-      "ar": "أصناف البحث...",
-      "fr": "Rechercher des éléments..."
+      "ar": "ابحث عن الأصناف...",
+      "fr": "Rechercher des articles..."
     },
     {
       "en": "Search locations...",
-      "ar": "مواقع البحث...",
-      "fr": "Emplacements de recherche..."
+      "ar": "ابحث عن المواقع...",
+      "fr": "Rechercher des emplacements..."
     },
     {
       "en": "Search name, Arabic, or code",
@@ -33762,7 +33772,7 @@
     },
     {
       "en": "Search suppliers...",
-      "ar": "فتشوا الموردين",
+      "ar": "ابحث عن الموردين...",
       "fr": "Rechercher des fournisseurs..."
     },
     {
@@ -33792,13 +33802,13 @@
     },
     {
       "en": "Search workers...",
-      "ar": "عمال البحث...",
-      "fr": "Les chercheurs..."
+      "ar": "البحث عن عامل...",
+      "fr": "Rechercher un ouvrier..."
     },
     {
       "en": "Searching…",
-      "ar": "البحث...",
-      "fr": "Recherche..."
+      "ar": "جارٍ البحث…",
+      "fr": "Recherche…"
     },
     {
       "en": "section to add them.",
@@ -33988,7 +33998,7 @@
     {
       "en": "Send time",
       "ar": "وقت الإرسال",
-      "fr": "Heure d'envoi"
+      "fr": "Heure d’envoi"
     },
     {
       "en": "Send Time (EST)",
@@ -34032,7 +34042,7 @@
     },
     {
       "en": "Sent",
-      "ar": "Sent",
+      "ar": "تم الإرسال",
       "fr": "Envoyé"
     },
     {
@@ -34217,7 +34227,7 @@
     },
     {
       "en": "Settings saved",
-      "ar": "تم إنقاذ (سيتينج)",
+      "ar": "تم حفظ الإعدادات",
       "fr": "Paramètres enregistrés"
     },
     {
@@ -34387,8 +34397,8 @@
     },
     {
       "en": "Short",
-      "ar": "قصير",
-      "fr": "Court"
+      "ar": "عجز",
+      "fr": "Manquant"
     },
     {
       "en": "Shortage",
@@ -34482,8 +34492,8 @@
     },
     {
       "en": "Show Zero Rows",
-      "ar": "اظهروا صفر",
-      "fr": "Afficher les lignes zéro"
+      "ar": "إظهار الصفوف الصفرية",
+      "fr": "Afficher les lignes à zéro"
     },
     {
       "en": "Show zero stock",
@@ -34612,7 +34622,7 @@
     },
     {
       "en": "Sold",
-      "ar": "مباع",
+      "ar": "المباع",
       "fr": "Vendu"
     },
     {
@@ -35022,8 +35032,8 @@
     },
     {
       "en": "Standard",
-      "ar": "المعيار",
-      "fr": "Norme"
+      "ar": "قياسي",
+      "fr": "Standard"
     },
     {
       "en": "Standard Cashier",
@@ -35057,8 +35067,8 @@
     },
     {
       "en": "Start New Loading",
-      "ar": "ابدؤوا بالعرض الجديد",
-      "fr": "Démarrer le chargement"
+      "ar": "بدء تحميل جديد",
+      "fr": "Nouveau chargement"
     },
     {
       "en": "Start New Loading Session",
@@ -35612,8 +35622,8 @@
     },
     {
       "en": "Stock On The Way",
-      "ar": "المخزون على الطريق",
-      "fr": "Stock sur le chemin"
+      "ar": "المخزون في الطريق",
+      "fr": "Stock en route"
     },
     {
       "en": "Stock opening migration failed: ${getErrorMessage(err) || \"Unknown error\"}",
@@ -35902,7 +35912,7 @@
     },
     {
       "en": "Summary",
-      "ar": "موجز",
+      "ar": "الملخص",
       "fr": "Résumé"
     },
     {
@@ -35957,7 +35967,7 @@
     },
     {
       "en": "supplier",
-      "ar": "الموردون",
+      "ar": "المورد",
       "fr": "fournisseur"
     },
     {
@@ -35967,7 +35977,7 @@
     },
     {
       "en": "Supplier (optional)",
-      "ar": "مورد (اختياري)",
+      "ar": "المورد (اختياري)",
       "fr": "Fournisseur (facultatif)"
     },
     {
@@ -36382,8 +36392,8 @@
     },
     {
       "en": "Tap a location above to view prices.",
-      "ar": "تخطي موقعاً أعلى من رؤية الأسعار",
-      "fr": "Appuyez sur un emplacement ci-dessus pour voir les prix."
+      "ar": "اضغط على موقع أعلاه لعرض الأسعار.",
+      "fr": "Touchez un emplacement ci-dessus pour afficher les prix."
     },
     {
       "en": "Tap to add entry",
@@ -36522,7 +36532,7 @@
     },
     {
       "en": "Template",
-      "ar": "النموذج",
+      "ar": "قالب",
       "fr": "Modèle"
     },
     {
@@ -37302,8 +37312,8 @@
     },
     {
       "en": "This will mark the loading as complete and send it for office verification.",
-      "ar": "وسيعتبر هذا التحميل كاملا وسيرسله للتحقق من المكاتب.",
-      "fr": "Cela marquera le chargement comme complet et l'envoyer pour vérification de bureau."
+      "ar": "سيتم اعتبار التحميل مكتملاً وإرساله للتحقق المكتبي.",
+      "fr": "Le chargement sera marqué terminé puis envoyé pour vérification au bureau."
     },
     {
       "en": "This will mark the order as VERIFIED. You can add optional notes below.",
@@ -37562,7 +37572,7 @@
     },
     {
       "en": "Total (kg)",
-      "ar": "المجموع (كغ)",
+      "ar": "الإجمالي (كغ)",
       "fr": "Total (kg)"
     },
     {
@@ -37587,7 +37597,7 @@
     },
     {
       "en": "Total Balance",
-      "ar": "مجموع الرصيد",
+      "ar": "إجمالي الرصيد",
       "fr": "Solde total"
     },
     {
@@ -37622,8 +37632,8 @@
     },
     {
       "en": "Total Bales:",
-      "ar": "Total Bales:",
-      "fr": "Total des balles :"
+      "ar": "إجمالي البالات:",
+      "fr": "Total balles :"
     },
     {
       "en": "Total Base",
@@ -37907,8 +37917,8 @@
     },
     {
       "en": "Total Payroll",
-      "ar": "مجموع المرتبات",
-      "fr": "Total des états de paie"
+      "ar": "إجمالي الرواتب",
+      "fr": "Paie totale"
     },
     {
       "en": "Total pcs",
@@ -37932,12 +37942,12 @@
     },
     {
       "en": "Total Products",
-      "ar": "مجموع المنتجات",
+      "ar": "إجمالي المنتجات",
       "fr": "Total des produits"
     },
     {
       "en": "Total Purchases",
-      "ar": "مجموع المشتريات",
+      "ar": "إجمالي المشتريات",
       "fr": "Total des achats"
     },
     {
@@ -37957,7 +37967,7 @@
     },
     {
       "en": "Total Quantity",
-      "ar": "مجموع الكمية",
+      "ar": "إجمالي الكمية",
       "fr": "Quantité totale"
     },
     {
@@ -38037,7 +38047,7 @@
     },
     {
       "en": "Total Suppliers",
-      "ar": "مجموع الموردين",
+      "ar": "إجمالي الموردين",
       "fr": "Total des fournisseurs"
     },
     {
@@ -38127,13 +38137,13 @@
     },
     {
       "en": "Total Weight:",
-      "ar": "مجموع الوزن:",
-      "fr": "Poids total:"
+      "ar": "إجمالي الوزن:",
+      "fr": "Poids total :"
     },
     {
       "en": "Total Wiper + Garbage",
-      "ar": "مجموع الموظفين + المرآب",
-      "fr": "Wiper + déchets"
+      "ar": "إجمالي المماسح + النفايات",
+      "fr": "Total chiffons + déchets"
     },
     {
       "en": "Total Withdrawal:",
@@ -38647,7 +38657,7 @@
     },
     {
       "en": "Truck",
-      "ar": "شاحنة",
+      "ar": "الشاحنة",
       "fr": "Camion"
     },
     {
@@ -39007,8 +39017,8 @@
     },
     {
       "en": "Uncategorized",
-      "ar": "غير مصنفة",
-      "fr": "Non classé"
+      "ar": "غير مُصنّف",
+      "fr": "Sans catégorie"
     },
     {
       "en": "Under Loaded",
@@ -39167,8 +39177,8 @@
     },
     {
       "en": "Unique Items",
-      "ar": "البنود الوحيدة",
-      "fr": "Éléments uniques"
+      "ar": "أصناف فريدة",
+      "fr": "Articles uniques"
     },
     {
       "en": "Unit of Measure",
@@ -39277,7 +39287,7 @@
     },
     {
       "en": "Unpriced",
-      "ar": "غير مشروط",
+      "ar": "غير مسعّرة",
       "fr": "Sans prix"
     },
     {
@@ -39287,7 +39297,7 @@
     },
     {
       "en": "Unresolved",
-      "ar": "لم يحل",
+      "ar": "غير محلول",
       "fr": "Non résolu"
     },
     {
@@ -39312,8 +39322,8 @@
     },
     {
       "en": "Unsaved changes",
-      "ar": "التغييرات غير المنسَّقة",
-      "fr": "Changements non enregistrés"
+      "ar": "تغييرات غير محفوظة",
+      "fr": "Modifications non enregistrées"
     },
     {
       "en": "Unsupported currency code: \"${upper}\". Add it to currencyAmounts.ts if needed.",
@@ -39702,7 +39712,7 @@
     },
     {
       "en": "User",
-      "ar": "مستعمل",
+      "ar": "المستخدم",
       "fr": "Utilisateur"
     },
     {
@@ -39887,7 +39897,7 @@
     },
     {
       "en": "Validate Loading",
-      "ar": "القيمة",
+      "ar": "التحقق من التحميل",
       "fr": "Valider le chargement"
     },
     {
@@ -40187,8 +40197,8 @@
     },
     {
       "en": "Voucher",
-      "ar": "السند",
-      "fr": "Pièce comptable"
+      "ar": "سند",
+      "fr": "Pièce"
     },
     {
       "en": "Voucher #",
@@ -40277,8 +40287,8 @@
     },
     {
       "en": "Voucher Deleted",
-      "ar": "Voucher Deleted",
-      "fr": "Bon de réduction supprimé"
+      "ar": "تم حذف السند",
+      "fr": "Pièce supprimée"
     },
     {
       "en": "Voucher deleted successfully",
@@ -40292,8 +40302,8 @@
     },
     {
       "en": "Voucher Details",
-      "ar": "تفاصيل القسائم",
-      "fr": "Détails du bon"
+      "ar": "تفاصيل السند",
+      "fr": "Détails de la pièce"
     },
     {
       "en": "Voucher Edit",
@@ -40382,8 +40392,8 @@
     },
     {
       "en": "Voucher Type",
-      "ar": "نوع القسائم",
-      "fr": "Type de bon"
+      "ar": "نوع السند",
+      "fr": "Type de pièce"
     },
     {
       "en": "Voucher type is required",
@@ -40427,8 +40437,8 @@
     },
     {
       "en": "vouchers",
-      "ar": "القسائم",
-      "fr": "bons"
+      "ar": "السندات",
+      "fr": "pièces"
     },
     {
       "en": "Vouchers and accounting entries",
@@ -40582,8 +40592,8 @@
     },
     {
       "en": "Weekly",
-      "ar": "أسبوعيا",
-      "fr": "Semaine"
+      "ar": "أسبوعي",
+      "fr": "Hebdomadaire"
     },
     {
       "en": "Weekly Attendance Sheet",
@@ -40692,7 +40702,7 @@
     },
     {
       "en": "What We Have",
-      "ar": "ما لدينا",
+      "ar": "ما لنا",
       "fr": "Ce que nous avons"
     },
     {
@@ -40702,8 +40712,8 @@
     },
     {
       "en": "What We Owe",
-      "ar": "ما نمتلكه",
-      "fr": "Ce qu'on dit"
+      "ar": "ما علينا",
+      "fr": "Ce que nous devons"
     },
     {
       "en": "What We Spent",
@@ -40782,7 +40792,7 @@
     },
     {
       "en": "WhatsApp Group",
-      "ar": "مجموعةواتساب",
+      "ar": "مجموعة واتساب",
       "fr": "Groupe WhatsApp"
     },
     {
@@ -40817,8 +40827,8 @@
     },
     {
       "en": "WhatsApp send failed",
-      "ar": "واتساب أرسل فاشل",
-      "fr": "WhatsApp envoie échoué"
+      "ar": "فشل الإرسال عبر واتساب",
+      "fr": "Échec de l’envoi WhatsApp"
     },
     {
       "en": "WhatsApp send failed. ${waResult?.error ?? \"\"}",
@@ -40952,8 +40962,8 @@
     },
     {
       "en": "Wipers",
-      "ar": "Wipers",
-      "fr": "Essuyées"
+      "ar": "المماسح",
+      "fr": "Chiffons"
     },
     {
       "en": "Wipers & Garbages — In Hand",
@@ -41272,8 +41282,8 @@
     },
     {
       "en": "Worker Remaining",
-      "ar": "العامل المتبقي",
-      "fr": "Travailleur restant"
+      "ar": "المتبقي للعمال",
+      "fr": "Reste dû aux ouvriers"
     },
     {
       "en": "Worker updated",
@@ -41308,7 +41318,7 @@
     {
       "en": "Workers + Transport",
       "ar": "العمال + النقل",
-      "fr": "Travailleurs + Transports"
+      "fr": "Ouvriers + transport"
     },
     {
       "en": "Workers Hub",
@@ -41402,8 +41412,8 @@
     },
     {
       "en": "Yearly",
-      "ar": "السنة",
-      "fr": "Année"
+      "ar": "سنوي",
+      "fr": "Annuel"
     },
     {
       "en": "Yellow",
@@ -41945,7 +41955,7 @@
     {
       "en": "PO Import company scope does not match the active company.",
       "ar": "نطاق شركة استيراد أمر الشراء لا يطابق الشركة النشطة.",
-      "fr": "Le périmètre de société de l’importation du bon de commande ne correspond pas à la société active."
+      "fr": "Le périmètre de société de l’import du bon de commande ne correspond pas à la société active."
     },
     {
       "en": "Upload company scope does not match the active company.",
@@ -41954,8 +41964,8 @@
     },
     {
       "en": "The selected parent freight account does not belong to the linked parent company",
-      "ar": "حساب الشحن الأصلي المحدد لا يخص الشركة الأم المرتبطة.",
-      "fr": "Le compte de fret parent sélectionné n’appartient pas à la société mère liée."
+      "ar": "حساب الشحن الخاص بالشركة الأم المحدد لا ينتمي إلى الشركة الأم المرتبطة",
+      "fr": "Le compte de fret de la société mère sélectionné n’appartient pas à la société mère liée"
     },
     {
       "en": "The detailed sales rows could not be loaded.",
@@ -42264,7 +42274,7 @@
     },
     {
       "en": "Reference",
-      "ar": "مرجع",
+      "ar": "المرجع",
       "fr": "Référence"
     },
     {
@@ -42274,7 +42284,7 @@
     },
     {
       "en": "Proforma",
-      "ar": "فاتورة أولية",
+      "ar": "البروفرما",
       "fr": "Proforma"
     },
     {
@@ -42309,13 +42319,13 @@
     },
     {
       "en": "On Proforma",
-      "ar": "مدرج في الفاتورة الأولية",
+      "ar": "ضمن البروفرما",
       "fr": "Sur la proforma"
     },
     {
       "en": "Not on Proforma — Allowed",
-      "ar": "غير مدرج في الفاتورة الأولية — مسموح",
-      "fr": "Absent de la proforma — Autorisé"
+      "ar": "غير موجود في البروفرما — مسموح",
+      "fr": "Hors proforma — Autorisé"
     },
     {
       "en": "Reusable",
@@ -42364,8 +42374,8 @@
     },
     {
       "en": "Review this loading against the reusable proforma. Statuses are informational and apply to this loading only.",
-      "ar": "راجع هذا التحميل مقابل الفاتورة الأولية القابلة لإعادة الاستخدام. الحالات معلوماتية وتنطبق على هذا التحميل فقط.",
-      "fr": "Comparez ce chargement à la proforma réutilisable. Les statuts sont informatifs et s'appliquent uniquement à ce chargement."
+      "ar": "راجع هذا التحميل مقابل البروفرما القابلة لإعادة الاستخدام. الحالات للمعلومات وتخص هذا التحميل فقط.",
+      "fr": "Vérifiez ce chargement par rapport à la proforma réutilisable. Les statuts sont informatifs et ne concernent que ce chargement."
     },
     {
       "en": "${loaded} loaded",
@@ -42399,13 +42409,13 @@
     },
     {
       "en": "Proforma capacity returned for the wrong loading order",
-      "ar": "تم إرجاع سعة البروفرما لأمر تحميل غير صحيح",
-      "fr": "La capacité de la proforma a été renvoyée pour un ordre de chargement incorrect"
+      "ar": "تم إرجاع سعة الفاتورة الأولية لطلب تحميل غير صحيح",
+      "fr": "La capacité de la proforma a été renvoyée pour le mauvais ordre de chargement"
     },
     {
       "en": "Only months with movement are shown",
       "ar": "يتم عرض الأشهر التي تحتوي على حركة فقط",
-      "fr": "Seuls les mois avec des mouvements sont affichés"
+      "fr": "Seuls les mois comportant des mouvements sont affichés"
     },
     {
       "en": "Other charge amount",
@@ -42430,7 +42440,7 @@
     {
       "en": "Comparison period",
       "ar": "فترة المقارنة",
-      "fr": "Période de comparaison"
+      "fr": "Période comparée"
     },
     {
       "en": "Factory and inventory workspace",
@@ -42659,8 +42669,8 @@
     },
     {
       "en": "Printed labels with the old barcode will stop scanning. Change this barcode?",
-      "ar": "ستتوقف الملصقات المطبوعة بالرمز الشريطي القديم عن المسح. هل تريد تغيير هذا الرمز الشريطي؟",
-      "fr": "Les étiquettes imprimées avec l'ancien code-barres ne pourront plus être scannées. Changer ce code-barres ?"
+      "ar": "الملصقات المطبوعة بالباركود القديم ستتوقف عن المسح. هل تريد تغيير هذا الباركود؟",
+      "fr": "Les étiquettes imprimées avec l’ancien code-barres ne seront plus lisibles. Modifier ce code-barres ?"
     },
     {
       "en": "Review post-offload cost impact",
@@ -43074,8 +43084,8 @@
     },
     {
       "en": "Priority color must be one of the 11 approved HEX colors.",
-      "ar": "يجب أن يكون لون الأولوية أحد ألوان HEX الأحد عشر المعتمدة.",
-      "fr": "La couleur de priorité doit être l'une des 11 couleurs HEX approuvées."
+      "ar": "يجب أن يكون لون الأولوية أحد الألوان الأحد عشر المعتمدة بصيغة HEX.",
+      "fr": "La couleur de priorité doit être l’une des 11 couleurs HEX approuvées."
     },
     {
       "en": "Automated container tracking is disabled. Update container data manually or by import.",
@@ -43530,7 +43540,7 @@
     {
       "en": "Factory supplier",
       "ar": "مورّد المصنع",
-      "fr": "Fournisseur de l'usine"
+      "fr": "Fournisseur de l’usine"
     },
     {
       "en": "Ledger account",
@@ -44074,7 +44084,7 @@
     },
     {
       "en": "All Accounts",
-      "ar": "جميع الحسابات",
+      "ar": "كل الحسابات",
       "fr": "Tous les comptes"
     },
     {
@@ -44719,8 +44729,8 @@
     },
     {
       "en": "Remove allocation",
-      "ar": "إزالة التوزيع",
-      "fr": "Supprimer la répartition"
+      "ar": "حذف التوزيع",
+      "fr": "Supprimer répartition"
     },
     {
       "en": "Remove split",
@@ -44819,8 +44829,8 @@
     },
     {
       "en": "Unallocated",
-      "ar": "غير موزع",
-      "fr": "Non réparti"
+      "ar": "غير المخصص",
+      "fr": "Non alloué"
     },
     {
       "en": "Unallocated USD",
@@ -45950,7 +45960,7 @@
     {
       "en": "Needs review",
       "ar": "بحاجة إلى مراجعة",
-      "fr": "À examiner"
+      "fr": "Vérification requise"
     },
     {
       "en": "New unified accounting financial-posting endpoints remain locked until Claude certifies and the existing posting-specific Owner controls are reviewed. Metadata pilot does not unlock voucher posting.",
@@ -46770,7 +46780,7 @@
     {
       "en": "Trial balance",
       "ar": "ميزان المراجعة",
-      "fr": "Balance de vérification"
+      "fr": "Balance générale"
     },
     {
       "en": "Type APPROVE PILOT or RETURN READ ONLY",
@@ -46909,7 +46919,7 @@
     },
     {
       "en": "Voucher ID",
-      "ar": "رقم السند",
+      "ar": "معرّف السند",
       "fr": "ID de la pièce"
     },
     {
@@ -48449,7 +48459,7 @@
     },
     {
       "en": "Please retry.",
-      "ar": "يرجى المحاولة مرة أخرى.",
+      "ar": "يرجى المحاولة مجدداً.",
       "fr": "Veuillez réessayer."
     },
     {

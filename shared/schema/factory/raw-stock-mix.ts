@@ -174,14 +174,16 @@ export const factoryBales = pgTable(
     referenceNumber: varchar("reference_number", { length: 100 }).notNull(),
     articleCode: varchar("article_code", { length: 50 }),
     productName: text("product_name"),
+    productNameAr: text("product_name_ar"),
     category: text("category"),
+    categoryAr: text("category_ar"),
     grade: text("grade"),
     quantity: integer("quantity").notNull().default(1),
     weightKg: decimal("weight_kg", { precision: 15, scale: 3 }).notNull(),
     costPerKg: decimal("cost_per_kg", { precision: 20, scale: 7 }).notNull().default("0"),
     totalCost: decimal("total_cost", { precision: 20, scale: 7 }).notNull().default("0"),
     status: text("status").notNull().default("PENDING_PRESSING"),
-    pressedAt: timestamp("pressed_at"),
+    pressedAt: timestamp("pressed_at").defaultNow(),
     finalizedAt: timestamp("finalized_at"),
     finalizedBy: integer("finalized_by"),
     workerName: text("worker_name"),
@@ -193,7 +195,10 @@ export const factoryBales = pgTable(
   },
   (t) => ({
     uniqueCompanyRef: uniqueIndex("factory_bales_company_ref_unique").on(t.companyId, t.referenceNumber),
-    // Tenant-paired FK target for physical pressing confirmations.
+    // Tenant-paired FK target for physical pressing confirmations. Declared as
+    // a table constraint so drizzle-kit creates it inline, before the composite
+    // foreign key in factory_pressing_confirmations references it. Startup
+    // stage 037 creates the same-named unique index for the runtime path.
     pressingTenantIdUnique: unique("factory_bales_pressing_tenant_id_uk").on(t.companyId, t.id),
     statusIdx: index("factory_bales_status_idx").on(t.status),
     pressingBatchIdx: index("factory_bales_pressing_batch_idx").on(t.pressingBatchId),
@@ -221,7 +226,9 @@ export const insertFactoryBaleSchema = createInsertSchema(factoryBales)
     referenceNumber: z.string().min(1, "Reference number is required"),
     articleCode: z.string().optional().nullable(),
     productName: z.string().optional().nullable(),
+    productNameAr: z.string().optional().nullable(),
     category: z.string().optional().nullable(),
+    categoryAr: z.string().optional().nullable(),
     grade: z.string().optional().nullable(),
     weightKg: z.string().refine(isPositiveNumeric, "Weight must be positive"),
     costPerKg: z.string().optional(),

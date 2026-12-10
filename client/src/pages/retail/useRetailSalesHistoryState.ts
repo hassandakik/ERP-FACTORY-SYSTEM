@@ -5,6 +5,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { fetchRetailCustomerHistory, searchRetailCustomers, searchRetailSalesHistoryPage } from "@/pages/pos/retailApi";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
+import { API } from "@/lib/api/endpoints";
 
 export function useRetailSalesHistoryState() {
   const { selectedCompany } = useCompany();
@@ -41,7 +42,7 @@ export function useRetailSalesHistoryState() {
 
   const locationsQuery = useQuery({
     queryKey: ["retail-history-locations", companyKey],
-    queryFn: () => getJson<Location[]>("/api/locations"),
+    queryFn: () => getJson<Location[]>(API.locations.list.path),
     enabled: retailEnabled,
   });
 

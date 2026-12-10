@@ -16,6 +16,7 @@ import { LoadingAgentCell } from "./LoadingAgentCell";
 import { fmtKg, type InvoiceOrderRowProps } from "./InvoiceOrderRowParts";
 import { useInvoiceOrderRowState } from "./useInvoiceOrderRowState";
 import { InvoiceOrderRowTableCell } from "./InvoiceOrderRowTableCell";
+import { formatNumber } from "@/lib/format/numbers";
 export {
   fmtKg,
   type EditableShippingField,
@@ -76,7 +77,7 @@ export function InvoiceOrderRow({
         )}
       </TableCell>
       <TableCell data-testid={`text-customer-name-${order.id}`}>
-        {indented ? <span className="pl-5 text-muted-foreground/50 text-xs">↳</span> : order.customerName}
+        {indented ? <span className="ps-5 text-muted-foreground/50 text-xs">↳</span> : order.customerName}
       </TableCell>
       {isColumnVisible("loading") && (
         <TableCell className="font-mono text-sm text-muted-foreground" data-testid={`text-loading-number-${order.id}`}>
@@ -146,32 +147,32 @@ export function InvoiceOrderRow({
       {isColumnVisible("status") && <TableCell>{getStatusBadge(order.status)}</TableCell>}
       {isColumnVisible("bales") && (
         <TableCell
-          className="text-right font-mono text-sm font-semibold tabular-nums"
+          className="text-end font-mono text-sm font-semibold tabular-nums"
           data-testid={`text-total-bales-${order.id}`}
         >
           <span className={getLoadedBalesColorClass(order.totalQtyBales ?? 0)}>{order.totalQtyBales ?? "-"}</span>
         </TableCell>
       )}
       {isColumnVisible("weight") && (
-        <TableCell className="text-right font-mono text-sm" data-testid={`text-weight-${order.id}`}>
+        <TableCell className="text-end font-mono text-sm" data-testid={`text-weight-${order.id}`}>
           {fmtKg(order.totalWeightKg)}
         </TableCell>
       )}
       {isColumnVisible("remaining") && (
-        <TableCell className="text-right font-mono" data-testid={`text-remaining-${order.id}`}>
+        <TableCell className="text-end font-mono" data-testid={`text-remaining-${order.id}`}>
           {expected <= 0 ? (
             <span className="text-muted-foreground/40">—</span>
           ) : remaining > 0 ? (
-            <span className="text-red-600 dark:text-red-400 font-medium">{remaining}</span>
+            <span className="text-destructive-soft-foreground font-medium">{remaining}</span>
           ) : overloaded > 0 ? (
-            <span className="text-amber-600 dark:text-amber-400 font-medium">+{overloaded}</span>
+            <span className="text-warning-soft-foreground font-medium">+{overloaded}</span>
           ) : (
-            <span className="text-green-600 dark:text-green-400 font-medium">Done</span>
+            <span className="text-success-soft-foreground font-medium">Done</span>
           )}
         </TableCell>
       )}
       {isColumnVisible("extras") && (
-        <TableCell className="text-right font-mono text-sm" data-testid={`text-extras-${order.id}`}>
+        <TableCell className="text-end font-mono text-sm" data-testid={`text-extras-${order.id}`}>
           {parseFloat(order.freightAmount || "0") <= 0 && parseFloat(order.otherChargesTotal || "0") <= 0 ? (
             <span className="text-muted-foreground/40">—</span>
           ) : (
@@ -179,21 +180,15 @@ export function InvoiceOrderRow({
               {parseFloat(order.freightAmount || "0") > 0 && (
                 <span className="text-blue-600 dark:text-blue-400">
                   $
-                  {parseFloat(order.freightAmount).toLocaleString(undefined, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })}
-                  <span className="text-muted-foreground/60 text-xs ml-1">freight</span>
+                  {formatNumber(parseFloat(order.freightAmount), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                  <span className="text-muted-foreground/60 text-xs ms-1">freight</span>
                 </span>
               )}
               {parseFloat(order.otherChargesTotal || "0") > 0 && (
                 <span className="text-purple-600 dark:text-purple-400">
                   $
-                  {parseFloat(order.otherChargesTotal).toLocaleString(undefined, {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 2,
-                  })}
-                  <span className="text-muted-foreground/60 text-xs ml-1">other</span>
+                  {formatNumber(parseFloat(order.otherChargesTotal), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                  <span className="text-muted-foreground/60 text-xs ms-1">other</span>
                 </span>
               )}
             </div>
@@ -201,12 +196,9 @@ export function InvoiceOrderRow({
         </TableCell>
       )}
       {isColumnVisible("total") && (
-        <TableCell className="text-right font-mono font-semibold" data-testid={`text-grand-total-${order.id}`}>
+        <TableCell className="text-end font-mono font-semibold" data-testid={`text-grand-total-${order.id}`}>
           $
-          {parseFloat(order.grandTotal || "0").toLocaleString(undefined, {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 2,
-          })}
+          {formatNumber(parseFloat(order.grandTotal || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
         </TableCell>
       )}
       <InvoiceOrderRowTableCell

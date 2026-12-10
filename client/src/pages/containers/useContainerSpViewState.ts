@@ -122,7 +122,7 @@ export function useContainerSpViewState({
               c.id +
               (companyScope.companyId !== null ? `?companyId=${companyScope.companyId}` : "");
             const response = await fetch(url, { credentials: "include" });
-            if (!response.ok) throw new Error("Cannot export ERP container " + c.displayName);
+            if (!response.ok) throw new Error(`Cannot export ERP container ${c.displayName}`);
             const detail = (await response.json()) as {
               pos?: { items?: { itemName?: string; quantity?: string; rate?: string; lineTotal?: string }[] }[];
             };

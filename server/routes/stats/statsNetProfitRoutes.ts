@@ -1,6 +1,6 @@
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
-import { readStockAdjustmentNet } from "./stockAdjustmentNetPosition";
+import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";
 import type { Express, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";

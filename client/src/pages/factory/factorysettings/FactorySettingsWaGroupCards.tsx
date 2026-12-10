@@ -64,7 +64,7 @@ export function FactorySettingsWeeklyReportWaGroupCard({
             onClick={() => setWeeklyWaPickerOpen(true)}
             data-testid="button-select-weekly-wa-group"
           >
-            <MessageCircle className="h-4 w-4 mr-2" />
+            <MessageCircle className="h-4 w-4 me-2" />
             Select WhatsApp Group
           </Button>
         )}
@@ -79,7 +79,7 @@ export function FactorySettingsWeeklyReportWaGroupCard({
             <div className="border rounded-md max-h-48 overflow-y-auto text-sm">
               {weeklyWaChatsLoading && (
                 <p className="text-muted-foreground text-center py-4">
-                  <Loader2 className="h-4 w-4 inline mr-1 animate-spin" />
+                  <Loader2 className="h-4 w-4 inline me-1 animate-spin" />
                   Loading chats…
                 </p>
               )}
@@ -91,7 +91,7 @@ export function FactorySettingsWeeklyReportWaGroupCard({
                   key={chat.id}
                   type="button"
                   onClick={() => setWeeklyWaGroupId(chat.id)}
-                  className={`w-full text-left px-3 py-2 hover-elevate transition-colors ${
+                  className={`w-full text-start px-3 py-2 hover-elevate transition-colors ${
                     weeklyWaGroupId === chat.id ? "bg-primary/10 text-primary font-medium" : ""
                   }`}
                   data-testid={`option-weekly-wa-chat-${chat.id}`}
@@ -117,9 +117,9 @@ export function FactorySettingsWeeklyReportWaGroupCard({
                 data-testid="button-save-weekly-wa-group"
               >
                 {saveWeeklyWaGroupMutation.isPending ? (
-                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                  <Loader2 className="h-3 w-3 me-1 animate-spin" />
                 ) : (
-                  <CheckCircle className="h-3 w-3 mr-1" />
+                  <CheckCircle className="h-3 w-3 me-1" />
                 )}
                 Save
               </Button>
@@ -201,7 +201,7 @@ export function FactorySettingsProductionWaGroupCard({
             onClick={() => setProdWaPickerOpen(true)}
             data-testid="button-select-prod-wa-group"
           >
-            <MessageCircle className="h-4 w-4 mr-2" />
+            <MessageCircle className="h-4 w-4 me-2" />
             Select WhatsApp Group
           </Button>
         )}
@@ -216,7 +216,7 @@ export function FactorySettingsProductionWaGroupCard({
             <div className="border rounded-md max-h-48 overflow-y-auto text-sm">
               {waChatsLoading && (
                 <p className="text-muted-foreground text-center py-4">
-                  <Loader2 className="h-4 w-4 inline mr-1 animate-spin" />
+                  <Loader2 className="h-4 w-4 inline me-1 animate-spin" />
                   Loading chats…
                 </p>
               )}
@@ -228,7 +228,7 @@ export function FactorySettingsProductionWaGroupCard({
                   key={chat.id}
                   type="button"
                   onClick={() => setProdWaGroupId(chat.id)}
-                  className={`w-full text-left px-3 py-2 hover-elevate transition-colors ${
+                  className={`w-full text-start px-3 py-2 hover-elevate transition-colors ${
                     prodWaGroupId === chat.id ? "bg-primary/10 text-primary font-medium" : ""
                   }`}
                   data-testid={`option-prod-wa-chat-${chat.id}`}
@@ -254,9 +254,9 @@ export function FactorySettingsProductionWaGroupCard({
                 data-testid="button-save-prod-wa-group"
               >
                 {saveProdWaGroupMutation.isPending ? (
-                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                  <Loader2 className="h-3 w-3 me-1 animate-spin" />
                 ) : (
-                  <CheckCircle className="h-3 w-3 mr-1" />
+                  <CheckCircle className="h-3 w-3 me-1" />
                 )}
                 Save
               </Button>

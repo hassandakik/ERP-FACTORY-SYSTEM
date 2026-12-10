@@ -10,7 +10,7 @@ import {
   listHistoricalRepairCases,
   planHistoricalCurrencyRepairs,
   type HistoricalRepairInput,
-} from "../services/accounting/historicalCurrencyRepairCenter";
+} from "../services/accounting/historical-currency-repair-center/historicalCurrencyRepairCenter";
 import {
   ExpiredRepairTokenError,
   InvalidRepairTokenError,

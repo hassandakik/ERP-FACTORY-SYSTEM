@@ -19,14 +19,14 @@ const assert = (condition, message) => {
   if (!condition) failures.push(message);
 };
 
-const daybookRoute = read("server/routes/factory/factoryDaybookPaginationRoutes.ts");
+const daybookRoute = read("server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts");
 const accountsWrapper = read("client/src/pages/accountslegacy/useAccountsLegacyModel.ts");
 // AccountsLegacy.tsx keeps its view; data wiring moved to its model hook.
 const accountsPage = [
-  read("client/src/pages/AccountsLegacy.tsx"),
+  read("client/src/pages/accounts/AccountsLegacy.tsx"),
   read("client/src/pages/accountslegacy/useAccountsLegacyModel.ts"),
 ].join("\n");
-const ledgerWrapper = read("server/routes/ledgerRoutes.ts");
+const ledgerWrapper = read("server/routes/ledger/ledgerRoutes.ts");
 // ledgerRoutesLegacy.ts was split into server/routes/ledger/ (Phase 3 route monoliths).
 const ledgerRoutes = fs
   .readdirSync(path.join(root, "server/routes/ledger"))
@@ -42,7 +42,7 @@ assert(daybookRoute.includes("hasNextPage"), "Factory Daybook pagination metadat
 assert(daybookRoute.includes("ORDER BY sort_date"), "Factory Daybook must retain deterministic server ordering.");
 
 assert(
-  accountsPage.includes('appMode === "factory" ? "/api/factory/accounts/list" : "/api/accounts/all"') &&
+  accountsPage.includes('appMode === "factory" ? "/api/factory/accounts/list" : API.accounts.all.path') &&
     accountsPage.includes("queryKey: [d.accountsListUrl, d.selectedCompany?.id") &&
     accountsPage.includes('params.set("balanceBasis", "book")'),
   "Accounts screen must retain the company-scoped, balance-aware accounts endpoint."

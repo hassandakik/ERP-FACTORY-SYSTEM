@@ -1,10 +1,10 @@
 /**
- * Optional voucher drafts (client/src/pages/OptionalVouchers.tsx): drafts waiting
+ * Optional voucher drafts (client/src/pages/optional-vouchers/OptionalVouchers.tsx): drafts waiting
  * to be edited, finalised or deleted, with their count and grand total.
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import OptionalVouchers from "@/pages/OptionalVouchers";
+import OptionalVouchers from "@/pages/optional-vouchers/OptionalVouchers";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import { optionalDraft } from "./voucherListFixtures";
 

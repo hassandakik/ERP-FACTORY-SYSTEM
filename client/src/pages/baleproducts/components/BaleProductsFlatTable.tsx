@@ -55,8 +55,8 @@ function CompanyPriceTable({
       wrapperClassName="rounded-none border-x-0 border-b-0 border-t-0 shadow-inner shadow-slate-200/20 dark:shadow-blue-400/5"
       className="[&_tbody_tr:hover]:bg-blue-50/70 dark:[&_tbody_tr:hover]:bg-blue-500/10 [&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10 [&_th]:border-slate-200/80 dark:[&_th]:border-blue-200/10"
     >
-      <TableHeader className="sticky top-0 z-30 bg-slate-100 dark:bg-[#1b2c4d]">
-        <TableRow className="border-b border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100 dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
+      <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-[#1b2c4d]">
+        <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
           <TableHead className="w-8">
             <Checkbox
               checked={activeProducts.length > 0 && activeProducts.every((p) => selectedIds.has(p.id))}
@@ -80,20 +80,20 @@ function CompanyPriceTable({
           <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             <span className="flex items-center gap-1">{headers.render("source", "desktop")}</span>
           </TableHead>
-          <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             <span className="flex items-center justify-end gap-1">
               {headers.render("weight", "desktop")}
             </span>
           </TableHead>
           {!hideAvgRate && (
-            <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               <span className="flex items-center justify-end gap-1">
                 {headers.render("productionPrice", "desktop")}
               </span>
             </TableHead>
           )}
           {!hideSellingPriceBP && (
-            <TableHead className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               <span className="flex items-center justify-end gap-1">
                 {headers.render("sellingPrice", "desktop")}
               </span>
@@ -116,7 +116,7 @@ function CompanyPriceTable({
                 data-testid={`checkbox-product-${product.id}`}
               />
             </TableCell>
-            <TableCell className="font-mono font-semibold text-slate-800 dark:text-slate-100">
+            <TableCell className="font-mono font-semibold text-foreground">
               {product.articleCode || "-"}
             </TableCell>
             <TableCell className="font-medium">
@@ -132,7 +132,7 @@ function CompanyPriceTable({
                 )}
               </div>
             </TableCell>
-            <TableCell className="text-right font-medium text-slate-700 dark:text-slate-200" dir="rtl" lang="ar">
+            <TableCell className="text-end font-medium text-foreground" dir="rtl" lang="ar">
               {product.nameAr || "—"}
             </TableCell>
             <TableCell>
@@ -140,23 +140,24 @@ function CompanyPriceTable({
                 {product.categoryId ? categoryMap.get(product.categoryId) || "Uncategorized" : "Uncategorized"}
               </span>
             </TableCell>
-            <TableCell className="text-sm text-slate-700 dark:text-slate-200">{product.source || "—"}</TableCell>
-            <TableCell className="text-right font-mono font-semibold text-slate-800 dark:text-slate-100">
+            <TableCell className="text-sm text-foreground">{product.source || "—"}</TableCell>
+            <TableCell className="text-end font-mono font-semibold text-foreground">
               {product.weightPerBaleKg || "-"}
             </TableCell>
             {!hideAvgRate && (
-              <TableCell className="text-right font-mono font-semibold text-slate-800 dark:text-slate-100">
+              <TableCell className="text-end font-mono font-semibold text-foreground">
                 {renderPrice(product, "productionPrice")}
               </TableCell>
             )}
             {!hideSellingPriceBP && (
-              <TableCell className="text-right font-mono font-semibold text-slate-800 dark:text-slate-100">
+              <TableCell className="text-end font-mono font-semibold text-foreground">
                 {renderPrice(product, "sellingPrice")}
               </TableCell>
             )}
             <TableCell>
               {canEditProducts && (
                 <Button
+                  aria-label="Edit"
                   size="icon"
                   variant="ghost"
                   onClick={() => setEditingProduct(product)}

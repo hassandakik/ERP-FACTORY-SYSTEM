@@ -56,7 +56,7 @@ export function LocationInventoryHeader({
           <>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-4 -top-8 h-[240px] w-[65%] opacity-[.16] dark:opacity-[.68] sm:w-[54%]"
+              className="pointer-events-none absolute -end-4 -top-8 h-[240px] w-[65%] opacity-[.16] dark:opacity-[.68] sm:w-[54%]"
             >
               <WarehouseScene />
             </div>
@@ -66,7 +66,7 @@ export function LocationInventoryHeader({
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -left-16 -top-16 h-52 w-60 rounded-full bg-purple-400/15 blur-3xl dark:bg-fuchsia-600/20"
+              className="pointer-events-none absolute -start-16 -top-16 h-52 w-60 rounded-full bg-purple-400/15 blur-3xl dark:bg-fuchsia-600/20"
             />
           </>
         )}
@@ -128,7 +128,7 @@ export function LocationInventoryHeader({
                             disabled={sendMode !== null}
                             data-testid="menu-send-stock-whatsapp-no-cost"
                           >
-                            <MessageCircle className="h-4 w-4 mr-2" />
+                            <MessageCircle className="h-4 w-4 me-2" />
                             <div>
                               <div className="font-medium">{releaseDebtEnglish("Send WITHOUT COST")}</div>
                               <div className="text-xs text-muted-foreground">
@@ -142,7 +142,7 @@ export function LocationInventoryHeader({
                             disabled={sendMode !== null || !canSendWithCost}
                             data-testid="menu-send-stock-whatsapp-with-cost"
                           >
-                            <MessageCircle className="h-4 w-4 mr-2" />
+                            <MessageCircle className="h-4 w-4 me-2" />
                             <div>
                               <div className="font-medium">{releaseDebtEnglish("Send WITH COST")}</div>
                               <div className="text-xs text-muted-foreground">

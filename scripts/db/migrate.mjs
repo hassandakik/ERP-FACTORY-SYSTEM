@@ -67,8 +67,21 @@ const log = (message, detail) =>
 
 class UsageError extends Error {}
 
+/**
+ * The runner connects as the schema owner. Once the application runs as the
+ * restricted runtime role (docs/engineering/database-runtime-role.md),
+ * DATABASE_URL names that role and MIGRATION_DATABASE_URL names the owner;
+ * without MIGRATION_DATABASE_URL both are the same connection, as before.
+ */
+function migrationConnectionString(env = process.env) {
+  if (env.MIGRATION_DATABASE_URL) return env.MIGRATION_DATABASE_URL;
+  if (env.DATABASE_URL) return env.DATABASE_URL;
+  return "";
+}
+
 function connectionString() {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  const configured = migrationConnectionString();
+  if (configured) return configured;
   // Factory-edge LAN servers configure PostgreSQL with PG* variables only.
   const { PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE } = process.env;
   if (PGHOST && PGUSER && PGPASSWORD && PGDATABASE) {
@@ -149,7 +162,7 @@ async function applyOne(client, migration) {
     // must be idempotent: a failure part-way is re-run after the fix.
     await client.query("SET lock_timeout = '15s'");
     await client.query("SET statement_timeout = 0");
-    await client.query(migration.sql);
+    for (const statement of migration.statements) await client.query(statement);
     await recordHistory(client, migration, "applied", Date.now() - started, { transactional: false });
     return Date.now() - started;
   }
@@ -162,7 +175,9 @@ async function applyOne(client, migration) {
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
-    throw new Error(`Migration ${migration.id} failed and was rolled back: ${error instanceof Error ? error.message : error}`);
+    throw new Error(`Migration ${migration.id} failed and was rolled back: ${error instanceof Error ? error.message : error}`, {
+      cause: error,
+    });
   }
   return Date.now() - started;
 }
@@ -355,7 +370,8 @@ async function cmdAdopt(apply, dryRun = false) {
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
         throw new Error(
-          `Adoption ${dryRun ? "dry run " : ""}failed and was rolled back; nothing changed: ${error instanceof Error ? error.message : error}`
+          `Adoption ${dryRun ? "dry run " : ""}failed and was rolled back; nothing changed: ${error instanceof Error ? error.message : error}`,
+          { cause: error }
         );
       }
       log("Adopted baseline", { statements: plan.statements.length, ms: Date.now() - started, notes: plan.notes.length });

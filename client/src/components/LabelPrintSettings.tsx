@@ -90,7 +90,7 @@ export function LabelPrintSettings() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" data-testid="button-label-print-settings">
-          <Settings className="w-4 h-4 mr-1" />
+          <Settings className="w-4 h-4 me-1" />
           Print Settings
         </Button>
       </DialogTrigger>
@@ -160,6 +160,7 @@ export function LabelPrintSettings() {
                     </SelectContent>
                   </Select>
                   <Button
+                    aria-label="Refresh"
                     variant="outline"
                     size="icon"
                     onClick={handleRefreshPrinters}
@@ -183,7 +184,7 @@ export function LabelPrintSettings() {
                   data-testid="button-test-zebra-print"
                   className="w-full"
                 >
-                  <TestTube className="w-4 h-4 mr-1" />
+                  <TestTube className="w-4 h-4 me-1" />
                   {testPrinting ? "Sending..." : "Print Test Label (Darkness Check)"}
                 </Button>
                 <p className="text-xs text-muted-foreground">

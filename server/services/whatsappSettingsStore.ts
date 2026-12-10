@@ -1,6 +1,6 @@
 // Extracted from ./whatsappService.ts
 import { pool } from "../db";
-import { cleanGreenApiCredential } from "./whatsappGroupSettings";
+import { cleanGreenApiCredential } from "./whatsapp-green-api-transport/whatsappGroupSettings";
 
 export interface WaSettings {
   instanceId: string;

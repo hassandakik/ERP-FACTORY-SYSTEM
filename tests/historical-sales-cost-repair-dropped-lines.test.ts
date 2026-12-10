@@ -6,17 +6,17 @@ import {
   activeCanonicalSaleEvidence,
   canonicalMovementNumericId,
   droppedPosLineMovements,
-} from "../server/services/inventory/historicalSalesCostRepair";
+} from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair";
 import {
   canonicalPosRoleFromIdempotencyKey,
   createHistoricalInventoryStateFromSnapshot,
   type HistoricalSalesRepairMovement,
-} from "../server/services/inventory/historicalSalesCostRepairEngine";
+} from "../server/services/inventory/historical-sales-cost-repair-loaders/historicalSalesCostRepairEngine";
 import {
   collapsedPosIssueGroup,
   reverseCollapsedPosIssueGroup,
-} from "../server/services/inventory/historicalSalesCostRepairEngineReplay";
-import { reverseHistoricalSalesRepairMovement } from "../server/services/inventory/historicalSalesCostRepairEngineReverse";
+} from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReplay";
+import { reverseHistoricalSalesRepairMovement } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepairEngineReverse";
 
 function canonicalPos(
   id: number,

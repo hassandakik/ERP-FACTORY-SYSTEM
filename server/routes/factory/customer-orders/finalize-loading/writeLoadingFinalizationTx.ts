@@ -1,7 +1,7 @@
 // Extracted from ./finalizeOrderLoading.ts
 import type { Request } from "express";
 import { getClientDate } from "../../../../lib/dateUtils";
-import { writeDaybookEntry } from "../../_helpers";
+import { writeDaybookEntry } from "../../helpers/_helpers";
 import {
   customerOrderExpectedLines,
   customerOrders,

@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
-import { ledgerVoucherDateRange } from "../server/routes/ledgerVoucherDateRange";
+import { ledgerVoucherDateRange } from "../server/routes/reports/ledgerVoucherDateRange";
 
 const results: unknown[][] = [];
 const whereClauses: SQL[] = [];
@@ -25,7 +25,7 @@ vi.mock("../server/db", () => {
   return { db: { select: () => chain() } };
 });
 
-import { registerReportsLedgerRoutes } from "../server/routes/reportsLedgerRoutes";
+import { registerReportsLedgerRoutes } from "../server/routes/reports/reportsLedgerRoutes";
 
 function routes() {
   const handlers = new Map<string, (req: unknown, res: unknown) => Promise<void>>();

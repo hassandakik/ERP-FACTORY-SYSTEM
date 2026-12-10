@@ -1,5 +1,6 @@
+import { formatNumber } from "@/lib/format/numbers";
 const formatTotal = (value: number) =>
-  value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 /**
  * Admin-only invoice totals. The analytics "no charges" view shows the bale

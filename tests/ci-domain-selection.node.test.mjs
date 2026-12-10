@@ -17,7 +17,7 @@ const dependencies = {
   ],
   "stock-transfer": [
     "client/src/pages/settings/StockTransferOrderApprovalSettings.tsx",
-    "server/routes/stockTransferExportWhatsAppRoutes.ts",
+    "server/routes/stock-transfer-export-whatsapp/stockTransferExportWhatsAppRoutes.ts",
     "server/routes/fiscal-transfers/create.ts",
     "server/routes.ts",
     "server/security/originGuard.ts",

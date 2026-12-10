@@ -9,8 +9,8 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { requireFactoryPageAccess } from "../../lib/factoryAccessControl";
-import { getMonetaryFxValuation } from "../../services/accounting/monetaryFxValuationService";
-import { applyCurrentAccountsFxOverlay } from "../../services/accounting/monetaryFxReportOverlay";
+import { getMonetaryFxValuation } from "../../services/accounting/monetary-fx/monetaryFxValuationService";
+import { applyCurrentAccountsFxOverlay } from "../../services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 import { loadAccountListBalances } from "./loadAccountListBalances";
 import { buildAccountListEntries } from "./buildAccountListEntries";
 

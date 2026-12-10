@@ -11,7 +11,7 @@ import {
 } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
 import { vouchers, voucherEntries, salesItems, locations } from "@shared/schema";
 import { eq, and, or, inArray, isNull, isNotNull } from "drizzle-orm";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { plusMoney } from "../../../lib/money";
 
 const deleteOrphanedPosSalesInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;

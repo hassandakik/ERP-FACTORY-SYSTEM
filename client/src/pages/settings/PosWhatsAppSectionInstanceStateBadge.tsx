@@ -47,7 +47,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     return (
       <Badge
         variant="secondary"
-        className="gap-1 text-green-700 bg-green-100 dark:bg-green-950 dark:text-green-300"
+        className="gap-1 text-success-soft-foreground bg-success-soft"
         data-testid="badge-instance-state"
       >
         <CheckCircle className="h-3 w-3" />
@@ -59,7 +59,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     return (
       <Badge
         variant="secondary"
-        className="gap-1 text-amber-700 bg-amber-100 dark:bg-amber-950 dark:text-amber-300"
+        className="gap-1 text-warning-soft-foreground bg-warning-soft"
         data-testid="badge-instance-state"
       >
         <Moon className="h-3 w-3" />
@@ -71,7 +71,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     return (
       <Badge
         variant="secondary"
-        className="gap-1 text-red-700 bg-red-100 dark:bg-red-950 dark:text-red-300"
+        className="gap-1 text-destructive-soft-foreground bg-destructive-soft"
         data-testid="badge-instance-state"
       >
         <XCircle className="h-3 w-3" />
@@ -88,7 +88,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     return (
       <Badge
         variant="secondary"
-        className="gap-1 text-red-700 bg-red-100 dark:bg-red-950 dark:text-red-300"
+        className="gap-1 text-destructive-soft-foreground bg-destructive-soft"
         data-testid="badge-instance-state"
       >
         <XCircle className="h-3 w-3" />
@@ -100,7 +100,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     return (
       <Badge
         variant="secondary"
-        className="gap-1 text-orange-700 bg-orange-100 dark:bg-orange-950 dark:text-orange-300"
+        className="gap-1 text-warning-soft-foreground bg-warning-soft"
         data-testid="badge-instance-state"
       >
         <AlertTriangle className="h-3 w-3" />

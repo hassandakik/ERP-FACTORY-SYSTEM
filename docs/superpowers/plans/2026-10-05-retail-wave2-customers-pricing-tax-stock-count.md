@@ -16,7 +16,7 @@ Spec: `docs/superpowers/specs/2026-10-05-retail-wave2-customers-pricing-tax-stoc
   registered in `ApplicationInterfaceTranslator.tsx`); no new translation module is needed.
 - Follow repo conventions: schema in `shared/schema`, migrations mirrored in
   `server/startup/ensureRuntimeSchema.ts` (production runs the guard, not `migrations/*.sql`),
-  routes registered in `server/routes/stockRoutes.ts` / `server/routes/pos/index.ts`, tests under
+  routes registered in `server/routes/stock/stockRoutes.ts` / `server/routes/pos/index.ts`, tests under
   `tests/` (DB-backed) and co-located pure unit tests.
 
 ## Tasks

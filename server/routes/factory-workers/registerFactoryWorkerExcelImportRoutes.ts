@@ -1,14 +1,14 @@
 // Extracted from ./import-export.ts
 import type { Express, Request, Response } from "express";
-import type { AppDb, AuthMiddleware } from "../routeBoundaryTypes";
+import type { AppDb, AuthMiddleware } from "../shared/routeBoundaryTypes";
 import { validateRequest } from "../../lib/validateRequest";
 import { importWorkersInput } from "./factoryWorkerWriteSchemas";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { getClientDate } from "../../lib/dateUtils";
 import { eq, and } from "drizzle-orm";
 import fs from "fs";
-import XLSX from "xlsx-js-style";
+import { readUploadedWorkbook, sheetRowsAsObjects } from "../../lib/uploadedWorkbook";
 import { factoryWorkers } from "@shared/schema";
 import { getFactoryCompanyId, resolveWorkerUploadPath, workerSpreadsheetUpload, writeDaybookEntry } from "./_helpers";
 import { toMoney } from "../../lib/money";
@@ -29,10 +29,14 @@ export function registerFactoryWorkerExcelImportRoutes(app: Express, requireAuth
 
         // Parse xlsx
         const uploadPath = resolveWorkerUploadPath(req.file.path);
-        const workbook = XLSX.readFile(uploadPath);
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
-        fs.unlinkSync(uploadPath);
+        let fileBuffer: Buffer;
+        try {
+          fileBuffer = fs.readFileSync(uploadPath);
+        } finally {
+          fs.unlinkSync(uploadPath);
+        }
+        const workbook = await readUploadedWorkbook(fileBuffer, { file: req.file });
+        const rows = sheetRowsAsObjects(workbook.sheets.get(workbook.SheetNames[0]), { defval: "" });
 
         // Case-insensitive column mapping
         const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -207,7 +211,7 @@ export function registerFactoryWorkerExcelImportRoutes(app: Express, requireAuth
         res.json({ created, updated, skipped, errors });
       } catch (error: unknown) {
         logger.error("Error importing workers:", { error: error });
-        res.status(500).json({ message: getErrorMessage(error) });
+        res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }
   );

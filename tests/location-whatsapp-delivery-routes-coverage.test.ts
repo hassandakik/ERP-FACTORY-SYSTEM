@@ -10,8 +10,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const delivery = vi.hoisted(() => ({ deliver: vi.fn() }));
-vi.mock("../server/services/locationStockWhatsAppDelivery", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../server/services/locationStockWhatsAppDelivery")>();
+vi.mock("../server/services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../server/services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery")>();
   return { ...actual, deliverLocationStockWhatsApp: delivery.deliver };
 });
 

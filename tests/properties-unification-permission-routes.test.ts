@@ -28,7 +28,7 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pool } from "../server/db";
-import { registerRentalRoutes } from "../server/routes/rentalRouteFactory";
+import { registerRentalRoutes } from "../server/routes/shared/rentalRouteFactory";
 
 const PREFIX = "/api/properties/rental";
 

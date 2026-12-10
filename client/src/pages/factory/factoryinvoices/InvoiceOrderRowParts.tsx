@@ -1,6 +1,7 @@
 // Extracted from ./InvoiceOrderRow.tsx
 import type { DragEvent, ReactNode } from "react";
 import type { CustomerOrder } from "./types";
+import { formatNumber } from "@/lib/format/numbers";
 
 export type EditableShippingField = "containerNumber" | "bookingInfo" | "agentName" | "destination" | "containerNotes";
 
@@ -24,7 +25,7 @@ export type InvoiceColumnKey =
 export function fmtKg(val: string | number | null | undefined) {
   const n = parseFloat(String(val ?? "0"));
   if (!n) return <span className="text-muted-foreground/40">—</span>;
-  return <>{n.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg</>;
+  return <>{formatNumber(n, { maximumFractionDigits: 1 })} kg</>;
 }
 
 /** Page-level callbacks shared by every order row (and the group rows). */

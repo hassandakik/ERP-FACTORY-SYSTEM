@@ -16,7 +16,7 @@ import type { PoolClient } from "pg";
 import * as schema from "@shared/schema";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
-import { getCurrentExchangeRate } from "../routes/_helpers";
+import { getCurrentExchangeRate } from "../routes/helpers/_helpers";
 import { postCentralGenericVoucherTx } from "../services/accounting/centralGenericVoucherCreate";
 import { PostingValidationError } from "../services/accounting/postingValidationError";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";

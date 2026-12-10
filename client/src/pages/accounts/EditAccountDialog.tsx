@@ -2,6 +2,7 @@
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -124,8 +125,7 @@ export function EditAccountDialog({
                     <FormItem>
                       <FormLabel>Opening Balance</FormLabel>
                       <FormControl>
-                        <Input
-                          type="number"
+                        <NumericInput
                           step="0.01"
                           {...field}
                           value={field.value || "0"}
@@ -181,9 +181,9 @@ export function EditAccountDialog({
                 onClick={handleDeleteAccount}
                 data-testid="button-delete-account"
               >
-                <Trash2 className="w-4 h-4 mr-2" /> Delete
+                <Trash2 className="w-4 h-4 me-2" /> Delete
               </Button>
-              <div className="flex gap-2 ml-auto">
+              <div className="flex gap-2 ms-auto">
                 <Button
                   type="button"
                   variant="outline"

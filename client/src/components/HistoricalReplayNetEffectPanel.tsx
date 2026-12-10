@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface FinancialImpact {
   rawMaterialDifference: number;
@@ -21,10 +22,7 @@ const QUERY_KEY = ["/api/factory/raw-stock/recalc/historical-replay"] as const;
 function money(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return "Unavailable";
   const sign = value < 0 ? "-" : "";
-  return `${sign}$${Math.abs(value).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return `${sign}$${formatNumber(Math.abs(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function HistoricalReplayNetEffectPanel() {

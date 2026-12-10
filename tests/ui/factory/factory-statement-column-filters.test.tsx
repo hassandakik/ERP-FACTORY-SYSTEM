@@ -1,8 +1,8 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
-import { FactorySupplierCurrencyGroupCard } from "@/pages/factory/FactorySupplierCurrencyGroupCard";
-import { FactoryBrokerContainersCard } from "@/pages/factory/FactoryBrokerContainersCard";
+import { FactorySupplierCurrencyGroupCard } from "@/pages/factory/supplier-statement/FactorySupplierCurrencyGroupCard";
+import { FactoryBrokerContainersCard } from "@/pages/factory/broker-visual-statement/FactoryBrokerContainersCard";
 
 async function keepOnly(page: ReturnType<typeof renderPage>, testId: string, dialog: string, value: string) {
   await page.user.click(screen.getByTestId(testId));

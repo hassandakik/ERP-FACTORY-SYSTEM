@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getAppDate } from "@/lib/queryClient";
+import { apiGet } from "@/lib/api/request";
+import { downloadJson } from "@/lib/downloadBlob";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 
 type History = {
   historyDigest: string;
@@ -71,6 +74,8 @@ type Response = {
   } | null;
 };
 
+const SUPPLIER_HISTORY_PATH = "/api/intercompany-container-trading/supplier-history";
+
 export function CentralizedSupplierHistoryPanel({
   supplierId,
   hideBalances = false,
@@ -84,20 +89,18 @@ export function CentralizedSupplierHistoryPanel({
   const asOf = getAppDate();
   const companyId = selectedCompany?.id ?? 0;
   const enabled =
-    selectedCompany?.role === "Developer" && selectedCompany?.companyType === "properties" && supplierId > 0;
+    hasRolePermission(selectedCompany?.role, "system.developer") &&
+    selectedCompany?.companyType === "properties" &&
+    supplierId > 0;
   const history = useQuery<Response>({
-    queryKey: ["/api/intercompany-container-trading/supplier-history", companyId, supplierId, asOf],
+    queryKey: [SUPPLIER_HISTORY_PATH, companyId, supplierId, asOf],
     enabled: enabled && open && !hideBalances,
     queryFn: async () => {
-      const response = await fetch(
-        "/api/intercompany-container-trading/supplier-history?targetSupplierId=" +
-          supplierId +
-          "&asOf=" +
-          encodeURIComponent(asOf),
-        { credentials: "include", cache: "no-store" }
-      );
-      if (!response.ok) throw new Error("Historical supplier archive is unavailable");
-      const result = (await response.json()) as Response;
+      const result = await apiGet<Response>(SUPPLIER_HISTORY_PATH, {
+        query: { targetSupplierId: supplierId, asOf },
+      }).catch(() => {
+        throw new Error("Historical supplier archive is unavailable");
+      });
       if (
         result.targetSupplierId !== supplierId ||
         result.propertiesCompanyId !== companyId ||
@@ -186,16 +189,9 @@ export function CentralizedSupplierHistoryPanel({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    const url = URL.createObjectURL(
-                      new Blob([JSON.stringify(history.data?.continuity, null, 2)], { type: "application/json" })
-                    );
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = `supplier-continuity-${supplierId}-${asOf}.json`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                  }}
+                  onClick={() =>
+                    downloadJson(history.data?.continuity, `supplier-continuity-${supplierId}-${asOf}.json`)
+                  }
                 >
                   Download reconciled statement
                 </Button>

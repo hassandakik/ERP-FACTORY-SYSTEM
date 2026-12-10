@@ -1,6 +1,6 @@
 import type { DbTransaction } from "../../db";
 import { receiveInventoryAtValue } from "../../inventoryHelper";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
 import type { StockMovementAdapter } from "../inventory/stockMovementIntegrityService";
 import type { applyInitialLinkedReceiptCorrectionTx } from "./applyInitialLinkedReceiptCorrectionTx";

@@ -13,7 +13,7 @@ const PREFIX = "aprmode";
 const ENDPOINT = "/api/factory/automatic-priority-mode";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function setRole(role: string) {
   await pool.query("UPDATE user_company_roles SET role = $1 WHERE user_id = $2 AND company_id = $3", [

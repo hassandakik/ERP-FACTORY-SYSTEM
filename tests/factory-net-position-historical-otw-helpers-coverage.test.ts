@@ -1,6 +1,6 @@
 /**
  * Dated Factory Stock OTW valuation
- * (server/services/factory/netPositionHistoricalOtwHelpers.ts):
+ * (server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOtwHelpers.ts):
  * historicalContainerOtw for every status path (received by the cutoff,
  * non-transit, offloaded later with or without the pre-offload snapshot,
  * still in transit) and recordedOtwAt over recorded row versions. The row
@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const history = vi.hoisted(() => ({ load: vi.fn() }));
-vi.mock("../server/services/factory/netPositionRowHistoryReader", () => ({
+vi.mock("../server/services/factory/shared/netPositionRowHistoryReader", () => ({
   loadFactoryRowsKnownAt: history.load,
 }));
 
@@ -20,7 +20,7 @@ import {
   historicalContainerOtw,
   recordedOtwAt,
   type HistoricalOtwContainer,
-} from "../server/services/factory/netPositionHistoricalOtwHelpers";
+} from "../server/services/factory/netpositionhistoricalpipeline/netPositionHistoricalOtwHelpers";
 import type { FactoryNetPositionAsOf } from "../shared/factoryNetPositionAsOf";
 
 const base: HistoricalOtwContainer = {

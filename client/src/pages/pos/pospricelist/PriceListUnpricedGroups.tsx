@@ -3,13 +3,19 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PosPriceListModel } from "./usePosPriceListModel";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function PriceListUnpricedGroups({ model }: { model: PosPriceListModel }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { selectedLocationId, showUnpriced, unpricedByGroup, hiddenUnpricedGroups } = model;
   if (!selectedLocationId || !showUnpriced || unpricedByGroup.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b shrink-0">
-      <span className="text-xs font-medium text-muted-foreground shrink-0">Groups</span>
+      <span className="text-xs font-medium text-muted-foreground shrink-0">
+        {t("pos.priceListUnpricedGroups.groups")}
+      </span>
       <div className="w-px h-3.5 bg-border shrink-0" />
       <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
         {unpricedByGroup.map(({ name, count }) => {
@@ -32,7 +38,7 @@ export function PriceListUnpricedGroups({ model }: { model: PosPriceListModel })
                   "inline-flex items-center justify-center min-w-[1.1rem] h-4 px-1 rounded-sm text-[11px] font-bold",
                   isHidden
                     ? "bg-muted-foreground/15 text-muted-foreground"
-                    : "bg-amber-500/20 text-amber-700 dark:text-amber-400"
+                    : "bg-warning-soft text-warning-soft-foreground"
                 )}
               >
                 {count}
@@ -49,8 +55,8 @@ export function PriceListUnpricedGroups({ model }: { model: PosPriceListModel })
           onClick={() => model.setHiddenUnpricedGroups(new Set())}
           data-testid="button-show-all-unpriced-groups"
         >
-          <Eye className="w-3 h-3 mr-1" />
-          Show All
+          <Eye className="w-3 h-3 me-1" />
+          {t("pos.priceListUnpricedGroups.showAll")}
         </Button>
         <Button
           variant="ghost"
@@ -59,8 +65,8 @@ export function PriceListUnpricedGroups({ model }: { model: PosPriceListModel })
           onClick={() => model.setHiddenUnpricedGroups(new Set(unpricedByGroup.map((g) => g.name)))}
           data-testid="button-hide-all-unpriced-groups"
         >
-          <EyeOff className="w-3 h-3 mr-1" />
-          Hide All
+          <EyeOff className="w-3 h-3 me-1" />
+          {t("pos.priceListUnpricedGroups.hideAll")}
         </Button>
       </div>
     </div>

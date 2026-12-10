@@ -16,14 +16,14 @@ import { toMoney } from "../../../lib/money";
 import {
   getHistoricalMixBatchReconciliation,
   historicalMixAuditCsv,
-} from "../../../services/factory/historicalMixBatchReconciliation";
-import { getPhase4MixProvenanceReport, phase4MixProvenanceCsv } from "../../../services/factory/mixProvenanceAudit";
+} from "../../../services/factory/historical-mix-batch-reconciliation/historicalMixBatchReconciliation";
+import { getPhase4MixProvenanceReport, phase4MixProvenanceCsv } from "../../../services/factory/mix-provenance-audit/mixProvenanceAudit";
 import {
   getPhase5MixDownstreamReconciliation,
   phase5MixDownstreamCsv,
-} from "../../../services/factory/mixDownstreamAudit";
-import { getPhase6MixLifecycleReport, phase6MixLifecycleCsv } from "../../../services/factory/mixLifecycleAudit";
-import { getMixMonitorStatus } from "../../../services/factory/mixIntegrityMonitor";
+} from "../../../services/factory/mix-downstream-audit/mixDownstreamAudit";
+import { getPhase6MixLifecycleReport, phase6MixLifecycleCsv } from "../../../services/factory/mix-lifecycle-audit/mixLifecycleAudit";
+import { getMixMonitorStatus } from "../../../services/factory/mix-integrity-monitor/mixIntegrityMonitor";
 
 export function registerFactoryMixBatchReadRoutes(app: Express) {
   app.get("/api/factory/mix-batches", requireAuth, async (req: Request, res: Response) => {

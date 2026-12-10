@@ -10,6 +10,7 @@ import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
 import { AppTopBar } from "@/components/AppTopBar";
 import { DailyRateModal } from "@/components/DailyRateModal";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ModuleIdentity } from "@/components/navigation/module-identity";
 import { MODULE_ACCENT } from "@/components/sidebar/sidebarPrimitives";
@@ -174,6 +175,7 @@ export function PosShell({
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <OfflineBanner />
+            <RealtimeStatusIndicator />
             <AppTopBar
               accentColor={MODULE_ACCENT.pos}
               user={userMenuUser}
@@ -201,7 +203,7 @@ export function PosShell({
                       data-testid="button-pos-focus-container-search"
                     >
                       <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="hidden min-w-0 flex-1 truncate text-left lg:block">
+                      <span className="hidden min-w-0 flex-1 truncate text-start lg:block">
                         Search containers, suppliers, trucks...
                       </span>
                       <kbd className="pos-top-search-key hidden lg:inline">Search</kbd>

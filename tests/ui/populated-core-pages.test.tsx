@@ -119,9 +119,9 @@ vi.mock("@/components/vouchers/PrintTemplate", () => ({
   parseDateLocal: (value: string) => new Date(`${value}T00:00:00`),
 }));
 
-import Agents from "@/pages/Agents";
-import CombinedInventory from "@/pages/CombinedInventory";
-import Suppliers from "@/pages/Suppliers";
+import Agents from "@/pages/agents/Agents";
+import CombinedInventory from "@/pages/stockotw/CombinedInventory";
+import Suppliers from "@/pages/suppliers/Suppliers";
 import { StockAdjustmentForm } from "@/pages/vouchers/StockAdjustmentForm";
 
 function jsonResponse(body: unknown) {

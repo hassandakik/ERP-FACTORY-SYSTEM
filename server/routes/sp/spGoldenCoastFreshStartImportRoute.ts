@@ -19,8 +19,8 @@ import {
   buildGoldenCoastFreshStartExcelFundingPosting,
   parseGoldenCoastPhase8ContainerInput,
   type GoldenCoastPhase8RoleAccounts,
-} from "../../services/accounting/goldenCoastContainerOffload";
-import type { DbLike } from "./spGoldenCoastCutoverFifoRoutes";
+} from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
+import type { DbLike } from "./golden-coast-cutover-fifo/spGoldenCoastCutoverFifoRoutes";
 import { requireSpCompany } from "./spHelpers";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import {

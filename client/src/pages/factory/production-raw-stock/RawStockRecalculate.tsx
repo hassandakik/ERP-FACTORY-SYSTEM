@@ -106,17 +106,17 @@ export default function RawStockRecalculate() {
           <PillTabButton key={t.id} selected={activeTab === t.id} onClick={() => setActiveTab(t.id)}>
             {t.label}
             {t.id === "sources" && (sourceMismatches?.length ?? 0) > 0 && (
-              <span className="ml-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] text-destructive">
+              <span className="ms-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] text-destructive">
                 {sourceMismatches!.length}
               </span>
             )}
             {t.id === "audit" && (fullAudit?.summary.safeRepairsAvailable ?? 0) > 0 && (
-              <span className="ml-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] text-warning">
+              <span className="ms-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[11px] text-warning">
                 {fullAudit!.summary.safeRepairsAvailable}
               </span>
             )}
             {t.id === "partialfix" && (partialOffloadScan?.affected.length ?? 0) > 0 && (
-              <span className="ml-1 rounded-full bg-info/10 px-1.5 py-0.5 text-[11px] text-info">
+              <span className="ms-1 rounded-full bg-info/10 px-1.5 py-0.5 text-[11px] text-info">
                 {partialOffloadScan!.affected.length}
               </span>
             )}
@@ -125,13 +125,13 @@ export default function RawStockRecalculate() {
       </TabsList>
 
       {includeCompletedBatches && (
-        <div className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2">
+        <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
           This will rewrite the cost of completed/closed mix batches (and any bales pressed from them) sourced from the
           selected containers — normally protected as locked historical record.
         </div>
       )}
       {includeHistoricalContainers && (
-        <div className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-3 py-2">
+        <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning-soft-border rounded-md px-3 py-2">
           CLOSED/COMPLETED containers will be included. Their supplier locked rate will NOT be changed (they have no
           remaining kg), but their raw-stock row and mix-batch sources will be corrected.
         </div>

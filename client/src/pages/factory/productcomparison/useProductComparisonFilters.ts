@@ -17,6 +17,7 @@ import {
   type CategoryRow,
   type Metric,
 } from "./ProductComparisonChartsStat";
+import { API } from "@/lib/api/endpoints";
 
 export function useProductComparisonFilters() {
   const { language } = useApplicationLanguage();
@@ -42,13 +43,13 @@ export function useProductComparisonFilters() {
   const [selectedGrades, setSelectedGrades] = useState<string[]>([]);
 
   const { data: catalog = [] } = useQuery<BaleProductCatalogRow[]>({
-    queryKey: ["/api/factory/bale-products"],
+    queryKey: [API.factory.baleProducts.path],
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
 
   const { data: categories = [] } = useQuery<CategoryRow[]>({
-    queryKey: ["/api/factory/categories"],
+    queryKey: [API.factory.categories.path],
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });

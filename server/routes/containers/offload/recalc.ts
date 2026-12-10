@@ -27,7 +27,7 @@ import {
   postPreCutoverOffloadMovementTx,
   syncContainerStockInTx,
 } from "../../../services/accounting/perpetualInventory/stockReceipts";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import {
   assertNoLinkedSupplierReturnsTx,
   OffloadLinkedSupplierReturnError,

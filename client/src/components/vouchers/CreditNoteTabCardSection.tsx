@@ -146,11 +146,11 @@ export function CreditNoteTabCardSection({
                       <TableRow>
                         <TableHead>Item</TableHead>
                         <TableHead>Location</TableHead>
-                        <TableHead className="text-right">Qty</TableHead>
-                        <TableHead className="text-right">Refund Rate ({noteCurrency})</TableHead>
-                        <TableHead className="text-right">Refund Amt</TableHead>
-                        <TableHead className="text-right">Inv. Cost (USD)</TableHead>
-                        <TableHead className="text-right">Inv. Value (USD)</TableHead>
+                        <TableHead className="text-end">Qty</TableHead>
+                        <TableHead className="text-end">Refund Rate ({noteCurrency})</TableHead>
+                        <TableHead className="text-end">Refund Amt</TableHead>
+                        <TableHead className="text-end">Inv. Cost (USD)</TableHead>
+                        <TableHead className="text-end">Inv. Value (USD)</TableHead>
                         <TableHead>
                           <span className="sr-only">Remove</span>
                         </TableHead>
@@ -201,7 +201,7 @@ export function CreditNoteTabCardSection({
                 <div className="text-sm text-muted-foreground">
                   Inventory Value: <span className="font-mono">{formatNumber(totalInventoryValue)}</span>
                   {Math.abs(totalRefundUsd - totalInventoryValue) > 0.01 && (
-                    <span className="ml-2">(Variance: {formatNumber(totalRefundUsd - totalInventoryValue)})</span>
+                    <span className="ms-2">(Variance: {formatNumber(totalRefundUsd - totalInventoryValue)})</span>
                   )}
                 </div>
               </div>

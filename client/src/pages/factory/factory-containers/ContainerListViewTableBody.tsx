@@ -67,7 +67,7 @@ export function ContainerListViewTableBody({
               {isExpanded ? (
                 <ChevronDown className="h-4 w-4 text-blue-600 dark:text-blue-300" />
               ) : (
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
               )}
             </TableCell>
             <TableCell colSpan={2} className="py-3.5">
@@ -81,7 +81,7 @@ export function ContainerListViewTableBody({
                 </Badge>
               </div>
             </TableCell>
-            <TableCell className="py-3.5 text-right font-mono text-sm font-semibold tabular-nums">
+            <TableCell className="py-3.5 text-end font-mono text-sm font-semibold tabular-nums">
               {(() => {
                 const totalKg = groupContainers.reduce((s, c) => s + parseFloat(c.totalKg || "0"), 0);
                 return totalKg > 0 ? formatNumber(totalKg) : <span className="text-muted-foreground">—</span>;
@@ -112,7 +112,7 @@ export function ContainerListViewTableBody({
                         : "border-border/40 transition-colors hover:bg-blue-500/5 dark:hover:bg-blue-400/10"
                     }
                   >
-                    <TableCell className="w-10 pl-6">
+                    <TableCell className="w-10 ps-6">
                       <Checkbox
                         checked={selectedIds.has(c.id)}
                         onCheckedChange={(checked) => {
@@ -128,7 +128,7 @@ export function ContainerListViewTableBody({
                     </TableCell>
                     <TableCell className="font-mono font-semibold tabular-nums">
                       <button
-                        className="cursor-pointer text-left text-blue-700 hover:text-blue-600 hover:underline dark:text-blue-300 dark:hover:text-blue-200"
+                        className="cursor-pointer text-start text-blue-700 hover:text-blue-600 hover:underline dark:text-blue-300 dark:hover:text-blue-200"
                         onClick={() => onView(c)}
                         data-testid={`button-view-container-${c.id}`}
                       >
@@ -142,7 +142,7 @@ export function ContainerListViewTableBody({
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums" data-testid={`text-weight-${c.id}`}>
+                    <TableCell className="text-end font-mono tabular-nums" data-testid={`text-weight-${c.id}`}>
                       {parseFloat(c.totalKg || "0") > 0 ? (
                         formatNumber(parseFloat(c.totalKg || "0"))
                       ) : (
@@ -208,7 +208,7 @@ export function ContainerListViewTableBody({
                                   aria-label={recordChanges.reason ?? "Reverse Offload"}
                                   data-testid={`button-reverse-offload-${c.id}`}
                                 >
-                                  <RotateCcw className="h-4 w-4 text-amber-500" />
+                                  <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Reverse Offload</TooltipContent>

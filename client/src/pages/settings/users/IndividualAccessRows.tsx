@@ -15,7 +15,7 @@ function AccessBadge({ allowed, label, tr }: { allowed: boolean; label: string; 
       variant="outline"
       className={cn(
         "text-[11px] font-normal",
-        allowed ? "border-emerald-300 text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"
+        allowed ? "border-success-soft-border text-success-soft-foreground" : "text-muted-foreground"
       )}
     >
       {label}: {allowed ? tr("allowed") : tr("denied")}
@@ -30,7 +30,7 @@ function IndividualAccessRowView({ row, state }: { row: IndividualAccessRow; sta
     <div
       className={cn(
         "flex flex-col gap-2 rounded-md border p-2 sm:flex-row sm:items-center sm:justify-between",
-        row.changed && "border-amber-400 bg-amber-50/50 dark:bg-amber-950/20"
+        row.changed && "border-warning bg-amber-50/50 dark:bg-amber-950/20"
       )}
       data-testid={`individual-access-row-${testKey}`}
     >
@@ -84,7 +84,7 @@ export function IndividualAccessRows({ state }: { state: IndividualAccessState }
     return <p className="text-sm text-muted-foreground">{state.tr("noMatches")}</p>;
   }
   return (
-    <div className="max-h-[28rem] space-y-4 overflow-y-auto pr-1" data-testid="individual-access-rows">
+    <div className="max-h-[28rem] space-y-4 overflow-y-auto pe-1" data-testid="individual-access-rows">
       {[...groups].map(([group, rows]) => (
         <section key={group} className="space-y-2">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group}</h4>

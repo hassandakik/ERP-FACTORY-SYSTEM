@@ -1,7 +1,7 @@
 // Extracted from ./ProductionBonusWeeklySheet.tsx to keep that module under the source-size cap.
 import { UserRound, UsersRound } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import {
   avatarStyles,
   dayLabel,
@@ -140,7 +140,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                     disabled={!eligible}
                     onClick={() => onToggle(worker.workerId, !selected.includes(worker.workerId))}
                     aria-label={t("select") + " " + worker.workerName}
-                    className="break-words text-left text-sm font-semibold disabled:cursor-not-allowed"
+                    className="break-words text-start text-sm font-semibold disabled:cursor-not-allowed"
                   >
                     {worker.workerName}
                   </button>
@@ -174,27 +174,26 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                 </div>
                 <div>
                   <span className="block text-muted-foreground">{t("extra")}</span>
-                  <strong className={worker.extra > 0 ? "text-emerald-600" : ""}>{worker.extra}</strong>
+                  <strong className={worker.extra > 0 ? "text-success-soft-foreground" : ""}>{worker.extra}</strong>
                 </div>
               </div>
               <p
                 className={
                   "mt-2 text-sm font-semibold tabular-nums " +
-                  (achieved ? "text-emerald-600 dark:text-emerald-400" : "")
+                  (achieved ? "text-success-soft-foreground" : "")
                 }
               >
                 {t("bonus")}: {dollars(worker.amount + worker.weeklyAmount)}
               </p>
               {worker.weeklyAmount > 0 && (
-                <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                <p className="mt-1 text-xs text-warning-soft-foreground">
                   {dt(worker.weeklyProjected ? "projectedPayHint" : "weeklyApprovedPay")}
                 </p>
               )}
               {manualMode && selected.includes(worker.workerId) && !paidManually && (
                 <label className="mt-3 block text-sm font-medium">
                   {dt("manualBonusUsd")}
-                  <Input
-                    type="number"
+                  <NumericInput
                     min="0.01"
                     max="1000000"
                     step="0.01"
@@ -219,7 +218,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                       <div key={date} className="rounded-lg border bg-background p-2 text-xs">
                         <div className="flex items-start justify-between gap-2">
                           <span className="font-medium">{dayLabel(date)}</span>
-                          <strong className={met ? "text-emerald-600 dark:text-emerald-400" : ""}>
+                          <strong className={met ? "text-success-soft-foreground" : ""}>
                             {day ? `${day.produced} / ${day.target}` : "—"}
                             {met ? " ✓" : ""}
                           </strong>
@@ -233,7 +232,7 @@ export function ProductionBonusWeeklySheetProductionBonusMobileWorkers({
                           </p>
                         )}
                         {day?.issue && !legacyWeeklyHint(day.issue) && day.status !== "weekly" ? (
-                          <p className="mt-1 break-words text-amber-600 dark:text-amber-400">{day.issue}</p>
+                          <p className="mt-1 break-words text-warning-soft-foreground">{day.issue}</p>
                         ) : null}
                         {day ? renderDayActions?.(worker.workerId, date) : null}
                       </div>

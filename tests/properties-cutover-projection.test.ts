@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSupplierBalanceProjection } from "../server/services/intercompany/supplierCutoverProjection";
+import { buildSupplierBalanceProjection } from "../server/services/intercompany/capture-cutover-baseline/supplierCutoverProjection";
 
 describe("supplier cutover balance conservation", () => {
   it("merges payables and advances without changing the combined liability", () => {

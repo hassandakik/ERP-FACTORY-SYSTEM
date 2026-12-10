@@ -1,7 +1,6 @@
 // Extracted from ./useStockTransferOrderWorkflows.ts
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation } from "wouter";
-import { readFile, utils, writeFile } from "@/lib/excelHelper";
 import { useToast } from "@/hooks/use-toast";
 import type { ImportPreviewRow, Location, LocationSummaryResponse, OrderItem } from "../stocktransferorder/types";
 
@@ -140,6 +139,7 @@ export function useStockTransferOrderRevisionAndImport({
   };
 
   const downloadImportTemplate = async () => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const workbook = utils.book_new();
     const worksheet = workbook.addWorksheet("Transfer Import");
     worksheet.addRow(["Code", "Name", "Qty Change"]);
@@ -155,6 +155,7 @@ export function useStockTransferOrderRevisionAndImport({
   };
 
   const handleImportFile = async (file: File) => {
+    const { readFile, utils } = await import("@/lib/excelHelper");
     setImportLoading(true);
     try {
       const workbook = await readFile(file);

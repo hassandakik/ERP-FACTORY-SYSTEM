@@ -48,7 +48,6 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
     recordChanges,
     reverse,
     reverseMutation,
-    reverseReason,
     saveRate,
     search,
     selectableGroups,
@@ -159,7 +158,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         {!manualMode && !isLoading && groups.length > 0 && payableGroups.length === 0 && (
           <div
             role="status"
-            className="rounded-lg border border-amber-500/30 bg-amber-500/[0.07] px-4 py-3 text-sm text-foreground"
+            className="rounded-lg border border-warning-soft-border bg-amber-500/[0.07] px-4 py-3 text-sm text-foreground"
           >
             <strong>No payable daily bonuses in this date range.</strong>{" "}
             {includesWeeklyBonuses
@@ -280,15 +279,12 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         setEditingRate={setEditingRate}
         t={t}
         newRate={newRate}
-        setNewRate={setNewRate}
         saveRate={saveRate}
       />
       <ProductionBonusReverseDialog
         reverse={reverse}
         setReverse={setReverse}
         t={t}
-        reverseReason={reverseReason}
-        setReverseReason={setReverseReason}
         reverseMutation={reverseMutation}
       />
     </Card>

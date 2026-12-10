@@ -1,7 +1,7 @@
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
-import FactoryDaybook from "@/pages/factory/FactoryDaybook";
+import FactoryDaybook from "@/pages/factory/daybook/FactoryDaybook";
 import { renderPage } from "./pageHarness";
 
 const date = "2026-10-14";

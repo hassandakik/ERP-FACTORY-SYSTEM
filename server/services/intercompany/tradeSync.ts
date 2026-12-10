@@ -1,4 +1,4 @@
-import { resolveLinkedProductPair } from "./resolveLinkedProductPair";
+import { resolveLinkedProductPair } from "./trade-sync/resolveLinkedProductPair";
 import { auditDigest } from "./cutoverAuditJson";
 import type Decimal from "decimal.js";
 /** Phase 3: atomically mirror source/destination PO pricing, and append adjustment journals. */
@@ -6,8 +6,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { intercompanyAuditEvents, intercompanyTradeRevisions, intercompanyTrades, poLineItems } from "@shared/schema";
 import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal, sumMoney } from "../../lib/money";
-import { cents, fullPoCost, lineTotal } from "./tradeRevisionMath";
-import { releaseEditOverallocationTx } from "./paymentAllocationCore";
+import { cents, fullPoCost, lineTotal } from "./payment-core/tradeRevisionMath";
+import { releaseEditOverallocationTx } from "./payment-core/paymentAllocationCore";
 import {
   IMPORT_LOCK,
   loadTradeTx,

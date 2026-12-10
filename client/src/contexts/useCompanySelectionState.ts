@@ -1,5 +1,6 @@
 // Extracted from ./CompanyContext.tsx
-import { useCallback, useEffect, useRef, useState } from "react";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { retailWorkspaceLandingPath } from "@shared/retailWorkspaceLanding";
@@ -23,14 +24,15 @@ import { stableReferenceQueryPolicy } from "@/lib/queryPolicies";
 import { refreshRealtimeSessionScope } from "@/hooks/use-ws-invalidation";
 import { userCompaniesQueryOptions } from "@/contracts/sessionQueryContracts";
 import type { CompanyType, UserCompanyAssignment } from "@/contracts/sessionContracts";
+import { API } from "@/lib/api/endpoints";
 
 const PREFETCH_KEYS = [
-  "/api/suppliers",
-  "/api/customers",
-  "/api/locations",
-  "/api/employees",
+  API.suppliers.list.path,
+  API.customers.list.path,
+  API.locations.list.path,
+  API.employees.list.path,
   "/api/fixed-assets",
-  "/api/stock-groups",
+  API.stockGroups.list.path,
   "/api/stock-categories",
   "/api/stock-grades",
 ] as const;
@@ -39,7 +41,7 @@ const PREFETCH_KEYS = [
 // In Factory mode those shared endpoints are owned by accounting pages only;
 // the pages that need them already query them explicitly when mounted.
 function prefetchReferenceData(companyId: number, role?: string) {
-  if (role === "POS") return;
+  if (hasRolePermission(role, "pos.terminal")) return;
   for (const url of PREFETCH_KEYS) {
     void queryClient.prefetchQuery({
       queryKey: companyDataKey(url, companyId),
@@ -141,17 +143,22 @@ export function useCompanySelectionState() {
   }
 
   const {
-    data: userCompanyAssignments = [],
+    data: userCompanyAssignments,
     isLoading,
     error: companyAssignmentsError,
   } = useQuery(userCompaniesQueryOptions());
 
-  const companies: Company[] = userCompanyAssignments
-    .filter((assignment) => assignment.companyActive === true)
-    .map(mapCompanyAssignment)
-    .filter(
-      (company, index, allCompanies) => index === allCompanies.findIndex((candidate) => candidate.id === company.id)
-    );
+  // Derived once per server response so the company context value stays stable.
+  const companies: Company[] = useMemo(
+    () =>
+      (userCompanyAssignments ?? [])
+        .filter((assignment) => assignment.companyActive === true)
+        .map(mapCompanyAssignment)
+        .filter(
+          (company, index, allCompanies) => index === allCompanies.findIndex((candidate) => candidate.id === company.id)
+        ),
+    [userCompanyAssignments]
+  );
   const companiesRef = useRef(companies);
   companiesRef.current = companies;
 
@@ -228,7 +235,7 @@ export function useCompanySelectionState() {
 
         if (isInitialActivation) {
           void queryClient.invalidateQueries({
-            queryKey: ["/api/auth/me"],
+            queryKey: [API.auth.me.path],
             exact: true,
             refetchType: "active",
           });

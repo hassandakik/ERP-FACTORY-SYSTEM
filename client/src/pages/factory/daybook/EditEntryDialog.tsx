@@ -2,6 +2,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { FactoryDaybookModel } from "./useFactoryDaybookModel";
@@ -63,8 +64,7 @@ export function EditEntryDialog({ model }: { model: FactoryDaybookModel }) {
                   <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-2">
                     <div>
                       <Label className="text-sm font-medium">Amount ({editEntry.currencyCode})</Label>
-                      <Input
-                        type="number"
+                      <NumericInput
                         step="0.01"
                         value={model.editAmountCurrency}
                         onChange={(e) => model.setEditAmountCurrency(e.target.value)}
@@ -73,8 +73,7 @@ export function EditEntryDialog({ model }: { model: FactoryDaybookModel }) {
                     </div>
                     <div>
                       <Label className="text-sm font-medium">Amount (USD)</Label>
-                      <Input
-                        type="number"
+                      <NumericInput
                         step="0.01"
                         value={model.editAmountUsd}
                         onChange={(e) => model.setEditAmountUsd(e.target.value)}

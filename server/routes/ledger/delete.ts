@@ -11,11 +11,11 @@ import { emptyBody, emptyQuery, stringIdParams, validateRequest, type RequestSch
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole, requireNonPOS } from "../../auth";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { toMoney } from "../../lib/money";
 import { ledgerAccounts, voucherEntries } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
-import { isSystemResolvedAccountCode } from "../../services/accounting/systemAccounts";
+import { isSystemResolvedAccountCode } from "../../services/accounting/system-accounts/systemAccounts";
 import { ledgerParentErrorResponse } from "./write";
 
 // Phase 19 (B), C6: the accounts the system resolves by code are never deleted

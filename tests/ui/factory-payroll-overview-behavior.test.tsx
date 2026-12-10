@@ -76,7 +76,7 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 async function mount() {
-  const { default: FactoryPayrollTab } = await import("@/pages/factory/FactoryPayrollTab");
+  const { default: FactoryPayrollTab } = await import("@/pages/factory/workers-hub/FactoryPayrollTab");
   renderWithProviders(<FactoryPayrollTab />, { seedQueries: [[[FACTORY_MY_ACCESS_URL, 1], factoryFullAccess()]] });
 }
 

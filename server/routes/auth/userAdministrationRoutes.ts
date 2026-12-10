@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 
 import { requireAuth, requireRole } from "../../auth";
@@ -14,7 +15,7 @@ import { ERP_TESTER_PAGE_KEYS, ERP_TESTER_ROLE } from "@shared/erpTestCompanyAcc
 import { and, eq } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import * as schema from "./userAdministrationRouteSchemas";
-import { hashPassword, logAudit } from "../_helpers";
+import { hashPassword, logAudit } from "../helpers/_helpers";
 import { invalidateUserSessions, respondRoleAssignmentFailure } from "./userAdministrationRoutesHelpers";
 import { registerUserAccountRoutes } from "./registerUserAccountRoutes";
 
@@ -64,7 +65,7 @@ export function registerUserAdministrationRoutes(app: Express) {
       try {
         const id = parseInt(req.params.id);
         const { body: parsed } = validatedInput(req, schema.updateUserCompanyRoleInput);
-        if (parsed.role === "POS" && !parsed.assignedLocationId) {
+        if (hasRolePermission(parsed.role, "pos.terminal") && !parsed.assignedLocationId) {
           return res.status(400).json({ message: "POS role requires an assigned location" });
         }
         const [oldRecord] = await db.select().from(userCompanyRoles).where(eq(userCompanyRoles.id, id)).limit(1);

@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -28,7 +29,7 @@ export function TabAgentDuty() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const role = viewer?.currentRole ?? viewer?.role;
-  const isTester = role === "ERP Tester";
+  const isTester = hasRolePermission(role, "restricted.erp_tester");
   const isViewer = isExistingRecordReadOnlyRole(role);
   const restrictedViewer = isTester || isViewer;
   const [selectedMode, setCompanyMode] = useState<CompanyViewMode>("session");
@@ -207,11 +208,11 @@ export function TabAgentDuty() {
     return (
       <div className="space-y-4">
         {modeSelector}
-        <div className="rounded-md border border-red-200 bg-red-50 dark:bg-red-950/20 px-4 py-3 flex gap-3 items-start text-sm text-red-800 dark:text-red-300">
+        <div className="rounded-md border border-destructive-soft-border bg-destructive-soft px-4 py-3 flex gap-3 items-start text-sm text-destructive-soft-foreground">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <div>
             <div className="font-semibold">Failed to load Agent / Duty data</div>
-            <div className="text-xs mt-0.5 text-red-700 dark:text-red-400">
+            <div className="text-xs mt-0.5 text-destructive-soft-foreground">
               {(error as Error)?.message ?? "Network or server error."}
             </div>
           </div>

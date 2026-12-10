@@ -7,22 +7,22 @@ import { inArray, like } from "drizzle-orm";
 // source-location sales stay real rows.
 const historyMock = vi.hoisted(() => vi.fn());
 const otwMock = vi.hoisted(() => vi.fn());
-vi.mock("../server/services/smartTransferHistoryAnalysis", () => ({
+vi.mock("../server/services/smart-target-mix/smartTransferHistoryAnalysis", () => ({
   analyzeLastTwoMultiSourceTransfers: historyMock,
 }));
-vi.mock("../server/services/stockTransferAnalysis", () => ({
+vi.mock("../server/services/stock-transfer-analysis/stockTransferAnalysis", () => ({
   loadOtwStockByItem: otwMock,
 }));
 
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
-import { buildSmartTransferPreview } from "../server/services/smartTransferAllocation";
+import { buildSmartTransferPreview } from "../server/services/smart-target-mix/smartTransferAllocation";
 import type {
   HistoricalTransferItemPerformance,
   HistoricalTransferOrder,
   SmartTransferHistoryResult,
-} from "../server/services/smartTransferHistoryAnalysis";
-import type { OtwContainerDetail } from "../server/services/stockTransferAnalysis";
+} from "../server/services/smart-target-mix/smartTransferHistoryAnalysis";
+import type { OtwContainerDetail } from "../server/services/stock-transfer-analysis/stockTransferAnalysis";
 
 const RUN_ID = `stab-${Date.now()}`;
 const AS_OF = "2026-08-31";

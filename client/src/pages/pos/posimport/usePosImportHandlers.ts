@@ -4,6 +4,9 @@ import type { ChangeEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { usePosImportState } from "./usePosImportState";
+import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function usePosImportHandlers({
   applicableExchangeRate,
@@ -103,6 +106,8 @@ export function usePosImportHandlers({
   | "validateMutation"
   | "validationResult"
 >) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const creditImportMutation = useMutation({
     mutationFn: async (data: unknown) => {
       const res = await apiRequest("POST", "/api/credit-sales-import/import", data);
@@ -110,11 +115,15 @@ export function usePosImportHandlers({
     },
     onSuccess: (data) => {
       toast({
-        title: "Credit Sale Import successful",
-        description: `${data.itemsCount} items imported. Total: $${data.totalSales} to ${data.customerName}`,
+        title: t("pos.usePosImportHandlers.creditSaleImportSuccessful"),
+        description: t("pos.usePosImportHandlers.itemsImportedTotalTo", {
+          itemsCount: String(data.itemsCount),
+          totalSales: String(data.totalSales),
+          customerName: String(data.customerName),
+        }),
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/customers"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.customers.list.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/customers/for-pos"] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));
@@ -139,7 +148,7 @@ export function usePosImportHandlers({
     onError: (error: ClientErrorLike) => {
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({
-        title: "Credit Import error",
+        title: t("pos.usePosImportHandlers.creditImportError"),
         description: error.message,
         variant: "destructive",
       });

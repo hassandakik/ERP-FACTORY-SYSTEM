@@ -111,17 +111,17 @@ export function ShippingToolbar({
         onClick={onToggleFilters}
         data-testid="button-toggle-filters"
       >
-        <Filter className="h-4 w-4 mr-1" />
+        <Filter className="h-4 w-4 me-1" />
         Filters
-        {hasActiveFilters && <span className="ml-1 h-2 w-2 rounded-full bg-primary inline-block" />}
+        {hasActiveFilters && <span className="ms-1 h-2 w-2 rounded-full bg-primary inline-block" />}
       </Button>
       <Popover>
         <PopoverTrigger asChild>
           <Button variant="outline" className="h-9 rounded-lg text-xs" data-testid="button-toggle-columns">
-            <SlidersHorizontal className="h-4 w-4 mr-1" />
+            <SlidersHorizontal className="h-4 w-4 me-1" />
             Columns
             {hiddenCount > 0 && (
-              <span className="ml-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 leading-none">
+              <span className="ms-1 text-xs bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 leading-none">
                 {hiddenCount}
               </span>
             )}

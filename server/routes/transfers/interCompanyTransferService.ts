@@ -8,7 +8,7 @@ import { requireCompanyAccess } from "./transferRequestContext";
 import {
   resolveZambiaIntercompanyAmount,
   zambiaTransferVoucherNumber,
-} from "../../services/accounting/zambiaIntercompanyTransfer";
+} from "../../services/accounting/zambia/zambiaIntercompanyTransfer";
 import { TransferRouteError } from "./transferErrors";
 import { transferRepository } from "./transferRepository";
 import { parseInterCompanyTransferInput } from "./transferValidation";

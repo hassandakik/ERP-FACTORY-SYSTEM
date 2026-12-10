@@ -1,8 +1,9 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Suspense } from "react";
 import { useOfflineReadScopeLifecycle } from "./useOfflineReadScopeLifecycle";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useMobilePerformanceLifecycle } from "@/hooks/use-mobile-performance-lifecycle";
-import { useLocation, Redirect } from "wouter";
+import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useWsInvalidation } from "@/hooks/use-ws-invalidation";
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
@@ -11,11 +12,11 @@ import { useAuthenticatedAppData } from "./useAuthenticatedAppData";
 import { resolveAuthenticatedAppRoute } from "./authenticatedAppRouteGuard";
 import { AppLeaveConfirmDialog } from "./AppLeaveConfirmDialog";
 import { AppLoadingState } from "./AppLoadingState";
+import { AppWorkspaceRedirect } from "./AppWorkspaceRedirect";
 import { FactoryAccessRecovery } from "./FactoryAccessRecovery";
 import { isReportPilot, reportPilot } from "./ReportBuilderPilotRoute";
 import { AuthenticatedAppOverlays } from "./AuthenticatedAppOverlays";
 import { useWorkspaceNavigationHistory } from "./useWorkspaceNavigationHistory";
-import { preservePushNotificationIntent } from "@/lib/pushNotificationIntent";
 
 const PosShell = lazy(() => import("./PosShell").then((module) => ({ default: module.PosShell })));
 const PropertiesShell = lazy(() => import("./PropertiesShell").then((module) => ({ default: module.PropertiesShell })));
@@ -32,11 +33,10 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   useOfflineReadScopeLifecycle(selectedCompany?.id ?? null, String(user.id));
   useMobilePerformanceLifecycle();
   useWsInvalidation();
-
   const [currentLocation] = useLocation();
   useWorkspaceNavigationHistory(currentLocation, user, selectedCompany);
   const { showLeaveConfirm, setShowLeaveConfirm, handleGoBack, handleConfirmLeave } = useAppNavigation();
-  const isPOS = user.role === "POS";
+  const isPOS = hasRolePermission(user.role, "pos.terminal");
 
   const { chatUnread, posImportEnabled, retryFactoryAccess, ...access } = useAuthenticatedAppData({
     selectedCompanyId: selectedCompany?.id,
@@ -48,7 +48,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
 
   if (!selectedCompany || (companyLoading && !isCheckingCompanySession)) return <AppLoadingState />;
   if (isReportPilot(currentLocation, selectedCompany.role)) return reportPilot(user.id, selectedCompany.id);
-  const isAdminOwner = user.role === "Admin" || user.role === "Owner" || user.role === "Developer";
+  const isAdminOwner = hasRolePermission(user.role, "company.privileged");
   const routeState = resolveAuthenticatedAppRoute({
     currentLocation,
     companyType: selectedCompany.companyType,
@@ -64,12 +64,7 @@ export function AuthenticatedApp({ user, handleLogout }: AuthenticatedAppProps) 
   if (routeState.decision.kind === "bootstrap-error")
     return <AppLoadingState message="Loading Factory access" showRecovery />;
   if (routeState.decision.kind === "redirect")
-    return (
-      <>
-        <AppLoadingState message="Opening workspace" />
-        <Redirect replace to={preservePushNotificationIntent(routeState.decision.to, window.location.search)} />
-      </>
-    );
+    return <AppWorkspaceRedirect to={routeState.decision.to} />;
 
   const leaveConfirmDialog = (
     <AppLeaveConfirmDialog open={showLeaveConfirm} onOpenChange={setShowLeaveConfirm} onConfirm={handleConfirmLeave} />

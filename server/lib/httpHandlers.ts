@@ -18,7 +18,7 @@ export { HttpError };
 export function getAuthenticatedUserId(request: AuthenticatedRequest): string {
   const userId = request.user?.id;
   if (!userId) {
-    throw new HttpError(401, "Not authenticated");
+    throw HttpError.coded(401, "NOT_AUTHENTICATED");
   }
   return userId;
 }
@@ -54,10 +54,23 @@ export function errorStatus(error: unknown, fallback = 500): number {
  * "outcome uncertain", so the identity would be kept and the stored refusal
  * replayed after the period is reopened.
  */
-export function errorBody(error: unknown): { message: string; code?: string } {
+export function errorBody(error: unknown): {
+  message: string;
+  code?: string;
+  params?: Record<string, string | number>;
+} {
   const closedPeriod = closedPeriodErrorResponse(error);
   if (closedPeriod) return closedPeriod.body;
+  if (error instanceof HttpError) return httpErrorBody(error);
   return { message: getErrorMessage(error) };
+}
+
+/** `{ code, params, message }` for an HttpError that carries a message code; `{ message }` otherwise. */
+function httpErrorBody(error: HttpError): { message: string; code?: string; params?: Record<string, string | number> } {
+  if (!error.code) return { message: error.message };
+  return error.params
+    ? { code: error.code, params: error.params, message: error.message }
+    : { code: error.code, message: error.message };
 }
 
 export function getErrorStack(error: unknown): string | undefined {
@@ -121,7 +134,7 @@ export function translateDatabaseError(error: unknown): HttpError | null {
 
 export function sendHttpError(response: Response, error: unknown): void {
   if (error instanceof HttpError) {
-    response.status(error.statusCode).json({ message: error.message });
+    response.status(error.statusCode).json(httpErrorBody(error));
     return;
   }
 

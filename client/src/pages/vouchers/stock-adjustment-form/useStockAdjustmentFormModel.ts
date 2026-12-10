@@ -3,13 +3,13 @@ import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { queryClient } from "@/lib/queryClient";
-import { utils, writeFile } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { parseDateLocal } from "@/components/vouchers/PrintTemplate";
 import type { StockAdjustmentFormData, StockAdjustmentFormProps } from "../stockadjustmentform/types";
 import { useStockAdjustmentFormData } from "./useStockAdjustmentFormData";
 import { useStockAdjustmentItemPicker } from "./useStockAdjustmentItemPicker";
 import { useStockAdjustmentItemFilter } from "./useStockAdjustmentItemFilter";
+import { API } from "@/lib/api/endpoints";
 
 // Save sends only the valid lines: a negative consumption quantity would otherwise be negated into stock added.
 export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustmentFormProps) {
@@ -161,8 +161,8 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
         title: "Saved",
         description: `Production/Consumption voucher ${isEditMode ? "updated" : "created"} successfully`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/vouchers"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
+      queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
       queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stock-adjustments"] });
@@ -190,6 +190,7 @@ export function useStockAdjustmentFormModel({ voucherIdToEdit }: StockAdjustment
   });
 
   const handleExportProductionConsumptionVoucher = async (detailed: boolean) => {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const formData = stockAdjustmentForm.getValues();
     const voucherDate = formData.voucherDate
       ? format(formData.voucherDate, "yyyy-MM-dd")

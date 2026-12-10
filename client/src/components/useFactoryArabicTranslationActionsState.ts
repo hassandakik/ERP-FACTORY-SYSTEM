@@ -5,6 +5,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { downloadBlob } from "@/lib/downloadBlob";
+import { API } from "@/lib/api/endpoints";
 
 export type FactoryArabicImportMode = "fill-missing" | "replace-existing";
 
@@ -141,12 +142,12 @@ export function useFactoryArabicTranslationActionsState() {
     onSuccess: async (result) => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["/api/factory/bale-products"],
+          queryKey: [API.factory.baleProducts.path],
           exact: false,
           refetchType: "active",
         }),
         queryClient.invalidateQueries({
-          queryKey: ["/api/factory/categories"],
+          queryKey: [API.factory.categories.path],
           exact: false,
           refetchType: "active",
         }),

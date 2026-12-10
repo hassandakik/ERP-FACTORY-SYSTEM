@@ -78,7 +78,7 @@ function NoteCell({ contractId, note, testId }: { contractId: number; note: stri
             disabled={save.isPending}
             data-testid={`${testId}-note-save`}
           >
-            <Check className="h-3 w-3 mr-1" />
+            <Check className="h-3 w-3 me-1" />
             {save.isPending ? "Saving…" : "Save"}
           </Button>
           <Button

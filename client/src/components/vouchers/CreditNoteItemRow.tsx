@@ -2,7 +2,7 @@
 import { Trash2 } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import type { CreditNoteItem } from "./CreditNoteTabTypes";
 
@@ -24,23 +24,22 @@ export function CreditNoteItemRow({
     <TableRow data-testid={`credit-note-item-${index}`}>
       <TableCell className="font-medium">{item.stockItemName}</TableCell>
       <TableCell>{item.locationName}</TableCell>
-      <TableCell className="text-right font-mono">
+      <TableCell className="text-end font-mono">
         {formatNumber(qty, 0)} {item.uom}
       </TableCell>
-      <TableCell className="text-right font-mono">{formatNumber(parseFloat(item.refundRate))}</TableCell>
-      <TableCell className="text-right font-mono text-primary">{formatNumber(refundAmt)}</TableCell>
-      <TableCell className="text-right">
-        <Input
-          type="number"
+      <TableCell className="text-end font-mono">{formatNumber(parseFloat(item.refundRate))}</TableCell>
+      <TableCell className="text-end font-mono text-primary">{formatNumber(refundAmt)}</TableCell>
+      <TableCell className="text-end">
+        <NumericInput
           step="0.01"
           value={item.inventoryCost}
           onChange={(event) => onInventoryCostChange(index, event.target.value)}
-          className="w-20 h-8 text-right font-mono text-sm"
+          className="w-20 h-8 text-end font-mono text-sm"
           aria-label={`Inventory cost for ${item.stockItemName}`}
           data-testid={`input-inv-cost-${index}`}
         />
       </TableCell>
-      <TableCell className="text-right font-mono text-muted-foreground">{formatNumber(invValue)}</TableCell>
+      <TableCell className="text-end font-mono text-muted-foreground">{formatNumber(invValue)}</TableCell>
       <TableCell>
         <Button
           type="button"

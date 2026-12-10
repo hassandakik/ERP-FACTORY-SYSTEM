@@ -23,8 +23,8 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "xrpoptest";
 
 let ctx: TestContext;
-let agentA: request.SuperAgentTest;
-let agentB: request.SuperAgentTest;
+let agentA: ReturnType<typeof request.agent>;
+let agentB: ReturnType<typeof request.agent>;
 let userBId: string;
 
 async function cleanupExchangeRates(companyIds: number[]) {

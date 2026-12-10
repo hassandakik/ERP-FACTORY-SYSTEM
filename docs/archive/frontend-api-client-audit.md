@@ -41,19 +41,19 @@ All clients wrap `apiRequest` from `@/lib/queryClient` with typed parameters and
 
 ## Pages Migrated (✅ Safe)
 
-### `client/src/pages/Customers.tsx`
+### `client/src/pages/parties-hub/Customers.tsx`
 - **Migrated:** `createMutation` → `customersApi.create()`, `updateMutation` → `customersApi.update()`
 - **Left inline:** nothing — all `apiRequest` calls were customer CRUD
 - **Query keys:** unchanged
 - **Invalidation:** unchanged
 
-### `client/src/pages/Suppliers.tsx`
+### `client/src/pages/suppliers/Suppliers.tsx`
 - **Migrated:** `deleteMutation` → `suppliersApi.delete()`
 - **Left inline:** `apiRequest("POST", "/api/auth/set-company", ...)` — auth flow, not a supplier concern
 - **Query keys:** unchanged
 - **Invalidation:** unchanged
 
-### `client/src/pages/AccountGroups.tsx`
+### `client/src/pages/account-groups/AccountGroups.tsx`
 - **Migrated:** `createGroupMutation` → `accountsApi.createLedgerAccount()`, `renameMutation` → `accountsApi.updateLedgerAccount()`, `assignMutation` / `removeMutation` / `dissolveMutation` → `accountsApi.bulkAssignParent()`
 - **Left inline:** none — all `apiRequest` calls were ledger-account mutations
 - **Query keys:** unchanged
@@ -75,15 +75,15 @@ These pages contain `apiRequest` calls that were deliberately left unchanged. Th
 - Complex multi-step voucher creation with confirmation dialogs, offline queue, and error branching.
 - **Do not touch** until all flows are tested end-to-end.
 
-### `client/src/pages/ContainerDetail.tsx`
+### `client/src/pages/container-detail-page/ContainerDetail.tsx`
 - Deep mutations across containers, purchase orders, freight costing, and intercompany.
 - **Do not touch.**
 
-### `client/src/pages/Daybook.tsx`
+### `client/src/pages/daybook/Daybook.tsx`
 - Inline `fetch` calls for balance lookups with dynamic URL construction.
 - Mutation for voucher delete/patch left inline — tied to Daybook-specific state.
 
-### `client/src/pages/StockItems.tsx`
+### `client/src/pages/stock-hub/StockItems.tsx`
 - Has 9 `apiRequest` calls (bulk-delete, quick-adjust, bulk-assign-category, grades, categories) plus 4 raw `fetch` calls for export.
 - `stockApi.ts` and `inventoryApi.ts` cover these patterns — migration is mechanical but volume warrants a dedicated pass.
 - **Status:** API client exists; page not yet migrated.
@@ -93,7 +93,7 @@ These pages contain `apiRequest` calls that were deliberately left unchanged. Th
 - `inventoryApi.ts` covers these patterns — migration is mechanical.
 - **Status:** API client exists; page not yet migrated.
 
-### `client/src/pages/Containers.tsx`
+### `client/src/pages/containers-page/Containers.tsx`
 - 5 `apiRequest` calls + 4 raw `fetch` calls including export-all trigger.
 - `containersApi.ts` covers patterns — migration requires verifying bulk-sync logic.
 - **Status:** API client exists; page not yet migrated.
@@ -120,15 +120,15 @@ These pages contain `apiRequest` calls that were deliberately left unchanged. Th
 - 8 `apiRequest` calls for WhatsApp export triggers.
 - `reportsApi.ts` covers patterns — straightforward but WhatsApp flows need UAT.
 
-### `client/src/pages/SupplierProformas.tsx`
+### `client/src/pages/supplier-proformas/SupplierProformas.tsx`
 - 8 `apiRequest` calls — proforma + profit-split logic.
 - **Needs verification** — multi-step proforma creation.
 
-### `client/src/pages/StockTransferOrder.tsx`
+### `client/src/pages/stock-transfer-order/StockTransferOrder.tsx`
 - 8 `apiRequest` calls — stock transfer creation + intercompany.
 - **Needs verification** — cross-company data integrity.
 
-### `client/src/pages/Accounts.tsx`
+### `client/src/pages/accounts/Accounts.tsx`
 - 4 `apiRequest` calls (voucher bulk-delete, ledger-account update, search).
 - `accountsApi.ts` + `vouchersApi.ts` cover patterns.
 - **Status:** API clients exist; page not yet migrated.

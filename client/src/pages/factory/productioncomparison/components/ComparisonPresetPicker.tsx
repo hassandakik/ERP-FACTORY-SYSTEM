@@ -31,7 +31,7 @@ export function ComparisonPresetPicker({ preset, onChange }: { preset: Preset; o
             aria-pressed={preset === value}
             data-testid={"button-comparison-period-" + value}
           >
-            {value === "custom" && <CalendarDays className="mr-1.5 h-4 w-4" />}
+            {value === "custom" && <CalendarDays className="me-1.5 h-4 w-4" />}
             {label}
           </Button>
         ))}

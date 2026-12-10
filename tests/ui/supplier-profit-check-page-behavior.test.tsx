@@ -190,7 +190,7 @@ vi.mock("@/components/ui/popover", () => ({
   PopoverContent: ({ children }: any) => <div>{children}</div>,
 }));
 
-import SupplierProfitCheck from "@/pages/SupplierProfitCheck";
+import SupplierProfitCheck from "@/pages/supplierprofitcheck/SupplierProfitCheck";
 
 describe("supplier profit check page behavior", () => {
   beforeEach(() => {
@@ -213,7 +213,7 @@ describe("supplier profit check page behavior", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supplier A" }));
 
     await waitFor(() => expect(screen.getByTestId("row-item-7")).toBeInTheDocument());
-    expect(screen.getByTestId("input-qty-7")).toHaveValue(3);
+    expect(screen.getByTestId("input-qty-7")).toHaveValue("3");
     expect(screen.getByTestId("stat-items")).toHaveTextContent("Items:1:of 1");
     expect(screen.getByTestId("stat-total-qty")).toHaveTextContent("Total Qty:3");
     expect(screen.getByTestId("stat-total-landing-cost")).toHaveTextContent("$36.00");
@@ -278,7 +278,7 @@ describe("supplier profit check page behavior", () => {
     fireEvent.change(priceInput, { target: { value: "190" } });
 
     expect(screen.getByTestId("row-item-71")).toBeInTheDocument();
-    expect(priceInput).toHaveValue(190);
+    expect(priceInput).toHaveValue("190");
     expect(harness.apiRequest).not.toHaveBeenCalledWith(
       "PUT",
       "/api/supplier-profit-check/po-overrides",

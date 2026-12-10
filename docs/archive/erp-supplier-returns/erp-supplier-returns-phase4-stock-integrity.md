@@ -14,7 +14,7 @@ Branch: `feature/erp-supplier-returns-multi-container-average-cost`
 - Existing idempotency request-key lock and return-source locking retained.
 
 ## Regression tests committed
-`server/routes/erpSupplierReturnCommitValidation.test.ts` includes:
+`server/routes/debug/erpSupplierReturnCommitValidation.test.ts` includes:
 - exact 17+1 split;
 - duplicate input article rows aggregating to one source;
 - incomplete/overallocated row;

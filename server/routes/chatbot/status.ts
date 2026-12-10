@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -63,7 +64,7 @@ export function registerChatbotStatusRoutes(app: Express) {
         providerName,
         selectedProvider,
         hasApiKey,
-        isAdminOrOwner: userRole === "Admin" || userRole === "Owner" || userRole === "Developer",
+        isAdminOrOwner: hasRolePermission(userRole, "company.privileged"),
       });
     } catch (_error: unknown) {
       res.status(500).json({ message: "Internal server error" });
@@ -81,7 +82,7 @@ export function registerChatbotStatusRoutes(app: Express) {
     async (req, res) => {
       try {
         const userRole = req.session.currentRole;
-        if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+        if (!hasRolePermission(userRole, "company.privileged")) {
           return res.status(403).json({ message: "Only admins can change AI provider" });
         }
 

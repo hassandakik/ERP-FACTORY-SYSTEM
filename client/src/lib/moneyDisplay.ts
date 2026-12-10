@@ -6,6 +6,7 @@
  * conversion, and only when the business operation explicitly calls for it.
  */
 import { getCurrencyDisplayMetadata, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
+import { formatNumber } from "@/lib/format/numbers";
 
 export interface MoneyDisplayOptions {
   currency: string;
@@ -78,8 +79,8 @@ export function formatNativeMoney(amount: number | string | null | undefined, cu
   const code = normalizeAccountingCurrencyAlias(currency);
   if (code === "USD") {
     const whole = Math.abs(number) % 1 === 0;
-    return "$ " + number.toLocaleString(undefined, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+    return "$ " + formatNumber(number, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
   }
-  if (code === "CFA") return "CFA " + Math.round(number).toLocaleString(undefined, { maximumFractionDigits: 0 });
+  if (code === "CFA") return "CFA " + formatNumber(Math.round(number), { maximumFractionDigits: 0 });
   return formatMoneyDisplay(code === "ZMW" ? amount : number, { currency: code });
 }

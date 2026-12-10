@@ -4,17 +4,18 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import type { useFactoryLocationInventory } from "../../FactoryLocationInventoryModel";
+import type { useFactoryLocationInventory } from "../../factorylocationinventory/FactoryLocationInventoryModel";
 
 type FactoryLocationInventoryModel = ReturnType<typeof useFactoryLocationInventory>;
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileText, X, Check } from "lucide-react";
 import { ReportExportMenu } from "@/components/export/ReportExportMenu";
 import { FinalizeProformaCustomerPicker } from "./FinalizeProformaCustomerPicker";
-import { ghostIcon, PRICE_INPUT, QTY_INPUT, SrTableHead } from "@/pages/factory/proformaA11y";
+import { ghostIcon, PRICE_INPUT, QTY_INPUT, SrTableHead } from "@/pages/factory/shared/proformaA11y";
 
 export function FinalizeProformaDialog({
   bulkCreateMutation,
@@ -151,9 +152,9 @@ export function FinalizeProformaDialog({
                     <TableRow>
                       <TableHead>Article</TableHead>
                       <TableHead>Product</TableHead>
-                      <TableHead className="text-right w-[100px]">Qty</TableHead>
-                      <TableHead className="text-right w-[120px]">Price/Bale</TableHead>
-                      <TableHead className="text-right w-[120px]">Total</TableHead>
+                      <TableHead className="text-end w-[100px]">Qty</TableHead>
+                      <TableHead className="text-end w-[120px]">Price/Bale</TableHead>
+                      <TableHead className="text-end w-[120px]">Total</TableHead>
                       <SrTableHead className="w-[40px]" label="Actions" />
                     </TableRow>
                   </TableHeader>
@@ -164,27 +165,25 @@ export function FinalizeProformaDialog({
                         <TableRow key={item.productId} data-testid={`row-finalize-item-${item.productId}`}>
                           <TableCell className="font-mono text-xs">{item.articleCode}</TableCell>
                           <TableCell className="text-sm">{item.productName}</TableCell>
-                          <TableCell className="text-right">
-                            <Input
-                              type="number"
+                          <TableCell className="text-end">
+                            <NumericInput
                               value={item.selectedQty}
                               onChange={(e) => updateFinalizeQty(item.productId, e.target.value)}
-                              className="w-[80px] text-right ml-auto"
+                              className="w-[80px] text-end ms-auto"
                               {...QTY_INPUT}
                               data-testid={`input-finalize-qty-${item.productId}`}
                             />
                           </TableCell>
-                          <TableCell className="text-right">
-                            <Input
-                              type="number"
+                          <TableCell className="text-end">
+                            <NumericInput
                               value={item.pricePerBale}
                               onChange={(e) => updateFinalizePrice(item.productId, e.target.value)}
-                              className="w-[100px] text-right ml-auto"
+                              className="w-[100px] text-end ms-auto"
                               {...PRICE_INPUT}
                               data-testid={`input-finalize-price-${item.productId}`}
                             />
                           </TableCell>
-                          <TableCell className="text-right font-mono text-sm">{formatAmount(lineTotal)}</TableCell>
+                          <TableCell className="text-end font-mono text-sm">{formatAmount(lineTotal)}</TableCell>
                           <TableCell>
                             <Button
                               {...ghostIcon("Remove")}
@@ -199,9 +198,9 @@ export function FinalizeProformaDialog({
                     })}
                     <TableRow className="bg-muted/50 font-bold">
                       <TableCell colSpan={2}>Grand Total</TableCell>
-                      <TableCell className="text-right font-mono">{totalSelectedBales}</TableCell>
+                      <TableCell className="text-end font-mono">{totalSelectedBales}</TableCell>
                       <TableCell></TableCell>
-                      <TableCell className="text-right font-mono">{formatAmount(grandTotal)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatAmount(grandTotal)}</TableCell>
                       <TableCell></TableCell>
                     </TableRow>
                   </TableBody>
@@ -225,7 +224,7 @@ export function FinalizeProformaDialog({
                 }
                 data-testid="button-save-proforma"
               >
-                <FileText className="h-4 w-4 mr-1" />
+                <FileText className="h-4 w-4 me-1" />
                 {bulkCreateMutation.isPending || replaceLinesMutation.isPending
                   ? "Saving..."
                   : editingProformaId
@@ -237,8 +236,8 @@ export function FinalizeProformaDialog({
         ) : (
           <div className="space-y-4">
             <div className="text-center py-4">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-green-100 dark:bg-green-900 mb-3">
-                <Check className="h-6 w-6 text-green-600 dark:text-green-300" />
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-success-soft mb-3">
+                <Check className="h-6 w-6 text-success-soft-foreground" />
               </div>
               <p className="text-sm text-muted-foreground">
                 Proforma "{proformaName}" saved with {selectedItems.length} items, {totalSelectedBales} bales.

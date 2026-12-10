@@ -112,8 +112,8 @@ vi.mock("@shared/schema", () => ({
 }));
 vi.mock("../server/lib/notificationService", () => ({ dispatchNotification: vi.fn(() => Promise.resolve()) }));
 vi.mock("../server/lib/dateUtils", () => ({ getClientDate: () => "2026-08-24" }));
-vi.mock("../server/routes/factory/_helpers", () => ({ writeDaybookEntry: vi.fn(async () => ({ id: 1 })) }));
-vi.mock("../server/routes/factory/_stockReservationHelper", () => ({
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: vi.fn(async () => ({ id: 1 })) }));
+vi.mock("../server/routes/factory/stock-allocation-v2/_stockReservationHelper", () => ({
   syncProformaReservations: vi.fn(async () => undefined),
 }));
 

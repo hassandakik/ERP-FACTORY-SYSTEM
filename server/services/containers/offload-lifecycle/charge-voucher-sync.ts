@@ -2,6 +2,7 @@ import type Decimal from "decimal.js";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@shared/schema";
 import type { DbTransaction } from "../../../db";
+import { setInventoryValuationTx } from "../../inventory/inventory-balance-writes/inventoryBalanceWrites";
 import {
   addInventoryValues,
   divideInventoryValues,
@@ -210,14 +211,14 @@ export async function applyContainerChargeDeltaTx(
         if (addInventoryValues(currentValue, onHandShare).isNegative()) onHandShare = currentValue.negated();
         const nextValue = addInventoryValues(currentValue, onHandShare);
         subLedgerDelta = addInventoryValues(subLedgerDelta, onHandShare);
-        await tx
-          .update(schema.inventory)
-          .set({
-            totalValue: inventoryMoney(nextValue),
-            averageRate: roundInventoryValue(divideInventoryValues(nextValue, onHand), 7).toFixed(7),
-            lastUpdated: new Date(),
-          })
-          .where(eq(schema.inventory.id, stock.id));
+        await setInventoryValuationTx(tx, {
+          companyId: change.companyId,
+          locationId: offload.locationId,
+          stockItemId: item.stockItemId,
+          before: stock,
+          totalValue: inventoryMoney(nextValue),
+          averageRate: roundInventoryValue(divideInventoryValues(nextValue, onHand), 7).toFixed(7),
+        });
       }
     }
     // The bales already sold took their cost to COGS when they were sold; their

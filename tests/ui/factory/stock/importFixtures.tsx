@@ -1,7 +1,7 @@
 /** Mount Factory Import on a tab and build the .csv / .xlsx files a user uploads. */
 import React from "react";
 import { screen } from "@testing-library/react";
-import FactoryImport from "@/pages/factory/FactoryImport";
+import FactoryImport from "@/pages/factory/factoryimport/FactoryImport";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 
 export type Cell = string | number | null;

@@ -41,8 +41,8 @@ vi.mock("@/lazyPages", () => {
   );
 });
 vi.mock("@/pages/not-found", () => ({ default: () => <div data-testid="page-NotFound" /> }));
-vi.mock("@/pages/AccountGroups", () => ({ default: () => <div data-testid="page-AccountGroups" /> }));
-vi.mock("@/pages/factory/FactoryInvoiceDetailBilingual", () => ({
+vi.mock("@/pages/account-groups/AccountGroups", () => ({ default: () => <div data-testid="page-AccountGroups" /> }));
+vi.mock("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual", () => ({
   default: () => <div data-testid="page-FactoryInvoiceDetailBilingual" />,
 }));
 vi.mock("@/pages/factory/WasteDispatchOptimized", () => ({ default: () => <div data-testid="page-WasteDispatch" /> }));

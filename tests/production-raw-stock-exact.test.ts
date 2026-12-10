@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ inserts: [] as Array<{ table: string; values: Record<string, unknown> }> }));
 
-vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
+vi.mock("../server/auth", () => ({ requireAuth: () => undefined, requireNonPOS: () => undefined }));
 vi.mock("../server/storage", () => ({ storage: {} }));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");

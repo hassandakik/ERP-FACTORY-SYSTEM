@@ -6,7 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { ConfirmHost } from "@/components/ConfirmHost";
-import FactoryRefStockTransfer from "@/pages/factory/FactoryRefStockTransfer";
+import FactoryRefStockTransfer from "@/pages/factory/ref-stock-transfer/FactoryRefStockTransfer";
 import { renderPage, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 

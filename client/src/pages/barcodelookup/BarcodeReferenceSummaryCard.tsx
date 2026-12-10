@@ -23,22 +23,22 @@ export function BarcodeReferenceSummaryCard({
     <div className="space-y-4 p-3 sm:p-5">
       <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 shadow-inner shadow-slate-100 dark:border-slate-600/30 dark:bg-slate-900/60 dark:shadow-none lg:grid-cols-4 lg:gap-5 lg:p-5">
         <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
             Reference Number
           </p>
           <p
-            className="break-all font-mono text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-xl"
+            className="break-all font-mono text-lg font-extrabold tracking-tight text-foreground sm:text-xl"
             data-testid="text-reference-number"
           >
             {reference}
           </p>
         </div>
         <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
             Article Code
           </p>
           <p
-            className="break-all font-mono text-base font-bold text-slate-900 dark:text-slate-50"
+            className="break-all font-mono text-base font-bold text-foreground"
             data-testid="text-ref-article-code"
           >
             {labelPrint?.articleCode || baleInfo?.articleCode || result.product?.articleCode || "—"}
@@ -49,10 +49,10 @@ export function BarcodeReferenceSummaryCard({
           </p>
         </div>
         <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
             Product Name
           </p>
-          <p className="font-bold leading-snug text-slate-900 dark:text-slate-50" data-testid="text-bale-product-name">
+          <p className="font-bold leading-snug text-foreground" data-testid="text-bale-product-name">
             {baleInfo?.productName || result.product?.name || "—"}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid="text-ref-printed-by">
@@ -61,16 +61,16 @@ export function BarcodeReferenceSummaryCard({
           </p>
         </div>
         <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
             Pieces
           </p>
-          <p className="font-mono text-xl font-bold text-slate-900 dark:text-slate-50" data-testid="text-ref-pieces">
+          <p className="font-mono text-xl font-bold text-foreground" data-testid="text-ref-pieces">
             {labelPrint?.pieces ?? 1}
           </p>
         </div>
         {baleInfo?.workerName && (
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
               Worker
             </p>
             <p className="flex items-center gap-1 font-semibold" data-testid="text-bale-worker-name">
@@ -83,12 +83,12 @@ export function BarcodeReferenceSummaryCard({
 
       <div className="flex flex-wrap items-center gap-5 rounded-xl border border-slate-200/80 bg-white p-4 dark:border-slate-600/30 dark:bg-slate-900/35 sm:gap-8">
         <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
             {baleInfo ? "Actual Weight" : "Approx. Weight"}
           </p>
           {baleInfo && baleInfo.status !== "LOST" && !baleInfo.archivedRecord && model.canChangeExistingRecords ? (
             <button
-              className="group flex items-center gap-2 rounded-md text-left transition-colors hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:text-blue-300"
+              className="group flex items-center gap-2 rounded-md text-start transition-colors hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:text-blue-300"
               onClick={() =>
                 model.setWeightEditBale({
                   id: baleInfo.id,
@@ -111,7 +111,7 @@ export function BarcodeReferenceSummaryCard({
         </div>
         {baleInfo?.grade && (
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
               Grade
             </p>
             <p className="font-semibold">{baleInfo.grade}</p>
@@ -119,25 +119,25 @@ export function BarcodeReferenceSummaryCard({
         )}
         {baleInfo?.archivedRecord && (
           <div className="text-xs text-muted-foreground flex items-center gap-1">
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+            <AlertTriangle className="h-3.5 w-3.5 text-warning-soft-foreground" />
             Deleted record recovered from audit history for display. Recover the record before restoring stock.
           </div>
         )}
         {!baleInfo && (
           <div className="text-xs text-muted-foreground flex items-center gap-1">
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+            <AlertTriangle className="h-3.5 w-3.5 text-warning-soft-foreground" />
             {result.legacyMissingRecord
               ? "Legacy deleted bale record is missing — use Recover Missing Bale to reconcile it."
               : "No linked bale record — showing label-print details only."}
           </div>
         )}
         {labelPrint?.scannedAt ? (
-          <div className="ml-auto flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
+          <div className="ms-auto flex items-center gap-1.5 rounded-lg border border-success-soft-border bg-success-soft px-3 py-2 text-sm font-semibold text-success-soft-foreground">
+            <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
             Scanned {model.formatDateOnly(labelPrint.scannedAt)}
           </div>
         ) : labelPrint && model.canChangeExistingRecords && !baleInfo?.archivedRecord && baleInfo?.status !== "LOST" ? (
-          <div className="ml-auto">
+          <div className="ms-auto">
             <Button
               size="sm"
               variant="outline"

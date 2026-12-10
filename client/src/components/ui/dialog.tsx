@@ -103,7 +103,7 @@ const DialogContent = React.forwardRef<
             data-slot="dialog-close"
             aria-label="Close dialog"
             className={cn(
-              "absolute right-2 top-2 flex min-h-10 min-w-10 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none motion-reduce:transition-none sm:right-4 sm:top-4",
+              "absolute end-2 top-2 flex min-h-10 min-w-10 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none motion-reduce:transition-none sm:end-4 sm:top-4",
               sheet && dialogFrameClasses.sheetClose
             )}
           >
@@ -123,7 +123,7 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex min-w-0 flex-col space-y-1.5 pr-8 text-left",
+        "flex min-w-0 flex-col space-y-1.5 pe-8 text-start",
         sheet && padded && dialogFrameClasses.sheetHeader,
         className
       )}

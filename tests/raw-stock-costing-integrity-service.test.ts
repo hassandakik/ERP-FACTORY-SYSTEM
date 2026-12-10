@@ -5,7 +5,7 @@ import {
   type RawStockCostEventRequest,
   type RawStockCostResult,
   type RawStockCostState,
-} from "../server/services/factory/rawStockCostingIntegrityService";
+} from "../server/services/factory/raw-stock-costing-integrity/rawStockCostingIntegrityService";
 
 function baseRequest(overrides: Partial<RawStockCostEventRequest> = {}): RawStockCostEventRequest {
   return {

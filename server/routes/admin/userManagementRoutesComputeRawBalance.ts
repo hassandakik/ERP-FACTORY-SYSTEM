@@ -1,6 +1,6 @@
 // Extracted from ./userManagementRoutes.ts to keep that module under the source-size cap.
 import { db } from "../../db";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { storage } from "../../storage";
 import {
   bankAccounts,

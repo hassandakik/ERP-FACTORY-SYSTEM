@@ -95,7 +95,7 @@ export function AccountTable(props: AccountTableProps) {
         <ErpListTable pageKey="account-list" className="max-sm:table-fixed" scrollLabel="ERP accounts">
           <TableHeader>
             <TableRow className="border-b border-slate-200/80 bg-slate-100/80 hover:bg-slate-100/80 dark:border-blue-800/60 dark:bg-[#1d3354] dark:hover:bg-[#1d3354]">
-              <TableHead className="h-10 pl-5 text-xs font-semibold text-slate-700 dark:text-slate-100">
+              <TableHead className="h-10 ps-5 text-xs font-semibold text-foreground">
                 <span className="sm:hidden">Account Name / Code</span>
                 <div className="hidden flex-wrap items-center gap-1 sm:flex">
                   {headers.render("name", "desktop")}
@@ -103,7 +103,7 @@ export function AccountTable(props: AccountTableProps) {
                 </div>
               </TableHead>
               {!hideBalances && (
-                <TableHead className="h-10 text-right pr-5 text-xs font-semibold text-slate-700 dark:text-slate-100">
+                <TableHead className="h-10 text-end pe-5 text-xs font-semibold text-foreground">
                   Balance
                 </TableHead>
               )}

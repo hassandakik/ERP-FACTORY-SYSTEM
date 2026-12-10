@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react";
-import LocationMonthlySummary from "@/pages/LocationMonthlySummary";
+import LocationMonthlySummary from "@/pages/location-monthly-summary/LocationMonthlySummary";
 import { renderPage } from "../pageHarness";
 
 const URL = "/api/locations/:locationId/stock-items/:stockItemId/monthly-summary";

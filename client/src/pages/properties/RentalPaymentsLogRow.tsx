@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MoneyAmount } from "@/components/MoneyAmount";
 import { AlertTriangle, Trash2 } from "lucide-react";
-import type { RentalModule } from "@/properties/config/rentalModulePolicy";
-import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/properties/config/rentalPaymentPresentation";
+import type { RentalModule } from "@/pages/properties/config/rentalModulePolicy";
+import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/pages/properties/config/rentalPaymentPresentation";
 import { MONTH_NAMES, type PaymentRow } from "./RentalPaymentsLogModel";
 
 function VoucherCell({ voucherId }: { voucherId: PaymentRow["voucherId"] }) {
@@ -14,7 +14,7 @@ function VoucherCell({ voucherId }: { voucherId: PaymentRow["voucherId"] }) {
         <span className="text-xs text-muted-foreground font-mono">#{voucherId}</span>
       ) : (
         <span
-          className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400"
+          className="inline-flex items-center gap-1 text-xs text-warning-soft-foreground"
           title="No accounting entry — payment was recorded without a cash account"
         >
           <AlertTriangle className="h-3 w-3" />
@@ -80,12 +80,12 @@ export function RentalPaymentsLogRow({
       <td className="px-3 py-2">
         <span className="font-mono text-xs">{p.unitNumber ?? "—"}</span>
         {p.locationGroup && (
-          <Badge variant="outline" className="ml-1.5 text-xs">
+          <Badge variant="outline" className="ms-1.5 text-xs">
             {p.locationGroup}
           </Badge>
         )}
       </td>
-      <td className="px-3 py-2 text-right tabular-nums font-semibold text-green-700 dark:text-green-400">
+      <td className="px-3 py-2 text-end tabular-nums font-semibold text-success-soft-foreground">
         {p.currency?.trim() ? (
           <MoneyAmount amount={p.amount} currency={p.currency} />
         ) : (
@@ -98,14 +98,14 @@ export function RentalPaymentsLogRow({
       </td>
       <td className="px-3 py-2 text-xs text-muted-foreground">
         {p.readOnly && (
-          <Badge variant="outline" className="mr-2 text-[11px]">
+          <Badge variant="outline" className="me-2 text-[11px]">
             Voucher-only guarantee receipt
           </Badge>
         )}
         {p.notes ?? ""}
       </td>
       <VoucherCell voucherId={p.voucherId} />
-      <td className="px-2 py-1 text-right">
+      <td className="px-2 py-1 text-end">
         <PaymentRowAction p={p} rentalModule={rentalModule} canChange={canChange} onDelete={onDelete} />
       </td>
     </tr>

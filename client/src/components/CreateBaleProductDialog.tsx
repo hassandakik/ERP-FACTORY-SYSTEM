@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Palette } from "lucide-react";
@@ -124,7 +125,7 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                   <FormItem>
                     <FormLabel>Weight/Bale (kg)</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="45" type="number" step="0.01" data-testid="input-weight" />
+                      <NumericInput {...field} placeholder="45" step="0.01" data-testid="input-weight" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -157,7 +158,7 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                   <FormItem>
                     <FormLabel>Production Price</FormLabel>
                     <FormControl>
-                      <Input {...field} type="number" step="0.01" min="0" data-testid="input-production-price" />
+                      <NumericInput {...field} step="0.01" min="0" data-testid="input-production-price" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -170,7 +171,7 @@ export function CreateBaleProductDialog({ open, onOpenChange, adminAuth }: Creat
                   <FormItem>
                     <FormLabel>Selling Price</FormLabel>
                     <FormControl>
-                      <Input {...field} type="number" step="0.01" min="0" data-testid="input-selling-price" />
+                      <NumericInput {...field} step="0.01" min="0" data-testid="input-selling-price" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

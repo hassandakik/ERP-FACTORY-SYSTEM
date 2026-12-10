@@ -105,9 +105,9 @@ describe("Remove bales from stock", () => {
     await page.user.clear(qty);
     await page.user.type(qty, "25");
     // Never more than the available bales.
-    expect(qty).toHaveValue(8);
+    expect(qty).toHaveValue("8");
     await page.user.type(qty, "3", { initialSelectionStart: 0, initialSelectionEnd: 2 });
-    expect(qty).toHaveValue(3);
+    expect(qty).toHaveValue("3");
     await page.user.type(box.getByLabelText("Reason"), "damaged");
     await page.user.type(box.getByLabelText("Supervisor Username"), "boss");
     const confirm = box.getByRole("button", { name: "Remove 3 Bale(s)" });

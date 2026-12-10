@@ -2,8 +2,8 @@ import { and, eq, like } from "drizzle-orm";
 import { auditLog, voucherEntries } from "@shared/schema";
 import type { db } from "../../db";
 import type { VoucherReversalLoader } from "./voucherReversal";
-import { readCompanyVoucherForUpdate } from "./companyVoucherLock";
-import { EXACT_VOUCHER_REVERSAL_SOURCE } from "./exactVoucherReversalIdentity";
+import { readCompanyVoucherForUpdate } from "./shared/companyVoucherLock";
+import { EXACT_VOUCHER_REVERSAL_SOURCE } from "./shared/exactVoucherReversalIdentity";
 
 /** The concrete drizzle transaction handle, inferred from the shared client. */
 type DrizzleTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];

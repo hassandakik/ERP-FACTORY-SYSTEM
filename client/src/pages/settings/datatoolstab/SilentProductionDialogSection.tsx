@@ -2,8 +2,27 @@
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
-import { useSilentProductionDialogState } from "./useSilentProductionDialogState";
+import type { Dispatch, SetStateAction } from "react";
+import type { DataToolsStockItem, LocationInventoryRow, SilentProdItemRow, SilentProdType } from "./types";
 import { SilentProductionDialogSectionContent } from "./SilentProductionDialogSectionContent";
+
+/** Manual-entry mode of the silent production dialog; the dialog owns the state. */
+export interface SilentProductionManualEntryProps {
+  allStockItems: DataToolsStockItem[];
+  setSilentProdApplying: (applying: boolean) => void;
+  setSilentProdDone: (appliedCount: number) => void;
+  setSilentProdItems: Dispatch<SetStateAction<SilentProdItemRow[]>>;
+  setSilentProdOpen: (open: boolean) => void;
+  setSilentProdSearchTerm: (term: string) => void;
+  setSilentProdType: (type: SilentProdType) => void;
+  silentLocInventory: LocationInventoryRow[];
+  silentLocInventoryLoading: boolean;
+  silentProdApplying: boolean;
+  silentProdItems: SilentProdItemRow[];
+  silentProdLocId: string;
+  silentProdSearchTerm: string;
+  silentProdType: SilentProdType;
+}
 
 export function SilentProductionDialogSection({
   allStockItems,
@@ -20,23 +39,7 @@ export function SilentProductionDialogSection({
   silentProdLocId,
   silentProdSearchTerm,
   silentProdType,
-}: Pick<
-  ReturnType<typeof useSilentProductionDialogState>,
-  | "allStockItems"
-  | "setSilentProdApplying"
-  | "setSilentProdDone"
-  | "setSilentProdItems"
-  | "setSilentProdOpen"
-  | "setSilentProdSearchTerm"
-  | "setSilentProdType"
-  | "silentLocInventory"
-  | "silentLocInventoryLoading"
-  | "silentProdApplying"
-  | "silentProdItems"
-  | "silentProdLocId"
-  | "silentProdSearchTerm"
-  | "silentProdType"
->) {
+}: SilentProductionManualEntryProps) {
   return (
     <>
       <div className="flex gap-2">
@@ -104,7 +107,7 @@ export function SilentProductionDialogSection({
         >
           {silentProdApplying ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
               Applying...
             </>
           ) : (

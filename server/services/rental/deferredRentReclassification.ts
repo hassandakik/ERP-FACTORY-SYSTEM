@@ -45,7 +45,7 @@ import { writeAuditEvent } from "../audit";
 import { getPartyBalance } from "../accounting/balances/ledgerBalanceEngine";
 import { postBalancedVoucherTx } from "../accounting/centralPostingEngine";
 import { companyBusinessDate } from "../accounting/companyBusinessDate";
-import { createDatabasePostingDependencies } from "../accounting/databasePostingDependencies";
+import { createDatabasePostingDependencies } from "../accounting/database-posting-dependencies/databasePostingDependencies";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import {
   DEFERRED_RENT_RECLASS_MESSAGES,

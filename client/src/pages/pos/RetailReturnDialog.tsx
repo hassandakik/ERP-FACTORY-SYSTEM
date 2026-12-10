@@ -7,6 +7,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { makeKey, money, readJson, type RetailSale } from "./retailPosTypes";
 import { paymentFromAccount, type RetailPaymentAccounts } from "./RetailPaymentAccountSelect";
 import { RetailReturnDialogContent, type Destination, type ReturnLine } from "./RetailReturnDialogContent";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export function RetailReturnDialog({
   open,
@@ -29,6 +31,8 @@ export function RetailReturnDialog({
   onPrint: (sale: RetailSale) => void;
   onCompleted: (sale: RetailSale) => void | Promise<void>;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const [term, setTerm] = useState("");
@@ -63,7 +67,7 @@ export function RetailReturnDialog({
     if (!locationId) return;
     const query = term.trim();
     if (!query) {
-      toast({ title: "Enter a receipt number or item name / barcode", variant: "destructive" });
+      toast({ title: t("pos.retailReturnDialog.enterAReceiptNumberOrItem"), variant: "destructive" });
       return;
     }
     setSearching(true);
@@ -85,7 +89,7 @@ export function RetailReturnDialog({
       setSale(null);
     } catch (error) {
       toast({
-        title: "Sale lookup failed",
+        title: t("pos.retailReturnDialog.saleLookupFailed"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });
@@ -128,15 +132,15 @@ export function RetailReturnDialog({
   const submit = async () => {
     if (!sale || !locationId || !returned.length) return;
     if (destination === "account" && (!refundAccount || !accounts)) {
-      toast({ title: "Select the cash or bank account for this refund", variant: "destructive" });
+      toast({ title: t("pos.retailReturnDialog.selectTheCashOrBankAccount"), variant: "destructive" });
       return;
     }
     if (destination === "customer_credit" && !sale.customerId) {
-      toast({ title: "Account credit requires a customer on the original sale", variant: "destructive" });
+      toast({ title: t("pos.retailReturnDialog.accountCreditRequiresACustomerOn"), variant: "destructive" });
       return;
     }
     if (returned.some((line) => !line.restock) && !reason.trim()) {
-      toast({ title: "Explain why damaged or non-sellable items are not restocked", variant: "destructive" });
+      toast({ title: t("pos.retailReturnDialog.explainWhyDamagedOrNonSellable"), variant: "destructive" });
       return;
     }
     // The same exact retry uses one key; edited lines/options use a fresh key.
@@ -181,7 +185,7 @@ export function RetailReturnDialog({
       onOpenChange(false);
     } catch (error) {
       toast({
-        title: "Return failed",
+        title: t("pos.retailReturnDialog.returnFailed"),
         description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       });

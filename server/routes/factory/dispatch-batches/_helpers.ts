@@ -3,6 +3,7 @@
  *
  * Extracted verbatim from the former single-file factoryDispatchBatchRoutes.ts.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "../../../db";
 import type { Request } from "express";
 import { sql } from "drizzle-orm";
@@ -29,7 +30,7 @@ export async function isAdmin(req: Request, companyId: number): Promise<boolean>
       sql`SELECT role FROM user_company_roles WHERE company_id = ${companyId} AND user_id = ${String(userId)} LIMIT 1`
     );
     const row = firstRow(rows);
-    return row?.role === "Admin";
+    return hasRolePermission(row?.role, "company.admin");
   } catch {
     return false;
   }

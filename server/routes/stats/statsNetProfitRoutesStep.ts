@@ -1,14 +1,8 @@
 // Extracted from ./statsNetProfitRoutes.ts: a stage of statsNetProfitRoutes.
-import { classifyLegacyLiveNetPosition } from "./classifyLegacyLiveNetPosition";
-import { erpNetPositionPartyOptions } from "../../services/accounting/erpNetPositionPartyOptions";
-import {
-  classifyStandardErpNetPosition,
-  standardNetPositionPartyOptions,
-  usesStandardErpNetPosition,
-} from "../../services/accounting/standardNetPosition";
+import { erpNetPositionPartyOptions, isSupplierPartnerCompany } from "../../services/accounting/netPositionRules";
+import { classifyErpNetPosition } from "../../services/accounting/erpNetPositionClassifier";
 import { db } from "../../db";
-import { exchangeRates } from "@shared/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { latestQuote } from "../../services/fx/exchangeRateService";
 import { _getCached } from "../../services/shared/ttlCache";
 import { loadNetProfitData } from "./netProfitDataLoad";
 import { getNetPositionCurrencySummary } from "../../services/accounting/netPositionCurrency";
@@ -18,19 +12,9 @@ import { isInventoryValuationOnlyAccount } from "../../lib/inventoryPnlAccounts"
 import { minusMoney, roundCents, toMoney } from "../../lib/money";
 import type { Request, Response } from "express";
 
-function loadNetProfitPartiesAndSettings(
-  companyId: number,
-  toDate: string | null,
-  useSharedNetPosition: boolean,
-  isSupplierPartner: boolean
-) {
+function loadNetProfitPartiesAndSettings(companyId: number, toDate: string | null, isSupplierPartner: boolean) {
   return Promise.all([
-    loadNetPositionParties(
-      companyId,
-      useSharedNetPosition
-        ? standardNetPositionPartyOptions(toDate, "live")
-        : erpNetPositionPartyOptions("live", toDate, isSupplierPartner)
-    ),
+    loadNetPositionParties(companyId, erpNetPositionPartyOptions("live", toDate, isSupplierPartner)),
     isSupplierPartner ? storage.getCompanySettings(companyId) : undefined,
   ]);
 }
@@ -107,40 +91,26 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // SP formula: What We Have = Cash + Customer A/R + Stock (from inventory table); What We Owe includes supplier cash payable and Loan/Loans balances.
   // Other SP ledger accounts (OTW, prepaid, intercompany, clearing accounts, etc.) remain excluded unless explicitly part of the formula.
   // For non-SP: exclude sp_stock (inventory table is authoritative) and sp_cost_clearing (double-counts).
-  const isSupplierPartner = companyRecord?.companyType === "supplier_partner";
-  const useSharedNetPosition = usesStandardErpNetPosition(companyRecord?.companyType);
+  // All of it is the "live" profile of netPositionRules.ts.
+  const isSupplierPartner = isSupplierPartnerCompany(companyRecord?.companyType);
   const equityIncludedInNetPosition = isSupplierPartner;
   // Customers, suppliers and employees come from the one balance engine
   // (services/accounting/balances/netPositionParties.ts): effective-date
   // basis, master openings with their side, each line counted once.
   // Supplier-partner companies exclude customers by design. Amounts not in
   // the ledger are reported in `notInLedger`, never in the totals.
-  const [parties, companySettings] = await loadNetProfitPartiesAndSettings(
-    companyId,
-    toDate,
-    useSharedNetPosition,
-    isSupplierPartner
-  );
+  const [parties, companySettings] = await loadNetProfitPartiesAndSettings(companyId, toDate, isSupplierPartner);
   // Ledger accounts a customer owns are left out: the engine rolls them
   // into the customer line added below.
-  const { classified, equity, ledgerStock, retailStock } = useSharedNetPosition
-    ? await classifyStandardErpNetPosition({
-        companyId,
-        companyType: companyRecord?.companyType,
-        toDate,
-        companyAccounts,
-        accountBalances,
-        customerLedgerIds: parties.customerLedgerIds,
-        report: "live",
-      })
-    : await classifyLegacyLiveNetPosition({
-        companyId,
-        companyType: companyRecord?.companyType,
-        toDate,
-        companyAccounts,
-        accountBalances,
-        parties,
-      });
+  const { classified, equity, ledgerStock, retailStock } = await classifyErpNetPosition({
+    companyId,
+    companyType: companyRecord?.companyType,
+    toDate,
+    companyAccounts,
+    accountBalances,
+    customerLedgerIds: parties.customerLedgerIds,
+    report: "live",
+  });
   let forUsTotal = classified.forUsTotal;
   let onUsTotal = classified.onUsTotal;
   const forUsAccounts = classified.forUsAccounts;
@@ -187,22 +157,12 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // Expenses, loans, receivables are locked at their historical CFA values — do NOT revalue them.
   // Only revalue if this company's base currency IS CFA (not a USD company that happens to have
   // a CFA exchange rate stored for reference/inter-company purposes).
-  const cfaRateRows =
+  // The latest saved USD→CFA quote (exact pair, any date), from the one rate store (audit 4.5).
+  const cfaQuote =
     companyBaseCurrency === "CFA"
-      ? await db
-          .select({ rate: exchangeRates.rate })
-          .from(exchangeRates)
-          .where(
-            and(
-              eq(exchangeRates.companyId, companyId),
-              eq(exchangeRates.fromCurrency, "USD"),
-              eq(exchangeRates.toCurrency, "CFA")
-            )
-          )
-          .orderBy(desc(exchangeRates.effectiveDate))
-          .limit(1)
-      : [];
-  const currentCfaRate = cfaRateRows.length > 0 ? toMoney(cfaRateRows[0].rate).toNumber() : 0;
+      ? await latestQuote(db, { companyId, store: "company", quotedCurrency: "CFA", direction: "UNITS_PER_USD" })
+      : null;
+  const currentCfaRate = cfaQuote ? toMoney(cfaQuote.storedRate).toNumber() : 0;
 
   // Legacy non-base balances are intentionally not revalued here. Only the
   // dedicated cash/bank middleware may apply the current rate, and it
