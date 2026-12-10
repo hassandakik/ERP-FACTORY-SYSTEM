@@ -172,7 +172,7 @@ export function SupplierStatementRows({
       </div>
 
       <div className="table-responsive">
-        <Table>
+        <Table mobileLayout="cards">
           <SupplierStatementHeaders />
           <DirectoryChunks
             table

@@ -11,6 +11,7 @@ import { formatNumber } from "@/lib/formatNumber";
 import type { BadgeVariant, DaybookEntry, DisplayDate, PayrollSummary } from "./types";
 import { apiNumber } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const usd = (value: number) => formatUsd(value, 0, 2);
 
@@ -65,7 +66,7 @@ export function PayrollPaymentView({
 
             {/* Account flow: From → To */}
             <div className="rounded-md border overflow-x-auto">
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/40 border-b">
                     <th
@@ -86,12 +87,12 @@ export function PayrollPaymentView({
                     <td className="px-3 py-2 font-medium">{p.workerName || `Worker #${p.workerId}`}</td>
                   </tr>
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
 
             {/* Earnings breakdown */}
             <div className="rounded-md border overflow-x-auto">
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/40 border-b">
                     <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -181,7 +182,7 @@ export function PayrollPaymentView({
                     <td className="px-3 py-2 text-right font-mono">{usd(netPay)}</td>
                   </tr>
                 </tfoot>
-              </table>
+              </MobileCardsTable>
             </div>
 
             {/* Attendance summary */}

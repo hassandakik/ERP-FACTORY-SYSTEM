@@ -88,7 +88,7 @@ export function OtwSummaryView({
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <div className="overflow-x-auto rounded-b-2xl border border-t-0 border-border/70 bg-card/90 dark:border-blue-200/10 dark:bg-slate-900/60">
-                      <Table>
+                      <Table mobileLayout="cards">
                         <TableHeader>
                           <TableRow className="border-b border-border/60 bg-blue-500/5 hover:bg-blue-500/5 dark:bg-slate-800/60">
                             <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2 pl-4">

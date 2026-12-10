@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type Statement = {
   accountId: number;
@@ -44,9 +45,7 @@ export function PropertiesFreightHistoryPanel({
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const enabled =
-    selectedCompany?.role === "Developer" &&
-    selectedCompany.companyType === "properties" &&
-    !hideBalances;
+    selectedCompany?.role === "Developer" && selectedCompany.companyType === "properties" && !hideBalances;
   const [open, setOpen] = useState(false);
   const query = useQuery({
     queryKey: ["properties-freight-statement", companyId, accountId],
@@ -57,15 +56,10 @@ export function PropertiesFreightHistoryPanel({
     queryFn: async () => {
       const response = await apiRequest(
         "GET",
-        `/api/accounts/ledger/${accountId}/transactions?page=1&freightHistory=1`,
+        `/api/accounts/ledger/${accountId}/transactions?page=1&freightHistory=1`
       );
       const value = (await response.json()) as Statement | null;
-      if (
-        value &&
-        (value.accountId !== accountId ||
-          value.companyId !== companyId ||
-          value.displayOnly !== true)
-      )
+      if (value && (value.accountId !== accountId || value.companyId !== companyId || value.displayOnly !== true))
         throw new Error("Freight statement scope changed");
       return value;
     },
@@ -74,48 +68,27 @@ export function PropertiesFreightHistoryPanel({
   const statement = query.data;
   return (
     <section className="rounded-md border p-3 space-y-2 print:hidden">
-      <button
-        type="button"
-        className="text-sm font-medium underline"
-        onClick={() => setOpen(!open)}
-      >
-        {open
-          ? "Hide original freight statement"
-          : "View original freight statement"}
+      <button type="button" className="text-sm font-medium underline" onClick={() => setOpen(!open)}>
+        {open ? "Hide original freight statement" : "View original freight statement"}
       </button>
       {open && query.isLoading && <p>Loading original freight statement…</p>}
       {open && query.isError && (
-        <p role="alert">
-          Freight history could not be reconciled. The posted ledger is
-          unchanged.
-        </p>
+        <p role="alert">Freight history could not be reconciled. The posted ledger is unchanged.</p>
       )}
-      {open && statement === null && (
-        <p>No verified freight handover for this account.</p>
-      )}
+      {open && statement === null && <p>No verified freight handover for this account.</p>}
       {open && statement && (
         <>
           <p className="text-sm">
-            {statement.originalName} · Opening {balance(statement.opening)} ·
-            Closing {balance(statement.closing)}
+            {statement.originalName} · Opening {balance(statement.opening)} · Closing {balance(statement.closing)}
           </p>
           <p className="text-xs text-muted-foreground">
-            Original and Properties movements combined for display. The handover
-            journal is counted only once.
+            Original and Properties movements combined for display. The handover journal is counted only once.
           </p>
           <div className="max-h-96 overflow-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr>
-                  {[
-                    "Date",
-                    "Source",
-                    "Voucher",
-                    "Particulars",
-                    "Debit",
-                    "Credit",
-                    "Balance",
-                  ].map((x) => (
+                  {["Date", "Source", "Voucher", "Particulars", "Debit", "Credit", "Balance"].map((x) => (
                     <th key={x} scope="col" className="p-2 text-left">
                       {x}
                     </th>
@@ -126,9 +99,7 @@ export function PropertiesFreightHistoryPanel({
                 {statement.rows.map((row) => (
                   <tr key={row.id} className="border-t">
                     <td className="p-2">{row.date}</td>
-                    <td className="p-2">
-                      {row.origin === "original" ? "Original" : "Properties"}
-                    </td>
+                    <td className="p-2">{row.origin === "original" ? "Original" : "Properties"}</td>
                     <td className="p-2">
                       {row.number} · {row.type}
                     </td>
@@ -139,7 +110,7 @@ export function PropertiesFreightHistoryPanel({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </MobileCardsTable>
           </div>
         </>
       )}

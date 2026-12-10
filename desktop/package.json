@@ -1,10 +1,10 @@
 {
   "name": "erp-warehouse",
   "version": "1.0.0",
-  "description": "ERP, POS, factory, warehouse, and inventory management system by HMD International Group.",
+  "description": "ERP, POS, factory, warehouse, and inventory management system by Dakzo Systems.",
   "main": "main.js",
   "author": {
-    "name": "HMD International Group",
+    "name": "Dakzo Systems",
     "email": "admin@hmdinternationalgroup.com"
   },
   "license": "UNLICENSED",

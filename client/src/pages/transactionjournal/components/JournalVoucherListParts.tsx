@@ -80,9 +80,10 @@ export function RowActions({
         variant="ghost"
         size="icon"
         className="h-8 w-8 rounded-lg text-slate-600 hover:bg-violet-100 hover:text-violet-700 dark:text-slate-300 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
-        onClick={() => model.openDetail(voucher.id)}
+        onClick={() => model.openDetail(voucher)}
         data-testid={`button-preview-voucher${suffix}-${voucher.id}`}
-        title="Preview"
+        title="View detail"
+        aria-label="View detail"
       >
         <Eye className="h-4 w-4" />
       </Button>
@@ -100,7 +101,7 @@ export function RowActions({
         variant="ghost"
         size="icon"
         className="h-8 w-8 rounded-lg text-slate-600 hover:bg-violet-100 hover:text-violet-700 dark:text-slate-300 dark:hover:bg-violet-400/15 dark:hover:text-violet-200"
-        onClick={() => model.openInCompany(voucher.companyId, `/daybook?voucherId=${voucher.id}`)}
+        onClick={() => model.openVoucherInDaybook(voucher)}
         data-testid={`button-edit-voucher${suffix}-${voucher.id}`}
         title="Open in Daybook"
       >

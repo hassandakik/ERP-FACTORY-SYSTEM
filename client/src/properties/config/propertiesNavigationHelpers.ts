@@ -1,7 +1,7 @@
 // Extracted from ./propertiesNavigation.ts
 import { INTERCOMPANY_TRADING_EN } from "@/i18n/intercompanyTradingSetupTranslations";
 
-export type PropertiesCapability = "workspace" | "admin" | "developer" | "personal" | "trading";
+export type PropertiesCapability = "workspace" | "admin" | "developer" | "personal" | "inventory" | "trading";
 
 export type NavEntry = Readonly<{
   path: string;
@@ -19,29 +19,36 @@ export const PROPERTIES_NAVIGATION: readonly NavEntry[] = [
   { path: "/properties/rentals", label: "Rentals", parent: null, capability: "workspace", navigation: "pinned" },
   { path: "/properties/tracking", label: "Tracking", parent: null, capability: "workspace", navigation: "tool" },
   { path: "/properties/containers", label: "Containers", parent: null, capability: "workspace", navigation: "tool" },
-  { path: "/properties/stock", label: "Stock", parent: null, capability: "trading", navigation: "tool" },
+  { path: "/properties/stock", label: "Stock", parent: null, capability: "inventory", navigation: "tool" },
   {
     path: "/properties/stock-query/:id",
     label: "Stock Item Details",
     parent: "/properties/stock?tab=query",
-    capability: "trading",
+    capability: "inventory",
     navigation: "hidden",
   },
   {
     path: "/properties/import-stock-items",
     label: "Import Stock Items",
     parent: "/properties/stock?tab=items",
-    capability: "trading",
+    capability: "inventory",
     navigation: "hidden",
   },
   {
     path: "/properties/po-import",
     label: "Import PO",
     parent: "/properties/containers",
-    capability: "trading",
-    navigation: "tool",
+    capability: "inventory",
+    navigation: "hidden",
   },
   { path: "/properties/suppliers", label: "Suppliers", parent: null, capability: "workspace", navigation: "tool" },
+  {
+    path: "/properties/supplier-profit-check",
+    label: "Profit Check",
+    parent: "/properties/suppliers",
+    capability: "inventory",
+    navigation: "tool",
+  },
   {
     path: "/properties/containers/:id",
     label: INTERCOMPANY_TRADING_EN.containerDetails,

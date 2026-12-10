@@ -43,6 +43,10 @@ export type PurchaseOrderDialogData = {
 export interface VoucherDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCloseForFxCorrection?: () => void;
+  onFxCorrectionClosed?: () => void;
+  /** A server-authorized read-only owner snapshot; do not query the active company's related panels. */
+  crossCompanyPreview?: { transferData: import("../types").TransferDetailData | null; onOpenOwnerDaybook: () => void };
   selectedVoucher: Voucher | null;
   viewEntriesLoading: boolean;
   viewVoucherEntries: ViewVoucherEntry[];

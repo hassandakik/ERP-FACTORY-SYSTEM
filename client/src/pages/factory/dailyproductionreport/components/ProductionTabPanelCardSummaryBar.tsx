@@ -183,7 +183,7 @@ export function ProductionTabPanelExpandableCardSection({
         <p className="text-center text-muted-foreground py-6 text-sm">No mix batches in this period</p>
       ) : (
         <div className="table-responsive">
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Batch Code</TableHead>

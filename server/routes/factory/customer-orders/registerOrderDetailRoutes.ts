@@ -17,6 +17,7 @@ import { resultRows } from "../../../lib/queryResult";
 import { getProformaCapacitySnapshot } from "./proformaCapacity";
 import { getLoadingPlanKind, mergeNewProformaArticles, usesLiveMasterProforma } from "./proformaPlan";
 import { allocateRemainingProformaLines } from "./proformaCapacityEnforcement";
+import { readFinalizedDispatchInvoiceCharges } from "../../../services/factory/finalizedDispatchInvoiceCharges";
 import { canViewBookingInfo } from "./bookingInfo";
 import { z } from "zod";
 import {
@@ -199,7 +200,19 @@ export function registerOrderDetailRoutes(app: Express) {
         voucherId: c.voucher_id ?? null,
       }));
 
-      res.json({ ...order, lines, bales, charges, ...(proformaRemainingLines ? { proformaRemainingLines } : {}) });
+      const canViewPostedCharges = ["Admin", "Owner", "Developer"].includes(req.session.currentRole ?? "");
+      const postedDispatchCharges =
+        order.status === "FINALIZED" && canViewPostedCharges
+          ? await readFinalizedDispatchInvoiceCharges(db, companyId, id)
+          : [];
+      res.json({
+        ...order,
+        lines,
+        bales,
+        charges,
+        ...(postedDispatchCharges.length ? { postedDispatchCharges } : {}),
+        ...(proformaRemainingLines ? { proformaRemainingLines } : {}),
+      });
     } catch (error: unknown) {
       logger.error("Error fetching customer order:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

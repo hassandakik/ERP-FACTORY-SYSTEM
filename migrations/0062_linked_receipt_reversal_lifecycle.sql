@@ -164,14 +164,18 @@ FOR EACH ROW EXECUTE FUNCTION public.ic_linked_receipt_reversal_event_guard();
 
 -- Protect original and new vouchers for both receipt correction and linked sale.
 CREATE OR REPLACE FUNCTION public.properties_historical_posted_voucher(vid integer)
- RETURNS boolean
- LANGUAGE sql
- STABLE
-AS $function$
- SELECT vid IS NOT NULL AND (EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='properties-historical-otw-converted'
+RETURNS boolean LANGUAGE sql STABLE AS $fn$
+ -- 0061 per-charge local payments plus append-only receipt reversal and
+ -- linked container sale vouchers.
+ SELECT vid IS NOT NULL AND NOT (
+   COALESCE(current_setting('app.linked_local_charge_split', true),'')='on'
+   AND (EXISTS(SELECT 1 FROM public.intercompany_destination_receipts d WHERE d.local_charge_voucher_id=vid)
+     OR EXISTS(SELECT 1 FROM public.intercompany_receipt_local_charge_vouchers c WHERE c.voucher_id=vid))
+ ) AND (EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='properties-historical-otw-converted'
     AND e.payload#>'{manifest,postedVoucherIds}' @> jsonb_build_array(vid))
  OR EXISTS(SELECT 1 FROM public.intercompany_trade_revisions r WHERE r.state='completed' AND vid=ANY(r.posted_voucher_ids) AND public.properties_historical_trade_origin(r.trade_id))
  OR EXISTS(SELECT 1 FROM public.intercompany_destination_receipts d WHERE d.local_charge_voucher_id=vid OR d.receipt_voucher_id=vid)
+ OR EXISTS(SELECT 1 FROM public.intercompany_receipt_local_charge_vouchers c WHERE c.voucher_id=vid)
  OR EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='intercompany-linked-receipt-reversed'
    AND (e.payload->>'receiptReversalVoucherId'=vid::text OR e.payload->>'localReversalVoucherId'=vid::text))
  OR EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='intercompany-linked-container-sold'
@@ -179,7 +183,7 @@ AS $function$
  OR EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='properties-parent-credit-handover-committed' AND e.payload->'postedVoucherIds' @> jsonb_build_array(vid))
  OR EXISTS(SELECT 1 FROM public.intercompany_audit_events e WHERE e.event_type='properties-historical-freight-account-handover'
    AND (e.payload->'postedVoucherIds' @> jsonb_build_array(vid) OR e.payload->'originalVoucherIds' @> jsonb_build_array(vid))))
-$function$;
+$fn$;
 
 CREATE OR REPLACE FUNCTION public.ic_phase5_preserve_closed_trade_history()
  RETURNS trigger

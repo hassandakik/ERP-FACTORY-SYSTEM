@@ -13,6 +13,7 @@ import { currencySymbol } from "../daybookUtils";
 import type { ContainerImportDetail, DaybookEntry, DisplayDate, Navigate, SupplierBalance } from "./types";
 import { apiNumber } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function ContainerImportView({
   entry,
@@ -106,7 +107,7 @@ export function ContainerImportView({
         {/* Cost breakdown table */}
         {c && (
           <div className="rounded-md border overflow-x-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead>
                 <tr className="bg-muted/40 border-b">
                   <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -189,7 +190,7 @@ export function ContainerImportView({
                   </td>
                 </tr>
               </tfoot>
-            </table>
+            </MobileCardsTable>
           </div>
         )}
       </div>

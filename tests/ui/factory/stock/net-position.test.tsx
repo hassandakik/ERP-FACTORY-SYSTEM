@@ -89,6 +89,14 @@ describe("Factory net position", () => {
     expect(screen.getByTestId("card-formula")).toHaveTextContent("Net Position$ 11,250.50");
     await page.user.click(custom().getByTestId("button-show-all-accounts"));
     expect(custom().getAllByText("Visible subtotal")[0].parentElement).toHaveTextContent("Visible subtotal$ 15,250.50");
+    await page.user.click(custom().getByTestId("button-hide-all-accounts"));
+    for (const subtotal of custom().getAllByText("Visible subtotal")) {
+      expect(subtotal.parentElement).toHaveTextContent("Visible subtotal$ 0");
+    }
+    expect(custom().getByTestId("button-hide-all-accounts")).toBeDisabled();
+    expect(screen.getByTestId("card-formula")).toHaveTextContent("Net Position$ 11,250.50");
+    await page.user.click(custom().getByTestId("button-show-all-accounts"));
+    expect(custom().getAllByText("Visible subtotal")[0].parentElement).toHaveTextContent("Visible subtotal$ 15,250.50");
     expect(page.writes()).toEqual([]);
   });
 

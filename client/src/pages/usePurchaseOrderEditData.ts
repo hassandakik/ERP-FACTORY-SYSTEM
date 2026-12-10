@@ -159,11 +159,15 @@ export function usePurchaseOrderEditData() {
         throw new Error("Every original linked line must be retained exactly once");
       const lines=data.items.map(item=>{
         const old=original.get(item.id),link=item.id===undefined?undefined:links.get(item.id);
-        if(!old||!link)throw new Error("Every original linked row must remain paired");
-        const changedArticle=item.stockItemId!==old.stockItemId||item.itemName!==old.itemName;
-        if(changedArticle&&(!historical||!item.stockItemId))throw new Error("Select a verified historical article from the stock picker");
+        if(!old||!link)throw new Error("Every original linked line must be retained exactly once");
+        const changed = item.stockItemId !== old.stockItemId || (historical && item.itemName !== old.itemName);
+        if(changed && !item.stockItemId)
+          throw new Error(historical?"Select a verified historical article from the stock picker":"Select a verified replacement product on an open imported PO");
         if (linkedLineAmount(item.quantity, item.rate) === null) throw new Error("Enter positive quantities with at most three decimals and nonnegative USD rates with at most two decimals.");
-        return {lineLinkId:link,quantity:item.quantity,rate:item.rate,itemName:changedArticle?item.itemName:old.itemName,...(changedArticle?{replacementStockItemId:item.stockItemId!}:{})};
+        // Historical corrections record the selected article name; open imported
+        // POs keep the original description and only replace the product.
+        return {lineLinkId:link,quantity:item.quantity,rate:item.rate,itemName:changed&&historical?item.itemName:old.itemName,
+          ...(changed ? {replacementStockItemId:item.stockItemId!} : {})};
       });
       if(linked.originKind==="historical-po"&&(!adjustmentConfirmed||adjustmentReference.trim().length<5||adjustmentReason.trim().length<8))
         throw new Error("Confirm the real supplier adjustment document and evidence before saving");

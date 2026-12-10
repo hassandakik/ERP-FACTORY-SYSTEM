@@ -1,5 +1,10 @@
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { GcLshiMovementRow } from "./netprofitdetails/GcLshiMovementRow";
+import type { ReactNode } from "react";
+import { ErpInventoryReconciliation } from "./netprofitdetails/ErpInventoryReconciliation";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
+import { ErpNetPositionSalesProfit } from "./netprofitdetails/ErpNetPositionSalesProfit";
 import { ErpOperatingReconciliation } from "./netprofitdetails/ErpOperatingReconciliation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -93,6 +98,48 @@ export default function NetProfitDetails() {
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
+  const assetsPanel = (informationalGroup?: ReactNode) => (
+    <SidePanel
+      id="assets"
+      onFxClick={setFxHistorySide}
+      title="What We Have"
+      subtitle={`${data?.forUs.accounts?.length || 0} asset accounts`}
+      side="asset"
+      total={forUsTotal}
+      accounts={data?.forUs.accounts || []}
+      formatAmount={formatAmount}
+      displayLayout={displayLayout}
+      orderActions={orderActions}
+      informationalGroup={informationalGroup}
+    />
+  );
+  const showGcMovement =
+    selectedCompany?.companyType === "erp" && selectedCompany.id === GC_LSHI_MOVEMENT_COMPANY_ID && roleReady;
+  const liabilitiesPanel = (informationalGroup?: ReactNode) => (
+    <SidePanel
+      id="liabilities"
+      onFxClick={setFxHistorySide}
+      title="What We Owe"
+      subtitle={`${data?.onUs.accounts?.length || 0} liability accounts`}
+      side="liability"
+      total={onUsTotal}
+      accounts={data?.onUs.accounts || []}
+      formatAmount={formatAmount}
+      displayLayout={displayLayout}
+      orderActions={orderActions}
+      informationalGroup={
+        showGcMovement ? (
+          <>
+            <GcLshiMovementRow companyId={selectedCompany.id} asOf={toDate} />
+            {informationalGroup}
+          </>
+        ) : (
+          informationalGroup
+        )
+      }
+    />
+  );
+
   return (
     <div className="space-y-5 w-full sm:p-4 md:p-6">
       {reportControls}
@@ -148,6 +195,10 @@ export default function NetProfitDetails() {
         assetPct={assetPct}
       />
 
+      {selectedCompany?.companyType === "erp" && roleReady && (
+        <ErpNetPositionSalesProfit companyId={selectedCompany.id} fromDate={fromDate} toDate={toDate} />
+      )}
+
       {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
 
       {/* ── Assets + Liabilities side by side ── */}
@@ -167,32 +218,20 @@ export default function NetProfitDetails() {
           </Button>
         </div>
       )}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-        <SidePanel
-          id="assets"
-          onFxClick={setFxHistorySide}
-          title="What We Have"
-          subtitle={`${data?.forUs.accounts?.length || 0} asset accounts`}
-          side="asset"
-          total={forUsTotal}
-          accounts={data?.forUs.accounts || []}
-          formatAmount={formatAmount}
-          displayLayout={displayLayout}
-          orderActions={orderActions}
+      {selectedCompany?.companyType === "erp" && roleReady ? (
+        <ErpInventoryReconciliation
+          key={`inventory-reconciliation-${selectedCompany.id}`}
+          companyId={selectedCompany.id}
+          day={toDate}
+          assets={assetsPanel}
+          liabilities={liabilitiesPanel}
         />
-        <SidePanel
-          id="liabilities"
-          onFxClick={setFxHistorySide}
-          title="What We Owe"
-          subtitle={`${data?.onUs.accounts?.length || 0} liability accounts`}
-          side="liability"
-          total={onUsTotal}
-          accounts={data?.onUs.accounts || []}
-          formatAmount={formatAmount}
-          displayLayout={displayLayout}
-          orderActions={orderActions}
-        />
-      </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+          {assetsPanel()}
+          {liabilitiesPanel()}
+        </div>
+      )}
 
       {selectedCompany?.id != null && (
         <ErpCustomNetPositionView

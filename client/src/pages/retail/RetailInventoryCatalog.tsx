@@ -9,6 +9,7 @@ import { variantQuantity, visibleVariants } from "./RetailCatalogList";
 import { compareRetailSizes, money, type RetailProduct, type RetailVariant } from "./retailInventoryTypes";
 import type { useRetailInventoryState } from "./useRetailInventoryState";
 import { RetailCatalogColumnFilter } from "./RetailCatalogColumnFilter";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type State = ReturnType<typeof useRetailInventoryState>;
 
@@ -218,7 +219,7 @@ function CatalogTable({ state }: { state: State }) {
       aria-label="Product inventory table"
       tabIndex={0}
     >
-      <table className="w-full min-w-[800px] text-sm">
+      <MobileCardsTable className="w-full min-w-[800px] text-sm">
         <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="p-3">
@@ -357,7 +358,7 @@ function CatalogTable({ state }: { state: State }) {
             );
           })}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

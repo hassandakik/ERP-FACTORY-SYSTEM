@@ -115,6 +115,17 @@ async function correctTx(tx:DbTransaction,trade:Trade,input:CorrectLinkedReceipt
   const [saleEvent]=await tx.select({id:intercompanyAuditEvents.id}).from(intercompanyAuditEvents)
     .where(eq(intercompanyAuditEvents.eventKey,linkedSaleEventKey(trade.id))).limit(1);
   if(sale||saleEvent)rejectEdit("Sold linked containers require a separate reviewed customer sale correction");
+  // Suspend/Restore/date corrections and per-charge local payments belong to
+  // the offload lifecycle. Exact reversal only covers a receipt that has never
+  // been through that lifecycle and has no posted local charge payments.
+  const lifecycle=await tx.execute<{lifecycle:boolean;payments:boolean}>(sql`SELECT
+    EXISTS(SELECT 1 FROM public.intercompany_audit_events a WHERE a.event_type='intercompany-linked-receipt-lifecycle'
+      AND a.payload->>'receiptId'=${String(input.receiptId)}) AS lifecycle,
+    EXISTS(SELECT 1 FROM public.intercompany_receipt_local_charge_vouchers c WHERE c.trade_id=${trade.id}) AS payments`);
+  if(lifecycle.rows[0]?.lifecycle)
+    rejectEdit("This offload has been suspended, restored or re-dated; correct it with Suspend/Restore instead","IC_RECEIPT_CORRECTION_LIFECYCLE");
+  if(lifecycle.rows[0]?.payments)
+    rejectEdit("Offloads with posted local charge payments cannot be reversed or replaced; use Suspend/Restore","IC_RECEIPT_CORRECTION_PAYMENTS");
   const basis=await assertHistoricalReceiptAccountingTx(tx,data,input.postingDate);
   const proof=await verifyPristineLinkedReceiptStockTx(tx,data);
   if(basis!==proof.receipt.accountingBasis)rejectEdit("Receipt accounting basis changed");

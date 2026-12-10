@@ -159,9 +159,10 @@ describe("Properties Stock navigation", () => {
     expect(href()).toBe("/properties/import-stock-items");
   });
 
-  it("registers Stock, item details and import for trading roles only, with correct parents", () => {
+  it("registers Stock, item details and import for authorized inventory roles only, with correct parents", () => {
     for (const path of [
       "/properties/stock",
+      "/properties/supplier-profit-check",
       "/properties/stock?tab=items",
       "/properties/stock?tab=query",
       "/properties/stock?tab=offload",
@@ -172,9 +173,11 @@ describe("Properties Stock navigation", () => {
       expect(findPropertiesNavigationEntry(path), path).toBeDefined();
       expect(canNavigateProperties(path, { role: "User" }, properties("Developer"))).toBe(true);
       expect(canNavigateProperties(path, { role: "User" }, properties("Owner"))).toBe(true);
+      expect(canNavigateProperties(path, { role: "User" }, properties("Admin"))).toBe(true);
       expect(canNavigateProperties(path, { role: "Developer" }, properties("User"))).toBe(false);
       expect(canNavigateProperties(path, { role: "Developer" }, { companyType: "erp", role: "Developer" })).toBe(false);
     }
+    expect(getPropertiesParentRoute("/properties/supplier-profit-check")).toBe("/properties/suppliers");
     expect(getPropertiesParentRoute("/properties/stock?tab=otw")).toBeNull();
     expect(getPropertiesParentRoute("/properties/stock-query/123")).toBe("/properties/stock?tab=query");
     expect(getPropertiesParentRoute("/properties/import-stock-items")).toBe("/properties/stock?tab=items");
@@ -183,6 +186,8 @@ describe("Properties Stock navigation", () => {
       getPropertiesVisibleNavSections(false, canTrade).flatMap((section) => section.items.map((item) => item.url));
     expect(urls(true)).toContain("/properties/stock");
     expect(urls(false)).not.toContain("/properties/stock");
+    expect(urls(true)).toContain("/properties/supplier-profit-check");
+    expect(urls(false)).not.toContain("/properties/supplier-profit-check");
     expect(getErpRouteFeatureKeys("/stock?tab=otw")).toEqual(["stock_items", "stock_query", "stock_otw"]);
   });
 });

@@ -11,7 +11,7 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
         <CardTitle className="text-sm">Prepaid Charges</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
               <TableHead>Type</TableHead>

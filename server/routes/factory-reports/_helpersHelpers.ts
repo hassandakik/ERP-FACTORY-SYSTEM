@@ -47,7 +47,7 @@ export async function generateEmptyExcel(
   const lr = sheet.addRow([]);
   lr.height = 90;
   if (xlLogoId !== null) sheet.addImage(xlLogoId, { tl: { col: 1.5, row: 0 }, ext: { width: 300, height: 90 } });
-  const rn = sheet.addRow(["HMD INTERNATIONAL GROUP"]);
+  const rn = sheet.addRow(["DAKZO SYSTEMS"]);
   rn.getCell(1).font = { bold: true, size: 16, color: { argb: "FF1F3864" } };
   rn.getCell(1).alignment = { horizontal: "center" };
   const rnTitle = sheet.addRow(["Supplier Usage Report"]);

@@ -16,6 +16,8 @@ export type ReceiveIntercompanyTradeInput = {
   confirmPhysicalArrival: boolean;
   confirmNoAdditionalUnpostedCharges: boolean;
   localCharges?: LinkedLocalCharge[];
+  /** Explicit receiving-ERP approval of the existing shortage settlement policy. */
+  allowStockVariance?: boolean;
 };
 
 export function receiptFingerprint(input: ReceiveIntercompanyTradeInput) {
@@ -34,6 +36,7 @@ export function receiptFingerprint(input: ReceiveIntercompanyTradeInput) {
         confirmPhysicalArrival: input.confirmPhysicalArrival,
         confirmNoAdditionalUnpostedCharges: input.confirmNoAdditionalUnpostedCharges,
         ...(charges.length?{localCharges:charges}:{}),
+        ...(input.allowStockVariance === true ? { allowStockVariance: true } : {}),
       })
     )
     .digest("hex");
@@ -43,6 +46,9 @@ export function validateLinkedReceiptInput(input:ReceiveIntercompanyTradeInput){
   postingDay(input.postingDate);
   validateRequestKey(input.requestKey);
   normalizeLinkedLocalCharges(input.localCharges);
+  if (input.allowStockVariance !== undefined && typeof input.allowStockVariance !== "boolean") {
+    rejectEdit("Invalid stock variance confirmation", "IC_RECEIPT_INPUT", 422);
+  }
   if (
     !Number.isSafeInteger(input.tradeId) ||
     input.tradeId < 1 ||
@@ -77,5 +83,8 @@ export async function loadReceivableLinkedTrade(input: ReceiveIntercompanyTradeI
   // canonical container detail *only* if the same user also holds a verified
   // receiving role in the destination ERP. No role or company impersonation.
   await requireReceivingPairPermission(trade, actor);
+  if (input.allowStockVariance === true && actor.initiatingCompanyId !== trade.destinationCompanyId) {
+    rejectEdit("Approve stock shortage settlement from the receiving ERP company", "IC_RECEIPT_VARIANCE_ACCESS", 403);
+  }
   return { fingerprint, trade };
 }

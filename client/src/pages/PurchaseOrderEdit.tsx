@@ -23,6 +23,7 @@ export default function PurchaseOrderEdit() {
     documentCharges,
     error,
     filteredStockItems,
+    itemDisplayName,
     focusIdRef,
     freight,
     freightOwnAccountId,
@@ -136,7 +137,7 @@ export default function PurchaseOrderEdit() {
                 reverse and rebook.
               </p>
             )}
-            {linked&&<p className="text-sm text-muted-foreground">Saving quantities, rates and supported charges updates both companies together. Original invoices and line references remain protected. Historical article corrections require a unique verified counterpart in the other company.{!linked.editable?" This PO is closed, received or not the complete linked order.":""}</p>}
+            {linked&&<p className="text-sm text-muted-foreground">Saving quantities, rates and supported charges updates both companies together. Replacing a product requires an exact verified match in both companies. Original invoice history and line references remain protected.{!linked.editable?" This PO is closed, received or not the complete linked order.":""}</p>}
             <fieldset disabled={!!linked}>
             <PurchaseOrderEditContent
               currency={currency}
@@ -155,10 +156,11 @@ export default function PurchaseOrderEdit() {
             <fieldset disabled={!!linked&&!linked.editable}>
             <PurchaseOrderEditSection
               preserveLinkedIdentity={!!linked}
-              allowLinkedArticleCorrection={!!historical&&!!linked?.editable}
+              allowLinkedProductReplacement={linked?.editable === true}
               activeRow={activeRow}
               containerRef={containerRef}
               filteredStockItems={filteredStockItems}
+              itemDisplayName={itemDisplayName}
               focusIdRef={focusIdRef}
               handleAddItem={handleAddItem}
               handleItemChange={handleItemChange}

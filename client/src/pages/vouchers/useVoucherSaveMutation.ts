@@ -22,7 +22,7 @@ import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
 
 type FxWalletPayment = ReturnType<typeof useVoucherFxWalletPayment>;
 type WalletPaymentContext = Parameters<FxWalletPayment["postWalletPayment"]>[1];
-type VoucherSubmission = VoucherFormData & { intercompanyMirror?: IntercompanyVoucherMirror };
+type VoucherSubmission = VoucherFormData & { intercompanyMirror?: IntercompanyVoucherMirror; localSupplierVoucher?: true };
 
 export function useVoucherSaveMutation({
   activeTab,
@@ -100,6 +100,7 @@ export function useVoucherSaveMutation({
         paymentAccountName: formData.paymentAccountName,
         paymentAccountNarration: formData.paymentAccountNarration,
         entries: formData.entries,
+        ...(formData.localSupplierVoucher ? { localSupplierVoucher: true } : {}),
         notes: autoDesc,
         optional: formData.optional,
         ...(isFxEurDraft ? { fxWalletDraft: true } : {}),
@@ -165,6 +166,9 @@ export function useVoucherSaveMutation({
       queryClient.invalidateQueries({ queryKey: ["/api/daybook"] });
       queryClient.invalidateQueries({ queryKey: ["/api/factory/daybook"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts/payables"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats/net-position"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts", paymentAccountType, paymentAccountId, "balance"] });
       queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });

@@ -7,6 +7,7 @@ import { UnifiedRentalAccountingHeader } from "./UnifiedRentalAccountingHeader";
 import { useUnifiedRentalAccountingData } from "./useUnifiedRentalAccountingData";
 import { UnifiedRentalPaymentRow } from "./UnifiedRentalPaymentRow";
 import { UnifiedRentalExpenseRow } from "./UnifiedRentalExpenseRow";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export default function UnifiedRentalAccounting() {
   const unifiedRentalAccountingData = useUnifiedRentalAccountingData();
@@ -99,7 +100,7 @@ export default function UnifiedRentalAccounting() {
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="max-h-[490px] overflow-auto">
-                <table className="w-full text-sm">
+                <MobileCardsTable className="w-full text-sm">
                   <thead>
                     <tr className="text-left border-b">
                       <th className="p-2">Due</th>
@@ -140,7 +141,7 @@ export default function UnifiedRentalAccounting() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </MobileCardsTable>
                 {!detail.data.periods.length && (
                   <p className="p-3 text-sm text-muted-foreground">No contractual month is due yet.</p>
                 )}
@@ -157,7 +158,7 @@ export default function UnifiedRentalAccounting() {
               </Button>
               {showPayments && (
                 <div className="max-h-[430px] overflow-auto">
-                  <table className="w-full text-sm">
+                  <MobileCardsTable className="w-full text-sm">
                     <thead>
                       <tr className="border-b text-left">
                         <th className="p-2">Paid / planned date</th>
@@ -172,7 +173,7 @@ export default function UnifiedRentalAccounting() {
                         <UnifiedRentalPaymentRow key={p.id} p={p} voucherLink={voucherLink} />
                       ))}
                     </tbody>
-                  </table>
+                  </MobileCardsTable>
                 </div>
               )}
             </CardContent>

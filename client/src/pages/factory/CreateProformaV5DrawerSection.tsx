@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { useCreateProformaV5DrawerState } from "./useCreateProformaV5DrawerState";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { CreateProformaV5DrawerSectionContent } from "./CreateProformaV5DrawerSectionContent";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function CreateProformaV5DrawerSection({
   errors,
@@ -50,7 +51,7 @@ export function CreateProformaV5DrawerSection({
 >) {
   return (
     <div className="mx-3 hidden min-w-0 overflow-x-auto rounded-b-xl border border-t-0 bg-card shadow-sm md:block phone-land:hidden sm:mx-5">
-      <table className="w-full min-w-[1120px] table-fixed border-collapse text-sm">
+      <MobileCardsTable className="w-full min-w-[1120px] table-fixed border-collapse text-sm">
         <colgroup>
           {sendToLoading && n > 0 ? (
             <>
@@ -154,7 +155,7 @@ export function CreateProformaV5DrawerSection({
             </td>
           </tr>
         </tfoot>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

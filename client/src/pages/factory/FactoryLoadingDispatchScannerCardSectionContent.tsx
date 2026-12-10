@@ -3,6 +3,7 @@ import { ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fmtKg, useFactoryLoadingDispatchScannerState } from "./useFactoryLoadingDispatchScannerState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function FactoryLoadingDispatchScannerCardSectionContent({
   embedded = false,
@@ -67,7 +68,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
 > & { embedded?: boolean }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
-      <table
+      <MobileCardsTable
         className={
           embedded
             ? "w-full min-w-[350px] border-collapse text-left text-xs"
@@ -174,7 +175,7 @@ export function FactoryLoadingDispatchScannerCardSectionContent({
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

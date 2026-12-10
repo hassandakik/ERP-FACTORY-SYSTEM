@@ -91,6 +91,95 @@ const mirror = (ctx: Ctx) => ({
   confirmedBoth: true,
 });
 
+describe("local ERP supplier vouchers", () => {
+  it("creates and edits a mixed supplier and transport expense voucher without posting a Properties counterpart", () =>
+    inWorld(async (ctx) => {
+      const agent = await signIn(ctx, ctx.userId, ctx.destinationCompanyId);
+      await ctx.q("DELETE FROM user_company_roles WHERE user_id=$1 AND company_id=$2", [ctx.userId, ctx.sourceCompanyId]);
+      const transport = await ctx.ledger(ctx.destinationCompanyId, "TRANSPORT", "Expense");
+      const url = "/api/vouchers/payment-receipt";
+      const localBody = {
+        voucherType: "Payment", voucherDate: "2026-06-15",
+        paymentAccountType: "ledger", paymentAccountId: ctx.counterpartCashId,
+        currency: "USD", localSupplierVoucher: true,
+        entries: [
+          { accountType: "ledger", accountId: transport, amount: "6.00" },
+          { accountType: "ledger", accountId: transport, amount: "4.00" },
+          { accountType: "supplier", accountId: ctx.partnerSupplierId, amount: "15000.00" },
+        ],
+      };
+      const sourceCount = async () => Number((await ctx.q("SELECT count(*)::int AS n FROM vouchers WHERE company_id=$1 AND deleted_at IS NULL", [ctx.sourceCompanyId]))[0].n);
+      const before = await sourceCount();
+      const posted = await agent.post(url).send({ ...localBody, entries: localBody.entries.slice(0,2), localSupplierVoucher: undefined, clientRequestId: "mixed-create-"+ctx.tag });
+      expect(posted.status).toBe(200);
+      const id = posted.body.voucher.id;
+      // A stale browser sends no localSupplierVoucher field, as in the live failure.
+      const legacyBody = { ...localBody, localSupplierVoucher: undefined };
+      const preview = await agent.post("/api/intercompany-container-trading/payments/voucher-preview").send({
+        voucherType: "Payment", paymentAccountType: "ledger", paymentAccountId: ctx.counterpartCashId,
+        entries: localBody.entries.map(({accountType,accountId}) => ({accountType,accountId})),
+      });
+      expect(preview.status, preview.text).toBe(200);
+      expect(preview.body).toEqual({ matched: false });
+      const edited = await agent.patch("/api/vouchers/"+id+"/payment-receipt").send(legacyBody);
+      expect(edited.status).toBe(200);
+      expect(edited.body.voucher.id).toBe(id);
+      expect(Number(edited.body.voucher.totalAmount)).toBe(15010);
+      const [totals] = await ctx.q("SELECT sum(debit_amount)::text AS debit, sum(credit_amount)::text AS credit, sum(CASE WHEN supplier_id=$2 THEN debit_amount ELSE 0 END)::text AS supplier FROM voucher_entries WHERE voucher_id=$1", [id, ctx.partnerSupplierId]);
+      expect(Number(totals.debit)).toBe(15010);
+      expect(Number(totals.credit)).toBe(15010);
+      expect(Number(totals.supplier)).toBe(15000);
+      const receipt = await agent.post(url).send({ ...legacyBody, voucherType: "Receipt", clientRequestId: "mixed-receipt-"+ctx.tag });
+      expect(receipt.status).toBe(200);
+      const blocked = await agent.patch("/api/vouchers/"+id+"/payment-receipt").send({
+        ...legacyBody, entries: [...localBody.entries, { accountType: "ledger", accountId: ctx.accounts.destinationPayableAccountId, amount: "1.00" }],
+      });
+      expect(blocked.status).toBe(422);
+      const foreign = await agent.patch("/api/vouchers/"+id+"/payment-receipt").send({
+        ...legacyBody, entries: [...localBody.entries, { accountType: "ledger", accountId: ctx.accounts.sourceSalesAccountId, amount: "1.00" }],
+      });
+      expect(foreign.status).toBe(403);
+      const explicitPair = await agent.post(url).send({ ...legacyBody, intercompanyMirror: mirror(ctx), clientRequestId: "mixed-pair-"+ctx.tag });
+      expect(explicitPair.body.code).toBe("IC_VOUCHER_MIXED_ENTRIES");
+      expect(await sourceCount()).toBe(before);
+    }));
+
+  it("posts supplier payments and receipts in ERP without finance membership in Properties", () =>
+    inWorld(async (ctx) => {
+      const agent = await signIn(ctx, ctx.userId, ctx.destinationCompanyId);
+      await ctx.q("DELETE FROM user_company_roles WHERE user_id=$1 AND company_id=$2", [ctx.userId, ctx.sourceCompanyId]);
+      await ctx.q("UPDATE suppliers SET opening_balance=25,opening_balance_side='Cr' WHERE id=$1", [ctx.partnerSupplierId]);
+      const url = "/api/vouchers/payment-receipt";
+      const body = {
+        voucherDate: "2026-06-15", paymentAccountType: "ledger", paymentAccountId: ctx.counterpartCashId,
+        entries: [{ accountType: "supplier", accountId: ctx.partnerSupplierId, amount: "10.00" }],
+        currency: "USD", localSupplierVoucher: true,
+      };
+      const count = async (companyId: number) => Number((await ctx.q(
+        "SELECT count(*)::int AS n FROM vouchers WHERE company_id=$1 AND deleted_at IS NULL", [companyId]
+      ))[0].n);
+      const before = await count(ctx.sourceCompanyId);
+      const payment = await agent.post(url).send({ ...body, voucherType: "Payment", clientRequestId: "local-pay-"+ctx.tag });
+      expect(payment.status).toBe(200);
+      const sidebar = await agent.get("/api/accounts/voucher-sidebar");
+      expect(sidebar.status).toBe(200);
+      expect(sidebar.body.find((a: {type: string; id: number}) => a.type === "supplier" && a.id === ctx.partnerSupplierId)?.balance).toBe(-15);
+      const receipt = await agent.post(url).send({ ...body, voucherType: "Receipt", clientRequestId: "local-receive-"+ctx.tag });
+      expect(receipt.status).toBe(200);
+      const refreshed = await agent.get("/api/accounts/voucher-sidebar");
+      expect(refreshed.body.find((a: {type: string; id: number}) => a.type === "supplier" && a.id === ctx.partnerSupplierId)?.balance).toBe(-25);
+      expect(await count(ctx.sourceCompanyId)).toBe(before);
+      const [movement] = await ctx.q(
+        "SELECT sum(debit_amount)::text AS debit,sum(credit_amount)::text AS credit FROM voucher_entries WHERE company_id=$1 AND supplier_id=$2",
+        [ctx.destinationCompanyId, ctx.partnerSupplierId]
+      );
+      expect(Number(movement.debit)).toBe(10);
+      expect(Number(movement.credit)).toBe(10);
+      const foreign = await agent.post(url).send({ ...body, voucherType: "Payment", entries: [{ accountType: "ledger", accountId: ctx.accounts.destinationPayableAccountId, amount: "10.00" }], clientRequestId: "local-bad-"+ctx.tag });
+      expect(foreign.status).toBe(422);
+    }));
+});
+
 describe("voucher preview", () => {
   it("validates input, ignores unlinked accounts and resolves the counterpart for linked ones", () =>
     inWorld(async (ctx) => {

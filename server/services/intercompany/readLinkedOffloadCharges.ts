@@ -1,6 +1,7 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   intercompanyAuditEvents,
+  intercompanyReceiptLocalChargeVouchers,
   ledgerAccounts,
   purchaseOrders,
   voucherEntries,
@@ -110,6 +111,7 @@ export async function readLinkedOffloadCharges(
       ? null
       : await readLiveLocalCharges({
           companyId,
+          tradeId,
           voucherId: localVoucherId,
           booked,
           containerNumber,
@@ -187,30 +189,42 @@ export async function readLinkedOffloadCharges(
 
 async function readLiveLocalCharges(input: {
   companyId: number;
+  tradeId: number;
   voucherId: number;
   booked: ReturnType<typeof bookedLinkedLocalCharges>;
   containerNumber: string;
 }) {
-  const { companyId, voucherId, booked, containerNumber } = input;
-  const [header] = await db
-    .select({ total: vouchers.totalAmount })
+  const { companyId, tradeId, voucherId, booked, containerNumber } = input;
+  // One Payment per charge; receipts posted before that keep a single Journal.
+  const split = await db
+    .select({ voucherId: intercompanyReceiptLocalChargeVouchers.voucherId })
+    .from(intercompanyReceiptLocalChargeVouchers)
+    .where(
+      and(
+        eq(intercompanyReceiptLocalChargeVouchers.tradeId, tradeId),
+        eq(intercompanyReceiptLocalChargeVouchers.destinationCompanyId, companyId),
+      ),
+    )
+    .orderBy(intercompanyReceiptLocalChargeVouchers.position);
+  const ids = split.length ? split.map((row) => row.voucherId) : [voucherId];
+  const headers = await db
+    .select({ id: vouchers.id, total: vouchers.totalAmount })
     .from(vouchers)
     .where(
       and(
-        eq(vouchers.id, voucherId),
+        inArray(vouchers.id, ids),
         eq(vouchers.companyId, companyId),
-        eq(vouchers.voucherType, "Journal"),
+        eq(vouchers.voucherType, split.length ? "Payment" : "Journal"),
         eq(vouchers.sourceModule, "INTERCOMPANY_CONTAINER"),
         eq(vouchers.currency, "USD"),
         eq(vouchers.optional, false),
         isNull(vouchers.deletedAt),
         isNull(vouchers.reversalOfVoucherId),
-        sql`NOT EXISTS (SELECT 1 FROM vouchers rev WHERE rev.company_id = ${companyId} AND rev.reversal_of_voucher_id = ${voucherId}
+        sql`NOT EXISTS (SELECT 1 FROM vouchers rev WHERE rev.company_id = ${companyId} AND rev.reversal_of_voucher_id = ${vouchers.id}
       AND rev.deleted_at IS NULL AND NOT rev.optional)`,
       ),
-    )
-    .limit(1);
-  if (!header?.total) return null;
+    );
+  if (headers.length !== ids.length || headers.some((header) => !header.total)) return null;
   const lines = await db
     .select({
       id: voucherEntries.id,
@@ -230,12 +244,12 @@ async function readLiveLocalCharges(input: {
     .where(
       and(
         eq(voucherEntries.companyId, companyId),
-        eq(voucherEntries.voucherId, voucherId),
+        inArray(voucherEntries.voucherId, ids),
       ),
     )
     .orderBy(voucherEntries.id)
     .limit(201);
   return lines.length <= 200
-    ? liveLinkedLocalCharges(lines, booked, containerNumber, header.total)
+    ? liveLinkedLocalCharges(lines, booked, containerNumber, sumMoney(headers.map((header) => header.total ?? "0")).toFixed(2))
     : null;
 }

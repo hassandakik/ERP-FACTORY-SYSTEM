@@ -167,7 +167,7 @@ export default function AiValidationPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
+                    <Table mobileLayout="cards">
                       <TableHeader>
                         <TableRow>
                           <TableHead className="w-16">Row</TableHead>
@@ -207,7 +207,7 @@ export default function AiValidationPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
+                    <Table mobileLayout="cards">
                       <TableHeader>
                         <TableRow>
                           <TableHead className="w-16">Row</TableHead>
@@ -244,7 +244,7 @@ export default function AiValidationPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-0">
-                    <Table>
+                    <Table mobileLayout="cards">
                       <TableHeader>
                         <TableRow>
                           <TableHead>Original</TableHead>

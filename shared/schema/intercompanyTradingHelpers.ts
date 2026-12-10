@@ -1,5 +1,5 @@
 // Extracted from ./intercompanyTrading.ts
-import { pgTable, bigserial, integer, varchar, text, timestamp, date, decimal, index } from "drizzle-orm/pg-core";
+import { pgTable, bigserial, serial, integer, varchar, text, timestamp, date, decimal, index, unique } from "drizzle-orm/pg-core";
 import { ledgerAccounts } from "./accounting";
 import { companies, locations } from "./common";
 import { users } from "./users";
@@ -92,3 +92,19 @@ export const intercompanyTradeCancellations = pgTable("intercompany_trade_cancel
     .references(() => users.id, { onDelete: "restrict" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** One Payment voucher per linked receipt local charge. Recorded before the
+ * receipt, position 0 is the receipt's local_charge_voucher_id. Insert-only;
+ * migration 0061 owns its guard trigger. */
+export const intercompanyReceiptLocalChargeVouchers = pgTable("intercompany_receipt_local_charge_vouchers", {
+  id: serial("id").primaryKey(),
+  tradeId: integer("trade_id").notNull().references(() => intercompanyTrades.id, { onDelete: "restrict" }),
+  destinationCompanyId: integer("destination_company_id").notNull(),
+  position: integer("position").notNull(),
+  kind: text("kind").notNull(),
+  amount: decimal("amount", { precision: 20, scale: 2 }).notNull(),
+  voucherId: integer("voucher_id").notNull().unique("ic_receipt_local_charge_voucher_one").references(() => vouchers.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  positionOne: unique("ic_receipt_local_charge_position_one").on(t.tradeId, t.position),
+}));

@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Download, X, Loader2, FileText, FileImage, FileSpreadsheet, File } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface StoredFile {
   id: number;
@@ -131,7 +132,7 @@ export function PreviewModal({
           )}
           {!loading && !error && (type === "csv" || type === "excel") && rows && rows.length > 0 && (
             <div className="overflow-auto max-h-[65vh]">
-              <table className="text-xs w-full border-collapse" data-testid="preview-table">
+              <MobileCardsTable className="text-xs w-full border-collapse" data-testid="preview-table">
                 <tbody>
                   {rows.map((row, ri) => (
                     <tr
@@ -149,7 +150,7 @@ export function PreviewModal({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
           )}
           {!loading && !error && (type === "csv" || type === "excel") && (!rows || rows.length === 0) && (

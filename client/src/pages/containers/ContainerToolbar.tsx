@@ -8,6 +8,7 @@ interface ContainerToolbarProps {
   onExportAllFull: () => void;
   propertiesMode?: boolean;
   canExportFiltered?: boolean;
+  canImport?: boolean;
 }
 
 export function ContainerToolbar({
@@ -15,6 +16,7 @@ export function ContainerToolbar({
   onExportAllFull,
   propertiesMode = false,
   canExportFiltered = true,
+  canImport = true,
 }: ContainerToolbarProps) {
   return (
     <div className="flex w-full flex-wrap gap-2 *:flex-auto sm:w-auto sm:*:flex-none">
@@ -40,12 +42,14 @@ export function ContainerToolbar({
         ]}
       />
 
-      <Link href={propertiesMode ? "/properties/po-import" : "/po-import"}>
-        <Button className="gap-2" data-testid="button-add-container">
-          <Plus className="h-4 w-4" />
-          Import PO
-        </Button>
-      </Link>
+      {canImport && !propertiesMode && (
+        <Link href="/po-import">
+          <Button className="gap-2" data-testid="button-add-container">
+            <Plus className="h-4 w-4" />
+            Import PO
+          </Button>
+        </Link>
+      )}
     </div>
   );
 }

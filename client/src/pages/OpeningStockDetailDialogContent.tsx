@@ -53,7 +53,7 @@ export function OpeningStockDetailDialogContent({
               Inventory Records ({debugData.totals.activeRecordCount} active / {debugData.totals.recordCount} total)
             </h3>
             {debugData.inventoryRecords.length > 0 ? (
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead>ID</TableHead>

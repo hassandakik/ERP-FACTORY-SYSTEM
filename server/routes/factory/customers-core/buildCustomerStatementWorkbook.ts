@@ -79,7 +79,7 @@ export async function buildCustomerStatementWorkbook({
     { key: "note", width: 30 },
   ];
 
-  // Rows 1–5+: Customer info block with HMD branding
+  // Rows 1–5+: Customer info block with Dakzo Systems branding
   try {
     const stmtLogo = path.join(process.cwd(), "server", "hmd-logo.png");
     if (fs.existsSync(stmtLogo)) {
@@ -93,7 +93,7 @@ export async function buildCustomerStatementWorkbook({
   } catch {
     // Failure here is non-fatal and the surrounding flow continues deliberately.
   }
-  const r1 = sheet.addRow(["HMD INTERNATIONAL GROUP"]);
+  const r1 = sheet.addRow(["DAKZO SYSTEMS"]);
   r1.getCell(1).font = { bold: true, size: 14, color: { argb: "FF1F3864" } };
   sheet.mergeCells(`A${r1.number}:G${r1.number}`);
   const r2 = sheet.addRow(["Account Statement"]);

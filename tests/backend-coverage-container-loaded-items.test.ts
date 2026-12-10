@@ -288,6 +288,61 @@ describe("container loaded-item auto-populate", () => {
     await pool.query(`DELETE FROM po_line_items WHERE po_id = $1`, [poId]);
     await pool.query(`DELETE FROM purchase_orders WHERE id = $1`, [poId]);
   }, 60_000);
+
+  it("compares the container's own purchase order lines, not a stale list or another company's PO", async () => {
+    const barcode = `${TEST_PREFIX}-ITEM1`;
+    await clearLoadedItems(containerId);
+    // A stale saved list that no longer matches the container.
+    await agent
+      .post(`/api/containers/${containerId}/import-loaded-items`)
+      .send({ items: [{ barcode, itemName: "stale copy", qty: 99, pricePerBale: "1.00" }] })
+      .expect(200);
+
+    const ownPo = await pool.query<{ id: number }>(
+      `INSERT INTO purchase_orders (company_id, po_number, container_id, supplier_id, currency, status)
+       VALUES ($1, $2, $3, $4, 'USD', 'Open') RETURNING id`,
+      [ctx.companyId, `${TEST_PREFIX}-PO-LIVE`, containerId, supplierId]
+    );
+    // A destination company's resale PO on the same physical container.
+    const otherPo = await pool.query<{ id: number }>(
+      `INSERT INTO purchase_orders (company_id, po_number, container_id, supplier_id, currency, status)
+       VALUES ($1, $2, $3, $4, 'USD', 'Open') RETURNING id`,
+      [foreignCompanyId, `${TEST_PREFIX}-PO-DEST`, containerId, supplierId]
+    );
+    const poIds = [ownPo.rows[0].id, otherPo.rows[0].id];
+    for (const poId of poIds) {
+      // An empty PO line name falls back to the stock item's name.
+      await pool.query(
+        `INSERT INTO po_line_items (po_id, stock_item_id, item_name, quantity, rate, line_total)
+         VALUES ($1, $2, '', '7', '9.50', '66.50')`,
+        [poId, ctx.stockItemIds[0]]
+      );
+    }
+    await insertProformaLine(proformaId, barcode, "Proforma bale", 7, "0", "9.50");
+
+    const response = await agent
+      .get(`/api/suppliers/${supplierId}/containers/${containerId}/verification-summary`)
+      .query({ proformaId });
+    expect(response.status).toBe(200);
+    const row = rowFor(response.body.comparison as ComparisonRow[], barcode);
+    expect(row.loadedQty).toBe(7);
+    expect(row.statusQty).toBe("MATCH");
+    expect(row.priceStatus).toBe("PRICE_MATCH");
+    const live = response.body.loadedItems as Array<{ barcode: string; itemName: string | null }>;
+    expect(live).toHaveLength(1);
+    expect(live[0].itemName).toBeTruthy();
+
+    // The on-screen list refresh copies the same lines.
+    const synced = await agent.post(`/api/containers/${containerId}/auto-populate-loaded-items?replace=true`);
+    expect(synced.status).toBe(200);
+    expect(synced.body.imported).toBe(1);
+    expect((await loadedItems(containerId))[0]?.qty).toBe(7);
+
+    await clearLoadedItems(containerId);
+    await pool.query(`DELETE FROM supplier_proforma_lines WHERE proforma_id = $1`, [proformaId]);
+    await pool.query(`DELETE FROM po_line_items WHERE po_id = ANY($1::int[])`, [poIds]);
+    await pool.query(`DELETE FROM purchase_orders WHERE id = ANY($1::int[])`, [poIds]);
+  }, 60_000);
 });
 
 describe("container verification summary", () => {

@@ -40,6 +40,7 @@ export const edit = z
             quantity: z.string().min(1).max(40),
             rate: z.string().min(1).max(40),
             itemName: z.string().trim().min(1).max(300),
+            replacementStockItemId: positive.optional(),
           })
           .strict()
       )

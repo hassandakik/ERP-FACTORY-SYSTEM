@@ -135,7 +135,7 @@ function ViewTransferDialog({
               <div className="flex flex-wrap gap-1 border-b px-3 py-2 sm:hidden" aria-label="Transfer item filters">
                 {detailItemColumns.fields.map((field) => detailHeaders.render(field, "mobile"))}
               </div>
-              <Table>
+              <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-8 text-xs py-2">#</TableHead>

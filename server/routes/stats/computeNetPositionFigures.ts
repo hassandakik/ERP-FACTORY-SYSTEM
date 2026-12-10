@@ -13,6 +13,7 @@ import { sumMoney } from "../../lib/money";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
 import { resolveErpNetPositionStock } from "../../services/accounting/erpNetPositionStockSource";
 import { readErpNetPositionOtw } from "../../services/accounting/erpNetPositionOtw";
+import { groupErpNetPositionTransit } from "../../services/accounting/groupErpNetPositionTransit";
 
 export async function computeNetPositionFigures(req: Request, res: Response) {
   const companyId = req.session.currentCompanyId;
@@ -164,6 +165,8 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
       category: "Stock OTW",
     });
   }
+
+  groupErpNetPositionTransit(company?.companyType, forUsAccounts);
 
   const equityContribution = isSupplierPartner ? equity.total : 0;
   return {

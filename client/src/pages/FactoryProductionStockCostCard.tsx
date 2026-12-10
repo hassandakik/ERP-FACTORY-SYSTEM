@@ -1,5 +1,6 @@
 // Extracted from ./FactoryProductionAccounting.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export type Severity = "clear" | "review" | "critical" | "expected";
 
@@ -136,7 +137,7 @@ export function FactoryProductionStockCostCard({
           </p>
         )}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <MobileCardsTable className="w-full text-sm">
             <thead>
               <tr className="border-b text-left">
                 <th className="p-2">Control account</th>
@@ -153,7 +154,7 @@ export function FactoryProductionStockCostCard({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
         <p className="text-xs text-muted-foreground">
           Daily stock journal:{" "}

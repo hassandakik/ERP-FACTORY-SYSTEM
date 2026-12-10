@@ -7,7 +7,7 @@ import { useState, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Equal, EyeOff, Eye, RotateCcw } from "lucide-react";
+import { Equal, EyeOff, Eye } from "lucide-react";
 
 import { accountsWithVisibilityKeys } from "../accountVisibility";
 import type { CustomViewAccount, NetPositionData } from "../types";
@@ -51,6 +51,14 @@ export function CustomNetPositionView({
     saveCustomViewHidden(empty, companyId);
   }, [companyId]);
 
+  const hideAll = useCallback(() => {
+    setHiddenKeys((previous) => {
+      const next = new Set([...previous, ...allAccounts.map((account) => account.key)]);
+      saveCustomViewHidden(next, companyId);
+      return next;
+    });
+  }, [allAccounts, companyId]);
+
   const visibleForUsTotal = useMemo(
     () => allAccounts.filter((a) => a.side === "forUs" && !hiddenKeys.has(a.key)).reduce((s, a) => s + a.value, 0),
     [allAccounts, hiddenKeys]
@@ -81,12 +89,14 @@ export function CustomNetPositionView({
                 {hiddenCount} account{hiddenCount !== 1 ? "s" : ""} hidden
               </span>
             )}
-            {hiddenCount > 0 && (
-              <Button variant="ghost" size="sm" onClick={resetAll} data-testid="button-custom-view-reset">
-                <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                Show all
-              </Button>
-            )}
+            <Button type="button" variant="outline" size="sm" disabled={!hiddenCount} onClick={resetAll} data-testid="button-custom-view-reset">
+              <Eye className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+              Show All
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={!visibleCount} onClick={hideAll} data-testid="button-custom-view-hide-all">
+              <EyeOff className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+              Hide All
+            </Button>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">

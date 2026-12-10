@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Sack, Choice, Variant } from "./retailSackOffloadSelection";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export function SackOffloadSelection({
   sack,
   choice,
@@ -153,7 +154,7 @@ function QuantityTable({
 }: Pick<PartialProps, "choice" | "setChoice" | "disabled"> & { rows: Variant[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+      <MobileCardsTable className="w-full text-left text-sm">
         <thead>
           <tr className="border-b">
             <th className="p-2">Item</th>
@@ -189,7 +190,7 @@ function QuantityTable({
             </tr>
           ))}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

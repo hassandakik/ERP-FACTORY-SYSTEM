@@ -183,7 +183,7 @@ export function previewFingerprintPayload(input: {
 
 export async function createArabicTranslationTemplate(products: TranslationCatalogProduct[]): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "HMD ERP";
+  workbook.creator = "Dakzo Systems ERP";
   workbook.created = new Date();
   const sheet = workbook.addWorksheet("Arabic Names", { views: [{ ...RTL_FROZEN_VIEW }] });
 

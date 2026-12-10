@@ -6,7 +6,7 @@
 module.exports = {
   appId: "com.hmdinternationalgroup.hmderpfactorysystem",
   productName: "HMD ERP + FACTORY SYSTEM",
-  copyright: "Copyright © 2026 HMD International Group",
+  copyright: "Copyright © 2026 Dakzo Systems",
 
   directories: {
     output: "dist",

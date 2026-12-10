@@ -115,6 +115,7 @@ export function useVouchersModel({ posUser }: { posUser: VouchersProps["posUser"
       ...data,
       entries: validEntries,
       ...(intercompanyMirror ? { intercompanyMirror } : {}),
+      ...(normalIntercompany.localSupplierVoucher && !intercompanyMirror ? { localSupplierVoucher: true as const } : {}),
     });
   };
 

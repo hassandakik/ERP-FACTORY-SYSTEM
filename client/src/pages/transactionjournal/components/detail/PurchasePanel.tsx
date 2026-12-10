@@ -167,7 +167,7 @@ export function PurchasePanel({
         <div>
           <h3 className="font-semibold mb-3">Accounts</h3>
           <div className="border rounded-md">
-            <Table>
+            <Table mobileLayout="cards">
               <TableBody>
                 {viewEntries.map((e) => {
                   const amount = Math.max(parseFloat(e.debitAmount || "0"), parseFloat(e.creditAmount || "0"));
@@ -208,7 +208,7 @@ export function LedgerEntriesPanel({
     <div>
       <p className="text-sm font-medium mb-2">Entries</p>
       <div className="rounded-md border overflow-hidden">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader>
             <TableRow>
               <TableHead>Account</TableHead>

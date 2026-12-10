@@ -97,7 +97,7 @@ export function registerFactoryPayrollPdfExportRoutes(app: Express, requireAuth:
         doc
           .fontSize(12)
           .font("Helvetica")
-          .text(company?.name || "HMD INTERNATIONAL GROUP", { align: "center" });
+          .text(company?.name || "DAKZO SYSTEMS", { align: "center" });
         doc.fontSize(11).text("Factory Payroll Report", { align: "center" });
         doc.fontSize(9).text(`Period: ${startDate} to ${endDate}`, { align: "center" });
         doc.moveDown(1);

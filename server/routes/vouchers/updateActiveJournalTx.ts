@@ -14,6 +14,7 @@ import { applyEmployeeBalanceDeltasTx } from "../../services/accounting/employee
 import type { buildManualJournalPostingRequest } from "../../services/accounting/manualJournalPosting";
 import { assertVoucherEditableTx, recordVoucherEditAuditTx } from "../../services/accounting/voucherCorrection";
 import { rebalanceVoucherRoundingTx } from "../../services/accounting/engineRounding";
+import { replaceVoucherEntriesTx } from "../../services/accounting/replaceVoucherEntriesTx";
 import { syncIntercompanyCounterpartTx, type findIntercompanyCounterpart } from "./intercompanyCounterpartRescale";
 import { postingDependencies, syncJournalToOrderChargeTx } from "./syncJournalToOrderChargeTx";
 
@@ -85,11 +86,8 @@ export async function updateActiveJournalTx(
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
     .returning();
 
-  await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
-  const insertedEntries = await tx
-    .insert(voucherEntries)
-    .values(built.request.entries.map((entry) => ({ voucherId, ...entry })))
-    .returning();
+  // Only changed lines are rewritten, so an untouched protected line stays put.
+  const insertedEntries = await replaceVoucherEntriesTx(tx, voucherId, built.request.entries);
 
   await applyEmployeeBalanceDeltasTx({
     tx,

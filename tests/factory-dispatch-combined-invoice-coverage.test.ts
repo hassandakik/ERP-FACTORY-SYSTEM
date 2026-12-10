@@ -325,6 +325,17 @@ describe("combined dispatch invoice", () => {
       ]);
       expect(document!.dispatchTrips).toHaveLength(2);
 
+      const invoiceDetail = await w.agent.get(`/api/factory/customer-orders/${orderId}`);
+      expect(invoiceDetail.status, invoiceDetail.text).toBe(200);
+      expect(invoiceDetail.body.postedDispatchCharges).toEqual([
+        expect.objectContaining({ name: "Freight", dispatchNumber: 1, amount: "12.15" }),
+        expect.objectContaining({ name: "Volume discount", dispatchNumber: 1, amount: "-3.05" }),
+        expect.objectContaining({ name: "Loading fee", dispatchNumber: 2, amount: "23.10" }),
+      ]);
+      expect(invoiceDetail.body.charges).toEqual([]);
+      expect(Number(invoiceDetail.body.grandTotal)).toBe(82.2);
+      expect(await receivable()).toEqual(before);
+
       // The finalized consolidation is guarded in the database.
       await w.q("SAVEPOINT final_guard");
       await expect(

@@ -2,6 +2,7 @@
 import { CardContent } from "@/components/ui/card";
 import type { useLocationMonthlySummaryState } from "./useLocationMonthlySummaryState";
 import { SummaryGrandTotal, SummaryMonthRow, SummaryTableHead } from "./LocationMonthlySummaryRows";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function LocationMonthlySummaryCardContentSection({
   data,
@@ -57,7 +58,11 @@ export function LocationMonthlySummaryCardContentSection({
   };
   return (
     <CardContent className="overflow-auto flex-1 p-0" ref={tableScrollContainer}>
-      <table {...mobileCards.tableProps} className="w-full text-sm border-collapse" style={{ minWidth: "900px" }}>
+      <MobileCardsTable
+        {...mobileCards.tableProps}
+        className="w-full text-sm border-collapse"
+        style={{ minWidth: "900px" }}
+      >
         <SummaryTableHead posUser={posUser} />
         <tbody>
           {visibleRows.length === 0 && (
@@ -74,7 +79,7 @@ export function LocationMonthlySummaryCardContentSection({
 
         {/* Grand Total */}
         {data?.grandTotal && <SummaryGrandTotal grandTotal={data.grandTotal} posUser={posUser} fmt={fmt} />}
-      </table>
+      </MobileCardsTable>
     </CardContent>
   );
 }

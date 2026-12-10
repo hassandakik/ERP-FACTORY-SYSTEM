@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Decimal from "decimal.js";
-import { Eye, EyeOff, Plus, Minus, RotateCcw, Equal, Scale } from "lucide-react";
+import { Eye, EyeOff, Plus, Minus, Equal, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { NetProfitData } from "../NetProfitDetailsTypes";
@@ -167,12 +167,26 @@ export function ErpCustomNetPositionView({
             </p>
           </div>
           <div className="flex items-center flex-wrap gap-2">
-            {hidden.size > 0 && (
-              <Button size="sm" variant="outline" onClick={() => setHidden(new Set())}>
-                <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                {hiddenCount > 0 ? `Show all (${hiddenCount} hidden)` : "Reset saved exclusions"}
-              </Button>
-            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={hidden.size === 0}
+              onClick={() => setHidden(new Set())}
+            >
+              <Eye className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+              Show All
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={hiddenCount === allRows.length}
+              onClick={() => setHidden((previous) => new Set([...previous, ...allRows.map((row) => row.key)]))}
+            >
+              <EyeOff className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+              Hide All
+            </Button>
             <div
               aria-live="polite"
               className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-bold font-mono tabular-nums ${customNet >= 0 ? "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300" : "bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300"}`}

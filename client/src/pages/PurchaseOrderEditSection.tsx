@@ -9,10 +9,12 @@ import { focusScopedTestId } from "@/lib/scopedFocus";
 import { usePurchaseOrderEditState } from "./usePurchaseOrderEditState";
 
 export function PurchaseOrderEditSection({
-  preserveLinkedIdentity=false,allowLinkedArticleCorrection=false,
+  preserveLinkedIdentity = false,
+  allowLinkedProductReplacement = false,
   activeRow,
   containerRef,
   filteredStockItems,
+  itemDisplayName,
   focusIdRef,
   handleAddItem,
   handleItemChange,
@@ -36,6 +38,7 @@ export function PurchaseOrderEditSection({
   | "activeRow"
   | "containerRef"
   | "filteredStockItems"
+  | "itemDisplayName"
   | "focusIdRef"
   | "handleAddItem"
   | "handleItemChange"
@@ -54,19 +57,21 @@ export function PurchaseOrderEditSection({
   | "setSidebarTop"
   | "showItemSidebar"
   | "totalQuantity"
->&{preserveLinkedIdentity?:boolean;allowLinkedArticleCorrection?:boolean}) {
+> & { preserveLinkedIdentity?: boolean; allowLinkedProductReplacement?: boolean }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <Label>Line Items</Label>
-        {!preserveLinkedIdentity&&<Button size="sm" variant="outline" onClick={handleAddItem} data-testid="button-add-item">
-          <Plus className="h-4 w-4 mr-1" />
-          Add Item
-        </Button>}
+        {!preserveLinkedIdentity && (
+          <Button size="sm" variant="outline" onClick={handleAddItem} data-testid="button-add-item">
+            <Plus className="h-4 w-4 mr-1" />
+            Add Item
+          </Button>
+        )}
       </div>
 
       <div className="border rounded-md overflow-x-auto">
-        <Table>
+        <Table mobileLayout="cards">
           <TableHeader className="sticky top-0 z-30 bg-background">
             <TableRow>
               <TableHead className="w-[40%]">Item</TableHead>
@@ -82,8 +87,8 @@ export function PurchaseOrderEditSection({
                 <TableCell>
                   <input
                     type="text"
-                    disabled={preserveLinkedIdentity&&!allowLinkedArticleCorrection}
-                    value={activeRow === index ? searchTerm : item.itemName || ""}
+                    disabled={preserveLinkedIdentity && !allowLinkedProductReplacement}
+                    value={activeRow === index ? searchTerm : itemDisplayName(item)}
                     onChange={(event) => {
                       setSearchTerm(event.target.value);
                       setHighlightedIndex(0);
@@ -91,7 +96,7 @@ export function PurchaseOrderEditSection({
                     onFocus={(event) => {
                       focusIdRef.current += 1;
                       setActiveRow(index);
-                      setSearchTerm(item.itemName || "");
+                      setSearchTerm(itemDisplayName(item));
                       setHighlightedIndex(0);
                       setShowItemSidebar(true);
                       const row = event.currentTarget.closest("tr");

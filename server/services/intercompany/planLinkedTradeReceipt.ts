@@ -167,8 +167,8 @@ export async function planLinkedTradeReceipt(
   if (items.length !== rows.length || items.some((item) => item.companyId !== data.trade.destinationCompanyId)) {
     rejectEdit("Every destination stock item must be owned by the receiving ERP company", "IC_RECEIPT_STOCK_SCOPE");
   }
-  // Refuse negative or zero-unit residual inventory: receiving it would
-  // settle historical shortage/COGS and needs a separate reviewed correction.
+  // Receiving against a shortage or residual cost requires explicit approval.
+  // Never let the approval waive destination ownership.
   const current = await tx
     .select()
     .from(inventory)
@@ -182,10 +182,13 @@ export async function planLinkedTradeReceipt(
       )
     )
     .for("update");
+  if (current.some((row) => row.companyId !== data.trade.destinationCompanyId)) {
+    rejectEdit("Destination inventory belongs to another company", "IC_RECEIPT_STOCK_SCOPE");
+  }
   if (
+    input.allowStockVariance !== true &&
     current.some(
       (row) =>
-        row.companyId !== data.trade.destinationCompanyId ||
         toMoney(row.quantity).lt(0) ||
         (toMoney(row.quantity).isZero() && !cents(row.totalValue).isZero())
     )

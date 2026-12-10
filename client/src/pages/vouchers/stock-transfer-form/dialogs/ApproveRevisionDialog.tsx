@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Loader2 } from "lucide-react";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface RevisionItem {
   stockItemName?: string;
@@ -82,7 +83,7 @@ export function ApproveRevisionDialog({
               </p>
             )}
             <div className="table-responsive rounded-md border">
-              <table className="w-full text-sm">
+              <MobileCardsTable className="w-full text-sm">
                 <thead className="bg-muted/40">
                   <tr>
                     <th className="text-left p-2 font-medium">Item</th>
@@ -115,7 +116,7 @@ export function ApproveRevisionDialog({
                       );
                     })}
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </div>
           </div>
         ))}

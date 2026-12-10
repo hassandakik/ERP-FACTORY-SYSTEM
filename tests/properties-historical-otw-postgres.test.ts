@@ -1,6 +1,9 @@
+import { applyInitialLinkedReceiptCorrectionTx } from "../server/services/intercompany/applyInitialLinkedReceiptCorrectionTx";
+import { bindLinkedReceiptCorrectionAdapters } from "../server/services/intercompany/linkedReceiptCorrectionAdapters";
+import { restoreLinkedReceiptTx } from "../server/services/intercompany/restoreLinkedReceiptTx";
 import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/phase2ReviewEvidence";
 import { describe,expect,it } from "vitest";
-import { and,eq,inArray } from "drizzle-orm";
+import { and,eq,inArray,sql } from "drizzle-orm";
 import { companies,containers,intercompanyImportBatches,intercompanyImportBatchContainers,intercompanyPaymentAllocations,
   intercompanyTradeLineLinks,intercompanyAuditEvents,intercompanyDestinationReceipts,intercompanyDestinationReceiptItems,intercompanyTradeCancellations,inventory,poLineItems,purchaseOrders,vouchers } from "@shared/schema";
 import { db } from "../server/db";
@@ -287,7 +290,8 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         }
         const localCharge=operation==="local-receive"?"20.00":"0.00";
         const finalInventory=(Number(expectedCost)+Number(localCharge)).toFixed(2);
-        const localAccount=operation==="local-receive"?await w.ledger(erp,"OTW-LOCAL-AGENT","Liability"):null;
+        // Subsidiary duties/transporter agents use Loans ledgers in production.
+        const localAccount=operation==="local-receive"?await w.ledger(erp,"OTW-LOCAL-AGENT",mode==="periodic-supplier"?"Loans":"Liability"):null;
         const receiptInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,
           requestKey:w.tag+"-receipt",postingDate:"2026-06-20",locationId,inventoryAccountId,
           arrivalEvidence:"Verified physical arrival for historical receipt test",reason:"Verified stock receipt",
@@ -302,6 +306,55 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         expect(receipt.localChargeTotal).toBe(localCharge);
         if(localAccount!==null)expect(receipt.localChargeVoucherId).not.toBeNull();
         else expect(receipt.localChargeVoucherId).toBeNull();
+        if(localAccount!==null){
+          // One Payment per local charge, worded like the ordinary offload.
+          const payments=async()=>(await tx.execute<{id:number;type:string;number:string;description:string;total:string;narrations:string[]}>(sql`
+            SELECT v.id,v.voucher_type AS type,v.voucher_number AS number,v.description,v.total_amount::text AS total,
+              (SELECT array_agg(DISTINCT e.narration) FROM voucher_entries e WHERE e.voucher_id=v.id) AS narrations
+            FROM intercompany_receipt_local_charge_vouchers c JOIN vouchers v ON v.id=c.voucher_id
+            WHERE c.trade_id=${receipt.tradeId} ORDER BY c.position`)).rows;
+          const containerNumber=(await tx.execute<{n:string}>(sql`SELECT c.container_number AS n FROM intercompany_trades t
+            JOIN containers c ON c.id=t.physical_container_id WHERE t.id=${receipt.tradeId}`)).rows[0].n;
+          const expected=[
+            {type:"Payment",total:"8.50",description:"Duties paid for "+containerNumber,narrations:["Duties paid for "+containerNumber]},
+            {type:"Payment",total:"11.50",description:"Transport charges paid for "+containerNumber,narrations:["Transport charges paid for "+containerNumber]},
+          ];
+          const posted=await payments();
+          expect(posted).toMatchObject(expected);
+          expect(posted[0].id).toBe(receipt.localChargeVoucherId);
+          // Rebuild the former single-journal shape, then convert it like migration 0061 does.
+          const ids=posted.map(row=>Number(row.id));
+          await tx.execute(sql`SET LOCAL session_replication_role=replica`);
+          await tx.execute(sql`UPDATE voucher_entries SET voucher_id=${ids[0]} WHERE voucher_id=${ids[1]}`);
+          await tx.execute(sql`UPDATE voucher_entries e SET narration=CASE WHEN e.id IN (SELECT id FROM voucher_entries WHERE voucher_id=${ids[0]} ORDER BY id LIMIT 2)
+            THEN ${"Duties for "+containerNumber} ELSE ${"Transport for "+containerNumber} END WHERE e.voucher_id=${ids[0]}`);
+          await tx.execute(sql`UPDATE vouchers SET voucher_type='Journal',total_amount=20,voucher_number=${"JV-legacy-"+ids[0]},
+            description=${"Local offload charges for "+containerNumber} WHERE id=${ids[0]}`);
+          await tx.execute(sql`DELETE FROM accounting_posting_requests WHERE voucher_id IN (${ids[0]},${ids[1]})
+            AND source_type='ic-linked-local-offload-charge'`);
+          await tx.execute(sql`DELETE FROM intercompany_receipt_local_charge_vouchers WHERE trade_id=${receipt.tradeId}`);
+          await tx.execute(sql`DELETE FROM vouchers WHERE id=${ids[1]}`);
+          await tx.execute(sql`SET LOCAL session_replication_role=origin`);
+          // Run the conversion as a deploy migration does: a role bound by the tenant row
+          // policies, with no company context of its own.
+          const scope=(await tx.execute<{company:string;ids:string}>(sql`SELECT current_setting('app.current_company_id',true) AS company,
+            current_setting('app.authorized_company_ids',true) AS ids`)).rows[0];
+          await tx.execute(sql`CREATE ROLE ic_split_migrator NOSUPERUSER NOBYPASSRLS`);
+          await tx.execute(sql`GRANT USAGE ON SCHEMA public TO ic_split_migrator`);
+          await tx.execute(sql`GRANT ALL ON ALL TABLES IN SCHEMA public TO ic_split_migrator`);
+          await tx.execute(sql`GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO ic_split_migrator`);
+          await tx.execute(sql`SELECT set_config('app.current_company_id','',true), set_config('app.authorized_company_ids','',true)`);
+          await tx.execute(sql`SET LOCAL ROLE ic_split_migrator`);
+          const converted=await tx.execute<{n:number}>(sql`SELECT public.ic_split_linked_local_charge_journals() AS n`);
+          await tx.execute(sql`RESET ROLE`);
+          await tx.execute(sql`SELECT set_config('app.current_company_id',${scope.company??""},true), set_config('app.authorized_company_ids',${scope.ids??""},true)`);
+          expect(Number(converted.rows[0].n)).toBe(1);
+          const after=await payments();
+          expect(after).toMatchObject(expected);
+          expect(after[0].id).toBe(ids[0]);
+          expect(after.every(row=>/^PV-/.test(row.number))).toBe(true);
+          expect(Number((await tx.execute<{n:number}>(sql`SELECT public.ic_split_linked_local_charge_journals() AS n`)).rows[0].n)).toBe(0);
+        }
         if(mode==="direct-git")expect(receipt.receiptVoucherId).not.toBeNull();
         else expect(receipt.receiptVoucherId).toBeNull();
         const items=await tx.select().from(intercompanyDestinationReceiptItems).where(eq(intercompanyDestinationReceiptItems.receiptId,receipt.id));
@@ -323,6 +376,25 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         expect(await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade)).toMatchObject({receiptId:posted.receiptId,replayed:true});
         await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,reason:"Changed receipt reason"},receiver,verifiedTrade)).rejects.toThrow();
         if(localAccount!==null)await expect(rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,localCharges:[{kind:"duties",description:"Changed",amount:"21.00",creditAccountId:localAccount}]},receiver,verifiedTrade)).rejects.toThrow();
+        const dependencies=bindLinkedReceiptCorrectionAdapters(tx);
+        const correctionActor={userId:w.userId,reason:"Disposable verified linked receipt correction"};
+        const suspended=await applyInitialLinkedReceiptCorrectionTx(tx,{
+          companyId:erp,receiptId:receipt.id,expectedVersion:1,expectedPostingDate:"2026-06-20",
+          action:"suspend",correctionDate:"2026-06-21",actor:correctionActor,
+        },dependencies);
+        expect(suspended).toMatchObject({state:"suspended",version:2});
+        expect(suspended.journals).toHaveLength(Number(mode==="direct-git")+(localAccount!==null?2:0));
+        const afterSuspend=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),
+          eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
+        expect(afterSuspend).toHaveLength(0);
+        const restored=await restoreLinkedReceiptTx(tx,{
+          companyId:erp,receiptId:receipt.id,expectedVersion:2,postingDate:"2026-06-22",actor:correctionActor,
+        },dependencies);
+        expect(restored).toMatchObject({state:"active",postingDate:"2026-06-22"});
+        expect(restored.journals).toHaveLength(suspended.journals.length);
+        const afterRestore=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),
+          eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
+        expect(afterRestore[0]).toMatchObject({quantity:receivedStock.quantity,totalValue:receivedStock.totalValue,averageRate:receivedStock.averageRate});
         await assertOriginalVoucherEvidence(tx,baseline,ids);
       });
     });

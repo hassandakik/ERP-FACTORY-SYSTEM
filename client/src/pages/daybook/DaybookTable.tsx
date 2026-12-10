@@ -11,8 +11,12 @@ import { buildDaybookMobileItems } from "./daybookMobileItems";
 import { buildDaybookDesktopRows } from "./daybookDesktopRows";
 import { renderDaybookCondensedView } from "./DaybookCondensedView";
 
+// The phone list is part of the page: the page is its only vertical scroller. An inner
+// height-capped scroller nested in the scrolling page left two scrollbars, and on phones the
+// inner one would not respond to swipes. The list also sits inside the rounded shell
+// (`overflow: hidden`), so a negative margin would clip the cards' left and right edges.
 const MOBILE_LIST_PROPS = {
-  className: "sm:hidden -mx-4 overflow-y-auto max-h-[calc(100dvh-260px)]",
+  className: "sm:hidden",
   "data-history-scroll-region": "daybook-mobile",
 } as const;
 
@@ -67,7 +71,9 @@ export function DaybookTable({
     rowHeight: 86,
     minimumRows: 80,
     overscan: 12,
-    enabled: viewMode === "detailed",
+    // Windowing needs the list to own its scroll; the phone list scrolls with the page and
+    // renders at most one page (DAYBOOK_PAGE_SIZE) of rows, so it renders them all.
+    enabled: false,
   });
   const desktopRows = displayedRows.slice(daybookDesktopWindow.startIndex, daybookDesktopWindow.endIndex);
   const mobileRows = displayedRows.slice(daybookMobileWindow.startIndex, daybookMobileWindow.endIndex);
@@ -169,7 +175,7 @@ export function DaybookTable({
       {/* ── Mobile card list (hidden on sm+) ── */}
       <div ref={daybookMobileWindow.scrollRef} {...MOBILE_LIST_PROPS}>
         {mobileItems.length === 0 ? (
-          <EmptyState title="No transactions found. Create your first voucher to get started." className="mx-4" />
+          <EmptyState title="No transactions found. Create your first voucher to get started." />
         ) : (
           mobileItems
         )}

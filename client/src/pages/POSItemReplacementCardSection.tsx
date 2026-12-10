@@ -67,7 +67,7 @@ export function POSItemReplacementCardSection({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>

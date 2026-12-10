@@ -8,6 +8,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatNumber } from "@/lib/formatNumber";
 import type { StockTransferRevision } from "../stocktransferorder/types";
 import { confirmAction } from "@/components/ConfirmHost";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 type RevisionHistoryPanelProps = {
   editVoucherId: number | null;
@@ -133,7 +134,7 @@ export function RevisionHistoryPanel({
 
                 {revision.items && revision.items.length > 0 && (
                   <div className="table-responsive">
-                    <table className="w-full text-sm">
+                    <MobileCardsTable className="w-full text-sm">
                       <RevisionItemsHead />
                       <tbody>
                         {revision.items.map((item, index) => {
@@ -162,7 +163,7 @@ export function RevisionHistoryPanel({
                           );
                         })}
                       </tbody>
-                    </table>
+                    </MobileCardsTable>
                   </div>
                 )}
               </div>

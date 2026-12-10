@@ -37,6 +37,11 @@ export async function rehearseHistoricalLinkedTradeEditTx(tx:DbTransaction,input
      input.supplierAdjustmentReference.trim().length<5||input.supplierAdjustmentReference.length>180||
      typeof input.documentEvidence!=="string"||input.documentEvidence.trim().length<8||input.documentEvidence.length>2000)
     rejectEdit("Verified company pair and new supplier adjustment evidence required");
+  // A disposable rehearsal authorizes the same verified company pair that the
+  // committed lifecycle grant sets, so paired article and freight evidence
+  // (stored in both companies) is checked under the same database scope.
+  if(!hasCommittedHistoricalLifecycleAuthority(tx,trade.id,"goods-adjustment"))
+    await tx.execute(sql`SELECT set_config('app.authorized_company_ids',${[trade.sourceCompanyId,trade.destinationCompanyId].sort((a,b)=>a-b).join(",")},true)`);
   const reference=input.supplierAdjustmentReference.trim(),documentEvidence=input.documentEvidence.trim();
   if(input.freightPayerChange){normalizeFreightCreditor(input.freightPayerChange.creditor);if(input.freightPayerChange.confirmedUnpaidFreight!==true)rejectEdit("Confirm reviewed unpaid freight before changing its creditor");}
   const fingerprint=auditDigest({tradeId:input.tradeId,expectedVersion:input.expectedVersion,postingDate:input.postingDate,

@@ -1,3 +1,4 @@
+import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
 import type { Express, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -33,6 +34,14 @@ function sendNetProfitError(res: Response, error: unknown): void {
 export function registerStatsNetProfitRoutes(app: Express) {
   app.get("/api/stats/net-profit", requireAuth, requireNonPOS, async (req, res) => {
     try {
+      if (req.query.inventoryReconciliation === "1") {
+        try {
+          return await sendInventoryReconciliation(req, res);
+        } catch (error: unknown) {
+          logger.warn("Inventory reconciliation evidence unavailable", { error });
+          return res.status(503).json({ message: "Inventory reconciliation unavailable" });
+        }
+      }
       const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res);
       if (netProfitIncomeStatementResult.done) return netProfitIncomeStatementResult.value;
       const {

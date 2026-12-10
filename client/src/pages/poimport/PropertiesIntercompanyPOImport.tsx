@@ -12,6 +12,7 @@ const currency = (amount: number | string) =>
 
 export default function PropertiesIntercompanyPOImport() {
   const {
+    canConfigureTrading,
     changeDefault,
     changeFile,
     companyId,
@@ -140,7 +141,7 @@ export default function PropertiesIntercompanyPOImport() {
                   </div>
                   {container.items && container.items.length > 0 && (
                     <div className="max-h-[480px] overflow-auto rounded-md border">
-                      <Table>
+                      <Table mobileLayout="cards">
                         <TableHeader className="sticky top-0 z-10 bg-background">
                           <TableRow>
                             <TableHead>PO Number</TableHead>
@@ -225,7 +226,7 @@ export default function PropertiesIntercompanyPOImport() {
                 <>
                   <p className="text-xs text-muted-foreground">{copy.stockReviewDetails}</p>
                   <div className="overflow-x-auto">
-                    <Table>
+                    <Table mobileLayout="cards">
                       <TableHeader>
                         <TableRow>
                           <TableHead>{copy.container}</TableHead>
@@ -305,7 +306,7 @@ export default function PropertiesIntercompanyPOImport() {
             <p className="text-sm" data-testid="imported-stock-item-count">
               {copy.importedStockCount}: <strong>{outcome.createdDestinationStockItems ?? 0}</strong>
             </p>
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader>
                 <TableRow>
                   <TableHead>{copy.container}</TableHead>
@@ -338,7 +339,7 @@ export default function PropertiesIntercompanyPOImport() {
         </Card>
       )}
 
-      <ExistingPoReviewPanel key={companyId} companyId={companyId} />
+      {canConfigureTrading && <ExistingPoReviewPanel key={companyId} companyId={companyId} />}
     </div>
   );
 }

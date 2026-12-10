@@ -10,6 +10,7 @@ import { fmtMoney } from "./AccountCombobox";
 import { useAccountTransferState } from "./useAccountTransferState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function AccountTransferCard({
   allChecked,
@@ -87,7 +88,7 @@ export function AccountTransferCard({
           <EmptyState title="No entries found for this account" className="py-10" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <MobileCardsTable className="w-full text-sm">
               <thead className="bg-muted/50">
                 <tr>
                   <th className="px-4 py-2 text-left w-10">
@@ -163,7 +164,7 @@ export function AccountTransferCard({
                   );
                 })}
               </tbody>
-            </table>
+            </MobileCardsTable>
             {entryData && entryData.totalPages > 1 && (
               <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
                 <p className="text-xs text-muted-foreground">

@@ -1,13 +1,14 @@
 -- Reviewed historical freight creditor and paired article corrections.
 -- Keep original conversion, receipt, payment and invoice evidence immutable.
 
-CREATE FUNCTION public.properties_freight_creditor_ok(trade_key integer, account_key integer)
+-- Account eligibility is a property of the stored rows; the cost-chain
+-- verifier reruns it later under the receiving company's scope.
+CREATE FUNCTION public.properties_freight_creditor_eligible(trade_key integer, account_key integer)
 RETURNS boolean LANGUAGE sql STABLE AS $fn$
  SELECT EXISTS (
    SELECT 1 FROM public.intercompany_trades t
    JOIN public.ledger_accounts a ON a.company_id=t.source_company_id AND a.id=account_key
    WHERE t.id=trade_key AND t.state='active' AND public.properties_historical_trade_origin(t.id)
-     AND public.erp_company_scope_matches(t.source_company_id)
      AND a.active AND a.deleted_at IS NULL AND a.account_type IN('Liability','Current Liability')
      AND NOT EXISTS(SELECT 1 FROM public.intercompany_relationship_policies p WHERE
        a.id IN(p.source_receivable_account_id,p.source_purchase_account_id,p.source_sales_account_id,
@@ -21,6 +22,14 @@ RETURNS boolean LANGUAGE sql STABLE AS $fn$
      AND NOT EXISTS(SELECT 1 FROM public.user_company_roles u WHERE u.cash_account_id=a.id)
      AND NOT EXISTS(SELECT 1 FROM public.user_location_cash_accounts u WHERE u.cash_account_id=a.id)
  )
+$fn$;
+
+-- Interactive selection additionally requires the Properties company scope.
+CREATE FUNCTION public.properties_freight_creditor_ok(trade_key integer, account_key integer)
+RETURNS boolean LANGUAGE sql STABLE AS $fn$
+ SELECT EXISTS (SELECT 1 FROM public.intercompany_trades t WHERE t.id=trade_key
+   AND public.erp_company_scope_matches(t.source_company_id))
+   AND public.properties_freight_creditor_eligible(trade_key,account_key)
 $fn$;
 
 CREATE FUNCTION public.properties_historical_article_pair_ok(trade_key integer, correction jsonb)
@@ -109,18 +118,24 @@ BEGIN
       RAISE EXCEPTION 'Linked intercompany purchase orders require the Phase 3 synchronized editing workflow';
     END IF;
     IF TG_TABLE_NAME = 'po_line_items' THEN
-      IF NEW.stock_item_id IS DISTINCT FROM OLD.stock_item_id OR
-        (public.properties_historical_trade_origin(protected_trade_id) AND NEW.item_name IS DISTINCT FROM OLD.item_name) THEN
-        IF public.properties_historical_article_change_ok(protected_trade_id,OLD.id,OLD.stock_item_id,NEW.stock_item_id,OLD.item_name,NEW.item_name) IS DISTINCT FROM TRUE THEN
+      IF public.properties_historical_trade_origin(protected_trade_id) THEN
+        -- Reviewed historical article correction (identity and description).
+        IF (NEW.stock_item_id IS DISTINCT FROM OLD.stock_item_id OR NEW.item_name IS DISTINCT FROM OLD.item_name)
+          AND public.properties_historical_article_change_ok(protected_trade_id,OLD.id,OLD.stock_item_id,NEW.stock_item_id,OLD.item_name,NEW.item_name) IS DISTINCT FROM TRUE THEN
           RAISE EXCEPTION 'Historical article identity requires a verified paired revision';
         END IF;
+      ELSIF NEW.stock_item_id IS DISTINCT FROM OLD.stock_item_id
+        AND NOT public.linked_import_product_write_ok(protected_trade_id,OLD.id,OLD.stock_item_id,NEW.stock_item_id,OLD.item_name,NEW.item_name)
+      THEN
+        -- 0059: paired product replacement on an open imported linked PO.
+        RAISE EXCEPTION 'Product identity requires a verified paired replacement';
       END IF;
       IF NEW.po_id IS DISTINCT FROM OLD.po_id OR
         (to_jsonb(NEW) - ARRAY['quantity','rate','line_total','item_name','stock_item_id']::text[])
         IS DISTINCT FROM
         (to_jsonb(OLD) - ARRAY['quantity','rate','line_total','item_name','stock_item_id']::text[])
       THEN
-        RAISE EXCEPTION 'Only synchronized linked PO line pricing and descriptions can change';
+        RAISE EXCEPTION 'Only synchronized linked PO line pricing and verified product fields can change';
       END IF;
     ELSE
       IF (to_jsonb(NEW) - ARRAY['items_total','freight','surcharge','fumigation','document_charges',
@@ -279,8 +294,8 @@ BEGIN
        IF new_payer IS NULL OR new_payer NOT IN('supplier','parent')
          OR (new_payer='supplier') IS DISTINCT FROM (new_freight_id IS NULL)
          OR adj->'payerAfter' IS DISTINCT FROM jsonb_build_object('payer',new_payer,'accountId',new_freight_id)
-         OR (effective_freight_id IS NOT NULL AND public.properties_freight_creditor_ok(t.id,effective_freight_id) IS DISTINCT FROM TRUE)
-         OR (new_freight_id IS NOT NULL AND public.properties_freight_creditor_ok(t.id,new_freight_id) IS DISTINCT FROM TRUE)
+         OR (effective_freight_id IS NOT NULL AND public.properties_freight_creditor_eligible(t.id,effective_freight_id) IS DISTINCT FROM TRUE)
+         OR (new_freight_id IS NOT NULL AND public.properties_freight_creditor_eligible(t.id,new_freight_id) IS DISTINCT FROM TRUE)
          OR ((adj->'payerBefore' IS DISTINCT FROM adj->'payerAfter') AND adj->>'confirmedUnpaidFreight' IS DISTINCT FROM 'true')
          OR freight_delta IS DISTINCT FROM ((CASE WHEN new_payer='parent' THEN charge_running[1] ELSE 0 END)-
               (CASE WHEN effective_payer='parent' THEN old_freight ELSE 0 END))

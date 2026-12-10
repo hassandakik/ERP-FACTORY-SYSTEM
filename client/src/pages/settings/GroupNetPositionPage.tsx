@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayStr, CompanyCard, type GroupNetPositionData } from "./GroupNetPositionPageParts";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
   const { formatHistoricalBaseAmount } = useCurrencyContext();
@@ -182,7 +183,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
               </div>
             </CardHeader>
             <CardContent className="pt-0 overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
+              <MobileCardsTable className="w-full min-w-[720px] text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <th className="py-2 pr-4 font-medium">Company</th>
@@ -211,27 +212,6 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                       </td>
                     </tr>
                   ))}
-                  {(data.intercompany.differences ?? []).map((line) => (
-                    <tr
-                      key={line.label}
-                      className="border-b border-border/50"
-                      data-testid="row-intercompany-difference"
-                    >
-                      <td className="py-3 pr-4">
-                        <div className="font-medium">Intercompany difference</div>
-                        <div className="text-xs text-muted-foreground">{line.label}</div>
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums">
-                        {line.side === "forUs" ? formatAmount(line.value) : "—"}
-                      </td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums">
-                        {line.side === "onUs" ? formatAmount(line.value) : "—"}
-                      </td>
-                      <td className="py-3 pl-3 text-right font-mono tabular-nums">
-                        {formatAmount(line.side === "forUs" ? line.value : -line.value)}
-                      </td>
-                    </tr>
-                  ))}
                   <tr className="bg-muted/30 font-semibold">
                     <td className="py-3 pr-4">GROUP TOTAL</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">
@@ -245,7 +225,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                     </td>
                   </tr>
                 </tbody>
-              </table>
+              </MobileCardsTable>
             </CardContent>
           </Card>
 

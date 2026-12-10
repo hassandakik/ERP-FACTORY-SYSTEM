@@ -625,6 +625,20 @@ export const applicationEnglishTranslations = {
   "excelPhase10.107": "Invalid specialized report header position",
   "excelPhase10.108": "Import template layout must not be restyled",
   "excelPhase10.109": "Hidden formula support cannot be restyled",
+  "accountHandover.legacyFreightTitle": "Legacy freight adjustment",
+  "accountHandover.poId": "PO id",
+  "accountHandover.newFreight": "New freight (USD)",
+  "accountHandover.documentEvidence": "Document evidence (invoice reference)",
+  "accountHandover.postAdjustment": "Post adjustment",
+  "accountHandover.freightPosted": "Freight adjustment posted",
+  "accountHandover.chooseAccount": "Choose one account",
+  "accountHandover.title": "Statement handover (protected history)",
+  "accountHandover.confirmTitle": "Post the reviewed handover?",
+  "accountHandover.preview": "Preview handover",
+  "accountHandover.post": "Post handover",
+  "accountHandover.receiptRecorded": "Handover receipt recorded",
+  "accountHandover.historicalPoFreight":
+    "This PO is protected cutover history. Change its freight with Account Migration → Legacy freight adjustment, which posts a reviewed adjustment instead of rewriting the original vouchers.",
 } as const;
 
 export type ApplicationTranslationKey = keyof typeof applicationEnglishTranslations;

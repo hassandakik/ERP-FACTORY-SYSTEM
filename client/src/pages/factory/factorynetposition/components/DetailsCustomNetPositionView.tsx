@@ -57,14 +57,27 @@ export function CustomNetPositionView({
   );
 
   // Count only hidden keys that match a row on screen for this date.
-  const hiddenShownCount = useMemo(() => {
-    const keys = new Set([
+  const shownKeys = useMemo(
+    () => new Set([
       ...forUsAccounts.map((a) => a.key),
       ...onUsAccounts.map((a) => a.key),
       ...payrollEmployees.map((e) => `payroll:${e.id}`),
-    ]);
-    return [...hiddenKeys].filter((key) => keys.has(key)).length;
-  }, [forUsAccounts, onUsAccounts, payrollEmployees, hiddenKeys]);
+    ]),
+    [forUsAccounts, onUsAccounts, payrollEmployees]
+  );
+  const hiddenShownCount = [...shownKeys].filter((key) => hiddenKeys.has(key)).length;
+  const hideAll = useCallback(() => {
+    setHiddenKeys((previous) => {
+      // Keep the aggregate payable hidden even if the employee breakdown loads later.
+      const next = new Set([...previous, ...shownKeys, ...(payrollRow ? ["onUs:Payroll Payable"] : [])]);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify([...next]));
+      } catch {
+        // The selection still works for the current session.
+      }
+      return next;
+    });
+  }, [shownKeys, payrollRow, storageKey, setHiddenKeys]);
 
   const visibleForUsTotal = visibleForUs.reduce((s, a) => s + a.value, 0);
   const visibleOnUsTotal = visibleOnUs.reduce((s, a) => s + a.value, 0) + visiblePayrollTotal;
@@ -76,6 +89,8 @@ export function CustomNetPositionView({
       <CustomNetPositionHeader
         hiddenShownCount={hiddenShownCount}
         showAll={showAll}
+        hideAll={hideAll}
+        totalShownCount={shownKeys.size}
         isPositive={isPositive}
         formatAmount={formatAmount}
         customNet={customNet}

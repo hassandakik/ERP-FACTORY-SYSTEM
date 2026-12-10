@@ -67,7 +67,7 @@ const ResponsiveChartViewport = React.forwardRef<HTMLDivElement, ResponsiveChart
       tabIndex={0}
       data-responsive-chart-viewport="true"
       className={cn(
-        "max-w-full touch-pan-x overflow-x-auto overscroll-x-contain rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "max-w-full touch-pan-x touch-pan-y overflow-x-auto overscroll-x-contain rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className
       )}
       {...props}

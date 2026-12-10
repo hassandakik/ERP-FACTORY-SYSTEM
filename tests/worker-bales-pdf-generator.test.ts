@@ -42,7 +42,7 @@ describe("worker bales PDF generator", () => {
         },
       ],
       "2026-08-24",
-      "HMD International"
+      "Dakzo Systems"
     );
 
     expect(Buffer.isBuffer(pdf)).toBe(true);

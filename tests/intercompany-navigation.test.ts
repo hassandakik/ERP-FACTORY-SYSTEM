@@ -40,10 +40,18 @@ describe("Phase 7 retired intercompany navigation and protected compatibility", 
     // ERP-style sidebar: Tracking and Vouchers are pinned, the rest sit in groups.
     expect(PROPERTIES_PINNED_DEFAULTS.map((entry) => entry.url)).toContain("/properties/vouchers");
     expect(PROPERTIES_PINNED_DEFAULTS.map((entry) => entry.url)).toContain("/properties/tracking");
+    const admin = { companyType: "properties" as const, role: "Admin" };
+    expect(canNavigateProperties("/properties/stock", admin, admin)).toBe(true);
+    expect(canNavigateProperties("/properties/po-import", admin, admin)).toBe(true);
+    expect(canNavigateProperties("/properties/linked-trades", admin, admin)).toBe(false);
     const allItems = getPropertiesVisibleNavSections(false, true).flatMap((section) => section.items);
-    for (const path of ["/properties/containers", "/properties/suppliers", "/properties/po-import"]) {
+    for (const path of ["/properties/containers", "/properties/suppliers"]) {
       expect(allItems.some((entry) => entry.url === path)).toBe(true);
     }
+    expect(allItems.some((entry) => entry.url === "/properties/po-import")).toBe(false);
+    expect(getPropertiesVisibleNavSections(true, true).flatMap((section) => section.items)
+      .some((entry) => entry.url === "/properties/po-import")).toBe(false);
+    expect(findPropertiesNavigationEntry("/properties/po-import")?.navigation).toBe("hidden");
     expect(
       getPropertiesVisibleNavSections(false, false)
         .flatMap((section) => section.items)

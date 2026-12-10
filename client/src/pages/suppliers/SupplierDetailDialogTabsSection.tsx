@@ -283,7 +283,7 @@ export function SupplierDetailDialogTabsSection({
             <div className="flex flex-wrap gap-1 sm:hidden" aria-label="Supplier purchase order column filters">
               {supplierPoColumns.fields.map((field) => poHeaders.render(field, "mobile"))}
             </div>
-            <Table wrapperClassName="max-h-[calc(90vh-340px)]">
+            <Table mobileLayout="cards" wrapperClassName="max-h-[calc(90vh-340px)]">
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
                   <TableHead className="h-9 text-xs font-semibold">

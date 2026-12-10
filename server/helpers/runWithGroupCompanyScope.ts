@@ -84,7 +84,7 @@ export interface GroupNetPositionSnapshot {
     additionalElimination: number;
     /** Each set of companies linked by intercompany accounts, with what matched and what did not. */
     pairs: GroupIntercompanyPair[];
-    /** "Intercompany difference" lines: unmatched or mismatched amounts, included in the group totals. */
+    /** Unmatched or mismatched balances for reconciliation only; excluded from the management group totals. */
     differences: NetPositionLineItem[];
     note: string;
   };

@@ -618,4 +618,18 @@ export const applicationArabicTranslations = {
   "excelPhase10.107": "موضع ترويسة التقرير المتخصص غير صالح",
   "excelPhase10.108": "يجب عدم تغيير تنسيق قالب الاستيراد",
   "excelPhase10.109": "لا يمكن تغيير تنسيق أوراق المعادلات المخفية",
+  "accountHandover.legacyFreightTitle": "تسوية الشحن التاريخية",
+  "accountHandover.poId": "رقم أمر الشراء",
+  "accountHandover.newFreight": "الشحن الجديد (دولار أمريكي)",
+  "accountHandover.documentEvidence": "المستند الداعم (مرجع الفاتورة)",
+  "accountHandover.postAdjustment": "ترحيل التسوية",
+  "accountHandover.freightPosted": "تم ترحيل تسوية الشحن",
+  "accountHandover.chooseAccount": "اختر حسابًا واحدًا",
+  "accountHandover.title": "نقل كشف الحساب (سجل محمي)",
+  "accountHandover.confirmTitle": "هل تريد ترحيل النقل الذي تمت مراجعته؟",
+  "accountHandover.preview": "معاينة النقل",
+  "accountHandover.post": "ترحيل النقل",
+  "accountHandover.receiptRecorded": "تم تسجيل إيصال النقل",
+  "accountHandover.historicalPoFreight":
+    "أمر الشراء هذا جزء من سجل التحويل المحمي. غيّر الشحن الخاص به من ترحيل الحسابات ← تسوية الشحن التاريخية، التي ترحّل تسوية تمت مراجعتها بدلًا من إعادة كتابة القيود الأصلية.",
 } as const satisfies ApplicationTranslationCatalog;

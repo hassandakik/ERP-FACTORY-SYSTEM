@@ -9,9 +9,11 @@ import type { Account } from "../accounts/accountTypes";
  */
 export function showInIntercompanyAccountsOverview(account: Account, appMode: string): boolean {
   if (appMode === "factory" || account.type !== "ledger") return true;
-  const code = account.code.toUpperCase();
+  const code = account.code.trim().toUpperCase();
   const name = account.name.toLowerCase();
   return !(
+    code === "GOODS_IN_TRANSIT" ||
+    /^PCT-GIT-[1-9]\d*$/.test(code) ||
     /^IC-(?:SALES|COGS|PURCH|CHARGE|GIT|AP)-/.test(code) ||
     name.startsWith("intercompany goods in transit - ") ||
     name.startsWith("intercompany cost of goods sold - ") ||

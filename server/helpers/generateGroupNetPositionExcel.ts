@@ -157,16 +157,6 @@ export async function generateGroupNetPositionExcel(snapshot: GroupNetPositionSn
     styleAmount(row.getCell(3), company.onUsTotal);
     styleAmount(row.getCell(4), company.netPosition, true);
   }
-  // Intercompany differences (wave 13, paired elimination): the unmatched part
-  // of the intercompany balances, part of the group totals.
-  for (const line of snapshot.intercompany.differences) {
-    const have = line.side === "forUs" ? line.value : 0;
-    const owe = line.side === "onUs" ? line.value : 0;
-    const row = summary.addRow([line.label, have, owe, have - owe]);
-    styleAmount(row.getCell(2), have);
-    styleAmount(row.getCell(3), owe);
-    styleAmount(row.getCell(4), have - owe, true);
-  }
   const groupRow = summary.addRow([
     "GROUP TOTAL",
     snapshot.totals.forUsTotal,
@@ -200,10 +190,6 @@ export async function generateGroupNetPositionExcel(snapshot: GroupNetPositionSn
         const row = ws.addRow([company.companyName, line.category || "Other", line.label, line.value]);
         styleAmount(row.getCell(4), line.value);
       }
-    }
-    for (const line of snapshot.intercompany.differences.filter((difference) => difference.side === side)) {
-      const row = ws.addRow(["Group", line.category, line.label, line.value]);
-      styleAmount(row.getCell(4), line.value);
     }
     ws.views = [{ state: "frozen", ySplit: 1 }];
   }

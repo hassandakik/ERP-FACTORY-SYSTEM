@@ -114,7 +114,7 @@ export function useAccountSidebarState({
 
   // Calculate projected balances based on voucher entries
   const getProjectedBalance = (account: Account): number => {
-    const currentBalance = account.balance ?? 0;
+    const currentBalance = Number(account.balance ?? 0);
     let adjustment = 0;
 
     const isPaymentAccount = account.id === paymentAccountId && account.type === paymentAccountType;
@@ -146,7 +146,7 @@ export function useAccountSidebarState({
       }
     }
 
-    return currentBalance + adjustment;
+    return Math.round((currentBalance + adjustment) * 100) / 100;
   };
 
   // Keep keyboard highlighting visible without asking the browser to scroll every

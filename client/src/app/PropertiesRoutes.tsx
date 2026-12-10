@@ -59,6 +59,7 @@ import {
   ImportStockItems,
   EditSupplier,
   SupplierProformas,
+  SupplierProfitCheck,
   PurchaseOrderEdit,
   OffloadDetail,
   AccountingCreate,
@@ -78,6 +79,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
   const isDeveloper = canUsePropertiesCapability("developer", user, selectedCompany);
   const canOpenPersonalSettings = canUsePropertiesCapability("personal", user, selectedCompany);
   const canTrade = canUsePropertiesCapability("trading", user, selectedCompany);
+  const canUseInventory = canUsePropertiesCapability("inventory", user, selectedCompany);
 
   return (
     <Switch>
@@ -104,20 +106,21 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/daybook">{() => <PropertiesDaybook user={user} />}</Route>
 
       {/* Phase 1: expose existing company-scoped logistics and supplier screens in Properties. */}
-      {canTrade && <Route path="/properties/po-import" component={PropertiesPOImport} />}
+      {canUseInventory && <Route path="/properties/po-import" component={PropertiesPOImport} />}
       <Route path="/properties/tracking" component={TrackingHub} />
       <Route path="/properties/containers/:containerId/verification" component={ContainerVerification} />
       <Route path="/properties/containers/:id" component={ContainerDetailPage} />
       <Route path="/properties/containers" component={ContainersPage} />
       {/* Reuse company-scoped Stock Items, Query, Offload Search and OTW.
           Keep all management and import routes inside Properties mode. */}
-      {canTrade && <Route path="/properties/stock-query/:id" component={StockItemDetail} />}
-      {canTrade && <Route path="/properties/import-stock-items" component={ImportStockItems} />}
-      {canTrade && <Route path="/properties/stock">{() => <StockHub />}</Route>}
+      {canUseInventory && <Route path="/properties/stock-query/:id" component={StockItemDetail} />}
+      {canUseInventory && <Route path="/properties/import-stock-items" component={ImportStockItems} />}
+      {canUseInventory && <Route path="/properties/stock">{() => <StockHub />}</Route>}
       <Route path="/properties/offloads/:id" component={OffloadDetail} />
       <Route path="/properties/suppliers/:supplierId/proformas" component={SupplierProformas} />
       <Route path="/properties/suppliers/:id/edit" component={EditSupplier} />
       <Route path="/properties/suppliers">{() => <Suppliers />}</Route>
+      {canUseInventory && <Route path="/properties/supplier-profit-check">{() => <SupplierProfitCheck />}</Route>}
       <Route path="/properties/purchase-orders/:id/edit" component={PurchaseOrderEdit} />
       <Route path="/properties/master-data" component={AccountingCreate} />
 

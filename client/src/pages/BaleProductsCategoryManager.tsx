@@ -9,6 +9,7 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useBaleProductsModel } from "./baleproducts/useBaleProductsModel";
 import type { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function BaleProductsCategoryManager({
   canCreateCategory,
@@ -184,7 +185,7 @@ export function BaleProductsCategoryManager({
                       {catProducts.length === 0 ? (
                         <p className="text-xs text-muted-foreground px-4 py-2">No products in this category.</p>
                       ) : (
-                        <table className="w-full text-sm">
+                        <MobileCardsTable className="w-full text-sm">
                           <thead className="sticky top-0 z-30 bg-muted">
                             <tr className="border-b bg-muted/10">
                               <th className="text-left px-4 py-1.5 text-xs font-medium text-muted-foreground">Code</th>
@@ -244,7 +245,7 @@ export function BaleProductsCategoryManager({
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </MobileCardsTable>
                       )}
                     </div>
                   )}

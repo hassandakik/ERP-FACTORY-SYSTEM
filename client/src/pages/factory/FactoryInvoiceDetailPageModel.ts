@@ -142,7 +142,13 @@ export function deriveFactoryInvoiceView(order: NonNullable<FactoryInvoiceDetail
   const otherCharges = (order.charges || []).filter((c) => c.chargeType !== "FREIGHT");
 
   const subtotal = parseFloat(order.subtotalBales || "0");
-  const totalCharges = parseFloat(order.freightAmount || "0") + parseFloat(order.otherChargesTotal || "0");
+  const originalCharges = parseFloat(order.freightAmount || "0") + parseFloat(order.otherChargesTotal || "0");
+  const postedDispatchCharges = order.status === "FINALIZED" ? (order.postedDispatchCharges ?? []) : [];
+  const dispatchChargeCents = postedDispatchCharges.reduce(
+    (sum, charge) => sum + Math.round(Number(charge.amount) * 100),
+    0
+  );
+  const totalCharges = (Math.round(originalCharges * 100) + dispatchChargeCents) / 100;
   const grandTotal = parseFloat(order.grandTotal || "0");
   const totalBalesQty = sortedLines.reduce((sum, line) => sum + (line.qty || 0), 0);
   const totalWeightKg = sortedLines.reduce((sum, line) => sum + (Number(line.totalWeight) || 0), 0);
@@ -156,6 +162,7 @@ export function deriveFactoryInvoiceView(order: NonNullable<FactoryInvoiceDetail
     sortedLines,
     freightCharges,
     otherCharges,
+    postedDispatchCharges,
     subtotal,
     totalCharges,
     grandTotal,

@@ -8,6 +8,7 @@ import type { WeeklyBonusPaymentExportRow } from "./weeklyBonusPaymentsExcel";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export type WeeklyRow = WeeklyBonusPaymentExportRow & {
   paymentStatus: "POSTED" | "REVERSED" | null;
@@ -40,7 +41,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-md border">
-      <table className="w-full text-sm">
+      <MobileCardsTable className="w-full text-sm">
         <thead className="bg-muted/40 text-left">
           <tr>
             <th className="px-3 py-2">Select</th>
@@ -146,7 +147,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
             );
           })}
         </tbody>
-      </table>
+      </MobileCardsTable>
     </div>
   );
 }

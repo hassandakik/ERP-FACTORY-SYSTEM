@@ -134,7 +134,7 @@ export function PosCustomerSalesDialog({
           ) : selectedPosSales.length === 0 ? (
             <EmptyState title="No POS sales found for this customer in the selected date range." />
           ) : (
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
                   <TableHead>Sale</TableHead>
@@ -179,7 +179,7 @@ export function PosCustomerSalesDialog({
                                 <p className="text-sm text-muted-foreground">Loading sale details…</p>
                               ) : expandedPosSale.items?.length ? (
                                 <div className="overflow-x-auto">
-                                  <Table>
+                                  <Table mobileLayout="cards">
                                     <TableHeader>
                                       <TableRow>
                                         <TableHead>Item</TableHead>

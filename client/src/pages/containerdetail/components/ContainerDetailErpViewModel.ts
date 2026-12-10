@@ -1,6 +1,6 @@
 // Extracted from ./ContainerDetailErpView.tsx: state, queries and handlers for ContainerDetailErpView.
 import type { Model } from "./ContainerDetailErpView";
-import { compareItemNamesAZ } from "@/lib/itemNameSort";
+import { compareItemNamesAZ, poLineDisplayName } from "@/lib/itemNameSort";
 
 export function useContainerDetailErpViewModel({ model }: { model: { model: Model }["model"] }) {
   // prettier-ignore
@@ -73,9 +73,13 @@ export function deriveContainerErpView({
   const fields=[["freight","Freight"],["surcharge","Surcharge"],["fumigation","Fumigation"],["documentCharges","Document Charges"],["discount","Discount"],["otherCharges","Other Charges"]] as const;
   const charges=linked?fields.map(([key,chargeType])=>({chargeType,amount:(pos.reduce((sum,po)=>sum+Number(po[key]??0),0)*(key==="discount"?-1:1)).toFixed(2)})).filter(c=>Number(c.amount)!==0):rawCharges;
   // Display-only ordering, shared by desktop table and mobile item cards.
+  // Lines imported by barcode store an empty item_name; show the linked stock
+  // item's name (as the voucher does) so the row is never blank.
   const alphabetizedPos = pos.map((po) => ({
     ...po,
-    items: [...po.items].sort((a, b) => compareItemNamesAZ(a.itemName, b.itemName)),
+    items: po.items
+      .map((item) => ({ ...item, itemName: poLineDisplayName(item) }))
+      .sort((a, b) => compareItemNamesAZ(a.itemName, b.itemName)),
   }));
   const supplier = m.suppliers.find((s) => s.id === container.supplierId);
 

@@ -41,7 +41,7 @@ export function FactoryPosHistory({ model }: { model: FactoryPosModel }) {
         ) : !sales || sales.length === 0 ? (
           <EmptyState title="No sales yet" className="rounded-none border-0 p-6" />
         ) : (
-          <Table>
+          <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
                 <TableHead>Sale #</TableHead>

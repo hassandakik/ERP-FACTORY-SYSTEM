@@ -152,6 +152,11 @@ const reviewedTechnicalValues = new Set([
   "SCHEDULED_WHATSAPP_DELIVERY_TRACKING_SCHEMA_UNAVAILABLE",
   // Detector fragment: the scanner cut a voucher-narration template at its ternary.
   "Continuation receipt — container ${container.containerNumber}${supplierName?.trim() ?",
+  // Statement handover journal descriptions stored on the ledger (original voucher narration is copied as-is).
+  "Opening balance carried from ${d.sourceCompanyName} ${d.original.code}",
+  "Opening balance handed over to ${d.destinationCompanyName} ${d.successor.code}",
+  "${d.sourceCompanyName} ${original}",
+  "Handed over to ${d.destinationCompanyName}: ${original}",
   // Retail transfer voucher descriptions stored on the ledger journal, like the continuation receipt above.
   "Retail transfer #${created.id} dispatched: stock in transit",
   "Retail transfer #${transferId} received at location ${details.toLocationId}",

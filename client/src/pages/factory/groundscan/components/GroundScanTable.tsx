@@ -84,7 +84,7 @@ export const GroundScanTable = memo(function GroundScanTable({
 }) {
   return (
     <div className="ground-scan-table-shell rounded-md border overflow-x-auto">
-      <Table className="ground-scan-table">
+      <Table mobileLayout="cards" className="ground-scan-table">
         <TableHeader>
           <TableRow>
             <TableHead className="w-8">#</TableHead>

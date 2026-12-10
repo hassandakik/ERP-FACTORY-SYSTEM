@@ -6,6 +6,7 @@ import {
   FactoryLoadingDispatchTripRows,
   useFactoryLoadingDispatchState,
 } from "./FactoryLoadingDispatchStateAndTripRows";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 export { useFactoryLoadingDispatchState } from "./FactoryLoadingDispatchStateAndTripRows";
 
 export function FactoryLoadingDispatchSection({
@@ -79,7 +80,7 @@ export function FactoryLoadingDispatchSection({
       )}
       {visibleTrips.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
-          <table className="w-full min-w-[620px] text-left text-sm" data-testid="dispatch-trips-table">
+          <MobileCardsTable className="w-full min-w-[620px] text-left text-sm" data-testid="dispatch-trips-table">
             <thead className="border-b border-border bg-muted/40 text-xs text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">
@@ -105,7 +106,7 @@ export function FactoryLoadingDispatchSection({
               navigate={navigate}
               orderId={orderId}
             />
-          </table>
+          </MobileCardsTable>
         </div>
       )}
     </div>

@@ -11,6 +11,7 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { UpdateCategoriesTab } from "./import-stock-items/UpdateCategoriesTab";
 import { NewItemsTab } from "./ImportStockItemsNewItemsTab";
 import { useBarcodesTabState } from "./ImportStockItemsUseBarcodesTabState";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 const STOCK_IMPORT_TABS = ["items", "barcodes", "categories"] as const;
 type StockImportTab = (typeof STOCK_IMPORT_TABS)[number];
@@ -124,7 +125,7 @@ function BarcodesTab() {
           </CardHeader>
           <CardContent>
             <div className="border rounded-md overflow-auto max-h-96">
-              <table className="w-full">
+              <MobileCardsTable className="w-full">
                 <thead className="sticky top-0 z-30 bg-muted">
                   <tr className="border-b">
                     <th className="text-left p-2 text-sm font-medium w-8">#</th>
@@ -155,7 +156,7 @@ function BarcodesTab() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </MobileCardsTable>
               {rows.length > 200 && (
                 <div className="p-2 text-center text-sm text-muted-foreground border-t">
                   Showing first 200 of {rows.length} rows

@@ -75,7 +75,7 @@ export function BalesHistoryTable({
 }) {
   return (
     <div>
-      <Table>
+      <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 border-b border-border/60">
           <TableRow>
             <TableHead className="w-10">

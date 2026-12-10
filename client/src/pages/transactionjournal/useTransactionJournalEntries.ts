@@ -5,13 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 import { apiRequest } from "@/lib/queryClient";
 import { PeriodFilterValue } from "@/components/ui/period-filter";
-import type {
-  JournalPurchaseOrder,
-  JournalResponse,
-  JournalViewEntry,
-  JournalViewEntriesResponse,
-  VoucherDetail,
-} from "./types";
+import type { JournalResponse } from "./types";
 import type { useTransactionJournalFilterState } from "./useTransactionJournalFilterState";
 
 export const JOURNAL_PAGE_LIMIT = 50;
@@ -127,11 +121,6 @@ export function useTransactionJournalEntries({
     persistHiddenRows(next);
   }, [persistHiddenRows]);
 
-  // ── Detail dialog ──
-  const [detailId, setDetailId] = useState<number | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [entryBalances, setEntryBalances] = useState<Record<number, string>>({});
-
   // ── Build query string (memoized to avoid spurious refetches) ──
   const queryParamsStr = useMemo(() => {
     const p = new URLSearchParams({
@@ -167,74 +156,6 @@ export function useTransactionJournalEntries({
     queryKey: ["/api/global/transactions/voucher-types"],
   });
 
-  const { data: detailData, isLoading: detailLoading } = useQuery<VoucherDetail>({
-    queryKey: ["/api/global/transactions", detailId, "detail"],
-    queryFn: async () => {
-      const res = await fetch(`/api/global/transactions/${detailId}/detail`);
-      if (!res.ok) throw new Error("Not found");
-      return res.json();
-    },
-    enabled: !!detailId,
-  });
-
-  const { data: viewEntriesRaw, isLoading: viewEntriesLoading } = useQuery<JournalViewEntriesResponse>({
-    queryKey: ["/api/global/transactions", detailId, "view-entries"],
-    queryFn: async () => {
-      const res = await fetch(`/api/global/transactions/${detailId}/view-entries`);
-      if (!res.ok) throw new Error("Not found");
-      return res.json();
-    },
-    enabled: !!detailId && drawerOpen,
-  });
-
-  // Normalise view-entries response (may be array or { entries, purchaseOrder, items })
-  const viewEntries: JournalViewEntry[] = Array.isArray(viewEntriesRaw)
-    ? viewEntriesRaw
-    : (viewEntriesRaw?.entries ?? []);
-  const viewPurchaseOrder: JournalPurchaseOrder | null = Array.isArray(viewEntriesRaw)
-    ? null
-    : (viewEntriesRaw?.purchaseOrder ?? null);
-  const viewPurchaseItems: JournalViewEntry[] = Array.isArray(viewEntriesRaw) ? [] : (viewEntriesRaw?.items ?? []);
-
-  const openDetail = (id: number) => {
-    setEntryBalances({});
-    setDetailId(id);
-    setDrawerOpen(true);
-  };
-
-  // Fetch per-entry account balances for ledger entries when detail opens
-  useEffect(() => {
-    if (!drawerOpen || !detailData) return;
-    const entries = detailData.entries.filter((e) => e.ledgerAccountId || e.customerId);
-    if (entries.length === 0) return;
-    let cancelled = false;
-    (async () => {
-      const results: Record<number, string> = {};
-      await Promise.all(
-        entries.map(async (e) => {
-          try {
-            let url: string | null = null;
-            if (e.ledgerAccountId) {
-              url = `/api/accounts/ledger/${e.ledgerAccountId}/balance`;
-            } else if (e.customerId) {
-              url = `/api/customers/${e.customerId}/balance`;
-            }
-            if (!url) return;
-            const res = await fetch(url, { credentials: "include" });
-            if (!res.ok) return;
-            const data = await res.json();
-            if (!cancelled) results[e.id] = data.balance?.toString() ?? "0";
-          } catch {
-            /* ignore */
-          }
-        })
-      );
-      if (!cancelled) setEntryBalances(results);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [drawerOpen, detailData]);
   return {
     setPeriodFilter,
     setSelectedCos,
@@ -252,21 +173,11 @@ export function useTransactionJournalEntries({
     setShowHidden,
     toggleHideRow,
     clearHiddenRows,
-    drawerOpen,
-    setDrawerOpen,
-    entryBalances,
     data,
     error,
     isLoading,
     isFetching,
     refetch,
     voucherTypes,
-    detailData,
-    detailLoading,
-    viewEntriesLoading,
-    viewEntries,
-    viewPurchaseOrder,
-    viewPurchaseItems,
-    openDetail,
   };
 }

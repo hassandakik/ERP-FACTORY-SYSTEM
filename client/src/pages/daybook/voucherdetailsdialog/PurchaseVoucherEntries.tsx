@@ -10,6 +10,7 @@ import { compareItemNamesAZ } from "@/lib/itemNameSort";
 import type { ViewVoucherEntry } from ".././types";
 import type { PurchaseOrderDialogData } from "./types";
 import { purchaseOrderLinks } from "./purchaseOrderLinks";
+import { PurchaseAccountingEntries, purchaseAccountingEntries } from "./PurchaseAccountingEntries";
 
 export function PurchaseVoucherEntries({
   viewVoucherEntries,
@@ -19,6 +20,9 @@ export function PurchaseVoucherEntries({
   formatAmount,
   onOpenChange,
   navigate,
+  readOnlyPreview = false,
+  showAccountingEntries = false,
+  entryBalances = {},
 }: {
   viewVoucherEntries: ViewVoucherEntry[];
   purchaseOrderData: PurchaseOrderDialogData | null;
@@ -27,10 +31,20 @@ export function PurchaseVoucherEntries({
   formatAmount: (amt: number | string | null | undefined) => string;
   onOpenChange: (open: boolean) => void;
   navigate: (path: string) => void;
+  readOnlyPreview?: boolean;
+  showAccountingEntries?: boolean;
+  entryBalances?: Record<number, string>;
 }) {
   const purchaseItems = viewVoucherEntries
     .filter((e) => e.isPurchaseItem)
     .sort((a, b) => compareItemNamesAZ(a.stockItemName || a.accountName, b.stockItemName || b.accountName));
+  const showPosting = showAccountingEntries && !isPOSUser;
+  const supplierBalanceInPosting =
+    showPosting &&
+    !!purchaseOrderData?.supplierId &&
+    purchaseAccountingEntries(viewVoucherEntries).some(
+      (entry) => entry.supplierId === purchaseOrderData.supplierId && entryBalances[entry.id] !== undefined
+    );
   const totalQty = purchaseItems.reduce((sum: number, e) => sum + parseFloat(e.quantity || "0"), 0);
   const charges = purchaseOrderData
     ? [
@@ -53,7 +67,7 @@ export function PurchaseVoucherEntries({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b bg-muted/20">
           <div>
             <p className="font-semibold text-sm">{purchaseOrderData.supplierName || "Unknown Supplier"}</p>
-            {!isPOSUser && poSupplierBalance != null && (
+            {!isPOSUser && !supplierBalanceInPosting && poSupplierBalance != null && (
               <p className="text-xs text-muted-foreground">
                 Balance:{" "}
                 <span className="font-mono">
@@ -74,45 +88,48 @@ export function PurchaseVoucherEntries({
               </p>
             )}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              size="sm"
-              onClick={() => {
-                onOpenChange(false);
-                navigate(links.open);
-              }}
-              data-testid="button-open-po"
-            >
-              Open
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                window.open(links.compare, "_blank", "noopener,noreferrer");
-              }}
-              data-testid="button-compare-po"
-            >
-              Compare
-            </Button>
-            {!isPOSUser && (
+          {!readOnlyPreview && (
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                size="sm"
+                onClick={() => {
+                  onOpenChange(false);
+                  navigate(links.open);
+                }}
+                data-testid="button-open-po"
+              >
+                Open
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  onOpenChange(false);
-                  navigate(links.edit);
+                  window.open(links.compare, "_blank", "noopener,noreferrer");
                 }}
-                data-testid="button-edit-po"
+                data-testid="button-compare-po"
               >
-                Edit PO
+                Compare
               </Button>
-            )}
-          </div>
+              {!isPOSUser && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    onOpenChange(false);
+                    navigate(links.edit);
+                  }}
+                  data-testid="button-edit-po"
+                >
+                  Edit PO
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )}
+      {showPosting && <PurchaseAccountingEntries entries={viewVoucherEntries} entryBalances={entryBalances} />}
       {/* Items table */}
-      <Table>
+      <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
             <TableHead>Item Name</TableHead>

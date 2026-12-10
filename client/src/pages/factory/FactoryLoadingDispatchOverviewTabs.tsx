@@ -12,6 +12,7 @@ import type { DispatchTrip } from "@/pages/factory/FactoryLoadingDispatchTripEdi
 import type { TripFilter } from "@/pages/factory/FactoryLoadingDispatchTripEditor";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { DispatchList } from "@/pages/factory/FactoryLoadingDispatchTripEditor";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export type State = ReturnType<typeof useFactoryLoadingDispatchState>;
 
@@ -129,7 +130,7 @@ export function FactoryLoadingDispatchOverviewTabs({
                   </div>
                   {finance.data.charges.length ? (
                     <div className="overflow-x-auto rounded-xl border border-border">
-                      <table className="w-full min-w-[560px] text-left text-sm">
+                      <MobileCardsTable className="w-full min-w-[560px] text-left text-sm">
                         <thead className="bg-muted/40 text-xs text-muted-foreground">
                           <tr>
                             <th className="p-3">Charge</th>
@@ -159,7 +160,7 @@ export function FactoryLoadingDispatchOverviewTabs({
                             </tr>
                           ))}
                         </tbody>
-                      </table>
+                      </MobileCardsTable>
                     </div>
                   ) : (
                     <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">

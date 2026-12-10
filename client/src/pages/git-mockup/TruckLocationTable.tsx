@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { truckSuppliedBy } from "./gitTruckHeaders";
 import { STATUS_BADGE as STATUS_BADGE_MAP } from "./types";
 import type { useTabTruckLocationModel } from "./TabTruckLocationModel";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLocationModel> }) {
   return (
@@ -12,7 +13,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
       data-testid="git-trucks-table"
     >
       <div className="w-full overflow-x-auto">
-        <table className="w-full min-w-[860px] border-collapse text-xs">
+        <MobileCardsTable className="w-full min-w-[860px] border-collapse text-xs">
           <thead>
             <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:bg-[#20223c] dark:text-slate-200">
               <th className="px-3 py-3 text-center">{m.columnMenus.render("container", "desktop")}</th>
@@ -101,7 +102,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
               return [shopHeader, ...supplierRows];
             })}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
     </div>
   );

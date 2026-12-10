@@ -4,10 +4,14 @@ import { storage } from "../../storage";
 import { calculateHassanPriceMetrics } from "./hassan-price";
 import { stockItems, stockItemLocationPrices, locationPriceGroups, salesItems, users } from "@shared/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import type { Request, Response } from "express";
+export type VoucherViewScope = { id: number; companyId?: number; role?: string; userId?: string };
+export type VoucherViewResponder = {
+  json: (body: unknown) => unknown;
+  status: (status: number) => VoucherViewResponder;
+};
 
-export async function loadVoucherViewEntries(req: Request, res: Response) {
-  const id = parseInt(req.params.id);
+export async function loadVoucherViewEntries(scope: VoucherViewScope, res: VoucherViewResponder) {
+  const { id, companyId, role: userRole, userId } = scope;
   if (isNaN(id)) {
     return { done: true as const, value: res.status(400).json({ message: "Invalid voucher ID" }) };
   }
@@ -18,7 +22,7 @@ export async function loadVoucherViewEntries(req: Request, res: Response) {
     return { done: true as const, value: res.status(404).json({ message: "Voucher not found" }) };
   }
 
-  if (voucher.companyId !== req.session.currentCompanyId) {
+  if (voucher.companyId !== companyId) {
     return {
       done: true as const,
       value: res.status(403).json({
@@ -32,13 +36,12 @@ export async function loadVoucherViewEntries(req: Request, res: Response) {
 
   // For Sales vouchers, also get sales items
   if (voucher.voucherType === "Sales") {
-    const userRole = req.session.currentRole;
     const isPOSUser = userRole === "POS";
 
     // Check ERP hidden field restrictions for non-POS users
     let hideSalesCostForErpUser = false;
     if (!isPOSUser) {
-      const currentUserId = req.user?.id ? String(req.user.id) : null;
+      const currentUserId = userId;
       if (currentUserId) {
         const [userProfile] = await db
           .select({ hiddenErpCostFields: users.hiddenErpCostFields })

@@ -9,7 +9,12 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ company: {} as Record<string, unknown>, reportOptions: vi.fn() }));
+const state = vi.hoisted(() => ({
+  company: {} as Record<string, unknown>,
+  reportOptions: vi.fn(),
+  fromDate: undefined as string | undefined,
+  toDate: undefined as string | undefined,
+}));
 
 vi.mock("@/pages/useNetProfitDetailsState", () => ({
   useNetProfitDetailsState: (...options: unknown[]) => {
@@ -21,15 +26,15 @@ vi.mock("@/pages/useNetProfitDetailsState", () => ({
         forUsTotal: 100,
         onUsTotal: 40,
         netPosition: 60,
-        forUs: { accounts: [] },
-        onUs: { accounts: [] },
+        forUs: { accounts: [{ name: "Customer asset", category: "Customers", value: 100 }] },
+        onUs: { accounts: [{ name: "Customer liability", category: "Customers", value: 40 }] },
         equity: { total: 25, accounts: [] },
       },
       displayLayout: undefined,
       downloadExcel: () => {},
       error: null,
       formatAmount: (value: number) => String(value),
-      fromDate: undefined,
+      fromDate: state.fromDate,
       fxHistorySide: null,
       isFiltered: false,
       isLoading: false,
@@ -41,7 +46,7 @@ vi.mock("@/pages/useNetProfitDetailsState", () => ({
       selectedCompany: state.company,
       sendWhatsApp: () => {},
       setFxHistorySide: () => {},
-      toDate: undefined,
+      toDate: state.toDate,
     };
   },
 }));
@@ -56,11 +61,21 @@ vi.mock("@/pages/NetProfitFormulaCard", () => ({ NetProfitFormulaCard: () => nul
 
 import NetProfitDetails from "@/pages/NetProfitDetails";
 import * as companyContext from "@/contexts/CompanyContext";
+import * as currencyContext from "@/contexts/CurrencyContext";
 
 // A spy on the real context module (no vi.mock) supplies the selected company.
 vi.spyOn(companyContext, "useCompany").mockImplementation(() => ({ selectedCompany: state.company }) as never);
 
-afterEach(() => cleanup());
+vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
+  () => ({ formatAmount: (value: number) => String(value) }) as never
+);
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  state.fromDate = undefined;
+  state.toDate = undefined;
+});
 
 function show(company: Record<string, unknown>, me: Record<string, unknown>) {
   state.company = company;
@@ -114,6 +129,121 @@ describe("Net Position details visibility", () => {
     );
   });
 
+  it("shows today’s Sales Report profit separately from the current balance for any ERP company", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, 12, 0, 0));
+    const fetch = vi.fn().mockResolvedValue(
+      Response.json({
+        totals: { totalSales: 16910, totalCost: 14933.68, costProfit: 1976.32 },
+      })
+    );
+    vi.stubGlobal("fetch", fetch);
+    try {
+      show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
+      const sales = await screen.findByTestId("erp-net-position-sales-profit");
+      expect(sales).toHaveTextContent("1976.32");
+      expect(sales).toHaveTextContent("not the Net Position balance");
+      const url = new URL(String(fetch.mock.calls[0]?.[0]), "https://erp.test");
+      expect(url.pathname).toBe("/api/sales-report/summary");
+      expect(url.searchParams.get("startDate")).toBe("2026-12-09");
+      expect(url.searchParams.get("endDate")).toBe("2026-12-09");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reads the selected period for another ERP company, including zero profit", async () => {
+    state.fromDate = "2026-12-01";
+    state.toDate = "2026-12-08";
+    const fetch = vi.fn().mockResolvedValue(Response.json({ totals: { totalSales: 0, totalCost: 0, costProfit: 0 } }));
+    vi.stubGlobal("fetch", fetch);
+    show({ id: 19, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    const sales = await screen.findByTestId("erp-net-position-sales-profit");
+    expect(sales).toHaveTextContent("Sales Cost Profit for the selected period");
+    const url = new URL(String(fetch.mock.calls[0]?.[0]), "https://erp.test");
+    expect(url.searchParams.get("startDate")).toBe("2026-12-01");
+    expect(url.searchParams.get("endDate")).toBe("2026-12-08");
+  });
+
+  it.each([
+    ["-9.28", "liability", "-$9.28", "text-rose-600"],
+    ["9.28", "asset", "+$9.28", "text-emerald-600"],
+    ["0.00", "neutral", "$0.00", null],
+    [null, "neutral", null, null],
+  ])("places a %s inventory impact on the %s side, outside both totals", async (netEffectUsd, side, amount, color) => {
+    const fetch = vi.fn((url: string) =>
+      Promise.resolve(
+        url.includes("inventoryReconciliation=1")
+          ? Response.json({
+              companyId: 1,
+              day: "2026-12-09",
+              status: "available",
+              netEffectUsd,
+              rows:
+                netEffectUsd != null
+                  ? [
+                      {
+                        id: "s1",
+                        kind: "sale",
+                        effectUsd: "96.76",
+                        code: "GR1472",
+                        name: "Skirt",
+                        location: "Hadi 3",
+                        reference: "SV-308",
+                      },
+                      {
+                        id: "r1",
+                        kind: "receipt",
+                        effectUsd: "-106.04",
+                        code: "HMD12086",
+                        name: "Pant",
+                        location: "Hadi 2",
+                        reference: "BMOU6971448",
+                      },
+                    ]
+                  : [],
+            })
+          : Response.json({})
+      )
+    );
+    vi.stubGlobal("fetch", fetch);
+    show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    await screen.findByText("2026-12-09");
+    const view = screen.getByTestId("erp-inventory-shortage-ledger");
+    expect(view).toHaveAttribute("data-side", side);
+    expect(screen.getAllByTestId("erp-inventory-shortage-ledger")).toHaveLength(1);
+    const assets = screen.getByTestId("card-assets");
+    const liabilities = screen.getByTestId("card-liabilities");
+    expect(assets).toHaveTextContent("100");
+    expect(liabilities).toHaveTextContent("40");
+    if (side === "neutral") {
+      expect(assets).not.toContainElement(view);
+      expect(liabilities).not.toContainElement(view);
+    } else {
+      const panel = side === "asset" ? assets : liabilities;
+      const other = side === "asset" ? liabilities : assets;
+      expect(panel).toContainElement(view);
+      expect(other).not.toContainElement(view);
+      const total = screen.getByText(side === "asset" ? "Total Assets" : "Total Liabilities");
+      expect(view.nextElementSibling).toBe(total.parentElement);
+      if (side === "liability") {
+        const gc = screen.getByTestId("gc-lshi-movement");
+        expect(panel).toContainElement(gc);
+        expect(view.previousElementSibling).toBe(gc);
+        expect(gc.previousElementSibling).toHaveTextContent("Customers");
+      } else {
+        expect(view.previousElementSibling).toHaveTextContent("Customers");
+      }
+    }
+    expect(view).not.toHaveAttribute("open");
+    if (amount) {
+      const summary = view.querySelector("summary");
+      expect(summary).toHaveTextContent(amount);
+      if (color) expect(summary?.querySelector(".tabular-nums")).toHaveClass(color);
+    }
+    expect(view).toHaveTextContent("Not included in either total");
+  });
+
   it("shows Partner Capital / Equity only for a supplier-partner company", () => {
     show({ id: 1, role: "Admin", companyType: "supplier_partner" }, { role: "Admin" });
     expect(equity()).not.toBeNull();
@@ -122,7 +252,47 @@ describe("Net Position details visibility", () => {
     for (const companyType of ["erp", "factory", undefined]) {
       show({ id: 1, role: "Admin", companyType }, { role: "Admin" });
       expect(equity(), String(companyType)).toBeNull();
+      if (companyType !== "erp") expect(screen.queryByTestId("erp-net-position-sales-profit")).toBeNull();
       cleanup();
     }
+  });
+});
+
+describe("GC–LSHI movement in Net Position", () => {
+  it("shows the signed movement and voucher separately from the totals, through the selected end date", async () => {
+    state.toDate = "2026-12-09";
+    const fetch = vi.fn(async (request: string) => {
+      const url = new URL(request, "https://erp.test");
+      if (url.pathname !== "/api/stats/net-position/gc-lshi-movement") return Response.json({});
+      expect(url.searchParams.get("asOf")).toBe("2026-12-09");
+      expect(url.searchParams.get("expectedCompany")).toBe("1");
+      return Response.json({
+        companyId: 1,
+        startDate: "2026-12-09",
+        asOf: "2026-12-09",
+        netPayableUsd: 300,
+        count: 1,
+        vouchers: [
+          { id: 123, number: "GC-CASH-123", date: "2026-12-09", description: "Cash received", movementUsd: 300 },
+        ],
+      });
+    });
+    vi.stubGlobal("fetch", fetch);
+    show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    const row = await screen.findByTestId("gc-lshi-movement");
+    await waitFor(() => expect(row).toHaveTextContent("$300.00 owed"));
+    expect(row).toHaveTextContent("Not included in Net Position totals");
+    expect(screen.getByTestId("card-liabilities")).toContainElement(row);
+    expect(screen.getAllByTestId("gc-lshi-movement")).toHaveLength(1);
+    expect(screen.getByText("GC-CASH-123")).toHaveAttribute("href", "/voucher-detail/123");
+  });
+
+  it("does not request the Lubumbashi movement in another company", async () => {
+    const fetch = vi.fn(async (_request: string) => Response.json({}));
+    vi.stubGlobal("fetch", fetch);
+    show({ id: 19, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(fetch.mock.calls.some(([url]) => String(url).includes("gc-lshi-movement"))).toBe(false);
+    expect(screen.queryByTestId("gc-lshi-movement")).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import type { AgentDutySummary } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { fmt, fmtD } from "./helpers";
 import { Building2 } from "lucide-react";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 /** A projection only: do not mount AgentCard's mutations or prepaid repair effects for viewers. */
 export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
@@ -56,7 +57,7 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
         </div>
       </div>
       <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
-        <table className="w-full text-xs text-left">
+        <MobileCardsTable className="w-full text-xs text-left">
           <thead className="bg-slate-100 text-slate-700 dark:bg-violet-950/60 dark:text-violet-100">
             <tr>
               <th className="p-2">Container</th>
@@ -86,7 +87,7 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
               </tr>
             )}
           </tbody>
-        </table>
+        </MobileCardsTable>
       </div>
     </section>
   );

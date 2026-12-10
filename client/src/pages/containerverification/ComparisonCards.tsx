@@ -74,7 +74,7 @@ function BreakdownCard({
           <p className="text-sm text-muted-foreground text-center py-4">None</p>
         ) : (
           <div className="max-h-[400px] overflow-y-auto">
-            <Table>
+            <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>{headings}</TableRow>
               </TableHeader>

@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { readActiveCompanyScope } from "@/lib/progressivePagination";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface ReconciliationResponse {
   planId: number;
@@ -237,7 +238,7 @@ export function ContainerPlannerReconciliation({ planId, onPlanChanged }: Props)
 
       {driftProducts.length > 0 && (
         <div className="mt-3 overflow-auto rounded-md border">
-          <table
+          <MobileCardsTable
             className="w-full min-w-[760px] border-collapse text-xs"
             data-testid="container-plan-reconciliation-table"
           >
@@ -277,7 +278,7 @@ export function ContainerPlannerReconciliation({ planId, onPlanChanged }: Props)
                 </tr>
               ))}
             </tbody>
-          </table>
+          </MobileCardsTable>
         </div>
       )}
 

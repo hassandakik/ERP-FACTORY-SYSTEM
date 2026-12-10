@@ -47,7 +47,7 @@ export function registerSupplierProformaExportRoutes(app: Express, requireAuth: 
 
         // ── Workbook ───────────────────────────────────────────────────────────
         const wb = new ExcelJS.Workbook();
-        wb.creator = "HMD ERP";
+        wb.creator = "Dakzo Systems ERP";
         wb.created = new Date();
 
         const ws = wb.addWorksheet("Proforma", {
