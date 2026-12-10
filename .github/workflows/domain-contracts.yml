@@ -27,7 +27,7 @@ concurrency:
 jobs:
   paths:
     name: Detect contract changes
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -242,7 +242,7 @@ jobs:
       !cancelled()
       && ((github.event_name == 'pull_request' && needs.paths.outputs.offline != 'false')
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'offline')))
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 60
     permissions:
       contents: read
@@ -361,7 +361,7 @@ jobs:
       !cancelled()
       && ((github.event_name == 'pull_request' && github.base_ref == 'main' && needs.paths.outputs.stock-transfer != 'false')
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'stock-transfer')))
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -448,7 +448,7 @@ jobs:
       !cancelled()
       && ((github.event_name == 'pull_request' && github.base_ref == 'main' && needs.paths.outputs.intercompany != 'false')
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'intercompany')))
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -605,7 +605,7 @@ jobs:
       !cancelled()
       && ((github.event_name == 'pull_request' && needs.paths.outputs.engineering != 'false')
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'engineering')))
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -708,7 +708,7 @@ jobs:
       !cancelled()
       && ((github.event_name == 'pull_request' && github.base_ref == 'main' && needs.paths.outputs.posting-postgres != 'false')
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'posting-postgres')))
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 40
     permissions:
       contents: read

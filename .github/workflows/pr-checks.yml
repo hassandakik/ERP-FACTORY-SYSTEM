@@ -39,7 +39,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     outputs:
       repo_audits: ${{ steps.filter.outputs.repo_audits }}
@@ -86,7 +86,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 20
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
@@ -202,7 +202,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 20
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
@@ -258,7 +258,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 20
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
@@ -340,7 +340,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 20
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
@@ -402,7 +402,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -551,7 +551,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
@@ -627,7 +627,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     # The 805-file frontend suite with coverage takes about 30 minutes of test
     # time on a hosted runner, so 35 minutes cancelled it mid-run.
     timeout-minutes: 60
@@ -706,7 +706,7 @@ jobs:
       - frontend-tests
       - architecture-census
       - architecture-regression
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
@@ -761,7 +761,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 15
     steps:
       - name: Require complete change classification
@@ -846,7 +846,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     steps:
       - name: Checkout repository
@@ -906,7 +906,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     # The authenticated browser smokes take about an hour on a hosted runner.
     timeout-minutes: 90
     services:
@@ -1113,12 +1113,13 @@ jobs:
     if: |-
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'actions-quality')))
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     permissions:
       contents: read
     env:
       ACTIONLINT_VERSION: "1.7.12"
-      ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+      ACTIONLINT_SHA256_AMD64: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+      ACTIONLINT_SHA256_ARM64: "325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6"
       PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -1132,11 +1133,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          case "$RUNNER_ARCH" in
+            X64) arch=amd64; sha="$ACTIONLINT_SHA256_AMD64" ;;
+            ARM64) arch=arm64; sha="$ACTIONLINT_SHA256_ARM64" ;;
+            *) echo "Unsupported runner architecture: $RUNNER_ARCH" >&2; exit 1 ;;
+          esac
+          archive="actionlint_${ACTIONLINT_VERSION}_linux_${arch}.tar.gz"
           curl --fail --silent --show-error --location \
             --output "$archive" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
-          echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check --strict
+          echo "${sha}  ${archive}" | sha256sum --check --strict
           tar -xzf "$archive" actionlint
           ./actionlint -version
 
@@ -1171,7 +1177,7 @@ jobs:
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'actions-quality')))
       && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     permissions:
       actions: read
       contents: read
@@ -1204,7 +1210,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 15
     steps:
       - name: Checkout repository with baseline history
@@ -1248,7 +1254,7 @@ jobs:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     permissions:
       contents: read
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     steps:
       - name: Harden Runner (audit mode)
@@ -1283,7 +1289,7 @@ jobs:
     if: github.event_name == 'pull_request' && github.head_ref == 'refactor/system-architecture-god-file-elimination'
     permissions:
       contents: read
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -1346,7 +1352,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     services:
       postgres:

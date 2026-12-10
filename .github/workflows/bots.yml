@@ -18,7 +18,7 @@ jobs:
   inspect:
     name: Verify Dependabot update with read-only token
     if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.draft == false
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -57,7 +57,7 @@ jobs:
     if: |-
       needs.inspect.outputs.trusted == 'true'
       && (needs.inspect.outputs.update_type == 'version-update:semver-patch' || needs.inspect.outputs.update_type == 'version-update:semver-minor')
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     permissions:
       # These are needed only for gh pr merge --auto; no third-party code runs here.

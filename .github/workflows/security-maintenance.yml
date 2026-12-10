@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     container:
       image: semgrep/semgrep:1.184.0@sha256:cc1b68266f267878b39739373ea9985b9a78e5d64497dd875c8de100b22695ed
@@ -58,7 +58,7 @@ jobs:
       || github.event_name == 'push'
       || github.event.schedule == '17 7 * * 2'
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'scorecards'))
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     permissions:
       # Scorecard metadata reads must be explicit; do not use read-all.
       contents: read
@@ -130,7 +130,7 @@ jobs:
     if: |-
       github.event.schedule == '37 5 * * 1'
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'actions-quality'))
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     permissions:
       actions: read
       contents: read

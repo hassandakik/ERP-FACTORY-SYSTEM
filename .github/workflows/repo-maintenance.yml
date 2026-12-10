@@ -46,7 +46,7 @@ jobs:
   paths:
     name: Detect changed paths
     if: github.event_name == 'pull_request' || github.event_name == 'push'
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -98,7 +98,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     env:
       PRODUCTION_HEALTH_URL: ${{ secrets.PRODUCTION_HEALTH_URL }}
@@ -132,7 +132,7 @@ jobs:
     if: |-
       ((github.event_name == 'schedule' && (github.event.schedule == '43 4 * * *'))
       || (github.event_name == 'workflow_dispatch' && inputs.only == 'repository-janitor'))
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     # The single mutation job needs write only to delete exact verified branch refs.
     permissions:
       contents: write
@@ -171,7 +171,7 @@ jobs:
     if: |-
       ((github.event_name == 'schedule' && (github.event.schedule == '43 4 * * *'))
       || (github.event_name == 'workflow_dispatch' && inputs.only == 'repository-janitor'))
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     permissions:
       contents: read
       pull-requests: read
@@ -215,7 +215,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 20
     steps:
       - name: Checkout repository
@@ -266,7 +266,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 20
     steps:
       - name: Harden Runner (audit mode)
@@ -314,7 +314,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 20
     steps:
       - name: Harden Runner (audit mode)
@@ -356,7 +356,7 @@ jobs:
       contents: read
       pull-requests: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
@@ -484,7 +484,7 @@ jobs:
   source-line-report:
     name: Count tracked source file lines
     if: github.event_name == 'workflow_dispatch' && inputs.only == 'source-line-report'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     permissions:
       contents: read
     steps:

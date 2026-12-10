@@ -30,7 +30,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     # Even without the duplicated coverage pass this job is long: a 13-minute
     # browser smoke plus a ~70-minute backend --complete, before the smoke
     # sweep and the frontend passes. 90 left nothing spare.

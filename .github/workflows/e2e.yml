@@ -28,7 +28,7 @@ jobs:
   paths:
     name: Detect changed paths
     if: github.event_name == 'pull_request' || github.event_name == 'push'
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -149,7 +149,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 35
     services:
       postgres:
@@ -253,7 +253,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     services:
       postgres:
@@ -397,7 +397,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 35
     services:
       postgres:
@@ -519,7 +519,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 10
     steps:
       - name: Harden Runner (audit mode)
@@ -625,7 +625,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 25
     steps:
       - name: Harden runner
@@ -696,7 +696,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 15
     steps:
       - name: Checkout repository with baseline history
@@ -741,7 +741,7 @@ jobs:
     permissions:
       contents: read
 
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     services:
       postgres:

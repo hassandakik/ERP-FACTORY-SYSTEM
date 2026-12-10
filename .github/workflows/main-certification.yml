@@ -27,7 +27,7 @@ jobs:
   # aggregates every component, and "publish" is unchanged.
   verify:
     name: Verify exact main SHA
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -86,7 +86,7 @@ jobs:
   static:
     name: Static and build checks
     needs: verify
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -159,7 +159,7 @@ jobs:
     # together as the suite grows; a shard took 7-9 minutes at ~1,500 files.
     name: Backend verification (${{ matrix.shard }}/8)
     needs: verify
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -266,7 +266,7 @@ jobs:
   backend-coverage:
     name: Backend coverage floors
     needs: backend
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -308,7 +308,7 @@ jobs:
   smoke:
     name: API smoke sweep
     needs: verify
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -399,7 +399,7 @@ jobs:
   frontend:
     name: Frontend verification and coverage
     needs: verify
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     # This job runs the same full frontend coverage suite as PR Checks.
     timeout-minutes: 60
     permissions:
@@ -441,7 +441,7 @@ jobs:
     name: Application Certification
     needs: [verify, static, backend, backend-coverage, smoke, frontend]
     if: always()
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -497,7 +497,7 @@ jobs:
     name: Publish authoritative certification status
     needs: certify
     if: always()
-    runs-on: ubuntu-26.04
+    runs-on: ${{ vars.LINUX_RUNNER || 'self-hosted' }}
     timeout-minutes: 5
     permissions:
       statuses: write
