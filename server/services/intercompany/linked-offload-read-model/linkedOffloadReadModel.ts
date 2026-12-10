@@ -50,6 +50,14 @@ export async function readLinkedOffloadDetail(
       hold: linkedReceiptEffectiveHold,
       stockSuspended: linkedReceiptEffectiveStockSuspended,
       accountingBasis: r.accountingBasis,
+      hasGitDateOnlyEvidence: sql<boolean>`public.erp_git_receipt_v2_date_only_eligible(${r.destinationCompanyId},${r.id})`,
+      gitDateOnlyApplied: sql<boolean>`EXISTS (
+        SELECT 1 FROM public.intercompany_audit_events a
+        WHERE a.event_key='ic-linked-receipt-lifecycle:'||${r.id}::text||':2'
+          AND a.event_type='intercompany-linked-receipt-lifecycle'
+          AND a.relationship_id=${r.relationshipId} AND a.source_company_id=${t.sourceCompanyId}
+          AND a.payload->>'mode'='git-v2-date-only'
+      )`,
       hasExactCorrectionEvidence: sql<boolean>`EXISTS (
         SELECT 1 FROM public.intercompany_audit_events a
         WHERE a.event_key='ic-destination-stock-received:' || ${r.id}::text
@@ -147,7 +155,9 @@ export async function readLinkedOffloadDetail(
     optional: receipt.suspended,
     linkedReceiptLifecycleVersion: receipt.lifecycleVersion,
     linkedReceiptCorrectionAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && receipt.hasExactCorrectionEvidence,
-    linkedReceiptHoldAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0",
+    linkedReceiptGitDateOnlyAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" &&
+      receipt.lifecycleVersion === 1 && receipt.hasGitDateOnlyEvidence,
+    linkedReceiptHoldAvailable: process.env.LINKED_RECEIPT_CORRECTION_ENABLED !== "0" && !receipt.gitDateOnlyApplied,
     linkedReceiptHold: receipt.hold === true,
     linkedReceiptPeriodic: receipt.accountingBasis === "historical-periodic",
     linkedReceiptStockSuspended: receipt.stockSuspended,
