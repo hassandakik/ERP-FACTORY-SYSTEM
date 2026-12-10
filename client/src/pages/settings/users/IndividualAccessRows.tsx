@@ -15,7 +15,7 @@ function AccessBadge({ allowed, label, tr }: { allowed: boolean; label: string; 
       variant="outline"
       className={cn(
         "text-[11px] font-normal",
-        allowed ? "border-emerald-300 text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"
+        allowed ? "border-transparent bg-success-soft text-success-soft-foreground" : "text-muted-foreground"
       )}
     >
       {label}: {allowed ? tr("allowed") : tr("denied")}

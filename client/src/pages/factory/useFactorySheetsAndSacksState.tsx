@@ -216,9 +216,9 @@ export function useFactorySheetsAndSacksState({ embedded = false }: EmbeddablePa
       variant="secondary"
       className={
         type === "Sheet"
-          ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+          ? "border-transparent bg-info-soft text-info-soft-foreground"
           : type === "Sack"
-            ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+            ? "border-transparent bg-warning-soft text-warning-soft-foreground"
             : "bg-muted text-muted-foreground"
       }
     >

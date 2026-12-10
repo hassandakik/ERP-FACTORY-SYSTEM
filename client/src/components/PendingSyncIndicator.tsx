@@ -48,11 +48,7 @@ function PendingSyncIndicatorInner({ className = "" }: PendingSyncIndicatorProps
       )}
 
       {isOnline && isSyncing && (
-        <Badge
-          variant="outline"
-          className="gap-1 border-blue-500/30 bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 text-[11px]"
-          data-testid="pending-sync-indicator"
-        >
+        <Badge variant="info" className="gap-1 text-[11px]" data-testid="pending-sync-indicator">
           <RefreshCw className="h-3 w-3 animate-spin" />
           Syncing{pendingCount > 0 ? ` (${pendingCount})` : ""}
         </Badge>

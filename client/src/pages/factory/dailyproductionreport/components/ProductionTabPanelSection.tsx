@@ -32,10 +32,7 @@ export function ProductionTabPanelSection({
             Original Batches
           </CardTitle>
           {!isLoading && data && (
-            <Badge
-              variant="secondary"
-              className="text-xs bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 no-default-active-elevate"
-            >
+            <Badge variant="warning" className="text-xs no-default-active-elevate">
               {data.rawMaterial.totalBatches} {data.rawMaterial.totalBatches === 1 ? "batch" : "batches"}
             </Badge>
           )}
@@ -68,10 +65,7 @@ export function ProductionTabPanelSection({
             Bales Produced
           </CardTitle>
           {!isLoading && data && (
-            <Badge
-              variant="secondary"
-              className="text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 no-default-active-elevate"
-            >
+            <Badge variant="info" className="text-xs no-default-active-elevate">
               QTY
             </Badge>
           )}
@@ -129,8 +123,8 @@ export function ProductionTabPanelSection({
           </CardTitle>
           {!isLoading && data && (
             <Badge
-              variant="secondary"
-              className="text-xs bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 no-default-active-elevate"
+              variant="destructive"
+              className="bg-destructive-soft text-destructive border-transparent text-xs no-default-active-elevate"
             >
               QTY
             </Badge>

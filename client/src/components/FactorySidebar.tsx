@@ -184,8 +184,8 @@ export function FactorySidebar({
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-orange-500" />
               <span className="flex-1 leading-tight">Conflicts</span>
               <Badge
-                variant="outline"
-                className="text-xs min-w-5 justify-center border-orange-500/40 bg-orange-50 dark:bg-orange-950/30 text-orange-700 dark:text-orange-400"
+                variant="warning"
+                className="text-xs min-w-5 justify-center"
                 data-testid="badge-factory-conflict-count"
               >
                 {conflictCount}

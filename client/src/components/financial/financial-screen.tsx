@@ -1,9 +1,8 @@
 import * as React from "react";
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { HorizontalScrollRegion, ResponsiveActions, ResponsiveToolbar } from "@/components/ui/responsive-accessibility";
 import { cn } from "@/lib/utils";
+import { StatCard } from "@/components/StatCard";
 
 type FinancialScreenProps = React.HTMLAttributes<HTMLElement> & {
   as?: "main" | "section" | "div";
@@ -116,29 +115,19 @@ export function FinancialSummaryCard({
   className,
   ...props
 }: FinancialSummaryCardProps) {
-  const TrendIcon = trend === "up" ? ArrowUpRight : trend === "down" ? ArrowDownRight : Minus;
+  const statTone = tone === "default" ? "primary" : tone === "destructive" ? "destructive" : tone;
   return (
-    <Card className={cn("min-w-0", className)} {...props}>
-      <CardHeader className="space-y-1 p-4 pb-2 sm:p-6 sm:pb-2">
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className={cn("wrap-break-word text-xl font-semibold tabular-nums sm:text-2xl", toneClasses[tone])}>
-          {value}
-        </CardTitle>
-      </CardHeader>
-      {description || trendLabel ? (
-        <CardContent className="px-4 pb-4 pt-0 sm:px-6 sm:pb-6">
-          {trendLabel ? (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <TrendIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{trendLabel}</span>
-            </div>
-          ) : null}
-          {description ? (
-            <p className="mt-1 wrap-break-word text-xs leading-5 text-muted-foreground">{description}</p>
-          ) : null}
-        </CardContent>
-      ) : null}
-    </Card>
+    <StatCard
+      title={label}
+      value={value}
+      change={trendLabel}
+      changeType={trend === "up" ? "positive" : trend === "down" ? "negative" : "neutral"}
+      hint={description}
+      tone={statTone}
+      valueTone={tone === "success" || tone === "warning" || tone === "destructive" ? tone : "default"}
+      className={className}
+      data-testid={(props as { "data-testid"?: string })["data-testid"]}
+    />
   );
 }
 

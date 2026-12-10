@@ -1,7 +1,6 @@
 import * as React from "react";
 import { AlertTriangle, CheckCircle2, Info, PackageSearch, Warehouse, type LucideIcon } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/card";
 import {
   HorizontalScrollRegion,
   ResponsiveActions,
@@ -9,6 +8,7 @@ import {
   SkipLink,
 } from "@/components/ui/responsive-accessibility";
 import { cn } from "@/lib/utils";
+import { StatCard } from "@/components/StatCard";
 
 type OperationsScreenProps = React.HTMLAttributes<HTMLElement> & {
   skipLinkLabel?: string;
@@ -132,26 +132,21 @@ export function OperationsMetricCard({
   label,
   value,
   detail,
-  icon: Icon = PackageSearch,
+  icon = PackageSearch,
   emphasize = false,
   className,
   ...props
 }: OperationsMetricCardProps) {
   return (
-    <Card className={cn("min-w-0", emphasize && "border-[hsl(var(--module-factory)/0.45)]", className)} {...props}>
-      <CardContent className="flex items-start justify-between gap-3 p-4 sm:gap-4 sm:p-5">
-        <div className="min-w-0 flex-1">
-          <p className="wrap-break-word text-sm font-medium text-muted-foreground">{label}</p>
-          <div className="mt-1 wrap-break-word text-xl font-semibold tabular-nums text-foreground sm:text-2xl">
-            {value}
-          </div>
-          {detail ? <div className="mt-1 wrap-break-word text-xs leading-5 text-muted-foreground">{detail}</div> : null}
-        </div>
-        <div className="shrink-0 rounded-md bg-muted p-2 text-muted-foreground">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </div>
-      </CardContent>
-    </Card>
+    <StatCard
+      title={label}
+      value={value}
+      hint={detail}
+      icon={icon}
+      tone={emphasize ? "primary" : "default"}
+      className={className}
+      data-testid={(props as { "data-testid"?: string })["data-testid"]}
+    />
   );
 }
 

@@ -36,11 +36,7 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
 
   const orderBadges = orderId ? (
     isResuming ? (
-      <Badge
-        variant="secondary"
-        className="max-w-full truncate bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
-        data-testid="badge-resuming"
-      >
+      <Badge variant="warning" className="max-w-full truncate" data-testid="badge-resuming">
         <Clock className="mr-1 h-3 w-3 shrink-0" />
         <span className="truncate">{model.tr("resuming", { orderId })}</span>
       </Badge>

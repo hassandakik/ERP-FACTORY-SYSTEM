@@ -75,15 +75,7 @@ export function AdvancesTabTabsContentSection({
                       {formatAmount(parseFloat(d.amount || "0"))}
                     </TableCell>
                     <TableCell>
-                      {d.applied ? (
-                        <Badge variant="default" className="bg-green-600">
-                          Paid
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="border-amber-500 text-amber-500">
-                          Pending
-                        </Badge>
-                      )}
+                      {d.applied ? <Badge variant="success">Paid</Badge> : <Badge variant="warning">Pending</Badge>}
                     </TableCell>
                     <TableCell className="text-right">
                       {recordChanges.allowed && (

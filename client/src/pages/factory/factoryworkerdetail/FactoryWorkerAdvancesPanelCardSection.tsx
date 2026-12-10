@@ -83,21 +83,13 @@ export function FactoryWorkerAdvancesPanelCardSection({
             return (
               <>
                 {salaryBal > 0 && (
-                  <Badge
-                    variant="outline"
-                    className="border-amber-400 text-amber-700 dark:text-amber-400"
-                    data-testid="badge-advance-salary-balance"
-                  >
+                  <Badge variant="warning" data-testid="badge-advance-salary-balance">
                     Salary Ded: {fmt(salaryBal)}
                   </Badge>
                 )}
                 {canChangeExistingRecords && loanBal > 0 && (
                   <>
-                    <Badge
-                      variant="outline"
-                      className="border-blue-400 text-blue-700 dark:text-blue-400"
-                      data-testid="badge-advance-loan-balance"
-                    >
+                    <Badge variant="info" data-testid="badge-advance-loan-balance">
                       Loan: {fmt(loanBal)}
                     </Badge>
                     <Button

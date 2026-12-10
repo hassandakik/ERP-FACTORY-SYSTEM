@@ -60,8 +60,8 @@ export function AgentStatementPanelHeader({
               {selectedAccount.name}
             </h2>
             <Badge
-              variant="secondary"
-              className="no-default-active-elevate rounded-lg border border-blue-200 bg-blue-100 px-2.5 py-1 text-xs font-bold capitalize text-blue-700 dark:border-blue-400/20 dark:bg-blue-600/25 dark:text-blue-200"
+              variant="info"
+              className="no-default-active-elevate rounded-lg border px-2.5 py-1 text-xs font-bold capitalize"
             >
               {selectedAccount.type}
             </Badge>

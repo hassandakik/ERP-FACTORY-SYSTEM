@@ -25,10 +25,7 @@ export function AttendanceLegend() {
         Not recorded
       </span>
       <span className="flex items-center gap-1.5">
-        <Badge
-          variant="outline"
-          className="text-[11px] text-amber-600 dark:text-amber-400 border-amber-300 px-1 py-0 h-auto"
-        >
+        <Badge variant="warning" className="text-[11px] px-1 py-0 h-auto">
           Sa/Su
         </Badge>
         Weekend

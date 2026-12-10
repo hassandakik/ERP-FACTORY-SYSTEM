@@ -201,26 +201,20 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                             <TableCell className="text-right">{s.affectedBaleCount}</TableCell>
                             <TableCell>
                               {s.safeToRepair ? (
-                                <Badge
-                                  variant="outline"
-                                  className="text-emerald-600 border-emerald-500/30 bg-emerald-500/10 text-[11px]"
-                                >
+                                <Badge variant="success" className="text-[11px]">
                                   Safe
                                 </Badge>
                               ) : isForceAppliable ? (
                                 <div className="flex flex-col gap-0.5">
-                                  <Badge
-                                    variant="outline"
-                                    className="text-amber-600 border-amber-500/30 bg-amber-500/10 text-[11px]"
-                                  >
+                                  <Badge variant="warning" className="text-[11px]">
                                     {s.reasons[0]}
                                   </Badge>
                                   <span className="text-[11px] text-muted-foreground">gap: {kgGap.toFixed(3)} kg</span>
                                 </div>
                               ) : (
                                 <Badge
-                                  variant="outline"
-                                  className="text-red-600 border-red-500/30 bg-red-500/10 text-[11px]"
+                                  variant="destructive"
+                                  className="bg-destructive-soft text-destructive border-transparent text-[11px]"
                                 >
                                   {s.reasons[0] || "Manual review"}
                                 </Badge>

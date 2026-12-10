@@ -36,7 +36,7 @@ export function createFactoryLocationProductRenderers(
   } = productRowRenderer;
 
   const renderMobileCard = (prod: FactoryBaleProduct, testIdSuffix = "") => {
-    const availableBales = prod.availableBaleCount ?? (prod.baleCount - (prod.loadingCount ?? 0));
+    const availableBales = prod.availableBaleCount ?? prod.baleCount - (prod.loadingCount ?? 0);
     const weightPerBale = prod.baleCount > 0 ? prod.totalWeight / prod.baleCount : 0;
     const isSelected = selections.has(prod.productId);
     const selection = selections.get(prod.productId);
@@ -88,7 +88,13 @@ export function createFactoryLocationProductRenderers(
                   variant="ghost"
                   {...DELETE_BUTTON}
                   onClick={() => {
-                    setDeleteProduct({ ...prod, baleCount: availableBales, quantity: availableBales, loadingCount: 0, totalWeight: prod.totalWeight - (prod.lostWeight ?? 0) });
+                    setDeleteProduct({
+                      ...prod,
+                      baleCount: availableBales,
+                      quantity: availableBales,
+                      loadingCount: 0,
+                      totalWeight: prod.totalWeight - (prod.lostWeight ?? 0),
+                    });
                     setDeleteQty(1);
                     setDeleteDialogOpen(true);
                   }}
@@ -108,7 +114,11 @@ export function createFactoryLocationProductRenderers(
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-muted-foreground">Bales: </span>
             <span className="font-mono">{prod.baleCount - (prod.loadingCount ?? 0)}</span>
-            {!proformaMode && !!prod.lostCount && <Badge variant="outline" className="text-amber-600 dark:text-amber-400">{prod.lostCount} lost · {availableBales} available</Badge>}
+            {!proformaMode && !!prod.lostCount && (
+              <Badge variant="warning">
+                {prod.lostCount} lost · {availableBales} available
+              </Badge>
+            )}
           </div>
           <div className="text-right">
             <span className="text-muted-foreground">Wt/Bale: </span>

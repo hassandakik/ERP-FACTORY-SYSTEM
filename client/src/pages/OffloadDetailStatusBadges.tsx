@@ -13,18 +13,18 @@ export function OffloadDetailStatusBadges({
 }) {
   return (
     <>
-      <Badge variant="outline" className="text-amber-600 border-amber-500 bg-amber-500/10 gap-1">
+      <Badge variant="warning" className="gap-1">
         <Package className="w-3 h-3" />
         Offload
       </Badge>
       {offload?.optional && (
-        <Badge variant="outline" className="text-red-600 border-red-500 bg-red-500/10 gap-1">
+        <Badge variant="destructive" className="bg-destructive-soft text-destructive border-transparent gap-1">
           <PauseCircle className="w-3 h-3" />
           Suspended
         </Badge>
       )}
       {anyVoucherUpdated && (
-        <Badge variant="outline" className="text-amber-600 border-amber-500 bg-amber-500/10 gap-1 text-xs">
+        <Badge variant="warning" className="gap-1 text-xs">
           <Zap className="w-3 h-3" />
           Vouchers updated since offload
         </Badge>

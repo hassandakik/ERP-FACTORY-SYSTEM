@@ -148,10 +148,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
                       })}
                     </TableCell>
                     <TableCell data-testid={`text-status-${closure.id}`}>
-                      <Badge
-                        variant="outline"
-                        className="bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/50"
-                      >
+                      <Badge variant="success">
                         <CheckCircle className="h-3 w-3 mr-1" />
                         {closure.status}
                       </Badge>

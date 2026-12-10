@@ -214,7 +214,7 @@ export function RawStockOperationsPanelSection({
                                 variant="outline"
                                 className={
                                   b.wasCompleted
-                                    ? "text-amber-600 border-amber-500/30 bg-amber-500/10"
+                                    ? "border-transparent bg-warning-soft text-warning-soft-foreground"
                                     : "text-muted-foreground"
                                 }
                               >

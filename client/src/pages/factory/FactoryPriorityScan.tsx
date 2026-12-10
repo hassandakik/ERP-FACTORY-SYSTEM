@@ -96,7 +96,7 @@ export default function FactoryPriorityScan() {
               <p className="text-xs text-slate-500 dark:text-slate-400">{tr("firstRowActive")}</p>
             </div>
           </div>
-          <Badge className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 font-semibold text-blue-800 shadow-none dark:border-blue-500/30 dark:bg-blue-500/20 dark:text-blue-200">
+          <Badge variant="info" className="rounded-lg border px-3 py-1 font-semibold shadow-none">
             {activeQueue.length} {tr("priorityQueue")}
           </Badge>
         </div>
@@ -159,7 +159,7 @@ export default function FactoryPriorityScan() {
                   </div>
                   <div className="hidden justify-end sm:flex">
                     {index === 0 && (
-                      <Badge className="gap-1 rounded-full border border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-600/25 dark:text-emerald-200">
+                      <Badge variant="success" className="gap-1 rounded-full border">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {tr("active")}
                       </Badge>

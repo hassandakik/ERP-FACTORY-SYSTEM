@@ -51,12 +51,12 @@ export function RunRow({ run }: { run: BackupRun }) {
             </span>
           )}
           {run.status === "success" && (
-            <Badge className="bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 border-0">
+            <Badge variant="success" className="border-0">
               Success
             </Badge>
           )}
           {run.status === "partial_failed" && (
-            <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border-0">
+            <Badge variant="warning" className="border-0">
               Partial Fail
             </Badge>
           )}

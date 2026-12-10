@@ -180,9 +180,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
                 data-testid="button-toggle-paid-advances"
               >
                 <span className="flex items-center gap-2">
-                  <Badge variant="default" className="bg-green-500">
-                    Fully Paid
-                  </Badge>
+                  <Badge variant="success">Fully Paid</Badge>
                   <span className="text-muted-foreground">
                     {paid.length} advance{paid.length !== 1 ? "s" : ""}
                   </span>

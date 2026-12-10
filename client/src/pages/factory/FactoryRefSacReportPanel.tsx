@@ -9,6 +9,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { RefSacStockReport } from "@shared/factoryRefSacReports";
 import { RefSacStockReportTable, RefSacSalesReportTable } from "./RefSacReportTables";
+import { StatCard } from "@/components/StatCard";
 
 type Props = {
   source: "stock-query" | "location-inventory";
@@ -23,12 +24,7 @@ type Props = {
 };
 
 function Metric({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="min-w-0 rounded-lg border p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="break-words text-lg font-semibold tabular-nums">{value}</p>
-    </div>
-  );
+  return <StatCard compact title={label} value={value} />;
 }
 
 export function FactoryRefSacReportPanel(props: Props) {

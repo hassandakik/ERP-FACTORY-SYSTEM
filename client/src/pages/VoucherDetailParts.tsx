@@ -84,13 +84,19 @@ export function IntercompanyStatusPanel({ voucherId }: { voucherId: number }) {
             <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             <span className="text-muted-foreground">{s.destCompanyName}</span>
             {s.status === "approved" && (
-              <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-xs">Approved</Badge>
+              <Badge variant="success" className="text-xs">
+                Approved
+              </Badge>
             )}
             {s.status === "dismissed" && (
-              <Badge className="bg-rose-500/10 text-rose-600 border-rose-500/30 text-xs">Dismissed</Badge>
+              <Badge variant="destructive" className="bg-destructive-soft text-destructive border-transparent text-xs">
+                Dismissed
+              </Badge>
             )}
             {s.status === "pending" && (
-              <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-xs">Pending approval</Badge>
+              <Badge variant="warning" className="text-xs">
+                Pending approval
+              </Badge>
             )}
             {s.approvedByUsername && <span className="text-muted-foreground text-xs">by {s.approvedByUsername}</span>}
             {s.destVoucherId && (

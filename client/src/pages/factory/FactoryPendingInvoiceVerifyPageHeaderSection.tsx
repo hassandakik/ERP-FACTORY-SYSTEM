@@ -202,20 +202,12 @@ export function FactoryPendingInvoiceVerifyPageHeaderSection({
           </DropdownMenuContent>
         </DropdownMenu>
         {isLoadingStatus && (
-          <Badge
-            variant="outline"
-            className="border-blue-300 text-blue-700 dark:border-blue-600 dark:text-blue-400"
-            data-testid="badge-order-status"
-          >
+          <Badge variant="info" data-testid="badge-order-status">
             Loading
           </Badge>
         )}
         {isVerified && (
-          <Badge
-            variant="outline"
-            className="bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
-            data-testid="badge-order-status"
-          >
+          <Badge variant="success" data-testid="badge-order-status">
             Verified
           </Badge>
         )}

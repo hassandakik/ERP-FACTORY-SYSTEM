@@ -3,7 +3,6 @@ import type { FormEvent } from "react";
 import { Loader2, Package } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FACTORY_DISPATCH_TRIP_STATUS_LABELS, type FactoryDispatchTripStatus } from "@shared/factoryStatusPresentation";
+import { StatCard as SharedStatCard } from "@/components/StatCard";
 
 interface OrderBale {
   id: number;
@@ -135,7 +135,7 @@ export function StatCard({
   label,
   value,
   unit,
-  icon: Icon,
+  icon,
 }: {
   label: string;
   value: string;
@@ -143,22 +143,14 @@ export function StatCard({
   icon: typeof Package;
 }) {
   return (
-    <Card className="border-slate-200/90 bg-white/90 dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
-      <CardContent className="flex items-center justify-between gap-2 p-3 sm:p-4">
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-          <p
-            className="mt-1 font-mono text-xl font-bold tracking-tight sm:text-2xl"
-            data-testid={"stat-" + label.toLowerCase().replace(/\s+/g, "-")}
-          >
-            {value} {unit && <span className="text-xs font-normal text-muted-foreground">{unit}</span>}
-          </p>
-        </div>
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-sky-300">
-          <Icon className="h-4 w-4" />
-        </div>
-      </CardContent>
-    </Card>
+    <SharedStatCard
+      compact
+      title={label}
+      value={value}
+      unit={unit}
+      icon={icon}
+      data-testid={"stat-" + label.toLowerCase().replace(/\s+/g, "-")}
+    />
   );
 }
 

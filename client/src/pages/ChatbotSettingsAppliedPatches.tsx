@@ -91,10 +91,7 @@ export function ChatbotSettingsAppliedPatches({
                             Reverted
                           </Badge>
                         ) : (
-                          <Badge
-                            variant="outline"
-                            className="text-xs bg-green-500/10 text-green-600 border-green-500/30"
-                          >
+                          <Badge variant="success" className="text-xs">
                             <Check className="h-3 w-3 mr-1" />
                             Applied
                           </Badge>

@@ -189,22 +189,26 @@ export function appendDaybookOffloadRow(
       key={rid}
       data-row-id={rid}
       data-testid={`row-offload-${o.id}`}
-      className={cn("group cursor-pointer", o.suspended && "opacity-60", selectedRowId === rid ? "bg-accent/30" : "hover:bg-muted/40")}
+      className={cn(
+        "group cursor-pointer",
+        o.suspended && "opacity-60",
+        selectedRowId === rid ? "bg-accent/30" : "hover:bg-muted/40"
+      )}
       onClick={() => setSelectedRowId(rid)}
     >
       <TableCell className="font-medium sticky left-0 bg-inherit z-10">
         {formatDisplayDate(parseISO(o.offloadedAt.slice(0, 10)))}
       </TableCell>
       <TableCell>
-        <Badge className="bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30">
+        <Badge variant="warning">
           <Package className="w-3 h-3 mr-1" />
           Offload
         </Badge>
         {o.suspended && (
-            <Badge variant="outline" data-testid={`badge-offload-suspended-${o.id}`} className="text-xs ml-1">
-              Suspended
-            </Badge>
-          )}
+          <Badge variant="outline" data-testid={`badge-offload-suspended-${o.id}`} className="text-xs ml-1">
+            Suspended
+          </Badge>
+        )}
       </TableCell>
       <TableCell className="max-w-md truncate">
         {o.containerNumber}

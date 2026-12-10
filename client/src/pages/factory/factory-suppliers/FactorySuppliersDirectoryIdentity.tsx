@@ -40,8 +40,8 @@ export function FactorySuppliersDirectoryIdentity({
           <span className="break-words">{supplier.name}</span>
           {isBroker && (
             <Badge
-              variant="secondary"
-              className="border border-slate-200 bg-slate-100 text-slate-700 dark:border-[hsl(var(--factory-hue)_30%_39%)] dark:bg-[hsl(var(--factory-hue)_38%_25%)] dark:text-slate-100"
+              variant="muted"
+              className="border dark:border-[hsl(var(--factory-hue)_30%_39%)] dark:bg-[hsl(var(--factory-hue)_38%_25%)]"
             >
               Broker
             </Badge>
@@ -53,10 +53,7 @@ export function FactorySuppliersDirectoryIdentity({
             {supplier.totalContainers} containers
           </span>
           {otwCount > 0 && (
-            <Badge
-              variant="outline"
-              className="border-amber-500/70 bg-amber-50 text-[11px] font-semibold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
-            >
+            <Badge variant="warning" className="text-[11px] font-semibold">
               {otwCount} OTW
             </Badge>
           )}

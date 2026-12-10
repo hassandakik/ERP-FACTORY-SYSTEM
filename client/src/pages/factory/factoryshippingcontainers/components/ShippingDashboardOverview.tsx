@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import type { DisplayRow } from "../types";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { StatCard, statToneFromColor } from "@/components/StatCard";
 
 export function isShippingEtaOverdue(row: DisplayRow, today: string): boolean {
   const eta = (row._trackedEta || row.eta || "").slice(0, 10);
@@ -37,41 +38,7 @@ function Metric({
   icon: ReactNode;
   tone: "blue" | "emerald" | "amber" | "rose" | "violet" | "cyan";
 }) {
-  const tones = {
-    blue: ["border-blue-500/35", "bg-blue-500/15 text-blue-600 dark:text-blue-300"],
-    emerald: ["border-emerald-500/35", "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"],
-    amber: ["border-amber-500/35", "bg-amber-500/15 text-amber-600 dark:text-amber-300"],
-    rose: ["border-rose-500/35", "bg-rose-500/15 text-rose-600 dark:text-rose-300"],
-    violet: ["border-violet-500/35", "bg-violet-500/15 text-violet-600 dark:text-violet-300"],
-    cyan: ["border-cyan-500/35", "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"],
-  } as const;
-  const [border, iconStyle] = tones[tone];
-  return (
-    <div
-      className={
-        "relative min-w-0 overflow-hidden rounded-xl border bg-card px-3 py-3 shadow-sm dark:bg-[hsl(var(--factory-hue)_54%_14%)] " +
-        border
-      }
-    >
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className={"flex h-9 w-9 shrink-0 items-center justify-center rounded-lg " + iconStyle}>{icon}</span>
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-medium text-muted-foreground" title={label}>
-            {label}
-          </p>
-          <p
-            className="truncate text-xl font-extrabold leading-tight tracking-tight tabular-nums text-foreground"
-            title={String(value)}
-          >
-            {value}
-          </p>
-        </div>
-      </div>
-      <p className="mt-1.5 truncate text-[10px] text-muted-foreground" title={caption}>
-        {caption}
-      </p>
-    </div>
-  );
+  return <StatCard compact title={label} value={value} hint={caption} icon={icon} tone={statToneFromColor(tone)} />;
 }
 
 /** Compact overview with only persisted/derived current shipping values. */

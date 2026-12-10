@@ -45,11 +45,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
   if (!state) return null;
   if (state === "authorized") {
     return (
-      <Badge
-        variant="secondary"
-        className="gap-1 text-green-700 bg-green-100 dark:bg-green-950 dark:text-green-300"
-        data-testid="badge-instance-state"
-      >
+      <Badge variant="success" className="gap-1" data-testid="badge-instance-state">
         <CheckCircle className="h-3 w-3" />
         Authorized
       </Badge>
@@ -57,11 +53,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
   }
   if (state === "sleepMode") {
     return (
-      <Badge
-        variant="secondary"
-        className="gap-1 text-amber-700 bg-amber-100 dark:bg-amber-950 dark:text-amber-300"
-        data-testid="badge-instance-state"
-      >
+      <Badge variant="warning" className="gap-1" data-testid="badge-instance-state">
         <Moon className="h-3 w-3" />
         Sleeping — messages won't send
       </Badge>
@@ -70,8 +62,8 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
   if (state === "notAuthorized") {
     return (
       <Badge
-        variant="secondary"
-        className="gap-1 text-red-700 bg-red-100 dark:bg-red-950 dark:text-red-300"
+        variant="destructive"
+        className="bg-destructive-soft text-destructive border-transparent gap-1"
         data-testid="badge-instance-state"
       >
         <XCircle className="h-3 w-3" />
@@ -87,8 +79,8 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
     }[state];
     return (
       <Badge
-        variant="secondary"
-        className="gap-1 text-red-700 bg-red-100 dark:bg-red-950 dark:text-red-300"
+        variant="destructive"
+        className="bg-destructive-soft text-destructive border-transparent gap-1"
         data-testid="badge-instance-state"
       >
         <XCircle className="h-3 w-3" />
@@ -98,11 +90,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
   }
   if (state === "yellowCard") {
     return (
-      <Badge
-        variant="secondary"
-        className="gap-1 text-orange-700 bg-orange-100 dark:bg-orange-950 dark:text-orange-300"
-        data-testid="badge-instance-state"
-      >
+      <Badge variant="warning" className="gap-1" data-testid="badge-instance-state">
         <AlertTriangle className="h-3 w-3" />
         Warning — account at risk
       </Badge>
@@ -110,11 +98,7 @@ export function InstanceStateBadge({ state, loading }: { state: InstanceState | 
   }
   if (state === "starting") {
     return (
-      <Badge
-        variant="secondary"
-        className="gap-1 text-blue-700 bg-blue-100 dark:bg-blue-950 dark:text-blue-300"
-        data-testid="badge-instance-state"
-      >
+      <Badge variant="info" className="gap-1" data-testid="badge-instance-state">
         <Loader2 className="h-3 w-3 animate-spin" />
         Starting up…
       </Badge>

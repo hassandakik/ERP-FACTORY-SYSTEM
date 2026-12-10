@@ -68,7 +68,7 @@ export function AICommandCenterSection({
           <TabsTrigger value="approvals" data-testid="tab-approvals">
             Approvals
             {approvals.length > 0 && (
-              <Badge variant="default" className="ml-2 text-[11px] px-1.5 bg-amber-500 hover:bg-amber-500">
+              <Badge variant="warning" className="ml-2 text-[11px] px-1.5">
                 {approvals.length}
               </Badge>
             )}

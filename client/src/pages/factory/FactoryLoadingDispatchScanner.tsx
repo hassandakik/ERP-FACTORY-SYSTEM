@@ -88,7 +88,7 @@ export default function FactoryLoadingDispatchScanner(props: Props & { embedded?
             </div>
             <Badge
               variant="outline"
-              className={writable ? "border-emerald-400 text-emerald-700 dark:text-emerald-300" : ""}
+              className={writable ? "border-transparent bg-success-soft text-success-soft-foreground" : ""}
             >
               {status === "OPEN" ? "Trip open" : "Trip read-only"}
             </Badge>

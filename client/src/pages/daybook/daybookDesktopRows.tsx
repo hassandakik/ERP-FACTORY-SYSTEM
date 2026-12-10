@@ -162,7 +162,7 @@ export function buildDaybookDesktopRows({
                 {voucher.voucherType}
               </Badge>
               {isDvPendingSync && (
-                <Badge variant="outline" className="text-xs text-amber-600 dark:text-amber-400 border-amber-400">
+                <Badge variant="warning" className="text-xs">
                   Pending sync
                 </Badge>
               )}

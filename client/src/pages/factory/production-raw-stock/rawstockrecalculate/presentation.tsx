@@ -7,8 +7,8 @@ export function badgePct(pct: number | null | undefined) {
       variant="outline"
       className={
         value > 0
-          ? "text-red-500 border-red-500/30 bg-red-500/10"
-          : "text-emerald-500 border-emerald-500/30 bg-emerald-500/10"
+          ? "border-transparent bg-destructive-soft text-destructive"
+          : "border-transparent bg-success-soft text-success-soft-foreground"
       }
     >
       {value > 0 ? "+" : ""}

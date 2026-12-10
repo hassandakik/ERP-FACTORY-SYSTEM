@@ -60,10 +60,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
             </div>
             <CardTitle className="text-base font-bold tracking-tight sm:text-lg">Available Waste Bales</CardTitle>
             {!summaryLoading && (
-              <Badge
-                variant="outline"
-                className="border-orange-300 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-300"
-              >
+              <Badge variant="warning" className="px-2.5 py-1 text-xs font-semibold">
                 {summaryTotals.bales} bales · {summaryPagination.total} products
               </Badge>
             )}
@@ -222,8 +219,8 @@ function WasteBaleGroupRow({
             variant="outline"
             className={
               group.categoryName.toUpperCase().includes("GARBAGE")
-                ? "rounded-md border-orange-300 bg-orange-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/20 dark:text-orange-200"
-                : "rounded-md border-blue-300 bg-blue-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-blue-900 dark:border-blue-500/40 dark:bg-blue-500/20 dark:text-blue-200"
+                ? "border-transparent bg-warning-soft text-warning-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
+                : "border-transparent bg-info-soft text-info-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
             }
           >
             {group.categoryName}

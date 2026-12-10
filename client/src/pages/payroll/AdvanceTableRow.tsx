@@ -50,15 +50,7 @@ export function AdvanceTableRow({
         </Badge>
       </TableCell>
       <TableCell>
-        {advance.fullyPaid ? (
-          <Badge variant="default" className="bg-green-500">
-            Fully Paid
-          </Badge>
-        ) : (
-          <Badge variant="outline" className="border-amber-500 text-amber-500">
-            Outstanding
-          </Badge>
-        )}
+        {advance.fullyPaid ? <Badge variant="success">Fully Paid</Badge> : <Badge variant="warning">Outstanding</Badge>}
       </TableCell>
       <TableCell className="text-sm text-muted-foreground max-w-[180px] truncate">{advance.notes || "—"}</TableCell>
       <TableCell className="text-right">

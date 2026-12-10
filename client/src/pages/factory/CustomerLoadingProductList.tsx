@@ -213,19 +213,11 @@ export function CustomerLoadingProductList({
                         disabled={product.loadingStatus !== "LOADED"}
                       >
                         {product.loadingStatus === "LOADED" ? (
-                          <Badge
-                            variant="secondary"
-                            className="cursor-pointer border border-emerald-200 bg-emerald-100 font-semibold text-emerald-800 hover:bg-emerald-200 dark:border-emerald-400/30 dark:bg-emerald-400/15 dark:text-emerald-200 dark:hover:bg-emerald-400/25"
-                          >
+                          <Badge variant="success" className="cursor-pointer border font-semibold">
                             Loaded · {product.loadingCount}
                           </Badge>
                         ) : (
-                          <Badge
-                            variant="outline"
-                            className="border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-300"
-                          >
-                            Never loaded
-                          </Badge>
+                          <Badge variant="muted">Never loaded</Badge>
                         )}
                       </button>
                     </td>

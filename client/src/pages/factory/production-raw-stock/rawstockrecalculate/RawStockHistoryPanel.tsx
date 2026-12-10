@@ -168,10 +168,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                           </TableCell>
                           <TableCell>
                             {row.canRestore ? (
-                              <Badge
-                                variant="outline"
-                                className="text-amber-600 border-amber-500/30 bg-amber-500/10 text-[11px]"
-                              >
+                              <Badge variant="warning" className="text-[11px]">
                                 Restorable
                               </Badge>
                             ) : (
@@ -250,10 +247,7 @@ export function RawStockHistoryPanel({ rawStock }: RawStockHistoryPanelProps) {
                               {row.undoneByUsername ? ` by ${row.undoneByUsername}` : ""}
                             </Badge>
                           ) : (
-                            <Badge
-                              variant="outline"
-                              className="text-emerald-500 border-emerald-500/30 bg-emerald-500/10 text-[11px]"
-                            >
+                            <Badge variant="success" className="text-[11px]">
                               Applied
                             </Badge>
                           )}

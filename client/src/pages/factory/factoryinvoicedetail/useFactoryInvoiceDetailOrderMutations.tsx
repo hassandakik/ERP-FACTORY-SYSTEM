@@ -39,22 +39,14 @@ export function useFactoryInvoiceDetailOrderMutations({
         );
       case "LOADING":
         return (
-          <Badge
-            variant="outline"
-            className="bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
-            data-testid="badge-status-loading"
-          >
+          <Badge variant="info" data-testid="badge-status-loading">
             Loading
           </Badge>
         );
       case "PENDING_VERIFICATION":
       case "VERIFIED":
         return (
-          <Badge
-            variant="outline"
-            className="bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
-            data-testid="badge-status-verified"
-          >
+          <Badge variant="success" data-testid="badge-status-verified">
             Verified
           </Badge>
         );

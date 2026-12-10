@@ -38,7 +38,10 @@ export function OtwNotes() {
   );
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm dark:border-blue-200/10 dark:bg-slate-900/55" aria-label="Container notes">
+    <section
+      className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm dark:border-blue-200/10 dark:bg-slate-900/55"
+      aria-label="Container notes"
+    >
       <div className="flex items-center gap-3 border-b border-border/60 bg-gradient-to-r from-blue-500/5 to-transparent px-4 py-3 sm:px-5">
         <span className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300">
           <StickyNote className="h-4 w-4" />
@@ -64,22 +67,28 @@ export function ContainerStatusBadge({ status }: { status: string }) {
   const label = getContainerStatusLabel(status);
   if (status === "OFFLOADED") {
     return (
-      <Badge className="text-xs bg-green-500/10 text-green-700 dark:text-green-300 border-green-500/20">{label}</Badge>
+      <Badge variant="success" className="text-xs">
+        {label}
+      </Badge>
     );
   }
   if (status === "PARTIALLY_RECEIVED") {
     return (
-      <Badge className="text-xs bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20">{label}</Badge>
+      <Badge variant="warning" className="text-xs">
+        {label}
+      </Badge>
     );
   }
   if (status === "IN_TRANSIT") {
     return (
-      <Badge className="text-xs bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20">{label}</Badge>
+      <Badge variant="info" className="text-xs">
+        {label}
+      </Badge>
     );
   }
   if (status === "ARRIVED") {
     return (
-      <Badge className="text-xs bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/20">
+      <Badge variant="info" className="text-xs">
         {label}
       </Badge>
     );

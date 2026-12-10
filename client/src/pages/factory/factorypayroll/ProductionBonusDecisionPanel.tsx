@@ -54,7 +54,7 @@ function money(value: number) {
 
 function decisionBadge(status: Allocation["decisionStatus"]) {
   if (status === "APPROVED") {
-    return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200">Approved</Badge>;
+    return <Badge variant="success">Approved</Badge>;
   }
   if (status === "REJECTED") return <Badge variant="destructive">Rejected</Badge>;
   return <Badge variant="outline">Pending</Badge>;

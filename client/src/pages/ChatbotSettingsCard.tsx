@@ -53,8 +53,8 @@ export function ChatbotSettingsCard({
                   variant="outline"
                   className={
                     githubSettings.hasToken
-                      ? "bg-green-500/10 text-green-600 border-green-500/30"
-                      : "bg-orange-500/10 text-orange-600 border-orange-500/30"
+                      ? "border-transparent bg-success-soft text-success-soft-foreground"
+                      : "border-transparent bg-warning-soft text-warning-soft-foreground"
                   }
                 >
                   {githubSettings.hasToken ? "Token configured" : "No token"}

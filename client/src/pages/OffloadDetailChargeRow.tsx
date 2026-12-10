@@ -102,10 +102,7 @@ function LiveBadge({ original, live }: { original: number; live: number }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Badge
-          variant="outline"
-          className="text-amber-600 border-amber-500 bg-amber-500/10 gap-1 ml-2 text-[11px] px-1 py-0"
-        >
+        <Badge variant="warning" className="gap-1 ml-2 text-[11px] px-1 py-0">
           <Zap className="w-2.5 h-2.5" />
           updated
         </Badge>

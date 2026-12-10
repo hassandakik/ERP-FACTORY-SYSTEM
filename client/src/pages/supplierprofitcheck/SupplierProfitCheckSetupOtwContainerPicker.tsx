@@ -28,9 +28,7 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
         <Container className="w-3.5 h-3.5 text-blue-500" />
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">OTW Containers</span>
         {model.otwContainerIds.length > 0 && (
-          <Badge className="bg-blue-500 text-white text-[11px] px-1.5 py-0 h-4">
-            {model.otwContainerIds.length} selected
-          </Badge>
+          <Badge className="text-[11px] px-1.5 py-0 h-4">{model.otwContainerIds.length} selected</Badge>
         )}
         {model.otwContainerIds.length > 0 && (
           <Button
@@ -157,7 +155,7 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
             </div>
           ))}
           {model.totalBales === 0 && (
-            <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 gap-1">
+            <Badge variant="warning" className="border gap-1">
               <AlertTriangle className="w-3 h-3" /> Enter qty to see Extra/Bale
             </Badge>
           )}

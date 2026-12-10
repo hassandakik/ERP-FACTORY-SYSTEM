@@ -74,10 +74,7 @@ export function ContainerImportView({
                       <span className="text-xs text-muted-foreground">Total KG imported:</span>
                       <span className="font-mono text-sm font-semibold">{formatNumber(totalKg)} kg</span>
                       {apiNumber(c.actualReceivedKg || "0") === 0 ? (
-                        <Badge
-                          variant="outline"
-                          className="text-xs bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
-                        >
+                        <Badge variant="warning" className="text-xs">
                           Pending
                         </Badge>
                       ) : (

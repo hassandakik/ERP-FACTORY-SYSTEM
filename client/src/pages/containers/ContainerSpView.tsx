@@ -267,8 +267,8 @@ function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
               container.statusCancelled
                 ? "text-muted-foreground border-muted-foreground/40"
                 : container.statusOffloaded
-                  ? "text-green-600 border-green-600/40"
-                  : "text-blue-600 border-blue-600/40"
+                  ? "border-transparent bg-success-soft text-success-soft-foreground"
+                  : "border-transparent bg-info-soft text-info-soft-foreground"
             }
           >
             {container.statusLabel}

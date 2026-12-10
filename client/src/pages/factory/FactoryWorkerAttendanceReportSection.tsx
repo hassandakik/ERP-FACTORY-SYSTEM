@@ -145,8 +145,8 @@ export function FactoryWorkerAttendanceReportSection({
           {hideFullAbsent ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
           {hideFullAbsent ? "Show" : "Hide"} fully absent
           <Badge
-            variant="secondary"
-            className="text-[11px] px-1.5 py-0 h-4 bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400"
+            variant="destructive"
+            className="bg-destructive-soft text-destructive border-transparent text-[11px] px-1.5 py-0 h-4"
           >
             {fullyAbsentCount}
           </Badge>

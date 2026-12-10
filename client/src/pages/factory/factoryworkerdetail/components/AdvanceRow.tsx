@@ -72,8 +72,8 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
             variant="outline"
             className={
               isLoan
-                ? "border-blue-400 text-blue-700 dark:text-blue-400"
-                : "border-slate-400 text-slate-700 dark:text-slate-400"
+                ? "border-transparent bg-info-soft text-info-soft-foreground"
+                : "border-transparent bg-muted text-muted-foreground"
             }
             data-testid={`badge-advance-type-${adv.id}`}
           >
@@ -85,8 +85,8 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
             variant="outline"
             className={
               adv.fullyPaid
-                ? "border-green-500 text-green-700 dark:text-green-400"
-                : "border-amber-400 text-amber-700 dark:text-amber-400"
+                ? "border-transparent bg-success-soft text-success-soft-foreground"
+                : "border-transparent bg-warning-soft text-warning-soft-foreground"
             }
           >
             {adv.fullyPaid ? "Paid" : "Outstanding"}

@@ -1,7 +1,6 @@
 // Extracted from ./NetProfitReport.tsx to keep that module under the source-size cap.
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
@@ -11,6 +10,7 @@ import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { PERIODS, MONTH_NAMES, getDateRange, type Period } from "./useNetProfitReportStateGetDateRange";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { StatCard, statToneFromClass } from "@/components/StatCard";
 export { PERIODS, MONTH_NAMES, type Period } from "./useNetProfitReportStateGetDateRange";
 
 export function formatAmount(n: number) {
@@ -35,7 +35,7 @@ function AmountCell({ value, alwaysGreen }: { value: number; alwaysGreen?: boole
 export function KpiCard({
   title,
   value,
-  icon: Icon,
+  icon,
   color,
   isProfit,
 }: {
@@ -46,22 +46,15 @@ export function KpiCard({
   isProfit?: boolean;
 }) {
   const isNeg = value < 0;
-  const textColor = isProfit ? (isNeg ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400") : "";
   return (
-    <Card>
-      <CardContent className="p-4 flex items-center gap-4">
-        <div className={`p-3 rounded-md shrink-0 ${color}`}>
-          <Icon className="w-5 h-5 text-white" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">{title}</p>
-          <p className={`text-lg font-bold ${textColor}`}>
-            {isNeg ? "-" : ""}
-            {formatAmount(Math.abs(value))}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+    <StatCard
+      compact
+      title={title}
+      value={`${isNeg ? "-" : ""}${formatAmount(Math.abs(value))}`}
+      icon={icon}
+      tone={statToneFromClass(color)}
+      valueTone={isProfit ? (isNeg ? "destructive" : "success") : "default"}
+    />
   );
 }
 

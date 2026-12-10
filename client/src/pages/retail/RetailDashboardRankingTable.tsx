@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { StatCard } from "@/components/StatCard";
 
 export interface DashboardRow {
   product_id?: number;
@@ -96,20 +97,7 @@ export function SummaryCard({
   subtitle?: string;
   icon: ReactNode;
 }) {
-  return (
-    <Card>
-      <CardContent className="p-3 sm:p-4 md:p-5">
-        <div className="flex items-start justify-between gap-2 sm:gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums wrap-anywhere sm:text-2xl">{value}</p>
-            {subtitle ? <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p> : null}
-          </div>
-          <div className="hidden rounded-lg border bg-muted/30 p-2 text-muted-foreground min-[400px]:block">{icon}</div>
-        </div>
-      </CardContent>
-    </Card>
-  );
+  return <StatCard title={title} value={value} hint={subtitle} icon={icon} />;
 }
 
 export function RankingTable({

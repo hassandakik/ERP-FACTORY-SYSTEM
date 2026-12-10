@@ -56,7 +56,7 @@ export function AgentCardSection({
                 variant="outline"
                 className={cn(
                   "text-[11px] shrink-0 no-default-active-elevate",
-                  a.type === "debit" ? "text-green-700 border-green-400" : "text-red-600 border-red-400"
+                  a.type === "debit" ? "border-transparent bg-success-soft text-success-soft-foreground" : "border-transparent bg-destructive-soft text-destructive"
                 )}
               >
                 {a.type === "debit" ? "Dr" : "Cr"}

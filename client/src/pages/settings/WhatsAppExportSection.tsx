@@ -66,11 +66,7 @@ export function WhatsAppExportSection() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {settings?.enabled && (
-            <Badge variant="secondary" className="text-green-700 bg-green-100 dark:bg-green-950 dark:text-green-300">
-              Active
-            </Badge>
-          )}
+          {settings?.enabled && <Badge variant="success">Active</Badge>}
           {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </div>
       </button>
@@ -140,34 +136,25 @@ export function WhatsAppExportSection() {
               )}
               {instanceStateData &&
                 (instanceStateData.state === "authorized" ? (
-                  <Badge
-                    variant="secondary"
-                    className="gap-1 text-green-700 bg-green-100 dark:bg-green-950 dark:text-green-300"
-                  >
+                  <Badge variant="success" className="gap-1">
                     <CheckCircle className="h-3 w-3" />
                     Authorized
                   </Badge>
                 ) : instanceStateData.state === "sleepMode" ? (
-                  <Badge
-                    variant="secondary"
-                    className="gap-1 text-amber-700 bg-amber-100 dark:bg-amber-950 dark:text-amber-300"
-                  >
+                  <Badge variant="warning" className="gap-1">
                     <Moon className="h-3 w-3" />
                     Sleeping
                   </Badge>
                 ) : instanceStateData.state === "notAuthorized" ? (
                   <Badge
-                    variant="secondary"
-                    className="gap-1 text-red-700 bg-red-100 dark:bg-red-950 dark:text-red-300"
+                    variant="destructive"
+                    className="bg-destructive-soft text-destructive border-transparent gap-1"
                   >
                     <XCircle className="h-3 w-3" />
                     Not authorized
                   </Badge>
                 ) : instanceStateData.state === "yellowCard" ? (
-                  <Badge
-                    variant="secondary"
-                    className="gap-1 text-orange-700 bg-orange-100 dark:bg-orange-950 dark:text-orange-300"
-                  >
+                  <Badge variant="warning" className="gap-1">
                     <AlertTriangle className="h-3 w-3" />
                     Warning
                   </Badge>

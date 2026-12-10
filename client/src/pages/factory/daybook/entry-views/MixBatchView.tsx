@@ -43,9 +43,7 @@ export function MixBatchView({
       <DialogHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <DialogTitle>Mix Batch Details</DialogTitle>
-          <Badge variant="outline" className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40">
-            {entry.txType === "MIX_BATCH_TOPUP" ? "Top-up" : "Mix Batch Created"}
-          </Badge>
+          <Badge variant="warning">{entry.txType === "MIX_BATCH_TOPUP" ? "Top-up" : "Mix Batch Created"}</Badge>
         </div>
         <DialogDescription>{formatDisplayDate(entry.txDate + "T00:00:00")}</DialogDescription>
       </DialogHeader>

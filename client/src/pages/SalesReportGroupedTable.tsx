@@ -103,17 +103,11 @@ export function SalesReportGroupedTable({ sr }: { sr: ReturnType<typeof useSales
                         <div className="flex items-center gap-2">
                           {group.displayDate}
                           {group.hasMixedSales ? (
-                            <Badge
-                              variant="secondary"
-                              className="text-xs no-default-active-elevate bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300"
-                            >
+                            <Badge variant="info" className="text-xs no-default-active-elevate">
                               Credit + Cash
                             </Badge>
                           ) : group.isCreditSale ? (
-                            <Badge
-                              variant="secondary"
-                              className="text-xs no-default-active-elevate bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-                            >
+                            <Badge variant="warning" className="text-xs no-default-active-elevate">
                               Credit
                             </Badge>
                           ) : null}
