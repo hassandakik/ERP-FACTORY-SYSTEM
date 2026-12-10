@@ -282,11 +282,11 @@
         "functions": 74,
         "branches": 87
       },
-      "client/src/pages/pos/hooks/usePosState.ts": {
+      "client/src/pages/pos/sale/usePosSaleSession.ts": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
-        "branches": 97
+        "branches": 96
       },
       "client/src/lib/historicalReplayPreparedRequest.ts": {
         "lines": 97,
@@ -888,7 +888,13 @@
         "functions": 97,
         "branches": 97
       },
-      "client/src/pages/pos/hooks/usePosMutations.ts": {
+      "client/src/pages/pos/hooks/usePosSaleSubmission.ts": {
+        "lines": 97,
+        "statements": 96,
+        "functions": 97,
+        "branches": 84
+      },
+      "client/src/pages/pos/hooks/usePosDraftMutations.ts": {
         "lines": 97,
         "statements": 96,
         "functions": 97,

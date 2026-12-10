@@ -1,21 +1,20 @@
 // Extracted from ./registerPosSaleCreateRoute.ts
-import type { Request } from "express";
 import { factoryPosSaleItems } from "@shared/schema";
-import { takeFactoryBalesTx } from "../../../../services/factory/factoryStockState";
-import type { DbTransaction } from "../../../../db";
-import { postFactoryPosCogsTx } from "../../../../services/accounting/perpetualInventory/factoryPosCogs";
-import { posSaleBalesCostTx, recordPosSaleBalesTx } from "../../../../services/factory/factoryPosSaleBales";
-import { postFactoryPosReceiptTx } from "../../../../services/accounting/factoryPosReceipt";
-import { writeAuditEvent } from "../../../../services/audit/auditService";
-import { claimRefSacForSaleTx, lockRefSacsForSaleTx } from "../../../../services/factory/refSacPos";
-import { postingInput } from "./sale-write-amounts";
+import { takeFactoryBalesTx } from "../factoryStockState";
+import type { DbTransaction } from "../../../db";
+import { postFactoryPosCogsTx } from "../../accounting/perpetualInventory/factoryPosCogs";
+import { posSaleBalesCostTx, recordPosSaleBalesTx } from "../factoryPosSaleBales";
+import { postFactoryPosReceiptTx } from "../../accounting/factoryPosReceipt";
+import { writeAuditEvent } from "../../audit/auditService";
+import { claimRefSacForSaleTx, lockRefSacsForSaleTx } from "../refSacPos";
+import { postingInput } from "./factoryPosSaleAmounts";
 import {
   insertSaleDaybookTx,
   insertSaleRecordTx,
   recordCreditBalanceTx,
   type SaleWriteContext,
-} from "./posSaleCreateRecords";
-import type { PreparedPosSale } from "./posSaleCreatePrepare";
+} from "./factoryPosSaleRecords";
+import type { PreparedPosSale } from "./factoryPosSaleCreate";
 
 type RefSacRow = Parameters<typeof claimRefSacForSaleTx>[3];
 type RefSacs = Map<string, RefSacRow>;
@@ -85,14 +84,14 @@ async function insertSaleItemsTx(ctx: SaleWriteContext, refSacs: RefSacs | null)
   return soldBaleIds;
 }
 
-async function auditRefSacSaleTx(ctx: SaleWriteContext, req: Request, refSacs: RefSacs) {
+async function auditRefSacSaleTx(ctx: SaleWriteContext, actorName: string | undefined, refSacs: RefSacs) {
   const refContext = ctx.sale.refContext;
   if (!refContext) return;
   await writeAuditEvent(
     {
       action: "create",
       userId: refContext.userId,
-      username: req.session.username || refContext.userId,
+      username: actorName || refContext.userId,
       companyId: ctx.sale.companyId,
       tableName: "factory_pos_sales",
       recordId: ctx.saleId,
@@ -116,7 +115,8 @@ async function auditRefSacSaleTx(ctx: SaleWriteContext, req: Request, refSacs: R
 /** Every write of one POS sale, inside the durable financial operation's transaction. */
 export async function createFactoryPosSaleTx(
   tx: DbTransaction,
-  req: Request,
+  /** The session username, recorded on the REF SAC audit event. */
+  actorName: string | undefined,
   sale: PreparedPosSale,
   saleNumber: string
 ) {
@@ -156,6 +156,6 @@ export async function createFactoryPosSaleTx(
     cost: await posSaleBalesCostTx(tx, companyId, row.id),
   });
 
-  if (refContext && refSacs) await auditRefSacSaleTx(ctx, req, refSacs);
+  if (refContext && refSacs) await auditRefSacSaleTx(ctx, actorName, refSacs);
   return { value: row, resultReference: row.id };
 }

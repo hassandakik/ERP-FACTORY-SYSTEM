@@ -99,10 +99,12 @@ const VOUCHER_RETIREMENT_CALL = /\bretireVouchers(?:Tx|ByNumberTx|WithClient|For
 // inventory) into createStockTransferTx, shared with the factory replay; a
 // route calling it writes vouchers and inventory just the same.
 // Audit 4.2 moved payroll writes out of route handlers into payroll services
-// (payErpPayrollRun, generateBulkFactoryPayrolls); a route
-// calling one posts vouchers just the same.
+// (payErpPayrollRun, generateBulkFactoryPayrolls), and the factory POS sale and
+// POS import writes into POS services (createFactoryPosSaleTx,
+// updateFactoryPosSale, voidFactoryPosSale, postPosImport); a route calling one
+// posts vouchers just the same.
 const VOUCHER_POSTING_CALL =
-  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls)\s*\(/;
+  /\b(?:postErpVoucherTx|postErpEntriesTx|postManualVoucherTx|postEmployeeVoucherTx|postAccrualPassTx|postFactoryVoucherTx|postFactoryPartyLineVoucherTx|createStockTransferTx|payErpPayrollRun|generateBulkFactoryPayrolls|createFactoryPosSaleTx|updateFactoryPosSale|voidFactoryPosSale|postPosImport)\s*\(/;
 
 /** Ways this codebase writes: drizzle builders and raw SQL alike. */
 function writesSensitiveTable(source) {

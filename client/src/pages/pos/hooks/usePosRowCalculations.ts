@@ -6,8 +6,8 @@ interface PosRowCalculationsParams {
   activeRow: number | null;
   setRows: React.Dispatch<React.SetStateAction<SaleRow[]>>;
   setSearchTerm: React.Dispatch<React.SetStateAction<string>>;
-  setZeroStockItem: React.Dispatch<React.SetStateAction<string>>;
-  setZeroStockAlert: React.Dispatch<React.SetStateAction<boolean>>;
+  setZeroStockItem: (name: string) => void;
+  setZeroStockAlert: (open: boolean) => void;
   lastSoldPrices: Record<number, string>;
   activeCurrency: string;
   exchangeRate: number | null;

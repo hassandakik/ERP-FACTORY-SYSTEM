@@ -1,8 +1,7 @@
-// Extracted from ./usePosMutations.ts
+// Posting a POS sale to the right route (edit, ERP, Supplier Partner, Golden Coast); used by usePosSaleSubmission.
 import type { AuthMe } from "@shared/apiTypes";
 import { apiRequest } from "@/lib/queryClient";
-import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
-import type { Location, PosEditVoucher, PosSaleItemPayload, PosSalePayload, SaleRow } from "../pos-components/posTypes";
+import type { Location, PosSaleItemPayload, PosSalePayload, SaleRow } from "../pos-components/posTypes";
 
 const GOLDEN_COAST_PHASE6_READINESS = "/api/sp/golden-coast/phase6/pos-sale/readiness";
 
@@ -32,34 +31,15 @@ interface Phase6PosSaleData {
   items: PosSaleItemPayload[];
 }
 
-export interface UsePosMutationsParams {
+export interface PosSaleSubmitContext {
   activeLocation: Location | null;
   posUser?: AuthMe | null;
   editVoucherId?: string;
-  editVoucher?: PosEditVoucher | null;
   isSpCompany?: boolean;
   isGoldenCoastPhase6?: boolean;
   goldenCoastParentCompanyId?: number | null;
-  clientSaleIdRef: React.MutableRefObject<string>;
   rows: SaleRow[];
-  isCreditSale: boolean;
-  paymentAccountType: string;
-  paymentAccountId: string | null;
-  selectedCustomerId: string;
-  currentDraftId: number | null;
-  notes: string;
   writesDisabled?: boolean;
-  lastSavedFingerprintRef: React.MutableRefObject<string>;
-  setSavedSale: (sale: InvoiceSale | null) => void;
-  setSaleJustCompleted: (v: boolean) => void;
-  setShowPrintDialog: (v: boolean) => void;
-  setCurrentDraftId: (id: number | null) => void;
-  setLastAutosaved: (date: Date | null) => void;
-  setPendingAutoSend: (val: { voucherId: number; locationId: number } | null) => void;
-  setPendingStockSend: (val: boolean) => void;
-  setStockWaStatus: (s: "idle" | "sending" | "sent" | "failed" | "not_configured") => void;
-  toast: (opts: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
-  refetchDrafts?: () => void;
 }
 
 async function readOptionalJson<T>(response: Response): Promise<T | null> {
@@ -109,15 +89,15 @@ function phase6PosResult(
 }
 
 export async function submitPosSale(
-  writesDisabled: Exclude<UsePosMutationsParams["writesDisabled"], undefined>,
-  editVoucherId: UsePosMutationsParams["editVoucherId"],
+  writesDisabled: Exclude<PosSaleSubmitContext["writesDisabled"], undefined>,
+  editVoucherId: PosSaleSubmitContext["editVoucherId"],
   saleData: PosSalePayload,
-  posUser: UsePosMutationsParams["posUser"],
-  goldenCoastParentCompanyId: UsePosMutationsParams["goldenCoastParentCompanyId"],
-  isSpCompany: UsePosMutationsParams["isSpCompany"],
-  isGoldenCoastPhase6: UsePosMutationsParams["isGoldenCoastPhase6"],
-  activeLocation: UsePosMutationsParams["activeLocation"],
-  rows: UsePosMutationsParams["rows"]
+  posUser: PosSaleSubmitContext["posUser"],
+  goldenCoastParentCompanyId: PosSaleSubmitContext["goldenCoastParentCompanyId"],
+  isSpCompany: PosSaleSubmitContext["isSpCompany"],
+  isGoldenCoastPhase6: PosSaleSubmitContext["isGoldenCoastPhase6"],
+  activeLocation: PosSaleSubmitContext["activeLocation"],
+  rows: PosSaleSubmitContext["rows"]
 ) {
   if (writesDisabled) throw new Error("This POS account is view-only.");
   if (editVoucherId) {

@@ -24,32 +24,27 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 
-import type { AuthMe } from "@shared/apiTypes";
 import { PosSaleHeader, PosSaleSubmitButton } from "./PosSaleHeader";
-import type { Location, PosDraftSummary, PosMutationPending } from "./posTypes";
+import type { PosDraftsHeader, PosSaveAction } from "../sale/posSaleContracts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
+/** The header's spreadsheet exports; the transaction export is offered to admins while editing. */
+export interface POSHeaderExports {
+  onInventory: () => void;
+  onSummary?: () => void;
+  onDetailed?: () => void;
+  onTransaction?: () => void;
+}
+
 export interface POSHeaderProps {
-  posUser?: AuthMe | null;
   editVoucherId?: string;
-  activeLocation: Location | null;
   showPosImport: boolean;
-  onExportInventory: () => void;
   onImportClick: () => void;
   onShowStockReport: () => void;
-  navigate: (path: string) => void;
-  saveMutation?: PosMutationPending;
-  hasValidItems?: boolean;
-  disableSave?: boolean;
-  handleSaveSale?: () => void;
-  lastAutosaved?: Date | null;
-  drafts?: PosDraftSummary[];
-  onOpenDraftDialog?: () => void;
-  onUpdateDraft?: () => void;
-  onSummaryExport?: () => void;
-  onDetailedExport?: () => void;
-  onExportTransaction?: () => void;
+  exports: POSHeaderExports;
+  save?: PosSaveAction;
+  drafts?: PosDraftsHeader;
 }
 
 function useRelativeTime(date: Date | null | undefined) {
@@ -77,22 +72,19 @@ function useRelativeTime(date: Date | null | undefined) {
 export function POSHeader({
   editVoucherId,
   showPosImport,
-  onExportInventory,
   onImportClick,
   onShowStockReport,
-  saveMutation,
-  hasValidItems,
-  disableSave,
-  handleSaveSale,
-  lastAutosaved,
-  drafts = [],
-  onOpenDraftDialog,
-  onUpdateDraft,
-  onSummaryExport,
-  onDetailedExport,
-  onExportTransaction,
+  exports: {
+    onInventory: onExportInventory,
+    onSummary: onSummaryExport,
+    onDetailed: onDetailedExport,
+    onTransaction: onExportTransaction,
+  },
+  save,
+  drafts: draftsHeader,
 }: POSHeaderProps) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(posCatalog);
+  const { drafts = [], lastAutosaved, onOpenDialog: onOpenDraftDialog, onUpdateDraft } = draftsHeader ?? {};
 
   const { t } = useApplicationLanguage();
   const autosaveLabel = useRelativeTime(lastAutosaved);
@@ -214,12 +206,12 @@ export function POSHeader({
               </>
             )}
 
-            {handleSaveSale && (
+            {save && (
               <PosSaleSubmitButton
-                onClick={handleSaveSale}
-                disabled={saveMutation?.isPending || !hasValidItems || disableSave}
+                onClick={save.onSave}
+                disabled={save.pending || !save.hasValidItems || save.blocked}
                 data-testid="button-save-sale"
-                pending={Boolean(saveMutation?.isPending)}
+                pending={save.pending}
                 pendingLabel="Saving..."
                 label={editVoucherId ? "Update" : "Save"}
               />

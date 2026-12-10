@@ -1,112 +1,178 @@
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/PageHeader";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { AuthMe } from "@shared/apiTypes";
-import { ErrorState } from "@/components/ui/page-state";
-import { usePOSState } from "./POSUsePOSState";
+import { InvoiceTemplate } from "./pos-components/InvoiceTemplate";
+import { PrintInvoiceDialog } from "./pos-components/PrintInvoiceDialog";
+import { LocationStockReportDialog } from "./pos-components/LocationStockReportDialog";
+import { canSeePosExcelFinancials } from "./hooks/posExcelPermissions";
+import { usePosSaleExports } from "./hooks/usePosSaleExports";
 import { exportPosTransaction } from "./posTransactionExport";
+import { usePosEditVoucherHydration } from "./usePosEditVoucherHydration";
+import { POSSaleGate } from "./POSSaleGate";
 import { POSSaleView } from "./POSSaleView";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { posCatalog } from "@/i18n/catalog/pos";
+import type { PosCart, PosSaleCurrency } from "./sale/posSaleContracts";
+import { usePosSaleSession, type PosSaleSession } from "./sale/usePosSaleSession";
+import { usePosSettlement, type PosSettlement } from "./sale/usePosSettlement";
+import { usePosSaleCurrency } from "./sale/usePosSaleCurrency";
+import { usePosCart } from "./sale/usePosCart";
+import { usePosInventory } from "./sale/usePosInventory";
+import { usePosSaleGrid } from "./sale/usePosSaleGrid";
+import { usePosDrafts } from "./sale/usePosDrafts";
+import { usePosReceipt } from "./sale/usePosReceipt";
+import { usePosStockReport } from "./sale/usePosStockReport";
+import { usePosSaleCheckout } from "./sale/usePosSaleCheckout";
+import { useZeroStockAlert, ZeroStockAlertDialog } from "./sale/ZeroStockAlert";
+import { PosDraftsDialog, PosStockPrintTemplate } from "./pos-components/POSDialogs";
 
+/**
+ * ERP Point of Sale composition root. One read-only session (who sells, where,
+ * under which company rules) feeds independent features that each own their
+ * state: settlement, the cart and its currency, the line grid, drafts,
+ * checkout, the receipt (print + WhatsApp) and the stock report.
+ */
 export default function POS(props: { posUser?: AuthMe; editVoucherId?: string }) {
-  const { t } = useModuleTranslation(posCatalog);
-
-  const state = usePOSState(props);
-  const {
-    activeLocation,
-    allLocations,
-    editVoucher,
-    editVoucherId,
-    inventoryError,
-    // Always bind a concrete array before rendering the POS location picker.
-    // This also covers initial query hydration for cashier sessions.
-    posAssignedLocations: assignedPosLocations = [],
-    posLocationsLoading,
-    posUser,
-    refetchInventory,
-    rows,
-    setSelectedLocation,
+  const session = usePosSaleSession(props);
+  const { posUser, editVoucherId, editVoucher, isSpCompany, toast, companyId } = session;
+  const location = session.locations;
+  const settlement = usePosSettlement(session);
+  const currency = usePosSaleCurrency({ companyId, editVoucherId, editVoucher, saleDate: settlement.saleDate });
+  const cart = usePosCart({ currency, editVoucherId, companyId });
+  const inventory = usePosInventory(location.active, isSpCompany);
+  const zeroStock = useZeroStockAlert();
+  const grid = usePosSaleGrid({
+    cart,
+    inventory,
+    currency,
+    user: session,
+    editing: !!editVoucherId,
     toast,
-  } = state;
+    outOfStock: zeroStock,
+  });
+  const drafts = usePosDrafts({ session, cart, settlement, inventory: inventory.inventory });
+  usePosEditHydration(session, settlement, cart, currency);
+  const receipt = usePosReceipt(session, () => startNewSale());
+  const stockReport = usePosStockReport({
+    activeLocation: location.active,
+    editLocationId: editVoucher?.locationId,
+    receiptOpen: receipt.printDialogOpen,
+    canSendWhatsApp: receipt.canSendWhatsApp,
+    stockWhatsApp: receipt.stockWhatsApp,
+  });
+  const checkout = usePosSaleCheckout({
+    session,
+    cart,
+    settlement,
+    currency,
+    focusLine: grid.focusLine,
+    onSaved: receipt.onSaved,
+  });
+  const exports = usePosSaleExports({
+    rows: cart.rows,
+    activeLocation: location.active,
+    apiInventory: inventory.apiInventory,
+    toast,
+    canSeeFinancials: canSeePosExcelFinancials(session.authUser ?? posUser),
+  });
 
-  // ── Admin/dev: export the current edit-mode transaction to Excel ───────────
-  async function handleExportTransaction() {
-    return await exportPosTransaction({ rows, toast, editVoucher, editVoucherId });
+  function startNewSale() {
+    // A retry of the current sale must keep its request identity, but a new
+    // transaction must never reuse an identity from a failed attempt.
+    checkout.renewRequestId();
+    cart.reset();
+    receipt.reset();
+    drafts.resetForNewSale();
   }
 
-  // Never enable Update until the original receipt and its location are loaded.
-  const editNotReady = Boolean(editVoucherId && (!editVoucher || activeLocation?.id !== editVoucher.locationId));
-  // ── Early returns ─────────────────────────────────────────────────────────
-  if (posUser && posLocationsLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full p-8 gap-4">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        <p className="text-muted-foreground text-sm">{t("pos.pOS.loadingLocation")}</p>
-      </div>
-    );
-  }
+  const save = checkout.action;
+  const sale = { posUser, editVoucherId, isSpCompany };
+  const canExportTransaction = editVoucherId && hasRolePermission(session.authUser?.role, "system.admin");
 
-  if (inventoryError) {
-    return (
-      <div className="p-4 md:p-6">
-        <ErrorState
-          title={t("pos.pOS.inventoryUnavailable")}
-          description={t("pos.pOS.posInventoryCouldNotBeLoaded")}
-          actionLabel="Retry inventory"
-          onAction={refetchInventory}
-        />
-      </div>
-    );
-  }
-
-  if (posUser && !posLocationsLoading && assignedPosLocations.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full p-8 gap-2">
-        <p className="font-semibold">{t("pos.pOS.noLocationAssigned")}</p>
-        <p className="text-muted-foreground text-sm">{t("pos.pOS.contactYourAdministratorToBeAssigned")}</p>
-      </div>
-    );
-  }
-
-  if (!activeLocation && !posUser && !editVoucherId) {
-    return (
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-8">
-        <PageHeader
-          title={t("pos.pOS.pointOfSale")}
-          subtitle="Choose the location to sell from."
-          showBackButton={false}
-        />
-        <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
-          {allLocations.map((loc) => (
-            <Card
-              key={loc.id}
-              role="button"
-              tabIndex={0}
-              className="cursor-pointer p-5 hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
-              onClick={() => setSelectedLocation(loc)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setSelectedLocation(loc);
-                }
-              }}
-              data-testid={`card-pos-location-${loc.id}`}
-            >
-              <h3 className="text-lg font-bold">{loc.name}</h3>
-            </Card>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <POSSaleView
-      state={state}
-      assignedPosLocations={assignedPosLocations}
-      editNotReady={editNotReady}
-      handleExportTransaction={handleExportTransaction}
-    />
+    <POSSaleGate
+      posUser={posUser}
+      editVoucherId={editVoucherId}
+      location={location}
+      locationsLoading={session.locationsLoading}
+      inventoryError={inventory.error}
+      onRetryInventory={inventory.refetch}
+    >
+      <POSSaleView
+        header={{
+          editVoucherId,
+          showPosImport: !posUser || Boolean(session.companySettings?.posExcelImportEnabled),
+          onImportClick: () => session.navigate("/pos-import"),
+          onShowStockReport: stockReport.open,
+          exports: {
+            ...exports,
+            // Admin/dev: export the current edit-mode transaction to Excel.
+            onTransaction: canExportTransaction
+              ? () => void exportPosTransaction({ rows: cart.rows, toast, editVoucher, editVoucherId })
+              : undefined,
+          },
+          save,
+          drafts: drafts.header,
+        }}
+        settings={{ sale, location, settlement }}
+        goldenCoast={session.goldenCoast}
+        desktop={{ ...grid.desktop, inventoryLoading: inventory.loading, cart }}
+        mobile={{
+          sale,
+          location,
+          settlement,
+          lines: grid.lines,
+          cart,
+          mobileSearchInputRef: grid.mobileSearchInputRef,
+          save,
+          formatDisplayAmount: grid.formatAmount,
+        }}
+        dialogs={
+          <>
+            <ZeroStockAlertDialog {...zeroStock.dialogProps} />
+            <PosDraftsDialog {...drafts.dialogProps} />
+            <PrintInvoiceDialog {...receipt.dialogProps} />
+            <LocationStockReportDialog {...stockReport.dialogProps} />
+            <PosStockPrintTemplate {...stockReport.templateProps} />
+            <InvoiceTemplate
+              {...receipt.invoiceTemplateProps}
+              printUserName={posUser?.fullName || session.authUser?.fullName || "User"}
+              selectedCompany={{ name: session.companyName }}
+              exchangeRate={currency.exchangeRate}
+              fmtPrint={(v) => String(v)}
+              fmtPrintCurrency={(v) => String(v)}
+            />
+          </>
+        }
+      />
+    </POSSaleGate>
   );
+}
+
+/** Edit mode: select the voucher's location, fill the lines once, infer the payment type. */
+function usePosEditHydration(
+  session: PosSaleSession,
+  settlement: PosSettlement,
+  cart: PosCart,
+  currency: PosSaleCurrency
+) {
+  const { locations: location, posUser } = session;
+  usePosEditVoucherHydration({
+    editVoucherId: session.editVoucherId,
+    activeCurrency: currency.activeCurrency,
+    editVoucher: session.editVoucher,
+    editVoucherViewEntries: session.editVoucherViewEntries,
+    allLocations: location.all,
+    posAssignedLocations: location.assigned,
+    posUser,
+    posSelectedLocation: location.posSelected,
+    setPosSelectedLocation: location.selectForPos,
+    allLedgerAccounts: settlement.allLedgerAccounts,
+    selectedLocation: posUser ? null : location.active,
+    setSelectedLocation: location.selectForAdmin,
+    setRows: cart.setRows,
+    setNotes: cart.setNotes,
+    setSaleDate: settlement.setSaleDate,
+    setPaymentAccountType: settlement.setPaymentAccountType,
+    setPaymentAccountId: settlement.setPaymentAccountId,
+    setIsCreditSale: settlement.setIsCreditSale,
+    setSelectedCustomerId: settlement.setSelectedCustomerId,
+  });
 }
