@@ -1,6 +1,6 @@
 // Extracted from ./ProductEditorSection.tsx: the editor card of one color/size variant.
 import { useId } from "react";
-import { MapPin, Plus, X } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -132,46 +132,46 @@ function VariantStockRow({
   return (
     <div className="flex items-end gap-2">
       <div className="min-w-0 flex-1 space-y-1.5">
-      <span className="block text-xs font-medium text-muted-foreground">Location</span>
-      <Select
-        value={stock.locationId === "" ? "__none__" : String(stock.locationId)}
-        onValueChange={(v) => {
-          const stocks = variant.stocks.map((item, i) =>
-            i === stockIndex ? { ...item, locationId: v !== "__none__" ? Number(v) : ("" as const) } : item
-          );
-          updateVariant(variantIndex, { stocks });
-        }}
-      >
-        <SelectTrigger className="h-10 flex-1 text-sm" aria-label="Stock location">
-          <SelectValue placeholder="Select location" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="__none__">Select location</SelectItem>
-          {locations
-            .filter((location) => location.active !== false)
-            .map((location) => (
-              <SelectItem key={location.id} value={String(location.id)}>
-                {location.name}
-              </SelectItem>
-            ))}
-        </SelectContent>
-      </Select>
+        <span className="block text-xs font-medium text-muted-foreground">Location</span>
+        <Select
+          value={stock.locationId === "" ? "__none__" : String(stock.locationId)}
+          onValueChange={(v) => {
+            const stocks = variant.stocks.map((item, i) =>
+              i === stockIndex ? { ...item, locationId: v !== "__none__" ? Number(v) : ("" as const) } : item
+            );
+            updateVariant(variantIndex, { stocks });
+          }}
+        >
+          <SelectTrigger className="h-10 w-full text-sm sm:h-10" aria-label="Stock location">
+            <SelectValue placeholder="Select location" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__none__">Select location</SelectItem>
+            {locations
+              .filter((location) => location.active !== false)
+              .map((location) => (
+                <SelectItem key={location.id} value={String(location.id)}>
+                  {location.name}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
       </div>
       <div className="w-24 shrink-0 space-y-1.5 sm:w-32">
-      <span className="block text-xs font-medium text-muted-foreground">Quantity</span>
-      <Input
-        className="h-10 text-center font-semibold tabular-nums"
-        aria-label="Quantity at this location"
-        type="number"
-        step="0.001"
-        value={stock.quantity}
-        onChange={(e) => {
-          const stocks = variant.stocks.map((item, i) =>
-            i === stockIndex ? { ...item, quantity: Number(e.target.value) } : item
-          );
-          updateVariant(variantIndex, { stocks });
-        }}
-      />
+        <span className="block text-xs font-medium text-muted-foreground">Quantity</span>
+        <Input
+          className="h-10 text-center font-semibold tabular-nums"
+          aria-label="Quantity at this location"
+          type="number"
+          step="0.001"
+          value={stock.quantity}
+          onChange={(e) => {
+            const stocks = variant.stocks.map((item, i) =>
+              i === stockIndex ? { ...item, quantity: Number(e.target.value) } : item
+            );
+            updateVariant(variantIndex, { stocks });
+          }}
+        />
       </div>
       {variant.stocks.length > 1 && (
         <Button
@@ -204,7 +204,7 @@ function VariantStocks({ locations, ...props }: VariantProps & { locations: Edit
           variant="ghost"
           onClick={() => updateVariant(variantIndex, { stocks: [...variant.stocks, { locationId: "", quantity: 0 }] })}
         >
-          <Plus className="h-4 w-4" aria-hidden="true" /> Location
+          + Location
         </Button>
       </div>
       {variant.stocks.map((_, stockIndex) => (
