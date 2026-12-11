@@ -29,6 +29,8 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
   const [stockItems, setStockItems] = useState({ enabled: false, search: "", active: "all" as "all" | "true" | "false", pageSize: 100 as 100 | 250 });
   const [salesDetail, setSalesDetail] = useState({ enabled: false, startDate: getAppDate(), endDate: getAppDate(), locationIds: "", stockGroupIds: "", search: "", pageSize: 100 as 25 | 50 | 100 });
   const [singleCapture, setSingleCapture] = useState({ containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: "", combinedInventory: false, netPositionToDate: "", netProfitStartDate: "", netProfitEndDate: "" });
+  const [supplierProfit, setSupplierProfit] = useState({ enabled: false, supplierId: "", groupId: "", startDate: getAppDate(), endDate: getAppDate(), grouping: "daily" as "daily" | "monthly" | "yearly" });
+  const [salesComparison, setSalesComparison] = useState({ enabled: false, companyCodes: "", startDate: getAppDate(), endDate: getAppDate() });
   const [saved, setSaved] = useState(false);
   const [inventoryReady, setInventoryReady] = useState<string | null>(null);
   const [daybookReady, setDaybookReady] = useState<string | null>(null);
@@ -49,6 +51,8 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
       setStockItems(existing.stockItems);
       setSalesDetail({ ...existing.salesDetail, locationIds: existing.salesDetail.locationIds.join(","), stockGroupIds: existing.salesDetail.stockGroupIds.join(",") });
       setSingleCapture({ ...existing.singleCapture, priceListLocationId: existing.singleCapture.priceListLocationId === null ? "" : String(existing.singleCapture.priceListLocationId), netPositionToDate: existing.singleCapture.netPositionToDate ?? "", netProfitStartDate: existing.singleCapture.netProfitStartDate ?? "", netProfitEndDate: existing.singleCapture.netProfitEndDate ?? "" });
+      if (existing.singleCapture.supplierProfit) setSupplierProfit({ enabled: true, supplierId: String(existing.singleCapture.supplierProfit.supplierId), groupId: existing.singleCapture.supplierProfit.groupId ? String(existing.singleCapture.supplierProfit.groupId) : "", startDate: existing.singleCapture.supplierProfit.startDate, endDate: existing.singleCapture.supplierProfit.endDate, grouping: existing.singleCapture.supplierProfit.grouping });
+      if (existing.singleCapture.salesComparison) setSalesComparison({ enabled: true, companyCodes: existing.singleCapture.salesComparison.companyCodes.join(","), startDate: existing.singleCapture.salesComparison.startDate, endDate: existing.singleCapture.salesComparison.endDate });
     }
     if (actor) void readPreparedInventorySelection(actor).then((value) => setInventoryReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedDaybookSelection(actor).then((value) => setDaybookReady(value ? `${value.pages} pages ready` : null));
@@ -76,7 +80,9 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         ...salesDetail,
         locationIds: parseIds(salesDetail.locationIds),
         stockGroupIds: parseIds(salesDetail.stockGroupIds),
-      }, { ...singleCapture, priceListLocationId: singleCapture.priceListLocationId ? Number(singleCapture.priceListLocationId) : null, netPositionToDate: singleCapture.netPositionToDate || null, netProfitStartDate: singleCapture.netProfitStartDate || null, netProfitEndDate: singleCapture.netProfitEndDate || null });
+      }, { ...singleCapture, priceListLocationId: singleCapture.priceListLocationId ? Number(singleCapture.priceListLocationId) : null, netPositionToDate: singleCapture.netPositionToDate || null, netProfitStartDate: singleCapture.netProfitStartDate || null, netProfitEndDate: singleCapture.netProfitEndDate || null,
+        supplierProfit: supplierProfit.enabled ? { supplierId: Number(supplierProfit.supplierId), groupId: supplierProfit.groupId ? Number(supplierProfit.groupId) : null, startDate: supplierProfit.startDate, endDate: supplierProfit.endDate, grouping: supplierProfit.grouping } : null,
+        salesComparison: salesComparison.enabled ? { companyCodes: salesComparison.companyCodes.split(",").map((code) => code.trim()).filter(Boolean), startDate: salesComparison.startDate, endDate: salesComparison.endDate } : null });
       setSaved(true);
     } catch {
       setSaved(false);
@@ -221,6 +227,20 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
           </label>
         </div>
         {singleCaptureReady.includes("netProfit") ? <p className="text-xs text-muted-foreground">Net Profit and Analytics statement ready</p> : null}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={supplierProfit.enabled} disabled={disabled} onChange={(event) => setSupplierProfit((value) => ({ ...value, enabled: event.target.checked }))} />Save exact Supplier Profit</label>
+        {supplierProfit.enabled && <div className="grid gap-2 sm:grid-cols-3">
+          <label className="text-xs">Supplier ID<Input inputMode="numeric" value={supplierProfit.supplierId} onChange={(event) => setSupplierProfit((value) => ({ ...value, supplierId: event.target.value }))} /></label>
+          <label className="text-xs">Group ID (optional)<Input inputMode="numeric" value={supplierProfit.groupId} onChange={(event) => setSupplierProfit((value) => ({ ...value, groupId: event.target.value }))} /></label>
+          <label className="text-xs">Grouping<select className="block h-10 w-full rounded-md border bg-background px-3" value={supplierProfit.grouping} onChange={(event) => setSupplierProfit((value) => ({ ...value, grouping: event.target.value as typeof value.grouping }))}><option value="daily">Daily</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
+          <label className="text-xs">Supplier Profit start date<Input type="date" value={supplierProfit.startDate} onChange={(event) => setSupplierProfit((value) => ({ ...value, startDate: event.target.value }))} /></label>
+          <label className="text-xs">Supplier Profit end date<Input type="date" value={supplierProfit.endDate} onChange={(event) => setSupplierProfit((value) => ({ ...value, endDate: event.target.value }))} /></label>
+        </div>}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={salesComparison.enabled} disabled={disabled} onChange={(event) => setSalesComparison((value) => ({ ...value, enabled: event.target.checked }))} />Save exact Sales Comparison</label>
+        {salesComparison.enabled && <div className="grid gap-2 sm:grid-cols-3">
+          <label className="text-xs">Company codes (comma-separated)<Input value={salesComparison.companyCodes} onChange={(event) => setSalesComparison((value) => ({ ...value, companyCodes: event.target.value }))} /></label>
+          <label className="text-xs">Comparison start date<Input type="date" value={salesComparison.startDate} onChange={(event) => setSalesComparison((value) => ({ ...value, startDate: event.target.value }))} /></label>
+          <label className="text-xs">Comparison end date<Input type="date" value={salesComparison.endDate} onChange={(event) => setSalesComparison((value) => ({ ...value, endDate: event.target.value }))} /></label>
+        </div>}
       </fieldset>
       {inventory.enabled && (
         <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>

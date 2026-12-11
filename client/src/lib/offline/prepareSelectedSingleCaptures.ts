@@ -4,7 +4,7 @@ import { discardPageResponse, pageReadContext, readPageResponse, savePageRespons
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
-type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" };
+type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" | "supplierProfit" | "salesComparison" };
 
 function specs(actor: OfflineReadActor): Spec[][] {
   const selected = loadOfflinePreparationSelections(actor)?.singleCapture;
@@ -21,6 +21,17 @@ function specs(actor: OfflineReadActor): Spec[][] {
   if (selected.combinedInventory) result.push([{ key: "combinedInventory", page: "/inventory", url: "/api/offline-reports/combined-inventory", maxRows: 5_000, shape: "combined" }]);
   if (selected.netPositionToDate) result.push([{ key: "netPosition", page: "/net-position-details", url: `/api/offline-reports/net-position-summary?currency=USD&toDate=${selected.netPositionToDate}`, maxRows: 1, shape: "netPosition" }]);
   if (selected.netProfitStartDate && selected.netProfitEndDate) result.push([{ key: "netProfit", page: "/net-profit-report", url: `/api/reports/net-profit-statement?startDate=${selected.netProfitStartDate}&endDate=${selected.netProfitEndDate}`, maxRows: 1, shape: "netProfit" }]);
+  if (selected.supplierProfit) {
+    const value = selected.supplierProfit;
+    const query = new URLSearchParams({ supplierId: String(value.supplierId), startDate: value.startDate, endDate: value.endDate, grouping: value.grouping });
+    if (value.groupId) query.set("groupId", String(value.groupId));
+    result.push([{ key: "supplierProfit", page: "/supplier-profit-reconciliation", url: `/api/supplier-profit-reconciliation/report?${query}`, maxRows: 10_000, shape: "supplierProfit" }]);
+  }
+  if (selected.salesComparison) {
+    const value = selected.salesComparison;
+    const query = new URLSearchParams({ offlineScope: "exact-v1", companyFilter: value.companyCodes.join(","), startDate: value.startDate, endDate: value.endDate });
+    result.push([{ key: "salesComparison", page: "/sales-report/comparison", url: `/api/dashboard/sales-report-comparison?${query}`, maxRows: 10_000, shape: "salesComparison" }]);
+  }
   return result;
 }
 
@@ -75,6 +86,20 @@ function assertCompleteCapture(value: unknown, spec: Spec, response: Response, c
       !record.leftPane || typeof record.leftPane !== "object" || Array.isArray(record.leftPane) ||
       !record.rightPane || typeof record.rightPane !== "object" || Array.isArray(record.rightPane)
     ) throw new Error("OFFLINE_NET_PROFIT_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "supplierProfit") {
+    const record = value as Record<string, unknown>;
+    if (!record || record.basisVersion !== "supplier-profit-reconciliation-v1" || record.companyId !== companyId || record.complete !== true || record.detailsTruncated === true || record.itemsTruncated === true || !Array.isArray(record.items) || record.items.length > spec.maxRows)
+      throw new Error("OFFLINE_SUPPLIER_PROFIT_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "salesComparison") {
+    const record = value as Record<string, unknown>;
+    const url = new URL(spec.url, "https://offline.invalid");
+    const codes = url.searchParams.get("companyFilter")?.split(",") ?? [];
+    if (!record || record.basisVersion !== "sales-comparison-exact-v1" || record.complete !== true || !Array.isArray(record.companyCodes) || JSON.stringify(record.companyCodes) !== JSON.stringify(codes) || !Array.isArray(record.companyIds) || record.companyIds.length !== codes.length || !Array.isArray(record.companies) || record.companies.length !== codes.length || !Array.isArray(record.rows) || record.rows.length > spec.maxRows || record.startDate !== url.searchParams.get("startDate") || record.endDate !== url.searchParams.get("endDate"))
+      throw new Error("OFFLINE_SALES_COMPARISON_CAPTURE_INVALID");
     return;
   }
   if (!Array.isArray(value) || value.length > spec.maxRows) throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);

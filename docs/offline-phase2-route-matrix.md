@@ -70,9 +70,11 @@ does not claim Phase 2 readiness.
 | Combined Inventory | Prepared — browser | existing Stock OTW permission; one native atomic in-hand/canonical-OTW response for all resolved permitted locations; disconnected normal URL |
 | Net Position | Prepared — browser | existing Analytics plus Dashboard guards; exact USD as-of date on canonical v2-3858 basis; disconnected normal URL and stale-basis rejection |
 | Net Profit Report, Analytics | Prepared — browser | one canonical company/USD/exact-date statement; both normal routes reuse the same minimized capture; disconnected normal URLs and no generation mixing |
+| Supplier Profit | Prepared — browser | exact supplier, optional group, date range and grouping; rejects truncated datasets; disconnected normal URL |
+| Sales Comparison | Prepared — browser | exact ordered authorized company set and date range on `sales-comparison-exact-v1`; missing/partial companies fail closed; disconnected normal URL |
 | Closing Stock Summary, Closing Stock Detail, Location Summary | Derived | same complete prepared Inventory generation; no values or cross-generation totals |
-| Stock Query, Offload Search, Supplier Profit, Location Stock Movements, Account Monthly Summary, Sales Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History, Opening Stock Summary, Opening Stock Detail, Sales Comparison | Pending | add an explicit selected preparation contract; Opening Stock specifically needs one server-authoritative repeatable-read summary plus every derived group detail because its current separate GETs have no common revision |
+| Stock Query, Offload Search, Location Stock Movements, Account Monthly Summary, Sales Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History, Opening Stock Summary, Opening Stock Detail | Pending | add an explicit selected preparation contract; Sales Summary needs its existing screen permission enforced by the endpoint before preparation; Opening Stock needs one server-authoritative repeatable-read summary plus every derived group detail because its current separate GETs have no common revision |
 
-Phase 2 count at this checkpoint: **17 of 31 routes prepared or safely derived;
-14 pending**. A route is not counted merely because a Phase 1 snapshot reader
+Phase 2 count at this checkpoint: **19 of 31 routes prepared or safely derived;
+12 pending**. A route is not counted merely because a Phase 1 snapshot reader
 exists.

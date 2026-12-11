@@ -39,6 +39,8 @@ export interface OfflinePreparationSelections {
     netPositionToDate: string | null;
     netProfitStartDate: string | null;
     netProfitEndDate: string | null;
+    supplierProfit: { supplierId: number; groupId: number | null; startDate: string; endDate: string; grouping: "daily" | "monthly" | "yearly" } | null;
+    salesComparison: { companyCodes: string[]; startDate: string; endDate: string } | null;
   };
 }
 
@@ -69,6 +71,7 @@ export function validatePreparationSelections(
     containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null,
     combinedInventory: false, netPositionToDate: null,
     netProfitStartDate: null, netProfitEndDate: null,
+    supplierProfit: null, salesComparison: null,
   };
   if (
     input.basis !== BASIS ||
@@ -111,7 +114,22 @@ export function validatePreparationSelections(
     (singleCapture.netProfitEndDate !== null && !validDate(singleCapture.netProfitEndDate)) ||
     ((singleCapture.netProfitStartDate === null) !== (singleCapture.netProfitEndDate === null)) ||
     (singleCapture.netProfitStartDate !== null && singleCapture.netProfitEndDate !== null &&
-      singleCapture.netProfitStartDate > singleCapture.netProfitEndDate)
+      singleCapture.netProfitStartDate > singleCapture.netProfitEndDate) ||
+    (singleCapture.supplierProfit !== null && (
+      !Number.isSafeInteger(singleCapture.supplierProfit.supplierId) || singleCapture.supplierProfit.supplierId <= 0 ||
+      (singleCapture.supplierProfit.groupId !== null && (!Number.isSafeInteger(singleCapture.supplierProfit.groupId) || singleCapture.supplierProfit.groupId <= 0)) ||
+      !validDate(singleCapture.supplierProfit.startDate) || !validDate(singleCapture.supplierProfit.endDate) ||
+      singleCapture.supplierProfit.startDate > singleCapture.supplierProfit.endDate ||
+      !["daily", "monthly", "yearly"].includes(singleCapture.supplierProfit.grouping)
+    )) ||
+    (singleCapture.salesComparison !== null && (
+      !Array.isArray(singleCapture.salesComparison.companyCodes) || singleCapture.salesComparison.companyCodes.length < 2 ||
+      singleCapture.salesComparison.companyCodes.length > 20 ||
+      new Set(singleCapture.salesComparison.companyCodes).size !== singleCapture.salesComparison.companyCodes.length ||
+      singleCapture.salesComparison.companyCodes.some((code) => typeof code !== "string" || !/^[A-Za-z0-9_-]{1,30}$/.test(code)) ||
+      !validDate(singleCapture.salesComparison.startDate) || !validDate(singleCapture.salesComparison.endDate) ||
+      singleCapture.salesComparison.startDate > singleCapture.salesComparison.endDate
+    ))
   )
     return null;
   const days = (Date.parse(scope.endDate) - Date.parse(scope.startDate)) / 86_400_000;
@@ -135,7 +153,7 @@ export function saveOfflinePreparationSelections(
   inventory = { enabled: false, locationId: null as number | null, pageSize: 100 as const },
   stockItems = { enabled: false, search: "", active: "all" as const, pageSize: 100 as const },
   salesDetail = { enabled: false, startDate: daybook.startDate, endDate: daybook.endDate, locationIds: [] as number[], stockGroupIds: [] as number[], search: "", pageSize: 100 as const },
-  singleCapture = { containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null as number | null, combinedInventory: false, netPositionToDate: null as string | null, netProfitStartDate: null as string | null, netProfitEndDate: null as string | null }
+  singleCapture = { containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null as number | null, combinedInventory: false, netPositionToDate: null as string | null, netProfitStartDate: null as string | null, netProfitEndDate: null as string | null, supplierProfit: null as OfflinePreparationSelections["singleCapture"]["supplierProfit"], salesComparison: null as OfflinePreparationSelections["singleCapture"]["salesComparison"] }
 ): OfflinePreparationSelections {
   const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory, stockItems, salesDetail, singleCapture });
   if (!value) throw new Error("OFFLINE_PREPARATION_SELECTION_INVALID");
