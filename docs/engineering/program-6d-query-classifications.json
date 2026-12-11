@@ -7429,6 +7429,167 @@
       "status": "false-positive",
       "rationale": "The flagged statement is an UPDATE of property_monthly_ledger whose WITH clause sums the remaining payments of that ledger row.",
       "falsePositiveReason": "The scanner sees SELECT in the CTE, but the statement is a per-row write (UPDATE ... FROM remaining) inside the payment deletion transaction, not a read. ledgerRowIds are the ledger rows touched by the payments being deleted."
+    },
+    {
+      "id": "P6D-c706eeb73d6c",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Account-migration pending route takes transaction-scoped advisory locks for the two participating companies in sorted order.",
+      "orderingDependency": "Both company locks must be acquired in ascending company-ID order before migration checks/writes; parallel or unordered acquisition can deadlock with another handover."
+    },
+    {
+      "id": "P6D-0a99f2c3f276",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Supplier-return commit serializes the request key, then locks each selected original offload item before resolving its remaining quantity and supplier.",
+      "orderingDependency": "The source lock precedes the remaining-quantity read in the same transaction; the stable item order prevents competing returns from consuming the same units."
+    },
+    {
+      "id": "P6D-bacc186a5e12",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Supplier-return commit acquires inventory locks over the ordered distinct location/item demand after source validation.",
+      "orderingDependency": "The ordered inventory row locks must remain held through postSupplierReturnCommit so shortages, negative layers and their accounting are atomic; replacing this with unlocked prefetch is unsafe."
+    },
+    {
+      "id": "P6D-eed82c4bfcbe",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Fresh-start Hadi replay checks exactly two named roles, golden_coast and hadi, with separate transaction company scopes, idempotency markers and original journal identities.",
+      "orderingDependency": "assertTransactionCompanyScope changes the shared transaction scope for each role; its marker, voucher and voucher-entry reads must complete before switching to the next company."
+    },
+    {
+      "id": "P6D-448ba48234a4",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "SP sale reversal locks each original stock movement, reads its current remaining quantity and restores the corresponding lot.",
+      "orderingDependency": "The locked movement read and subsequent quantity update form one reversal operation; repeated references must see the prior restored quantity and the movement lock remains held through commit."
+    },
+    {
+      "id": "P6D-34bb2388b0f2",
+      "reviewedAt": "2026-12-11",
+      "status": "false-positive",
+      "rationale": "The only caller of loadLatestCutoversForCompanies uses collectCompanyIds(req), which deduplicates eight scalar request/session fields.",
+      "falsePositiveReason": "At most eight per-company latest-row lookups (LIMIT 1 each) can execute per call, with a three-second cache; this is a fixed request-shape bound, not queries proportional to returned inventory or voucher rows."
+    },
+    {
+      "id": "P6D-e08bdf5b31b8",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "SP offload reversal locks the company-owned prepaid charge, checks the recorded used amount, and subtracts each reversed charge.",
+      "orderingDependency": "Each check must observe the current locked amount_used_usd after earlier reversals in the same transaction, especially when multiple charges reference the same prepaid record."
+    },
+    {
+      "id": "P6D-09dc4cb0961d",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "SP offload locks each prepaid charge before calculating remaining paid funds, recording the matching credit and increasing the used amount.",
+      "orderingDependency": "A repeated prepaid-charge reference must see the preceding update; independent snapshots can allow over-allocation. Ownership and the remaining-amount check are evaluated under the row lock."
+    },
+    {
+      "id": "P6D-b36b7b433b86",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Statement handover execute obtains advisory transaction locks over the sorted pair of company IDs.",
+      "orderingDependency": "The cross-company accounting operation must hold both advisory locks in the same deterministic company order before any handover work."
+    },
+    {
+      "id": "P6D-ee3e690ee033",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Statement handover transaction acquires the same company-pair advisory locks before invoking work(tx).",
+      "orderingDependency": "The sorted lock order is the concurrency protocol for opposing account migrations; the callback cannot run until both transaction locks are held."
+    },
+    {
+      "id": "P6D-2d81e58b4c4a",
+      "reviewedAt": "2026-12-11",
+      "status": "false-positive",
+      "rationale": "Monetary account valuation constructs kinds from one ledger account, or a bank account and its optional linked ledger account.",
+      "falsePositiveReason": "The loop contains at most two primary-key and company-scoped opening-balance queries, with fixed table identifiers; its length does not grow with transaction history."
+    },
+    {
+      "id": "P6D-e64698161776",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Container offload lifecycle reverses the existing offload, locks the inventory row for each permitted cost correction and computes its delta from the locked quantity and value.",
+      "orderingDependency": "The row read must reflect the reversal and any earlier correction; setInventoryValuationTx uses that exact before-image. Prefetching an earlier value could change inventory valuation."
+    },
+    {
+      "id": "P6D-bb3dcbdc9d6e",
+      "reviewedAt": "2026-12-11",
+      "status": "false-positive",
+      "rationale": "Original voucher evidence already batches original headers in chunks of 1000 IDs, scoped to each authorized company.",
+      "falsePositiveReason": "This is a deliberate bounded IN-list batch, not a SELECT for each voucher. Ordered FOR UPDATE locks the complete header batch for comparison with the baseline digest."
+    },
+    {
+      "id": "P6D-ef3f33633810",
+      "reviewedAt": "2026-12-11",
+      "status": "false-positive",
+      "rationale": "Original voucher evidence obtains all entries for the current chunk of up to 1000 voucher IDs with one company-scoped IN query.",
+      "falsePositiveReason": "The companion entry read is batched, ordered and locked for digest comparison; there is no individual database read per voucher entry."
+    },
+    {
+      "id": "P6D-671eb123f236",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Protected-container history returns one aggregate digest row per validated company, using explicit tenant predicates and transaction-local company scope.",
+      "orderingDependency": "The transaction's active tenant must be set before hashing the five protected history tables and must not switch until that company's aggregate completes."
+    },
+    {
+      "id": "P6D-5f410c510686",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Committed historical cash reversal locks each trade and verifies the exact original relationship/company pair before invoking the committed lifecycle check.",
+      "orderingDependency": "The lifecycle callback may load and validate receipt accounting under the same transaction; do not replace locked checks with a stale prefetch or run separate tenant/lifecycle contexts concurrently."
+    },
+    {
+      "id": "P6D-bcb45639bb30",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Periodic linked-receipt restoration sorts items by stock ID, locks each matching inventory row and checks its exact quantity, value and original canonical movement before restoring.",
+      "orderingDependency": "Receipt restoration uses the locked suspension image, verifies the resulting quantity/value and records the movement before advancing. The transaction must roll back if any item fails."
+    },
+    {
+      "id": "P6D-97b455fe2370",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Linked container sale reads the inventory balance immediately after reverseInventoryByExactValue for that same receipt item.",
+      "orderingDependency": "The post-removal read is the reconciliation proof that quantity and value equal the verified pre-receipt image before posting the canonical issue; moving this read before the removal would invalidate the proof."
+    },
+    {
+      "id": "P6D-3307579903d5",
+      "reviewedAt": "2026-12-11",
+      "status": "false-positive",
+      "rationale": "Initial receipt correction checks a Set of receipt date, correction date and optional replacement date before writing compensation journals.",
+      "falsePositiveReason": "There can be at most three fiscal-date checks; each database guard takes the accounting shared lock. This is a fixed-size date validation, not a lookup per journal line."
+    },
+    {
+      "id": "P6D-fc8ea99203c9",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Properties credit handover validates enrolled companies and then switches transaction company scope for each enrolled child's settings and original balance checks.",
+      "orderingDependency": "Settings and ledger evidence must be read under their respective company scope before the next scope switch. The same transaction also tracks duplicate account identities and optionally locks account rows."
+    },
+    {
+      "id": "P6D-a9d2c0306d41",
+      "reviewedAt": "2026-12-11",
+      "status": "false-positive",
+      "rationale": "GIT linked-receipt date-only correction validates the expected and replacement date, sorted, before loading the verified receipt and original journal.",
+      "falsePositiveReason": "The loop always has exactly two fiscal-date guard calls; the checks are independent of the number of stock rows or journals."
+    },
+    {
+      "id": "P6D-9e6a731115a9",
+      "reviewedAt": "2026-12-11",
+      "status": "false-positive",
+      "rationale": "Periodic linked-receipt date-only correction checks the original and new posting date before reading the linked charge vouchers.",
+      "falsePositiveReason": "The loop contains exactly two date guard calls and does not grow with receipt size. Keep the open-period protection."
+    },
+    {
+      "id": "P6D-15312c0c0e0d",
+      "reviewedAt": "2026-12-11",
+      "status": "false-positive",
+      "rationale": "Historical article correction chooses a single counterpart lookup after a bounded in-memory map of at most two historical identity events.",
+      "falsePositiveReason": "The flagged fallback SELECT is outside mapped.map and is one branch of a ternary executed once, limited to three candidates to reject ambiguity. It is not inside a database-query loop."
     }
   ]
 }

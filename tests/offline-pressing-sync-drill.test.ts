@@ -379,7 +379,7 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
           {
             "pressing.confirmation.v1": {
               ...phase9PressingApplyHandler,
-              verify: async (tx) => {
+              verify: async (tx: Pick<Client, "query">) => {
                 const { rows } = await tx.query("SELECT current_setting('app.current_company_id', true) AS scope");
                 expect(rows[0].scope).toBe("5");
                 throw new Error("power loss");
