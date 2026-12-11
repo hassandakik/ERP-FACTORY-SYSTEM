@@ -181,6 +181,7 @@ export function stableSerialize(value: unknown): string {
 }
 
 export function getReadTtlMs(req: Request): number | undefined {
+  if (req.query.history === "complete") return undefined;
   if (/^\/api\/factory\/(?:mix-batches|bale-products|bale-product-detail|customer-proformas|customer-orders)(?:\/|$)/.test(req.path)) return undefined;
   // These handlers resolve field/assignment access on every read. A previously
   // privileged cache hit must not bypass the current authorization decision.

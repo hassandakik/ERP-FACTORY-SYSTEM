@@ -16,20 +16,20 @@ import {
 import { projectCustomerStatementLines } from "../factory/customers-core/heldUnfinalizedCustomerCharges";
 import { enrichCustomerLedgerDestinations } from "../../services/accounting/balances/customerStatementDestination";
 import { statementResponse } from "./accountTransactionRoutesHelpers";
+import { sendAgentStatementHistory, sendAgentStatementHistoryError } from "./sendAgentStatementHistory";
 
 /**
  * Step 1 of `readAgentLedgerTransactions`: a ledger account owned by a customer
  * answers with that customer's ledger statement (an early return for the caller).
  */
 export async function readAgentLedgerTransactionsStep1(args: {
-  res: Response;
   ledgerAccountId: number;
   companyId: number;
   rawStart: StatementWindow["rawStart"];
   effectiveEndDate: StatementWindow["effectiveEndDate"];
   asOfDate: StatementWindow["asOfDate"];
 }) {
-  const { res, ledgerAccountId, companyId, rawStart, effectiveEndDate, asOfDate } = args;
+  const { ledgerAccountId, companyId, rawStart, effectiveEndDate, asOfDate } = args;
   const owner = await getCustomerByLedgerId(ledgerAccountId);
   if (owner && owner.companyId === companyId) {
     const window = { companyId, customerId: owner.id, from: rawStart ?? null, to: effectiveEndDate };
@@ -43,8 +43,7 @@ export async function readAgentLedgerTransactionsStep1(args: {
     const projected = await projectCustomerStatementLines(companyId, owner.id, lines, rawStart, effectiveEndDate);
     return {
       done: true as const,
-      value: res.json(
-        statementResponse(await enrichCustomerLedgerDestinations(companyId, owner.id, projected.rows), {
+      value: statementResponse(await enrichCustomerLedgerDestinations(companyId, owner.id, projected.rows), {
           preNetBalance: toMoney(preNetBalance).minus(projected.heldBefore).toNumber(),
           asOfDate,
           startDate: rawStart ?? null,
@@ -54,8 +53,7 @@ export async function readAgentLedgerTransactionsStep1(args: {
             ...notInLedger,
             rows: await enrichCustomerLedgerDestinations(companyId, owner.id, notInLedger.rows),
           },
-        })
-      ),
+        }),
     };
   }
   return { done: false as const };
@@ -90,7 +88,8 @@ export const handleGetAccountsCustomerIdTransactions = async (req: Request, res:
     // sidebar). Amounts not yet in the ledger (factory POS credit sales,
     // unposted factory invoices, cache-only rows) are listed separately in
     // `notInLedger` and never added to the rows or preNetBalance.
-    const window = { companyId, customerId, from: rawStart ?? null, to: effectiveEndDate };
+    return await sendAgentStatementHistory(req, res, companyId, "customer", customerId, async () => {
+      const window = { companyId, customerId, from: rawStart ?? null, to: effectiveEndDate };
     const [mapped, preNetBalance, notInLedger] = await Promise.all([
       loadCustomerLedgerLines(db, window),
       customerLedgerNetBefore(db, companyId, customerId, rawStart),
@@ -98,8 +97,7 @@ export const handleGetAccountsCustomerIdTransactions = async (req: Request, res:
     ]);
 
     const projected = await projectCustomerStatementLines(companyId, customerId, mapped, rawStart, effectiveEndDate);
-    return res.json(
-      statementResponse(await enrichCustomerLedgerDestinations(companyId, customerId, projected.rows), {
+    return       statementResponse(await enrichCustomerLedgerDestinations(companyId, customerId, projected.rows), {
         preNetBalance: toMoney(preNetBalance).minus(projected.heldBefore).toNumber(),
         asOfDate,
         startDate: rawStart ?? null,
@@ -110,8 +108,10 @@ export const handleGetAccountsCustomerIdTransactions = async (req: Request, res:
           rows: await enrichCustomerLedgerDestinations(companyId, customerId, notInLedger.rows),
         },
       })
-    );
-  } catch (error: unknown) {
+    ;
+  });
+    } catch (error: unknown) {
+    if (sendAgentStatementHistoryError(res, error)) return;
     res.status(500).json({ message: getErrorMessage(error) });
   }
 };

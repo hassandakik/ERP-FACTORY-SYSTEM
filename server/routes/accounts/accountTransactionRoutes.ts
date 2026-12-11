@@ -19,6 +19,7 @@ import { statementWindow } from "../helpers/statementWindow";
 import { higherPriorityTargetsAbsent } from "../../services/accounting/balances/partyLineRules";
 import { ledgerAccounts } from "@shared/schema";
 import { statementResponse } from "./accountTransactionRoutesHelpers";
+import { sendAgentStatementHistory, sendAgentStatementHistoryError } from "./sendAgentStatementHistory";
 import {
   readAgentAssetTransactions,
   readAgentBankTransactions,
@@ -66,8 +67,8 @@ export function registerAccountTransactionRoutes(app: Express) {
       //    customer's ledger statement, with amounts not yet in the ledger in a
       //    separate `notInLedger` section (the factory composite used to mix
       //    finalized orders and the customer_balances cache into the rows).
+      return await sendAgentStatementHistory(req, res, companyId, "ledger", ledgerAccountId, async () => {
       const step1 = await readAgentLedgerTransactionsStep1({
-        res,
         ledgerAccountId,
         companyId,
         rawStart,
@@ -108,15 +109,16 @@ export function registerAccountTransactionRoutes(app: Express) {
         preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
       }
 
-      return res.json(
-        statementResponse(transactions, {
+      return         statementResponse(transactions, {
           preNetBalance,
           asOfDate,
           startDate: rawStart ?? null,
           endDate: effectiveEndDate,
         })
-      );
+      ;
+    });
     } catch (error: unknown) {
+      if (sendAgentStatementHistoryError(res, error)) return;
       res.status(500).json({ message: getErrorMessage(error) });
     }
   };
@@ -172,6 +174,7 @@ export function registerAccountTransactionRoutes(app: Express) {
       }
 
       // The supplier's own lines, as the balance engine attributes them (wave 13).
+      return await sendAgentStatementHistory(req, res, filterCompanyId, "supplier", supplierId, async () => {
       const transactions = await storage.getVoucherEntriesBySupplier(
         supplierId,
         filterCompanyId ?? undefined,
@@ -208,15 +211,16 @@ export function registerAccountTransactionRoutes(app: Express) {
         preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
       }
 
-      return res.json(
-        statementResponse(transactions, {
+      return         statementResponse(transactions, {
           preNetBalance,
           asOfDate,
           startDate: rawStart ?? null,
           endDate: effectiveEndDate,
         })
-      );
+      ;
+    });
     } catch (error: unknown) {
+      if (sendAgentStatementHistoryError(res, error)) return;
       res.status(500).json({ message: getErrorMessage(error) });
     }
   });
