@@ -3,7 +3,7 @@
  *
  * Extracted from DailyProductionReport.tsx during the Phase 4 god-file split.
  */
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Boxes } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { ResponsiveChartPanel, ResponsiveChartViewport, ResponsiveLegendList } from "@/components/ui/responsive-report";
@@ -16,6 +16,7 @@ function MiniPieChart({
   order,
   colors,
   testId,
+  belowPie,
 }: {
   title: string;
   allRows: { categoryName: string; totalWeightKg: number }[];
@@ -23,6 +24,7 @@ function MiniPieChart({
   order: string[];
   colors: Record<string, string>;
   testId: string;
+  belowPie?: ReactNode;
 }) {
   const grouped = useMemo(() => {
     const acc: Record<string, number> = {};
@@ -93,6 +95,7 @@ function MiniPieChart({
             </ResponsiveContainer>
             <div className="production-donut-total" aria-hidden="true">{Math.round(total).toLocaleString()} kg<small>Total</small></div>
           </div>
+          {belowPie}
         </ResponsiveChartViewport>
       </div>
     </ResponsiveChartPanel>
