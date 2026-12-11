@@ -13,6 +13,8 @@ import { db } from "../../db";
 import { loadRetailSalesReportRows } from "./retailSalesReportSource";
 import { attachSalesReportZmwAmounts } from "./salesReportZmwAmounts";
 import { requireAuth, requireNonPOS } from "../../auth";
+import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
+import { restrictReportLocation } from "../../services/security/filterReportReadPolicy";
 import {
   stockItems,
   vouchers,
@@ -130,7 +132,12 @@ export function registerStatsMonthlyDataRoutes(app: Express) {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const { startDate, endDate, locationId, stockItemId, stockGroupId } = req.query;
+      const access = await requireErpFinancialReportAccess(req, res, "sales");
+      if (!access) return;
+      const location = restrictReportLocation(access.assignedLocationId, req.query.locationId);
+      if (!location.allowed) return res.status(403).json({ message: "Location is outside your report scope" });
+      const { startDate, endDate, stockItemId, stockGroupId } = req.query;
+      const locationId = location.locationId;
       const conditions = [eq(vouchers.companyId, companyId), eq(vouchers.optional, false), isNull(vouchers.deletedAt)];
       if (startDate) conditions.push(sql`${vouchers.voucherDate} >= ${startDate}`);
       if (endDate) conditions.push(sql`${vouchers.voucherDate} <= ${endDate}`);

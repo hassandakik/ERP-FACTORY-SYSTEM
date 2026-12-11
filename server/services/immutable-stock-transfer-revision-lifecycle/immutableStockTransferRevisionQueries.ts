@@ -76,8 +76,8 @@ export async function listImmutableStockTransferRevisions(companyIdInput: number
       FROM stock_transfer_revisions revision
       JOIN stock_transfer_vouchers transfer ON transfer.id = revision.transfer_id
       JOIN vouchers voucher ON voucher.id = transfer.voucher_id
-      LEFT JOIN locations source ON source.id = transfer.source_location_id
-      JOIN locations destination ON destination.id = transfer.destination_location_id
+      LEFT JOIN locations source ON source.id = transfer.source_location_id AND source.company_id = voucher.company_id
+      JOIN locations destination ON destination.id = transfer.destination_location_id AND destination.company_id = voucher.company_id
       WHERE revision.transfer_id = ${transferId}
         AND voucher.company_id = ${companyId}
         AND voucher.deleted_at IS NULL
