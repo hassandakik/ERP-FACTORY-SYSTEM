@@ -1,13 +1,11 @@
-import { correctClosedOffloadCostTx } from "../../services/containers/closedOffloadCostCorrection";
 import { VoucherCorrectionError } from "../../services/accounting/voucherCorrectionHelpers";
 // Extracted from ./offloadRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
 import { logger } from "../../lib/logger";
 import { LinkedReceiptCorrectionBlocked } from "../../services/intercompany/LinkedReceiptCorrectionBlocked";
 import { StockMovementValidationError } from "../../services/inventory/stockMovementIntegrityService";
-import { runLinkedReceiptCorrection } from "../../services/intercompany/runLinkedReceiptCorrection";
+import { sendLinkedReceiptCorrection, sendManagementCostCorrection } from "./offloadToggleCorrectionHandlers";
 import { IntercompanyEditError } from "../../services/intercompany/tradeSync";
-import { getClientDate } from "../../lib/dateUtils";
 import { desc, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -95,53 +93,9 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
         const offloadId = /^-?[1-9]\d*$/.test(req.params.id) ? Number(req.params.id) : NaN;
         if (!Number.isSafeInteger(offloadId)) return res.status(400).json({ message: "Invalid offload ID" });
 
-        if (req.body.managementCostCorrection) {
-          if (req.body.linkedReceipt || req.body.optional != null)
-            return res.status(400).json({ message: "Choose only the dated cost correction." });
-          const result = await db.transaction((tx) =>
-            correctClosedOffloadCostTx(tx, {
-              ...req.body.managementCostCorrection,
-              companyId: access.activeCompanyId,
-              offloadId,
-              actor: {
-                userId: String(req.session.userId),
-                username: req.session.username || "unknown",
-                role: access.role,
-              },
-            })
-          );
-          return res.json(result);
-        }
+        if (req.body.managementCostCorrection) return await sendManagementCostCorrection(req, res, access, offloadId);
         const requestId = resolveOptionalFinancialOperationKey(req);
-        if (offloadId < 0) {
-          // An operator can disable new linked corrections without changing
-          // the existing authorization, lifecycle, or read projection.
-          if (process.env.LINKED_RECEIPT_CORRECTION_ENABLED === "0") {
-            return res.status(409).json({ message: "Linked receipt corrections have not been activated" });
-          }
-          const linked = req.body.linkedReceipt;
-          if (
-            !linked ||
-            !requestId ||
-            !req.session.userId ||
-            (linked.action === "correct-date") !== !!linked.postingDate
-          ) {
-            return res.status(422).json({ message: "Select the correction, date if required, and a reason" });
-          }
-          const outcome = await runLinkedReceiptCorrection(
-            { ...linked, receiptId: -offloadId, requestKey: requestId, currentDay: getClientDate(req) },
-            {
-              initiatingCompanyId: Number(access.activeCompanyId),
-              actorUserId: String(req.session.userId),
-              actorRole: access.role,
-            }
-          );
-          return res.json({
-            ...outcome.value,
-            replayed: outcome.replayed,
-            optional: outcome.value.state === "suspended",
-          });
-        }
+        if (offloadId < 0) return await sendLinkedReceiptCorrection(req, res, access, offloadId, requestId);
         if (req.body.linkedReceipt) return res.status(422).json({ message: "Not a linked receipt" });
         const toggleInput = {
           companyId: access.activeCompanyId,

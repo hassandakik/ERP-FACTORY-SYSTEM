@@ -1,7 +1,3 @@
-import {
-  readOffloadCostCorrections,
-  readOffloadCostCorrectionOptions,
-} from "../../services/containers/closedOffloadCostCorrection";
 // Extracted from ./registerOffloadRepairAndListRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
@@ -23,6 +19,11 @@ import {
 } from "@shared/schema";
 import { readLinkedOffloadDetail } from "../../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
 import { resultRows } from "../../lib/queryResult";
+import {
+  costCorrectionView,
+  readCorrectedChargeTotals,
+  readLinkedCostCorrectionView,
+} from "./offloadCostCorrectionTotals";
 
 export function registerOffloadDetailRoutes(app: Express) {
   // Get full offload detail with items for daybook view
@@ -38,15 +39,12 @@ export function registerOffloadDetailRoutes(app: Express) {
         if (hasRolePermission(access.role, "pos.terminal"))
           return res.status(404).json({ message: "Offload not found" });
         const linked = await readLinkedOffloadDetail(-offloadId, access.activeCompanyId);
-        if (!linked) return res.status(404).json({ message: "Offload not found" });
-        const corrections = await readOffloadCostCorrections(db, access.activeCompanyId, offloadId);
-        return res.json({
-          ...linked,
-          managementCostCorrection: ["Admin", "Owner", "Developer"].includes(access.role)
-            ? await readOffloadCostCorrectionOptions(access.activeCompanyId, offloadId)
-            : null,
-          managementCostDelta: sumMoney(corrections.map((c) => c.payload.delta)).toFixed(2),
-        });
+        return linked
+          ? res.json({
+              ...linked,
+              ...(await readLinkedCostCorrectionView(access.role, access.activeCompanyId, offloadId)),
+            })
+          : res.status(404).json({ message: "Offload not found" });
       }
 
       const [offload] = await db
@@ -204,11 +202,12 @@ export function registerOffloadDetailRoutes(app: Express) {
         )
         .execute();
 
-      const costCorrections = await readOffloadCostCorrections(db, offload.companyId, offloadId);
-      const sumByPrefix = (prefix: string) =>
-        sumMoney(
-          liveVouchers.filter((v) => v.voucherNumber.startsWith(`${prefix}-${cn}-`)).map((v) => v.totalAmount)
-        ).plus(sumMoney(costCorrections.filter((c) => c.payload.prefix === prefix).map((c) => c.payload.delta)));
+      const { costCorrections, sumByPrefix } = await readCorrectedChargeTotals(
+        offload.companyId,
+        offloadId,
+        cn,
+        liveVouchers
+      );
 
       const liveDuties = sumByPrefix("DUTY");
       const liveOfficeCharges = sumByPrefix("OFFICE");
@@ -250,10 +249,7 @@ export function registerOffloadDetailRoutes(app: Express) {
         poCharges,
         additionalCharges,
         liveCharges,
-        managementCostCorrection: ["Admin", "Owner", "Developer"].includes(access.role)
-          ? await readOffloadCostCorrectionOptions(offload.companyId, offloadId)
-          : null,
-        managementCostDelta: sumMoney(costCorrections.map((c) => c.payload.delta)).toFixed(2),
+        ...(await costCorrectionView(access.role, offload.companyId, offloadId, costCorrections)),
       });
     } catch (error: unknown) {
       return sendCompanyAccessError(res, error);
