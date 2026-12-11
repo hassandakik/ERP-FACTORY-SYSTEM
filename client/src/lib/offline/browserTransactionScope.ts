@@ -40,6 +40,7 @@ export function requireBrowserKindAccess(actor: BrowserActor, kind: string, inpu
   const role = assignment?.role ?? user.currentRole ?? user.role;
   const pos = kind === "pos.sale.v1";
   const factoryScan = kind === "factory.request.v1";
+  const rentalReceipt = kind === "properties.rent-receipt.v1";
   // Keep capture aligned with the role checks in the existing replay handlers.
   const restricted = (value: unknown) => hasRolePermission(value, "restricted.view_only") ||
     hasRolePermission(value, "restricted.create_only") || hasRolePermission(value, "restricted.erp_tester");
@@ -48,13 +49,15 @@ export function requireBrowserKindAccess(actor: BrowserActor, kind: string, inpu
       restricted(role) || restricted(user.currentRole ?? user.role) ||
       isCreateOnlyClientWriteBlocked(String(role), write.method, write.path) ||
       (factoryScan ? !["factory", "factory_v2"].includes(String(assignment.companyType)) ||
-        Number(fields(input).companyId) !== actor.companyId : assignment.companyType !== "erp") ||
+        Number(fields(input).companyId) !== actor.companyId : rentalReceipt
+          ? assignment.companyType !== "properties" || Number(fields(input).companyId) !== actor.companyId
+          : assignment.companyType !== "erp") ||
       user.posViewOnly === true || assignment.posViewOnly === true) {
     throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
   }
   // Browser journals deliberately start with roles that have full business
   // permissions. Never infer posting authority from a cached account list.
-  if (["voucher.journal.v1", "receiving.container-offload.v1", "factory.request.v1", "customer.create.v1", "supplier.create.v1"].includes(kind) && (!hasRolePermission(role, "system.admin") ||
+  if (["voucher.journal.v1", "receiving.container-offload.v1", "factory.request.v1", "customer.create.v1", "supplier.create.v1", "properties.rent-receipt.v1"].includes(kind) && (!hasRolePermission(role, "system.admin") ||
       !hasRolePermission(user.currentRole ?? user.role, "system.admin"))) {
     throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
   }

@@ -4,6 +4,7 @@ import { PHASE9_POS_SALE_KIND } from "../../edge/posSaleEnvelope.mjs";
 import { PHASE9_JOURNAL_KIND } from "../../edge/journalEnvelope.mjs";
 import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
 import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
+import { BROWSER_RENT_RECEIPT_KIND } from "@shared/browserTransactionInput";
 import { PHASE9_CUSTOMER_CREATE_KIND } from "../../edge/customerCreateEnvelope.mjs";
 import { PHASE9_SUPPLIER_CREATE_KIND } from "../../edge/supplierEnvelope.mjs";
 import { assertBrowserJournalAccounts } from "./browserJournalAccess";
@@ -30,8 +31,9 @@ export interface BrowserRole {
 export async function assertBrowserPostingAccess(client: PoolClient, access: BrowserRole, event: Event) {
   const { role } = access;
   const factoryScan = event.kind === PHASE9_FACTORY_REQUEST_KIND;
+  const rentalReceipt = event.kind === BROWSER_RENT_RECEIPT_KIND;
   if (
-    (factoryScan ? !["factory", "factory_v2"].includes(access.company_type) : access.company_type !== "erp") || !COMPANY_ROLE_NAMES.some((known) => known === role) ||
+    (factoryScan ? !["factory", "factory_v2"].includes(access.company_type) : rentalReceipt ? access.company_type !== "properties" : access.company_type !== "erp") || !COMPANY_ROLE_NAMES.some((known) => known === role) ||
     access.pos_view_only ||
     hasRolePermission(role, "restricted.view_only") ||
     hasRolePermission(role, "restricted.create_only") ||
@@ -39,7 +41,7 @@ export async function assertBrowserPostingAccess(client: PoolClient, access: Bro
   ) {
     throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
   }
-  if (factoryScan || event.kind === PHASE9_RECEIVING_KIND || event.kind === PHASE9_CUSTOMER_CREATE_KIND || event.kind === PHASE9_SUPPLIER_CREATE_KIND) {
+  if (factoryScan || rentalReceipt || event.kind === PHASE9_RECEIVING_KIND || event.kind === PHASE9_CUSTOMER_CREATE_KIND || event.kind === PHASE9_SUPPLIER_CREATE_KIND) {
     if (!hasRolePermission(role, "system.admin")) throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
     return;
   }

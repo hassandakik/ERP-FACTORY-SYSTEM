@@ -142,6 +142,20 @@ const supplierCreate = z.strictObject({
   active: z.boolean().optional(), code: z.literal("").nullish(), stockGroupId: z.null().optional(),
 });
 
+// Browser-only Properties warehouse rent receipts. No shared lease, future
+// schedule, foreign exchange, guarantee or arbitrary accounting instructions.
+export const BROWSER_RENT_RECEIPT_KIND = "properties.rent-receipt.v1";
+const rentReceipt = z.strictObject({
+  companyId: cloudId, contractId: cloudId, unitId: cloudId, cashAccountId: cloudId,
+  paymentDate: day, currency: z.literal("USD"),
+  amount: z.string().regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/).refine(value => Number(value) > 0),
+  notes: z.string().max(1000),
+  contractFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  clientRequestId: z.uuid(),
+});
+export type BrowserRentalReceiptInput = z.infer<typeof rentReceipt>;
+export function parseBrowserRentalReceipt(input: unknown): BrowserRentalReceiptInput { return rentReceipt.parse(input); }
+
 const sale = z.strictObject({
   clientSaleId: z.uuid().optional(),
   locationId: id, paymentAccountId: id.optional(), cashAccountId: id.optional(),
@@ -166,6 +180,7 @@ const schemas = new Map<string, z.ZodType>([
   ["voucher.journal.v1", journal],
   ["customer.create.v1", customerCreate],
   ["supplier.create.v1", supplierCreate],
+  [BROWSER_RENT_RECEIPT_KIND, rentReceipt],
   ["receiving.container-offload.v1", receiving],
   ["factory.request.v1", factoryScan],
   ["stock.quick-adjust.v1", adjustment],

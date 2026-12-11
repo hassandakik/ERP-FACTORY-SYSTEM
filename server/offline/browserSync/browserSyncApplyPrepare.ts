@@ -1,6 +1,8 @@
 // Extracted from ./browserSyncApply.ts
 import { hashEvidence } from "../../edge/edgeSyncStageProtocol.mjs";
 import { validatePhase9Event } from "../../edge/eventProtocol.mjs";
+import { BROWSER_RENT_RECEIPT_KIND } from "@shared/browserTransactionInput";
+import { validateBrowserRentalReceiptEvent } from "./browserRentalReceiptProtocol";
 import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
 import {
   BROWSER_LOCAL_REF_BASE,
@@ -116,7 +118,9 @@ export function prepareBrowserOperation(
     payloadSha256: hashEvidence(payload),
   };
   try {
-    validatePhase9Event(kind.stream, event);
+    // New browser-only receipts deliberately do not expand the LAN registry.
+    if (event.kind === BROWSER_RENT_RECEIPT_KIND) validateBrowserRentalReceiptEvent(event);
+    else validatePhase9Event(kind.stream, event);
   } catch (error) {
     throw refusalFrom(error);
   }

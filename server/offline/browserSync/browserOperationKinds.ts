@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import { PHASE9_CUSTOMER_CREATE_KIND, phase9CustomerCreateEnvelope } from "../../edge/customerCreateEnvelope.mjs";
 import { PHASE9_SUPPLIER_CREATE_KIND, phase9SupplierCreateEnvelope } from "../../edge/supplierEnvelope.mjs";
 import { PHASE9_FACTORY_REQUEST_KIND, phase9FactoryRequestEnvelope } from "../../edge/factoryRequestEnvelope.mjs";
-import { parseBrowserFactoryScan } from "@shared/browserTransactionInput";
+import { parseBrowserFactoryScan, BROWSER_RENT_RECEIPT_KIND, parseBrowserRentalReceipt } from "@shared/browserTransactionInput";
 import { PHASE9_RECEIVING_KIND, phase9ReceivingEnvelope } from "../../edge/receivingEnvelope.mjs";
 import { inventoryMoney, inventoryQuantity } from "../../lib/inventoryMath";
 import { toMoney } from "../../lib/money";
@@ -163,6 +163,21 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
           paymentTerms: textOrNull(input.paymentTerms), active: input.active !== false, openingBalance: "0",
         },
       });
+    },
+  },
+  // Browser-only receipt. Its private input is not part of LAN/PC authority.
+  [BROWSER_RENT_RECEIPT_KIND]: {
+    stream: "payments", route: { method: "POST", path: "/api/offline/queue/properties-rent-receipt" }, browserOnly: true,
+    build(raw, { actor, operationId, localRef }) {
+      const receipt = parseBrowserRentalReceipt(raw);
+      if (receipt.companyId !== actor.companyId || receipt.clientRequestId.toLowerCase() !== operationId) {
+        throw new BrowserOperationRefusal("OFFLINE_SCOPE_MISMATCH");
+      }
+      return {
+        kind: BROWSER_RENT_RECEIPT_KIND, requestId: operationId, companyId: actor.companyId,
+        actorUserId: actor.userId, actorUsername: actor.username, businessDate: receipt.paymentDate,
+        localRef, receipt: { ...receipt, clientRequestId: operationId },
+      };
     },
   },
   // Local browser capture; desktop receiving uses its existing finished envelope.

@@ -1,5 +1,5 @@
 import type { BrowserDeviceKey, BrowserOperationRecord } from "../db";
-import { assertBrowserTransactionInput } from "@shared/browserTransactionInput";
+import { assertBrowserTransactionInput, BROWSER_RENT_RECEIPT_KIND } from "@shared/browserTransactionInput";
 import { offlineError } from "./offlineError";
 import { supportedOfflineKind } from "./offlineCoverage";
 import { validateOfflinePayload } from "./operationContract";
@@ -46,9 +46,10 @@ export function browserOperationJson(kind: string, input: unknown, companyId: nu
   const snapshot: unknown = JSON.parse(json);
   validateJson(snapshot);
   assertBrowserTransactionInput(kind, snapshot, companyId);
-  const saleId = kind === "pos.sale.v1" && typeof snapshot.clientSaleId === "string"
-    ? snapshot.clientSaleId.toLowerCase() : undefined;
-  if (saleId) snapshot.clientSaleId = saleId;
+  const stableField = kind === "pos.sale.v1" ? "clientSaleId" : kind === BROWSER_RENT_RECEIPT_KIND ? "clientRequestId" : null;
+  const stableId = stableField ? snapshot[stableField] : undefined;
+  const saleId = typeof stableId === "string" ? stableId.toLowerCase() : undefined;
+  if (saleId && stableField) snapshot[stableField] = saleId;
   return { json: saleId ? JSON.stringify(snapshot) : json, saleId };
 }
 
@@ -109,7 +110,8 @@ export async function unsealBrowserOperation(
   validateJson(input);
   if (forDelivery) {
     assertBrowserTransactionInput(row.kind, input, row.companyId);
-    if (row.kind === "pos.sale.v1" && input.clientSaleId !== undefined && input.clientSaleId !== row.id) {
+    if ((row.kind === "pos.sale.v1" && input.clientSaleId !== undefined && input.clientSaleId !== row.id) ||
+        (row.kind === BROWSER_RENT_RECEIPT_KIND && input.clientRequestId !== row.id)) {
       throw offlineError("OFFLINE_BROWSER_DIVERGENT_REPLAY");
     }
   }

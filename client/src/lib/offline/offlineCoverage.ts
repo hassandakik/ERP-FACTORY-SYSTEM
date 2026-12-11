@@ -70,6 +70,14 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     label: () => "New supplier",
   },
   {
+    kind: "properties.rent-receipt.v1",
+    stream: "payments",
+    method: "POST",
+    path: "/api/offline/queue/properties-rent-receipt",
+    title: "Properties rent receipt (ordinary USD warehouse lease)",
+    label: () => "Properties rent receipt",
+  },
+  {
     kind: "receiving.container-offload.v1",
     stream: "receiving",
     method: "POST",

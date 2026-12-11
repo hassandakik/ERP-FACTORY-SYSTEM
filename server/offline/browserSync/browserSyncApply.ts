@@ -39,6 +39,8 @@ import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
 import { verifyBrowserReceiving } from "./browserReceivingSnapshot";
 import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
 import { browserFactoryScanHandler } from "./browserFactoryScanApply";
+import { BROWSER_RENT_RECEIPT_KIND } from "@shared/browserTransactionInput";
+import { browserRentalReceiptHandler } from "./browserRentalReceiptApply";
 import { verifyBrowserPartyCreation, browserConflictRequiresReview } from "./browserPartyCreation";
 import {
   bindBrowserReceipt,
@@ -188,7 +190,9 @@ export async function applyBrowserOperation(
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
         }
       }
-      const handler = !pcRoute && prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND
+      const handler = !pcRoute && prepared.event.kind === BROWSER_RENT_RECEIPT_KIND
+        ? browserRentalReceiptHandler
+        : !pcRoute && prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND
         ? browserFactoryScanHandler
         : (PHASE9_HANDLERS as Record<string, (typeof PHASE9_HANDLERS)[keyof typeof PHASE9_HANDLERS]>)[prepared.event.kind];
       if (!handler) throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 400);

@@ -181,6 +181,8 @@ function Review({ actor, record, busy, act, close }: Props & { close: () => void
 
 function EntryFields({ data, edit }: { data: Fields; edit?: (next: Fields) => void }) {
   const labels: Record<string, string> = {
+    contractId: tr("Lease #", "Bail nº", "رقم العقد"), unitId: tr("Rental unit #", "Local nº", "رقم الوحدة"),
+    cashAccountId: tr("Cash account #", "Caisse nº", "رقم الصندوق"), paymentDate: tr("Payment date", "Date du paiement", "تاريخ الدفع"),
     legalName: tr("Legal name", "Raison sociale", "الاسم القانوني"),
     phone: tr("Phone", "Téléphone", "الهاتف"), email: tr("Email", "Courriel", "البريد الإلكتروني"),
     address: tr("Address", "Adresse", "العنوان"), taxId: tr("Tax ID", "Identifiant fiscal", "الرقم الضريبي"),
@@ -211,7 +213,7 @@ function EntryFields({ data, edit }: { data: Fields; edit?: (next: Fields) => vo
     optional: tr("Optional", "Facultatif", "اختياري"),
     allowNegativeInventory: tr("Allow negative stock", "Stock négatif autorisé", "السماح بالمخزون السالب"),
     paymentAccountName: tr("Account", "Compte", "الحساب"), paymentAccountId: tr("Account #", "Compte nº", "رقم الحساب"),
-    cashAccountId: tr("Cash account #", "Caisse nº", "رقم الصندوق"), accountType: tr("Type", "Type", "النوع"),
+    accountType: tr("Type", "Type", "النوع"),
     accountId: tr("Account #", "Compte nº", "رقم الحساب"), accountName: tr("Account", "Compte", "الحساب"),
     currency: tr("Currency", "Devise", "العملة"), exchangeRate: tr("Exchange rate", "Taux de change", "سعر الصرف"),
     locationId: tr("Location #", "Site nº", "رقم الموقع"), sourceLocationId: tr("From #", "Départ nº", "من موقع"),

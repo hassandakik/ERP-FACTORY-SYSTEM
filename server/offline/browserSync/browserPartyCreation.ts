@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { BROWSER_RENT_RECEIPT_KIND } from "@shared/browserTransactionInput";
 import { PHASE9_CUSTOMER_CREATE_KIND } from "../../edge/customerCreateEnvelope.mjs";
 import { PHASE9_SUPPLIER_CREATE_KIND } from "../../edge/supplierEnvelope.mjs";
 import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
@@ -6,7 +7,7 @@ import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
 import { BrowserSyncRefusal, type PreparedOperation } from "./browserSyncApplyTypes";
 
 export function browserConflictRequiresReview(kind:string):boolean {
-  return [PHASE9_CUSTOMER_CREATE_KIND,PHASE9_SUPPLIER_CREATE_KIND,PHASE9_FACTORY_REQUEST_KIND,PHASE9_RECEIVING_KIND]
+  return [PHASE9_CUSTOMER_CREATE_KIND,PHASE9_SUPPLIER_CREATE_KIND,PHASE9_FACTORY_REQUEST_KIND,PHASE9_RECEIVING_KIND,BROWSER_RENT_RECEIPT_KIND]
     .some(value=>value===kind);
 }
 

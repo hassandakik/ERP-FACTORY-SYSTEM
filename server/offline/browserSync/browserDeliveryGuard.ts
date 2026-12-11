@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
 import { isBrowserReceiptDate } from "@shared/browserReceiptDate";
-import { assertBrowserTransactionInput } from "@shared/browserTransactionInput";
+import { assertBrowserTransactionInput, BROWSER_RENT_RECEIPT_KIND } from "@shared/browserTransactionInput";
 import { buildPosSaleAdvisoryLockKey } from "../../services/pos/posSaleIdempotency";
 import { PHASE9_POS_SALE_KIND } from "../../edge/posSaleEnvelope.mjs";
 import { BrowserOperationRefusal, type BrowserActor } from "./browserOperationKinds";
@@ -25,6 +25,9 @@ export function validateBrowserSubmission(actor: BrowserActor, request: BrowserO
       throw new BrowserSyncRefusal("OFFLINE_SCOPE_MISMATCH", 409);
     }
     throw new BrowserOperationRefusal("OFFLINE_BROWSER_INPUT_INVALID");
+  }
+  if (request.kind === BROWSER_RENT_RECEIPT_KIND && String((input as Record<string, unknown>).clientRequestId).toLowerCase() !== request.operationId.toLowerCase()) {
+    throw new BrowserSyncRefusal("OFFLINE_BROWSER_DIVERGENT_REPLAY", 409);
   }
   if (
     request.kind === PHASE9_POS_SALE_KIND &&
