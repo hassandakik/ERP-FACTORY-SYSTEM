@@ -35,15 +35,24 @@ export async function readErpNetPositionReconciliation(
     ), ${stockMixingCtes(companyId)}
     SELECT sales.revenue::text, sales.cost::text, sales.inventory_cost::text, mixing.* FROM sales CROSS JOIN mixing
   `);
-  const row = result.rows[0] as {
-    revenue: string; cost: string; inventory_cost: string; value: string; posted_value: string;
-    voucher_count: number; legacy_count: number; missing_count: number;
-  } | undefined;
+  const row = result.rows[0] as
+    | {
+        revenue: string;
+        cost: string;
+        inventory_cost: string;
+        value: string;
+        posted_value: string;
+        voucher_count: number;
+        legacy_count: number;
+        missing_count: number;
+      }
+    | undefined;
   if (!row) throw new Error("ERP net position reconciliation source unavailable");
 
   // Use the posted expense entries, not an estimate based on today's container charges.
   // Charge vouchers may be dated after the actual receipt. Both cutoffs are respected.
-  const linkedReceipts = periodicInventory ? await db.execute(sql`
+  const linkedReceipts = periodicInventory
+    ? await db.execute(sql`
     WITH receipts AS (
       SELECT r.id, r.trade_id, r.landed_cost, r.local_charge_total,
              SUM(m.value_delta) FILTER (WHERE m.source_type IN ('linked-periodic-original','intercompany-receipt-settlement')) AS actual,
@@ -74,21 +83,41 @@ export async function readErpNetPositionReconciliation(
         FROM charge_ids q JOIN vouchers v ON v.id=q.voucher_id AND v.company_id=${companyId}
         JOIN voucher_entries e ON e.voucher_id=v.id AND e.company_id=v.company_id
         WHERE v.optional=false AND v.deleted_at IS NULL AND COALESCE(v.effective_date,v.voucher_date)<=${asOf}::date
-          AND ${expenseAccountIds.length ? sql`e.ledger_account_id IN (${sql.join(expenseAccountIds.map(id=>sql`${id}`),sql`, `)})` : sql`false`}),0)::text AS charges
-  `) : null;
+          AND ${
+            expenseAccountIds.length
+              ? sql`e.ledger_account_id IN (${sql.join(
+                  expenseAccountIds.map((id) => sql`${id}`),
+                  sql`, `
+                )})`
+              : sql`false`
+          }),0)::text AS charges
+  `)
+    : null;
   const linked = linkedReceipts?.rows[0];
-  const correctionExpensePredicate=expenseAccountIds.length?sql`(payload->>'expenseAccountId')::int IN (${sql.join(expenseAccountIds.map(id=>sql`${id}`),sql`, `)})`:sql`false`;
-   const purchasesPredicate=expenseAccountIds.length?sql`(payload->>'purchasesAccountId')::int IN (${sql.join(expenseAccountIds.map(id=>sql`${id}`),sql`, `)})`:sql`false`;
+  const correctionExpensePredicate = expenseAccountIds.length
+    ? sql`(payload->>'expenseAccountId')::int IN (${sql.join(
+        expenseAccountIds.map((id) => sql`${id}`),
+        sql`, `
+      )})`
+    : sql`false`;
+  const purchasesPredicate = expenseAccountIds.length
+    ? sql`(payload->>'purchasesAccountId')::int IN (${sql.join(
+        expenseAccountIds.map((id) => sql`${id}`),
+        sql`, `
+      )})`
+    : sql`false`;
   // Net Position moves by funding/payable less revalued stock. When the
   // posted expense is outside the operating expenses the whole difference is
   // the share that already left stock (sold, or returned to the supplier).
-  const costCorrections=periodicInventory?await db.execute(sql`SELECT COALESCE(SUM(CASE
+  const costCorrections = periodicInventory
+    ? await db.execute(sql`SELECT COALESCE(SUM(CASE
     WHEN source_kind='container-charge' THEN CASE WHEN ${correctionExpensePredicate} THEN (payload->>'stockDelta')::numeric
       ELSE -((payload->>'soldDelta')::numeric+COALESCE((payload->>'returnedDelta')::numeric,0)) END
     ELSE CASE WHEN ${purchasesPredicate} THEN (payload->>'stockDelta')::numeric ELSE -(payload->>'soldDelta')::numeric END END),0)::text AS effect
-    FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind IN ('container-charge','container-line') AND posting_date<=${asOf}::date AND payload->>'periodic'='true'`):null;
+    FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind IN ('container-charge','container-line') AND posting_date<=${asOf}::date AND payload->>'periodic'='true'`)
+    : null;
   // Same records and cutoff as the canonical Worker Advances line.
-  const advanceDeductions=await db.execute(sql`
+  const advanceDeductions = await db.execute(sql`
     SELECT COALESCE(SUM(GREATEST(sa.amount-COALESCE(d.deducted,0),0)-sa.amount),0)::text AS effect
     FROM salary_advances sa
     JOIN employees e ON e.id=sa.employee_id AND e.company_id=sa.company_id AND e.employee_type='Worker'
@@ -99,7 +128,8 @@ export async function readErpNetPositionReconciliation(
     WHERE sa.company_id=${companyId} AND (sa.is_opening_balance=true OR v.id IS NOT NULL) AND sa.advance_date<=${asOf}::date`);
   // A retired PO voucher can leave a live offload without the purchase
   // document. This is an evidence warning, never a guessed payable.
-  const coverage = isLive ? await db.execute(sql`
+  const coverage = isLive
+    ? await db.execute(sql`
     SELECT COUNT(*)::int AS missing
     FROM purchase_orders p
     JOIN containers c ON c.id = p.container_id AND c.company_id = p.company_id
@@ -107,13 +137,14 @@ export async function readErpNetPositionReconciliation(
     WHERE p.company_id = ${companyId} AND c.deleted_at IS NULL
       AND EXISTS (SELECT 1 FROM container_offloads o WHERE o.container_id = c.id AND o.optional = false)
       AND (v.id IS NULL OR v.deleted_at IS NOT NULL OR v.optional = true)
-  `) : null;
-  const costBasis = isLive && periodicInventory
-    ? await readErpInventoryCostBasis(companyId, asOf)
-    : { inventoryCostBasisDifference: null, inventoryQuantityMismatchCount: null };
-  const unpostedSupplierOpeningDifference = isLive && periodicInventory
-    ? await readJnahPendingSupplierOpening(companyId)
+  `)
     : null;
+  const costBasis =
+    isLive && periodicInventory
+      ? await readErpInventoryCostBasis(companyId, asOf)
+      : { inventoryCostBasisDifference: null, inventoryQuantityMismatchCount: null };
+  const unpostedSupplierOpeningDifference =
+    isLive && periodicInventory ? await readJnahPendingSupplierOpening(companyId) : null;
   return {
     ...costBasis,
     unpostedSupplierOpeningDifference,
@@ -121,7 +152,7 @@ export async function readErpNetPositionReconciliation(
     salesRevenue: roundCents(row.revenue),
     salesCost: roundCents(row.cost),
     salesInventoryCost: roundCents(row.inventory_cost),
-    containerCostCorrectionEffect: roundCents(String(costCorrections?.rows[0]?.effect??0)),
+    containerCostCorrectionEffect: roundCents(String(costCorrections?.rows[0]?.effect ?? 0)),
     advanceDeductionEffect: roundCents(String(advanceDeductions.rows[0]?.effect ?? 0)),
     capitalizedReceiptCharges: roundCents(String(linked?.charges ?? 0)),
     linkedReceiptValuationDifference: roundCents(String(linked?.variance ?? 0)),

@@ -13,7 +13,11 @@ import {
   isRetailSackVoucher,
   RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
 } from "../../lib/migratedVoucherGuard";
-import { hasClosedPosCorrectionHistoryTx, isClosedPosCorrectionVoucher, CLOSED_POS_CORRECTION_IMMUTABLE } from "./closedPosCorrectionProtection";
+import {
+  hasClosedPosCorrectionHistoryTx,
+  isClosedPosCorrectionVoucher,
+  CLOSED_POS_CORRECTION_IMMUTABLE,
+} from "./closedPosCorrectionProtection";
 import { resultRows } from "../../lib/queryResult";
 import { readCompanyVoucherForUpdate } from "./shared/companyVoucherLock";
 import { exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
@@ -158,8 +162,16 @@ export interface VoucherEditContext {
 }
 
 async function requireExternallyEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
-  if (voucher.sourceModule === "ERP_MANAGEMENT_REVERSAL") throw new VoucherCorrectionError(409,"MANAGEMENT_REVERSAL_IMMUTABLE","Edit the linked replacement voucher instead.");
-  if (isClosedPosCorrectionVoucher(voucher)) throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE, { voucherId });
+  if (voucher.sourceModule === "ERP_MANAGEMENT_REVERSAL")
+    throw new VoucherCorrectionError(
+      409,
+      "MANAGEMENT_REVERSAL_IMMUTABLE",
+      "Edit the linked replacement voucher instead."
+    );
+  if (isClosedPosCorrectionVoucher(voucher))
+    throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE, {
+      voucherId,
+    });
   if (isRetailSackVoucher(voucher) || (await isTrackedRetailPosVoucherTx(tx, voucher.companyId, voucher))) {
     throw new VoucherCorrectionError(409, "RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE, {
       voucherId,
@@ -211,7 +223,7 @@ export function sendPropertiesCutoverRefusal(res: Response, error: unknown): boo
   return false;
 }
 
-async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
+async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, _voucherId: number) {
   // System FX revaluation lines are base-only: the generic Journal editor
   // rebuilds lines as USD/IDENTITY, silently manufacturing native USD movements.
   // Edits of these engine-owned journals are allowed by request; only the
@@ -286,8 +298,10 @@ export async function assertVoucherEditableTx(
       );
     }
   }
-  if (voucher.voucherType === "Sales" && await hasClosedPosCorrectionHistoryTx(tx, voucher.companyId, voucherId)) {
-    throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE, { voucherId });
+  if (voucher.voucherType === "Sales" && (await hasClosedPosCorrectionHistoryTx(tx, voucher.companyId, voucherId))) {
+    throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE, {
+      voucherId,
+    });
   }
   const isReversal = voucher.reversalOfVoucherId != null && options.purpose !== "delete";
   if (isReversal || (await liveReversalOfTx(tx, voucher.companyId, voucherId)) !== null) {

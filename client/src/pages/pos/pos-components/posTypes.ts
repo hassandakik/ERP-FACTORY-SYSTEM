@@ -148,7 +148,13 @@ export type PosEditSalesItem = {
 };
 
 export type PosEditVoucher = {
-  closedPosPriceCorrection?: (import("@shared/closedPosSaleCorrection").ClosedSaleState & { closedThrough: string; payment: { ledgerAccountId?: number | null; bankAccountId?: number | null; customerId?: number | null }; isCreditSale: boolean }) | null;
+  closedPosPriceCorrection?:
+    | (import("@shared/closedPosSaleCorrection").ClosedSaleState & {
+        closedThrough: string;
+        payment: { ledgerAccountId?: number | null; bankAccountId?: number | null; customerId?: number | null };
+        isCreditSale: boolean;
+      })
+    | null;
   currency?: string | null;
   exchangeRate?: string | number | null;
   /** Kwacha total the sale posted (cashier-safe voucher response). */

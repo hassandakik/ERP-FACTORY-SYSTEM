@@ -80,7 +80,8 @@ async function pendingDeductionIdsByEmployee(tx: DbTransaction, companyId: numbe
           eq(factoryWorkerDeductions.applied, false)
         )
       )
-      .orderBy(factoryWorkerDeductions.createdAt, factoryWorkerDeductions.id).for("update");
+      .orderBy(factoryWorkerDeductions.createdAt, factoryWorkerDeductions.id)
+      .for("update");
 
     let accumulated: Decimal = new MoneyDecimal(0);
     const ids: number[] = [];
@@ -176,7 +177,14 @@ async function groupExpenseDebits(companyId: number, runId: number, itemsByGroup
 }
 
 /** Deduct each item's advance deduction from the employee's outstanding advances, oldest first. */
-async function applyAdvanceDeductions(tx: DbTransaction, companyId: number, runId: number, payDate: string, runItems: PayrollRunItem[], linkedBy: string) {
+async function applyAdvanceDeductions(
+  tx: DbTransaction,
+  companyId: number,
+  runId: number,
+  payDate: string,
+  runItems: PayrollRunItem[],
+  linkedBy: string
+) {
   const payMonth = payDate.substring(0, 7);
   for (const item of runItems) {
     const deductAmt = toMoney(item.deduction);
@@ -192,7 +200,8 @@ async function applyAdvanceDeductions(tx: DbTransaction, companyId: number, runI
           eq(salaryAdvances.fullyPaid, false)
         )
       )
-      .orderBy(salaryAdvances.advanceDate,salaryAdvances.id).for("update");
+      .orderBy(salaryAdvances.advanceDate, salaryAdvances.id)
+      .for("update");
 
     let remaining = deductAmt;
     for (const adv of outstanding) {
@@ -203,14 +212,17 @@ async function applyAdvanceDeductions(tx: DbTransaction, companyId: number, runI
       const newBal = MoneyDecimal.max(0, bal.minus(toDeduct));
       const fullyPaid = newBal.eq(0);
 
-      const [recorded] = await tx.insert(salaryAdvanceDeductions).values({
-        salaryAdvanceId: adv.id,
-        payrollMonth: payMonth,
-        deductionAmount: moneyString(toDeduct),
-        // Dated with the run's payment voucher, so dated Net Position consumes
-        // the advance on the same day the net salary is expensed.
-        createdAt: new Date(`${payDate}T12:00:00Z`),
-      }).returning({ id: salaryAdvanceDeductions.id });
+      const [recorded] = await tx
+        .insert(salaryAdvanceDeductions)
+        .values({
+          salaryAdvanceId: adv.id,
+          payrollMonth: payMonth,
+          deductionAmount: moneyString(toDeduct),
+          // Dated with the run's payment voucher, so dated Net Position consumes
+          // the advance on the same day the net salary is expensed.
+          createdAt: new Date(`${payDate}T12:00:00Z`),
+        })
+        .returning({ id: salaryAdvanceDeductions.id });
       // Permanent run/item linkage: undo and corrections never select by month.
       await recordDeductionSourceTx(tx, {
         companyId,
@@ -228,26 +240,37 @@ async function applyAdvanceDeductions(tx: DbTransaction, companyId: number, runI
         .where(eq(salaryAdvances.id, adv.id));
       remaining = remaining.minus(toDeduct);
     }
-    if(!remaining.isZero())throw new PayrollServiceError(409,`Outstanding salary advances changed for ${item.employeeName}. Refresh the payroll preview before paying.`);
+    if (!remaining.isZero())
+      throw new PayrollServiceError(
+        409,
+        `Outstanding salary advances changed for ${item.employeeName}. Refresh the payroll preview before paying.`
+      );
   }
 }
 
 /** Mark one-time worker deductions as applied by this run. */
-async function markWorkerDeductionsApplied(tx: DbTransaction, companyId: number, runId: number, idsByEmployee: Map<number, number[]>) {
+async function markWorkerDeductionsApplied(
+  tx: DbTransaction,
+  companyId: number,
+  runId: number,
+  idsByEmployee: Map<number, number[]>
+) {
   for (const [employeeId, deductionIds] of idsByEmployee) {
     if (deductionIds.length === 0) continue;
-    const applied=await tx
+    const applied = await tx
       .update(factoryWorkerDeductions)
       .set({ applied: true, erpPayrollRunId: runId })
       .where(
         and(
           eq(factoryWorkerDeductions.companyId, companyId),
           eq(factoryWorkerDeductions.workerId, employeeId),
-          eq(factoryWorkerDeductions.applied,false),
+          eq(factoryWorkerDeductions.applied, false),
           inArray(factoryWorkerDeductions.id, deductionIds)
         )
-      ).returning({id:factoryWorkerDeductions.id});
-    if(applied.length!==deductionIds.length)throw new PayrollServiceError(409,"Pending worker deductions changed before posting.");
+      )
+      .returning({ id: factoryWorkerDeductions.id });
+    if (applied.length !== deductionIds.length)
+      throw new PayrollServiceError(409, "Pending worker deductions changed before posting.");
   }
 }
 
@@ -282,12 +305,23 @@ export async function payErpPayrollRun(input: PayErpPayrollRunInput): Promise<Pa
   // through the central engine (one payment per run; a repeated pay request
   // returns it), the run marked PAID in the same transaction.
   const { voucher, updated } = await db.transaction(async (tx) => {
-    const [lockedRun]=await tx.select().from(erpPayrollRuns).where(and(eq(erpPayrollRuns.id,runId),eq(erpPayrollRuns.companyId,companyId))).for("update");
-    if(!lockedRun||lockedRun.status!=="DRAFT"||lockedRun.date!==run.date||lockedRun.notes!==run.notes)throw new PayrollServiceError(409,"Payroll run changed; refresh before paying.");
-    const lockedItems=await tx.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId,runId)).orderBy(erpPayrollRunItems.id).for("update");
-    if(JSON.stringify(lockedItems)!==JSON.stringify([...runItems].sort((a,b)=>a.id-b.id)))throw new PayrollServiceError(409,"Payroll items changed; refresh before paying.");
-    const orderedItems=[...lockedItems].sort((a,b)=>a.employeeId-b.employeeId||a.id-b.id);
-    const deductionIdsByEmployee=await pendingDeductionIdsByEmployee(tx,companyId,orderedItems);
+    const [lockedRun] = await tx
+      .select()
+      .from(erpPayrollRuns)
+      .where(and(eq(erpPayrollRuns.id, runId), eq(erpPayrollRuns.companyId, companyId)))
+      .for("update");
+    if (!lockedRun || lockedRun.status !== "DRAFT" || lockedRun.date !== run.date || lockedRun.notes !== run.notes)
+      throw new PayrollServiceError(409, "Payroll run changed; refresh before paying.");
+    const lockedItems = await tx
+      .select()
+      .from(erpPayrollRunItems)
+      .where(eq(erpPayrollRunItems.runId, runId))
+      .orderBy(erpPayrollRunItems.id)
+      .for("update");
+    if (JSON.stringify(lockedItems) !== JSON.stringify([...runItems].sort((a, b) => a.id - b.id)))
+      throw new PayrollServiceError(409, "Payroll items changed; refresh before paying.");
+    const orderedItems = [...lockedItems].sort((a, b) => a.employeeId - b.employeeId || a.id - b.id);
+    const deductionIdsByEmployee = await pendingDeductionIdsByEmployee(tx, companyId, orderedItems);
     // The run's payment keeps its SAL-{run}- family number: the run undo
     // (runs-lifecycle.ts), the voucher bulk delete and the central payment
     // deletion policy find it by that prefix to reverse the run. The suffix is
@@ -328,8 +362,8 @@ export async function payErpPayrollRun(input: PayErpPayrollRunInput): Promise<Pa
       .set({ status: "PAID", paymentAccountId: paymentAccount, paidAt: new Date().toISOString() })
       .where(eq(erpPayrollRuns.id, runId))
       .returning();
-    await applyAdvanceDeductions(tx,companyId,runId,payDate,orderedItems,String(input.actor.userId ?? "payroll"));
-    await markWorkerDeductionsApplied(tx,companyId,runId,deductionIdsByEmployee);
+    await applyAdvanceDeductions(tx, companyId, runId, payDate, orderedItems, String(input.actor.userId ?? "payroll"));
+    await markWorkerDeductionsApplied(tx, companyId, runId, deductionIdsByEmployee);
     return { voucher, updated };
   });
   return { updated, voucher, paymentAccountId: paymentAccount, payDate };

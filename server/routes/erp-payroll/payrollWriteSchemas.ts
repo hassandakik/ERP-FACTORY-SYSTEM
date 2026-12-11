@@ -58,7 +58,15 @@ export const withdrawEmployeeInput = {
 
 export const payWorkerInput = {
   query: emptyQuery,
-  body: z.strictObject({ ...paymentFx, employeeId: id, amount: money, bankAccountId: id, date, notes, clientRequestId }),
+  body: z.strictObject({
+    ...paymentFx,
+    employeeId: id,
+    amount: money,
+    bankAccountId: id,
+    date,
+    notes,
+    clientRequestId,
+  }),
 } satisfies RequestSchemas;
 
 const employeeAmountRows = z
@@ -136,7 +144,20 @@ export const updatePayrollRunInput = {
     ...paymentFx,
     action: z.string().nullable().optional(),
     expectedRevision: z.number().int().nonnegative().optional(),
-    correctionItems: z.array(z.strictObject({employeeId:z.number().int().positive(),baseSalary:numberOrString,payrollDeduction:numberOrString.optional(),advanceDeduction:numberOrString.optional(),advanceAllocations:z.array(z.strictObject({salaryAdvanceId:z.number().int().positive(),amount:numberOrString})).max(50).optional()})).optional(),
+    correctionItems: z
+      .array(
+        z.strictObject({
+          employeeId: z.number().int().positive(),
+          baseSalary: numberOrString,
+          payrollDeduction: numberOrString.optional(),
+          advanceDeduction: numberOrString.optional(),
+          advanceAllocations: z
+            .array(z.strictObject({ salaryAdvanceId: z.number().int().positive(), amount: numberOrString }))
+            .max(50)
+            .optional(),
+        })
+      )
+      .optional(),
     items: z.array(payrollRunItem).nullable().optional(),
     paymentAccountId: id,
     date,

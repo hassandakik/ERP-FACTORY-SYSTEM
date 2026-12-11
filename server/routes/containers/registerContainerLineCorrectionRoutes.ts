@@ -1,12 +1,15 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
-import { db } from "../../db";
+import { runSourceCorrection } from "../../services/accounting/managementSourceRevisions";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
 import { emptyQuery, idParams, validateRequest, validatedInput, type RequestSchemas } from "../../lib/validateRequest";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
-import { correctClosedContainerLineTx, readContainerLineCorrectionOptions } from "../../services/containers/closedContainerLineCorrection";
+import {
+  correctClosedContainerLineTx,
+  readContainerLineCorrectionOptions,
+} from "../../services/containers/closedContainerLineCorrection";
 
 const readInput = { params: idParams, query: emptyQuery } satisfies RequestSchemas;
 const correctInput = {
@@ -16,7 +19,15 @@ const correctInput = {
     newRate: z.string(),
     expectedRevision: z.number().int().nonnegative(),
     reason: z.string().trim().min(3).max(1000),
-    allocations: z.array(z.strictObject({ stockItemId: z.number().int().positive(), locationId: z.number().int().positive(), quantity: z.string() })).max(10000),
+    allocations: z
+      .array(
+        z.strictObject({
+          stockItemId: z.number().int().positive(),
+          locationId: z.number().int().positive(),
+          quantity: z.string(),
+        })
+      )
+      .max(10000),
   }),
 } satisfies RequestSchemas;
 
@@ -28,25 +39,41 @@ function sendError(res: Response, error: unknown) {
 
 /** Dated purchase-price corrections for PO lines of closed-period containers. */
 export function registerContainerLineCorrectionRoutes(app: Express) {
-  app.get("/api/purchase-orders/:id/management-line-corrections", requireAuth, requireNonPOS, validateRequest(readInput), async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      res.json(await readContainerLineCorrectionOptions(companyId, validatedInput(req, readInput).params.id));
-    } catch (error) {
-      sendError(res, error);
+  app.get(
+    "/api/purchase-orders/:id/management-line-corrections",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(readInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        res.json(await readContainerLineCorrectionOptions(companyId, validatedInput(req, readInput).params.id));
+      } catch (error) {
+        sendError(res, error);
+      }
     }
-  });
-  app.post("/api/purchase-order-lines/:id/management-correction", requireAuth, requireRole("Admin", "Developer", "Owner"), validateRequest(correctInput), async (req: Request, res: Response) => {
-    try {
-      const companyId = req.session.currentCompanyId;
-      if (!companyId) return res.status(400).json({ message: "No company selected" });
-      const { params, body } = validatedInput(req, correctInput);
-      const access = await getActiveCompanyPermissionContext(req);
-      const actor = { userId: access.userId, username: req.session.username || "unknown", role: access.role };
-      res.json(await db.transaction((tx) => correctClosedContainerLineTx(tx, { ...body, companyId, poLineId: params.id, actor })));
-    } catch (error) {
-      sendError(res, error);
+  );
+  app.post(
+    "/api/purchase-order-lines/:id/management-correction",
+    requireAuth,
+    requireRole("Admin", "Developer", "Owner"),
+    validateRequest(correctInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const { params, body } = validatedInput(req, correctInput);
+        const access = await getActiveCompanyPermissionContext(req);
+        const actor = { userId: access.userId, username: req.session.username || "unknown", role: access.role };
+        res.json(
+          await runSourceCorrection((tx) =>
+            correctClosedContainerLineTx(tx, { ...body, companyId, poLineId: params.id, actor })
+          )
+        );
+      } catch (error) {
+        sendError(res, error);
+      }
     }
-  });
+  );
 }

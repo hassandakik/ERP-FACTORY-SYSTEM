@@ -80,10 +80,11 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
 
       if (req.query.management === "1") {
         const access = await getActiveCompanyPermissionContext(req);
-        if (!hasRolePermission(access.role,"company.privileged")) return res.status(403).json({message:"Not authorized to manage this accounting period"});
-        const company=await storage.getCompanyById(req.session.currentCompanyId);
-        if(company?.companyType!=="erp") return res.json({supported:false,current:null});
-        return res.json({supported:true,current:await readManagementLockState(req.session.currentCompanyId)});
+        if (!hasRolePermission(access.role, "company.privileged"))
+          return res.status(403).json({ message: "Not authorized to manage this accounting period" });
+        const company = await storage.getCompanyById(req.session.currentCompanyId);
+        if (company?.companyType !== "erp") return res.json({ supported: false, current: null });
+        return res.json({ supported: true, current: await readManagementLockState(req.session.currentCompanyId) });
       }
       const closures = await storage.getFiscalPeriodClosures(req.session.currentCompanyId);
       res.json(closures);
@@ -259,14 +260,24 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
 
       // Quantity counts transactions (one per voucher); items sold per voucher
       // would need the inventory updates behind it.
-      const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, { startDate, endDate, locationId });
-      const totalQuantity = salesVouchers.length + retailTransactions.reduce((sum, row) => sum + Number(row.totalQuantity), 0);
+      const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, {
+        startDate,
+        endDate,
+        locationId,
+      });
+      const totalQuantity =
+        salesVouchers.length + retailTransactions.reduce((sum, row) => sum + Number(row.totalQuantity), 0);
       const totalAmount = sumMoney([
-        ...await Promise.all(salesVouchers.map(async voucher=>{
-          if(voucher.sourceModule!=="ERP_POS_CORRECTION")return voucher.totalAmount;
-          const rows=await db.select({total:salesItems.totalSales}).from(salesItems).where(eq(salesItems.voucherId,voucher.id));
-          return sumMoney(rows.map(r=>r.total)).toFixed(2);
-        })),
+        ...(await Promise.all(
+          salesVouchers.map(async (voucher) => {
+            if (voucher.sourceModule !== "ERP_POS_CORRECTION") return voucher.totalAmount;
+            const rows = await db
+              .select({ total: salesItems.totalSales })
+              .from(salesItems)
+              .where(eq(salesItems.voucherId, voucher.id));
+            return sumMoney(rows.map((r) => r.total)).toFixed(2);
+          })
+        )),
         ...retailTransactions.map((row) => String(row.totalAmount)),
       ]).toNumber();
 

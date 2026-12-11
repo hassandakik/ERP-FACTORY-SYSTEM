@@ -1,4 +1,4 @@
-import { db } from "../../db";
+import { runSourceCorrection } from "../../services/accounting/managementSourceRevisions";
 import { correctClosedPayrollTx } from "../../services/payroll/closedPayrollCorrection";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
@@ -49,9 +49,19 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
         const runId = parseInt(req.params.id);
         const { action, items, paymentAccountId, date, notes, currency, exchangeRate } = req.body;
 
-        if(action==="correct-closed") {
-          const access=await getActiveCompanyPermissionContext(req);
-          const result=await db.transaction(tx=>correctClosedPayrollTx(tx,{companyId,runId,actor:{userId:access.userId,username:req.session.username||"unknown",role:access.role},reason:notes||"",expectedRevision:req.body.expectedRevision,items:req.body.correctionItems??[],paymentAccountId:paymentAccountId==null?undefined:Number(paymentAccountId)}));
+        if (action === "correct-closed") {
+          const access = await getActiveCompanyPermissionContext(req);
+          const result = await runSourceCorrection((tx) =>
+            correctClosedPayrollTx(tx, {
+              companyId,
+              runId,
+              actor: { userId: access.userId, username: req.session.username || "unknown", role: access.role },
+              reason: notes || "",
+              expectedRevision: req.body.expectedRevision,
+              items: req.body.correctionItems ?? [],
+              paymentAccountId: paymentAccountId == null ? undefined : Number(paymentAccountId),
+            })
+          );
           return res.json(result);
         }
         if (action === "pay") {
@@ -74,7 +84,7 @@ export function registerPayrollRunUpdateRoutes(app: Express) {
         await loadErpPayrollRun(companyId, runId);
         res.status(400).json({ message: "Unknown action" });
       } catch (e: unknown) {
-        if(sendVoucherCorrectionRefusal(res,e))return;
+        if (sendVoucherCorrectionRefusal(res, e)) return;
         if (e instanceof PayrollServiceError)
           return res.status(e.statusCode).json({ message: e.message, ...e.details });
         res.status(e instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(e) });

@@ -156,7 +156,14 @@ export async function updatePosSale(
   }
 
   if (body.closedPeriodCorrectionRevision !== undefined) {
-    if (lanCapture) return err({ status: 409, body: { code: "CLOSED_POS_CORRECTION_ONLINE_ONLY", message: "Closed-period corrections require the online ERP." } });
+    if (lanCapture)
+      return err({
+        status: 409,
+        body: {
+          code: "CLOSED_POS_CORRECTION_ONLINE_ONLY",
+          message: "Closed-period corrections require the online ERP.",
+        },
+      });
     try {
       return await db.transaction((tx) => postClosedPosPriceCorrectionTx(tx, params));
     } catch (error) {

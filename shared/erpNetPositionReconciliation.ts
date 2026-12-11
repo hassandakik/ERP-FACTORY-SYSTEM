@@ -47,24 +47,36 @@ export function calculateErpOperatingBridge(
   const operatingResult = costProfit.minus(report.expensesTotal).plus(capitalizedReceiptCharges);
   // A full cost-basis comparison already includes sale/receipt variances.
   // For dated periods that comparison is unavailable: use exact event values.
-  const salesCostBasisDifference = sources.inventoryCostBasisDifference == null && sources.salesInventoryCost != null
-    ? new Money(sources.salesCost).minus(sources.salesInventoryCost) : new Money(0);
-  const receiptValuationDifference = sources.inventoryCostBasisDifference == null
-    ? new Money(sources.linkedReceiptValuationDifference ?? 0) : new Money(0);
-  const inventoryExclusionEffect = sources.inventoryCostBasisDifference == null
-    ? new Money(sources.inventoryExcludedAnomalyValue ?? 0).negated() : new Money(0);
+  const salesCostBasisDifference =
+    sources.inventoryCostBasisDifference == null && sources.salesInventoryCost != null
+      ? new Money(sources.salesCost).minus(sources.salesInventoryCost)
+      : new Money(0);
+  const receiptValuationDifference =
+    sources.inventoryCostBasisDifference == null
+      ? new Money(sources.linkedReceiptValuationDifference ?? 0)
+      : new Money(0);
+  const inventoryExclusionEffect =
+    sources.inventoryCostBasisDifference == null
+      ? new Money(sources.inventoryExcludedAnomalyValue ?? 0).negated()
+      : new Money(0);
   // This includes non-sales income, return margins and any difference between
   // the posted Sales Revenue account and the recorded sale-line revenue.
   const otherIncome = new Money(report.incomeTotal).minus(sources.salesRevenue);
-  const explained = operatingResult.plus(sources.containerCostCorrectionEffect??0).plus(sources.advanceDeductionEffect??0).plus(sources.stockMixingAdjustment).plus(otherIncome)
-    .plus(salesCostBasisDifference).plus(receiptValuationDifference).plus(inventoryExclusionEffect)
+  const explained = operatingResult
+    .plus(sources.containerCostCorrectionEffect ?? 0)
+    .plus(sources.advanceDeductionEffect ?? 0)
+    .plus(sources.stockMixingAdjustment)
+    .plus(otherIncome)
+    .plus(salesCostBasisDifference)
+    .plus(receiptValuationDifference)
+    .plus(inventoryExclusionEffect)
     .plus(sources.inventoryCostBasisDifference ?? 0)
     .plus(sources.unpostedSupplierOpeningDifference ?? 0);
   return {
     costProfit: rounded(costProfit),
     operatingResult: rounded(operatingResult),
     capitalizedReceiptCharges: rounded(capitalizedReceiptCharges),
-    containerCostCorrectionEffect:rounded(sources.containerCostCorrectionEffect??0),
+    containerCostCorrectionEffect: rounded(sources.containerCostCorrectionEffect ?? 0),
     advanceDeductionEffect: rounded(sources.advanceDeductionEffect ?? 0),
     salesCostBasisDifference: rounded(salesCostBasisDifference),
     receiptValuationDifference: rounded(receiptValuationDifference),
@@ -85,14 +97,27 @@ export function differenceErpReconciliation(
     periodicInventory: closing.periodicInventory && opening.periodicInventory,
     salesRevenue: difference(closing.salesRevenue, opening.salesRevenue),
     salesCost: difference(closing.salesCost, opening.salesCost),
-    salesInventoryCost: closing.salesInventoryCost != null && opening.salesInventoryCost != null
-      ? difference(closing.salesInventoryCost, opening.salesInventoryCost) : undefined,
-    capitalizedReceiptCharges: difference(closing.capitalizedReceiptCharges ?? 0, opening.capitalizedReceiptCharges ?? 0),
-    containerCostCorrectionEffect: difference(closing.containerCostCorrectionEffect??0,opening.containerCostCorrectionEffect??0),
+    salesInventoryCost:
+      closing.salesInventoryCost != null && opening.salesInventoryCost != null
+        ? difference(closing.salesInventoryCost, opening.salesInventoryCost)
+        : undefined,
+    capitalizedReceiptCharges: difference(
+      closing.capitalizedReceiptCharges ?? 0,
+      opening.capitalizedReceiptCharges ?? 0
+    ),
+    containerCostCorrectionEffect: difference(
+      closing.containerCostCorrectionEffect ?? 0,
+      opening.containerCostCorrectionEffect ?? 0
+    ),
     advanceDeductionEffect: difference(closing.advanceDeductionEffect ?? 0, opening.advanceDeductionEffect ?? 0),
-    linkedReceiptValuationDifference: difference(closing.linkedReceiptValuationDifference ?? 0, opening.linkedReceiptValuationDifference ?? 0),
-    inventoryExcludedAnomalyValue: closing.inventoryExcludedAnomalyValue != null && opening.inventoryExcludedAnomalyValue != null
-      ? difference(closing.inventoryExcludedAnomalyValue, opening.inventoryExcludedAnomalyValue) : undefined,
+    linkedReceiptValuationDifference: difference(
+      closing.linkedReceiptValuationDifference ?? 0,
+      opening.linkedReceiptValuationDifference ?? 0
+    ),
+    inventoryExcludedAnomalyValue:
+      closing.inventoryExcludedAnomalyValue != null && opening.inventoryExcludedAnomalyValue != null
+        ? difference(closing.inventoryExcludedAnomalyValue, opening.inventoryExcludedAnomalyValue)
+        : undefined,
     stockMixingAdjustment: difference(closing.stockMixingAdjustment, opening.stockMixingAdjustment),
     postedMixingAdjustment: difference(closing.postedMixingAdjustment, opening.postedMixingAdjustment),
     mixingVoucherCount: closing.mixingVoucherCount - opening.mixingVoucherCount,

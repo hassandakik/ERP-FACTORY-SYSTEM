@@ -1,4 +1,7 @@
-import { readOffloadCostCorrections,readOffloadCostCorrectionOptions } from "../../services/containers/closedOffloadCostCorrection";
+import {
+  readOffloadCostCorrections,
+  readOffloadCostCorrectionOptions,
+} from "../../services/containers/closedOffloadCostCorrection";
 // Extracted from ./registerOffloadRepairAndListRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
@@ -7,10 +10,7 @@ import { and, eq, like, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { requireAuth } from "../../auth";
 import { sumMoney, toMoney } from "../../lib/money";
-import {
-  assertActiveCompanyAccess,
-  sendCompanyAccessError,
-} from "../../security/companyAccessBoundary";
+import { assertActiveCompanyAccess, sendCompanyAccessError } from "../../security/companyAccessBoundary";
 import {
   containerCharges,
   containerOffloadItems,
@@ -37,15 +37,15 @@ export function registerOffloadDetailRoutes(app: Express) {
       if (offloadId < 0) {
         if (hasRolePermission(access.role, "pos.terminal"))
           return res.status(404).json({ message: "Offload not found" });
-        const linked = await readLinkedOffloadDetail(
-          -offloadId,
-          access.activeCompanyId,
-        );
-        if(!linked)return res.status(404).json({message:"Offload not found"});
-        const corrections=await readOffloadCostCorrections(db,access.activeCompanyId,offloadId);
-        return res.json({...linked,
-          managementCostCorrection:["Admin","Owner","Developer"].includes(access.role)?await readOffloadCostCorrectionOptions(access.activeCompanyId,offloadId):null,
-          managementCostDelta:sumMoney(corrections.map(c=>c.payload.delta)).toFixed(2),
+        const linked = await readLinkedOffloadDetail(-offloadId, access.activeCompanyId);
+        if (!linked) return res.status(404).json({ message: "Offload not found" });
+        const corrections = await readOffloadCostCorrections(db, access.activeCompanyId, offloadId);
+        return res.json({
+          ...linked,
+          managementCostCorrection: ["Admin", "Owner", "Developer"].includes(access.role)
+            ? await readOffloadCostCorrectionOptions(access.activeCompanyId, offloadId)
+            : null,
+          managementCostDelta: sumMoney(corrections.map((c) => c.payload.delta)).toFixed(2),
         });
       }
 
@@ -74,15 +74,12 @@ export function registerOffloadDetailRoutes(app: Express) {
         .where(eq(containerOffloads.id, offloadId))
         .execute();
 
-      if (!offload)
-        return res.status(404).json({ message: "Offload not found" });
+      if (!offload) return res.status(404).json({ message: "Offload not found" });
       if (offload.companyId !== access.activeCompanyId) {
-        return res
-          .status(403)
-          .json({
-            message: "No access to this company",
-            code: "COMPANY_ACCESS_DENIED",
-          });
+        return res.status(403).json({
+          message: "No access to this company",
+          code: "COMPANY_ACCESS_DENIED",
+        });
       }
 
       const items = await db
@@ -96,10 +93,7 @@ export function registerOffloadDetailRoutes(app: Express) {
           totalValue: containerOffloadItems.totalValue,
         })
         .from(containerOffloadItems)
-        .leftJoin(
-          stockItems,
-          eq(containerOffloadItems.stockItemId, stockItems.id),
-        )
+        .leftJoin(stockItems, eq(containerOffloadItems.stockItemId, stockItems.id))
         .where(eq(containerOffloadItems.offloadId, offloadId))
         .execute();
 
@@ -122,19 +116,13 @@ export function registerOffloadDetailRoutes(app: Express) {
               FROM erp_supplier_return_lines l
              WHERE l.company_id=${access.activeCompanyId} AND l.offload_id=${offloadId}
              GROUP BY l.offload_item_id
-          `),
+          `)
         );
       } catch (error) {
         const dbError = error as { code?: string; cause?: { code?: string } };
-        if (dbError.code !== "42P01" && dbError.cause?.code !== "42P01")
-          throw error;
+        if (dbError.code !== "42P01" && dbError.cause?.code !== "42P01") throw error;
       }
-      const returnedByItem = new Map(
-        returnQuantities.map((r) => [
-          Number(r.offload_item_id),
-          toMoney(r.returned_qty),
-        ]),
-      );
+      const returnedByItem = new Map(returnQuantities.map((r) => [Number(r.offload_item_id), toMoney(r.returned_qty)]));
       const itemsWithReturns = items.map((item) => {
         const returned = returnedByItem.get(item.id) ?? toMoney(0);
         const net = toMoney(item.quantity).minus(returned);
@@ -168,13 +156,9 @@ export function registerOffloadDetailRoutes(app: Express) {
       const poFreight = sumMoney(pos.map((p) => p.freight)).toNumber();
       const poSurcharge = sumMoney(pos.map((p) => p.surcharge)).toNumber();
       const poFumigation = sumMoney(pos.map((p) => p.fumigation)).toNumber();
-      const poDocumentCharges = sumMoney(
-        pos.map((p) => p.documentCharges),
-      ).toNumber();
+      const poDocumentCharges = sumMoney(pos.map((p) => p.documentCharges)).toNumber();
       const poDiscount = sumMoney(pos.map((p) => p.discount)).toNumber();
-      const poOtherCharges = sumMoney(
-        pos.map((p) => p.otherCharges),
-      ).toNumber();
+      const poOtherCharges = sumMoney(pos.map((p) => p.otherCharges)).toNumber();
 
       // Fetch additional charges (fumigation, misc charges attached to the container)
       const additionalCharges = await db
@@ -214,19 +198,17 @@ export function registerOffloadDetailRoutes(app: Express) {
               like(vouchers.voucherNumber, `OFFICE-${cn}-%`),
               like(vouchers.voucherNumber, `TRANS-${cn}-%`),
               like(vouchers.voucherNumber, `XFER-${cn}-%`),
-              like(vouchers.voucherNumber, `CHG-${cn}-%`),
-            ),
-          ),
+              like(vouchers.voucherNumber, `CHG-${cn}-%`)
+            )
+          )
         )
         .execute();
 
-      const costCorrections=await readOffloadCostCorrections(db,offload.companyId,offloadId);
+      const costCorrections = await readOffloadCostCorrections(db, offload.companyId, offloadId);
       const sumByPrefix = (prefix: string) =>
         sumMoney(
-          liveVouchers
-            .filter((v) => v.voucherNumber.startsWith(`${prefix}-${cn}-`))
-            .map((v) => v.totalAmount),
-        ).plus(sumMoney(costCorrections.filter(c=>c.payload.prefix===prefix).map(c=>c.payload.delta)));
+          liveVouchers.filter((v) => v.voucherNumber.startsWith(`${prefix}-${cn}-`)).map((v) => v.totalAmount)
+        ).plus(sumMoney(costCorrections.filter((c) => c.payload.prefix === prefix).map((c) => c.payload.delta)));
 
       const liveDuties = sumByPrefix("DUTY");
       const liveOfficeCharges = sumByPrefix("OFFICE");
@@ -241,17 +223,12 @@ export function registerOffloadDetailRoutes(app: Express) {
         liveTransferCharges,
         liveAddlCharges,
       ]);
-      const liveTotalAllCharges = liveTotalOffloadCharges.plus(
-        toMoney(offload.containerChargesTotal),
-      );
+      const liveTotalAllCharges = liveTotalOffloadCharges.plus(toMoney(offload.containerChargesTotal));
       const totalBales = toMoney(offload.totalBales);
       // Exact, then rounded half up to cents; the float division could land a
       // half cent below its true value and round down.
       const liveAdditionalCostPerBale = totalBales.greaterThan(0)
-        ? liveTotalAllCharges
-            .dividedBy(totalBales)
-            .toDecimalPlaces(2)
-            .toNumber()
+        ? liveTotalAllCharges.dividedBy(totalBales).toDecimalPlaces(2).toNumber()
         : 0;
 
       const liveCharges = {
@@ -273,8 +250,10 @@ export function registerOffloadDetailRoutes(app: Express) {
         poCharges,
         additionalCharges,
         liveCharges,
-        managementCostCorrection: ["Admin","Owner","Developer"].includes(access.role)?await readOffloadCostCorrectionOptions(offload.companyId,offloadId):null,
-        managementCostDelta:sumMoney(costCorrections.map(c=>c.payload.delta)).toFixed(2),
+        managementCostCorrection: ["Admin", "Owner", "Developer"].includes(access.role)
+          ? await readOffloadCostCorrectionOptions(offload.companyId, offloadId)
+          : null,
+        managementCostDelta: sumMoney(costCorrections.map((c) => c.payload.delta)).toFixed(2),
       });
     } catch (error: unknown) {
       return sendCompanyAccessError(res, error);

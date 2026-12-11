@@ -80,7 +80,9 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
         </Card>
       )}
 
-      {isAuthorized && <ManagementPeriodLockCard key={currentCompanyId} companyId={currentCompanyId} canReopen={canReopen}/>}
+      {isAuthorized && (
+        <ManagementPeriodLockCard key={currentCompanyId} companyId={currentCompanyId} canReopen={canReopen} />
+      )}
       {/* Close Period Form */}
       <FiscalPeriodTabCardSection
         closePeriodMutation={closePeriodMutation}

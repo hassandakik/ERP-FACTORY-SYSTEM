@@ -51,7 +51,8 @@ export function planAdvanceAllocation(input: {
       target.set(allocation.salaryAdvanceId, cents(allocation.amount, "advance allocation"));
     }
     for (const id of input.current.keys()) if (!target.has(id)) target.set(id, new MoneyDecimal(0));
-    if (!sumMoney([...target.values()]).eq(input.after)) sourceRefuse("Advance allocations must add up to the corrected deduction.");
+    if (!sumMoney([...target.values()]).eq(input.after))
+      sourceRefuse("Advance allocations must add up to the corrected deduction.");
     return target;
   }
   for (const [id, amount] of input.current) target.set(id, amount);
@@ -59,7 +60,8 @@ export function planAdvanceAllocation(input: {
   if (delta.isZero()) return target;
   if (delta.lt(0)) {
     const used = [...input.current].filter(([, amount]) => amount.gt(0));
-    if (used.length !== 1) sourceRefuse("This deduction was split across several advances; choose the corrected allocation per advance.");
+    if (used.length !== 1)
+      sourceRefuse("This deduction was split across several advances; choose the corrected allocation per advance.");
     target.set(used[0][0], used[0][1].plus(delta));
     return target;
   }
@@ -93,7 +95,11 @@ export async function applyAdvanceDeductionCorrectionTx(
 ): Promise<AdvanceDeductionEvidence> {
   const { companyId, employeeId } = input;
   const current = new Map<number, Money>();
-  for (const row of input.rows) current.set(row.salaryAdvanceId, (current.get(row.salaryAdvanceId) ?? new MoneyDecimal(0)).plus(toMoney(row.amount)));
+  for (const row of input.rows)
+    current.set(
+      row.salaryAdvanceId,
+      (current.get(row.salaryAdvanceId) ?? new MoneyDecimal(0)).plus(toMoney(row.amount))
+    );
   const before = sumMoney([...current.values()]);
   const advances = await tx
     .select()
@@ -101,10 +107,18 @@ export async function applyAdvanceDeductionCorrectionTx(
     .where(and(eq(salaryAdvances.companyId, companyId), eq(salaryAdvances.employeeId, employeeId)))
     .orderBy(salaryAdvances.id)
     .for("update");
-  const totals = await advanceDeductionTotalsTx(tx, advances.map((a) => a.id));
+  const totals = await advanceDeductionTotalsTx(
+    tx,
+    advances.map((a) => a.id)
+  );
   const openAdvances = advances.map((a) => ({ id: a.id, open: toMoney(a.amount).minus(totals.get(a.id) ?? 0) }));
   const target = planAdvanceAllocation({ current, after: input.after, explicit: input.explicit, openAdvances });
-  const evidence: AdvanceDeductionEvidence = { employeeId, before: before.toFixed(2), after: input.after.toFixed(2), allocations: [] };
+  const evidence: AdvanceDeductionEvidence = {
+    employeeId,
+    before: before.toFixed(2),
+    after: input.after.toFixed(2),
+    allocations: [],
+  };
   for (const [advanceId, amount] of [...target].sort(([a], [b]) => a - b)) {
     const advance = advances.find((a) => a.id === advanceId);
     if (!advance) sourceRefuse("A selected advance does not belong to this employee.");
@@ -142,7 +156,12 @@ export async function applyAdvanceDeductionCorrectionTx(
       .set({ remainingBalance: remaining.toFixed(2), fullyPaid: !remaining.gt(0) })
       .where(and(eq(salaryAdvances.companyId, companyId), eq(salaryAdvances.id, advanceId)));
     totals.set(advanceId, deducted);
-    evidence.allocations.push({ salaryAdvanceId: advanceId, before: previous.toFixed(2), after: amount.toFixed(2), deductionId: row.id });
+    evidence.allocations.push({
+      salaryAdvanceId: advanceId,
+      before: previous.toFixed(2),
+      after: amount.toFixed(2),
+      deductionId: row.id,
+    });
   }
   return evidence;
 }
@@ -171,11 +190,14 @@ export async function reassignAdvanceDeductionTx(
 ) {
   const { companyId, actor } = input;
   const reason = input.reason?.trim();
-  if (!["Admin", "Owner", "Developer"].includes(actor.role) || !actor.userId) sourceRefuse("An authorized administrator must reassign deductions.");
+  if (!["Admin", "Owner", "Developer"].includes(actor.role) || !actor.userId)
+    sourceRefuse("An authorized administrator must reassign deductions.");
   if (!reason || reason.length > 1000) sourceRefuse("A reason is required.");
   await assertTransactionCompanyScope(tx, companyId);
   await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
-  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"advance-reassign:" + companyId + ":" + input.deductionId}))`);
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${"advance-reassign:" + companyId + ":" + input.deductionId}))`
+  );
   const [original] = await tx
     .select({
       id: salaryAdvanceDeductions.id,
@@ -188,10 +210,15 @@ export async function reassignAdvanceDeductionTx(
     .innerJoin(salaryAdvances, eq(salaryAdvances.id, salaryAdvanceDeductions.salaryAdvanceId))
     .where(and(eq(salaryAdvances.companyId, companyId), eq(salaryAdvanceDeductions.id, input.deductionId)))
     .for("update");
-  if (!original || !toMoney(original.amount).gt(0)) sourceRefuse("Choose a recorded positive deduction of this company.");
-  const [source] = await tx.select().from(salaryAdvanceDeductionSources).where(eq(salaryAdvanceDeductionSources.deductionId, original.id));
+  if (!original || !toMoney(original.amount).gt(0))
+    sourceRefuse("Choose a recorded positive deduction of this company.");
+  const [source] = await tx
+    .select()
+    .from(salaryAdvanceDeductionSources)
+    .where(eq(salaryAdvanceDeductionSources.deductionId, original.id));
   if (!source) sourceRefuse("Attribute this legacy deduction in the deduction review before reassigning it.");
-  if (source.sourceKind === "correction" && source.correctsDeductionId == null) sourceRefuse("A payroll correction row is changed through its payroll correction.");
+  if (source.sourceKind === "correction" && source.correctsDeductionId == null)
+    sourceRefuse("A payroll correction row is changed through its payroll correction.");
   const already = await tx
     .select({ id: salaryAdvanceDeductionSources.deductionId })
     .from(salaryAdvanceDeductionSources)
@@ -204,7 +231,9 @@ export async function reassignAdvanceDeductionTx(
     .for("update");
   if (!target || target.id === original.advanceId) sourceRefuse("Choose a different salary advance of this company.");
   if (source.payrollRunId != null && target.employeeId !== original.employeeId) {
-    sourceRefuse("A payroll deduction was withheld from this employee's pay and can only move between that employee's advances.");
+    sourceRefuse(
+      "A payroll deduction was withheld from this employee's pay and can only move between that employee's advances."
+    );
   }
   const through = await companyClosedThroughTx(tx, companyId);
   const date = await companyBusinessDate(companyId, tx);
@@ -221,7 +250,12 @@ export async function reassignAdvanceDeductionTx(
   ] as const) {
     const [row] = await tx
       .insert(salaryAdvanceDeductions)
-      .values({ salaryAdvanceId: advance.id, payrollMonth: original.month, deductionAmount: signed.toFixed(2), createdAt: correctionTimestamp(date) })
+      .values({
+        salaryAdvanceId: advance.id,
+        payrollMonth: original.month,
+        deductionAmount: signed.toFixed(2),
+        createdAt: correctionTimestamp(date),
+      })
       .returning({ id: salaryAdvanceDeductions.id });
     await recordDeductionSourceTx(tx, {
       companyId,

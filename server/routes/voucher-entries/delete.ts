@@ -67,8 +67,15 @@ export async function deleteVoucherTx(tx: DbTransaction, input: DeleteVoucherInp
   const { companyId, voucher, occurredAt } = input;
   const id = voucher.id;
   await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
-  if (await hasClosedPosCorrectionHistoryTx(tx, companyId, id)) throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", "Use the linked current-period sale correction workflow.");
-  await tx.execute(sql`SELECT erp_assert_accounting_date_open(${companyId},${dateOnly(voucher.voucherDate)}::date), erp_assert_accounting_date_open(${companyId},${dateOnly(voucher.effectiveDate) ?? dateOnly(voucher.voucherDate)}::date)`);
+  if (await hasClosedPosCorrectionHistoryTx(tx, companyId, id))
+    throw new VoucherCorrectionError(
+      409,
+      "CLOSED_POS_CORRECTION_IMMUTABLE",
+      "Use the linked current-period sale correction workflow."
+    );
+  await tx.execute(
+    sql`SELECT erp_assert_accounting_date_open(${companyId},${dateOnly(voucher.voucherDate)}::date), erp_assert_accounting_date_open(${companyId},${dateOnly(voucher.effectiveDate) ?? dateOnly(voucher.voucherDate)}::date)`
+  );
   await assertStandalonePurchaseVoucherDeletionTx(tx, companyId, voucher);
   if (isRetailReversibleVoucher(voucher)) {
     await deleteRetailSystemVoucherTx(
@@ -247,9 +254,39 @@ export function registerVoucherDeleteRoutes(app: Express) {
         const correction = await db.transaction(async (tx) => {
           await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
           const closed = await companyClosedThroughTx(tx, companyId);
-          if (isSale && !voucher.optional && closed && [voucher.voucherDate,voucher.effectiveDate].map(dateOnly).some(d=>d!=null&&d<=closed)) {
-            if (lanCapture || pcEntry) throw new VoucherCorrectionError(409,"CLOSED_POS_CORRECTION_ONLINE_REQUIRED","Closed sales must be corrected online.");
-            return postClosedPosPriceCorrectionTx(tx,{voucherId:id,currentCompanyId:companyId,userId:req.session.userId!,username:req.session.username??"",userRole:"Admin",canSellNegativeStock:false,body:{description:undefined,items:[],paymentAccountType:undefined,paymentAccountId:undefined,isCreditSale:undefined,voucherDate:undefined,locationId:undefined}},{cancel:true});
+          if (
+            isSale &&
+            !voucher.optional &&
+            closed &&
+            [voucher.voucherDate, voucher.effectiveDate].map(dateOnly).some((d) => d != null && d <= closed)
+          ) {
+            if (lanCapture || pcEntry)
+              throw new VoucherCorrectionError(
+                409,
+                "CLOSED_POS_CORRECTION_ONLINE_REQUIRED",
+                "Closed sales must be corrected online."
+              );
+            return postClosedPosPriceCorrectionTx(
+              tx,
+              {
+                voucherId: id,
+                currentCompanyId: companyId,
+                userId: req.session.userId!,
+                username: req.session.username ?? "",
+                userRole: "Admin",
+                canSellNegativeStock: false,
+                body: {
+                  description: undefined,
+                  items: [],
+                  paymentAccountType: undefined,
+                  paymentAccountId: undefined,
+                  isCreditSale: undefined,
+                  voucherDate: undefined,
+                  locationId: undefined,
+                },
+              },
+              { cancel: true }
+            );
           }
           const paymentBefore =
             (lanCapture || pcEntry) && offlinePayment ? await phase9PaymentSnapshotTx(tx, companyId, voucher.id) : null;
@@ -297,7 +334,8 @@ export function registerVoucherDeleteRoutes(app: Express) {
         );
         res.json({ message: "Voucher deleted successfully" });
       } catch (error: unknown) {
-        if (error instanceof VoucherCorrectionError) return res.status(409).json({message:error.message,code:error.code});
+        if (error instanceof VoucherCorrectionError)
+          return res.status(409).json({ message: error.message, code: error.code });
         res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }

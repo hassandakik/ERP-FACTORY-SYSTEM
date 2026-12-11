@@ -43,14 +43,35 @@ const toggleOptionalInput = {
   body: z.strictObject({
     optional: z.union([z.boolean(), z.string()]).nullable().optional(),
     clientRequestId: z.string().optional(),
-    managementCostCorrection: z.strictObject({voucherId:z.number().int().positive(),newAmount:z.string(),expectedRevision:z.number().int().nonnegative(),reason:z.string().trim().min(3).max(1000),allocations:z.array(z.strictObject({stockItemId:z.number().int().positive(),locationId:z.number().int().positive(),quantity:z.string()})).max(10000)}).optional(),
-    linkedReceipt: z.strictObject({
-      action:z.enum(["suspend","restore","correct-date"]),
-      expectedVersion:z.number().int().min(1).max(1_000_000),
-      expectedPostingDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      postingDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-      reason:z.string().trim().min(3).max(1000),
-    }).optional(),
+    managementCostCorrection: z
+      .strictObject({
+        voucherId: z.number().int().positive(),
+        newAmount: z.string(),
+        expectedRevision: z.number().int().nonnegative(),
+        reason: z.string().trim().min(3).max(1000),
+        allocations: z
+          .array(
+            z.strictObject({
+              stockItemId: z.number().int().positive(),
+              locationId: z.number().int().positive(),
+              quantity: z.string(),
+            })
+          )
+          .max(10000),
+      })
+      .optional(),
+    linkedReceipt: z
+      .strictObject({
+        action: z.enum(["suspend", "restore", "correct-date"]),
+        expectedVersion: z.number().int().min(1).max(1_000_000),
+        expectedPostingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        postingDate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+        reason: z.string().trim().min(3).max(1000),
+      })
+      .optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -74,9 +95,21 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
         const offloadId = /^-?[1-9]\d*$/.test(req.params.id) ? Number(req.params.id) : NaN;
         if (!Number.isSafeInteger(offloadId)) return res.status(400).json({ message: "Invalid offload ID" });
 
-        if(req.body.managementCostCorrection){
-          if(req.body.linkedReceipt||req.body.optional!=null)return res.status(400).json({message:"Choose only the dated cost correction."});
-          const result=await db.transaction(tx=>correctClosedOffloadCostTx(tx,{...req.body.managementCostCorrection,companyId:access.activeCompanyId,offloadId,actor:{userId:String(req.session.userId),username:req.session.username||"unknown",role:access.role}}));
+        if (req.body.managementCostCorrection) {
+          if (req.body.linkedReceipt || req.body.optional != null)
+            return res.status(400).json({ message: "Choose only the dated cost correction." });
+          const result = await db.transaction((tx) =>
+            correctClosedOffloadCostTx(tx, {
+              ...req.body.managementCostCorrection,
+              companyId: access.activeCompanyId,
+              offloadId,
+              actor: {
+                userId: String(req.session.userId),
+                username: req.session.username || "unknown",
+                role: access.role,
+              },
+            })
+          );
           return res.json(result);
         }
         const requestId = resolveOptionalFinancialOperationKey(req);
@@ -87,15 +120,27 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
             return res.status(409).json({ message: "Linked receipt corrections have not been activated" });
           }
           const linked = req.body.linkedReceipt;
-          if (!linked || !requestId || !req.session.userId ||
-              (linked.action === "correct-date") !== !!linked.postingDate) {
+          if (
+            !linked ||
+            !requestId ||
+            !req.session.userId ||
+            (linked.action === "correct-date") !== !!linked.postingDate
+          ) {
             return res.status(422).json({ message: "Select the correction, date if required, and a reason" });
           }
-          const outcome = await runLinkedReceiptCorrection({...linked,receiptId:-offloadId,
-            requestKey:requestId,currentDay:getClientDate(req)},{
-              initiatingCompanyId:Number(access.activeCompanyId),actorUserId:String(req.session.userId),actorRole:access.role,
+          const outcome = await runLinkedReceiptCorrection(
+            { ...linked, receiptId: -offloadId, requestKey: requestId, currentDay: getClientDate(req) },
+            {
+              initiatingCompanyId: Number(access.activeCompanyId),
+              actorUserId: String(req.session.userId),
+              actorRole: access.role,
+            }
+          );
+          return res.json({
+            ...outcome.value,
+            replayed: outcome.replayed,
+            optional: outcome.value.state === "suspended",
           });
-          return res.json({...outcome.value,replayed:outcome.replayed,optional:outcome.value.state==="suspended"});
         }
         if (req.body.linkedReceipt) return res.status(422).json({ message: "Not a linked receipt" });
         const toggleInput = {
@@ -132,15 +177,18 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
         const outcome = await db.transaction(async (tx) => applyOffloadOptionalToggleTx(tx, toggleInput));
         res.json({ optional: outcome.optional, replayed: outcome.replayed, message: outcome.message });
       } catch (error: unknown) {
-        if (Number(req.params.id)<0 && (error instanceof LinkedReceiptCorrectionBlocked ||
-            (error instanceof StockMovementValidationError && error.code==="STOCK_MOVEMENT_INSUFFICIENT_QUANTITY"))) {
-          return res.status(409).json({message:error.message,code:error.code});
+        if (
+          Number(req.params.id) < 0 &&
+          (error instanceof LinkedReceiptCorrectionBlocked ||
+            (error instanceof StockMovementValidationError && error.code === "STOCK_MOVEMENT_INSUFFICIENT_QUANTITY"))
+        ) {
+          return res.status(409).json({ message: error.message, code: error.code });
         }
         if (error instanceof VoucherCorrectionError) {
-          return res.status(error.statusCode).json({message:error.message,code:error.code});
+          return res.status(error.statusCode).json({ message: error.message, code: error.code });
         }
         if (error instanceof IntercompanyEditError) {
-          return res.status(error.status).json({ message:error.message,code:error.code });
+          return res.status(error.status).json({ message: error.message, code: error.code });
         }
         if (error instanceof OffloadOptionalToggleError) {
           return res.status(error.status).json({ message: error.message, code: error.code });

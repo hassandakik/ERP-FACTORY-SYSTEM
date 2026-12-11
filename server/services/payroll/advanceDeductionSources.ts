@@ -6,7 +6,7 @@ import {
   salaryAdvanceDeductions,
   salaryAdvances,
 } from "@shared/schema";
-import type { DatabaseOrTransaction, DbTransaction } from "../../db";
+import { db, type DatabaseOrTransaction, type DbTransaction } from "../../db";
 import { sumMoney, toMoney } from "../../lib/money";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { writeAuditEvent } from "../audit";
@@ -97,12 +97,17 @@ export async function runAdvanceDeductionsTx(
   const rows = result.rows as unknown as RunAdvanceDeduction[];
   const byEmployee = new Map<number, RunAdvanceDeduction[]>();
   for (const row of rows) byEmployee.set(row.employeeId, [...(byEmployee.get(row.employeeId) ?? []), row]);
-  const [run] = await executor.select().from(erpPayrollRuns).where(and(eq(erpPayrollRuns.id, runId), eq(erpPayrollRuns.companyId, companyId)));
+  const [run] = await executor
+    .select()
+    .from(erpPayrollRuns)
+    .where(and(eq(erpPayrollRuns.id, runId), eq(erpPayrollRuns.companyId, companyId)));
   if (!run) throw new PayrollServiceError(404, "Payroll run not found");
   for (const item of items) {
     const withheld = toMoney(item.deduction);
     const linked = sumMoney(
-      (byEmployee.get(item.employeeId) ?? []).filter((r) => r.kind === "payroll" && r.runItemId === item.id).map((r) => r.amount)
+      (byEmployee.get(item.employeeId) ?? [])
+        .filter((r) => r.kind === "payroll" && r.runItemId === item.id)
+        .map((r) => r.amount)
     );
     if (linked.eq(withheld)) continue;
     // A legacy run could withhold more than the outstanding advances it found
@@ -146,7 +151,12 @@ export async function restoreRunAdvanceDeductionsTx(tx: DbTransaction, companyId
       .set({ remainingBalance: next.toFixed(2), fullyPaid: !next.gt(0) })
       .where(and(eq(salaryAdvances.companyId, companyId), eq(salaryAdvances.id, advance.id)));
   }
-  await tx.delete(salaryAdvanceDeductions).where(inArray(salaryAdvanceDeductions.id, rows.map((r) => r.id)));
+  await tx.delete(salaryAdvanceDeductions).where(
+    inArray(
+      salaryAdvanceDeductions.id,
+      rows.map((r) => r.id)
+    )
+  );
   return rows.length;
 }
 
@@ -161,12 +171,24 @@ export type DeductionReviewQueue = {
     createdAt: string;
     candidates: { runId: number; runItemId: number; runDate: string; withheld: string; linked: string }[];
   }[];
-  shortfalls: { runId: number; runItemId: number; employeeId: number; employeeName: string; runDate: string; withheld: string; linked: string }[];
+  shortfalls: {
+    runId: number;
+    runItemId: number;
+    employeeId: number;
+    employeeName: string;
+    runDate: string;
+    withheld: string;
+    linked: string;
+  }[];
 };
 
 /** Rows an authorized reviewer must attribute before historical deduction
  * corrections or run reversals of those payroll runs are possible. */
-export async function readDeductionReviewQueue(executor: DatabaseOrTransaction, companyId: number): Promise<DeductionReviewQueue> {
+export async function readDeductionReviewQueue(
+  source: DatabaseOrTransaction | undefined,
+  companyId: number
+): Promise<DeductionReviewQueue> {
+  const executor = source ?? db;
   const unlinked = await executor.execute(sql`
     SELECT d.id AS "deductionId", d.salary_advance_id AS "salaryAdvanceId", a.employee_id AS "employeeId", btrim(concat_ws(' ',e.first_name,e.last_name)) AS "employeeName",
       d.payroll_month AS "payrollMonth", d.deduction_amount::text AS amount, d.created_at::text AS "createdAt",
@@ -223,13 +245,21 @@ export async function resolveDeductionReviewTx(
   if (!reason || reason.length > 1000) throw new PayrollServiceError(400, "A review reason is required.");
   if (!decisions.length || decisions.length > 500) throw new PayrollServiceError(400, "Choose at least one deduction.");
   await assertTransactionCompanyScope(tx, companyId);
-  const links = decisions.filter((d): d is Extract<DeductionReviewDecision, { deductionId: number }> => d.kind !== "missing");
-  const missing = decisions.filter((d): d is Extract<DeductionReviewDecision, { kind: "missing" }> => d.kind === "missing");
+  const links = decisions.filter(
+    (d): d is Extract<DeductionReviewDecision, { deductionId: number }> => d.kind !== "missing"
+  );
+  const missing = decisions.filter(
+    (d): d is Extract<DeductionReviewDecision, { kind: "missing" }> => d.kind === "missing"
+  );
   const ids = links.map((d) => d.deductionId);
   if (new Set(ids).size !== ids.length) throw new PayrollServiceError(400, "Choose each deduction once.");
   const rows = ids.length
     ? await tx
-        .select({ id: salaryAdvanceDeductions.id, month: salaryAdvanceDeductions.payrollMonth, employeeId: salaryAdvances.employeeId })
+        .select({
+          id: salaryAdvanceDeductions.id,
+          month: salaryAdvanceDeductions.payrollMonth,
+          employeeId: salaryAdvances.employeeId,
+        })
         .from(salaryAdvanceDeductions)
         .innerJoin(salaryAdvances, eq(salaryAdvances.id, salaryAdvanceDeductions.salaryAdvanceId))
         .where(and(eq(salaryAdvances.companyId, companyId), inArray(salaryAdvanceDeductions.id, ids)))
@@ -239,10 +269,22 @@ export async function resolveDeductionReviewTx(
   const paidItem = async (runItemId: unknown) => {
     if (!Number.isSafeInteger(runItemId)) throw new PayrollServiceError(400, "Choose the payroll run item.");
     const [item] = await tx
-      .select({ id: erpPayrollRunItems.id, runId: erpPayrollRuns.id, date: erpPayrollRuns.date, employeeId: erpPayrollRunItems.employeeId, withheld: erpPayrollRunItems.deduction })
+      .select({
+        id: erpPayrollRunItems.id,
+        runId: erpPayrollRuns.id,
+        date: erpPayrollRuns.date,
+        employeeId: erpPayrollRunItems.employeeId,
+        withheld: erpPayrollRunItems.deduction,
+      })
       .from(erpPayrollRunItems)
       .innerJoin(erpPayrollRuns, eq(erpPayrollRuns.id, erpPayrollRunItems.runId))
-      .where(and(eq(erpPayrollRunItems.id, runItemId as number), eq(erpPayrollRuns.companyId, companyId), eq(erpPayrollRuns.status, "PAID")));
+      .where(
+        and(
+          eq(erpPayrollRunItems.id, runItemId as number),
+          eq(erpPayrollRuns.companyId, companyId),
+          eq(erpPayrollRuns.status, "PAID")
+        )
+      );
     if (!item) throw new PayrollServiceError(409, "The payroll item is not a paid run of this company.");
     return item;
   };
@@ -251,8 +293,10 @@ export async function resolveDeductionReviewTx(
     let runId: number | null = null;
     if (decision.kind === "payroll") {
       const item = await paidItem(decision.runItemId);
-      if (item.employeeId !== row.employeeId) throw new PayrollServiceError(409, "The payroll item belongs to another employee.");
-      if (item.date.slice(0, 7) !== row.month) throw new PayrollServiceError(409, "The payroll run is not in the deduction's payroll month.");
+      if (item.employeeId !== row.employeeId)
+        throw new PayrollServiceError(409, "The payroll item belongs to another employee.");
+      if (item.date.slice(0, 7) !== row.month)
+        throw new PayrollServiceError(409, "The payroll run is not in the deduction's payroll month.");
       runId = item.runId;
     } else if (decision.kind !== "manual") {
       throw new PayrollServiceError(400, "Choose payroll or manual.");
@@ -275,26 +319,40 @@ export async function resolveDeductionReviewTx(
   for (const decision of missing) {
     const item = await paidItem(decision.runItemId);
     const amount = toMoney(decision.amount);
-    if (!/^\d+(\.\d{1,2})?$/.test(String(decision.amount)) || !amount.gt(0)) throw new PayrollServiceError(400, "Enter the missing deduction in exact cents.");
+    if (!/^\d+(\.\d{1,2})?$/.test(String(decision.amount)) || !amount.gt(0))
+      throw new PayrollServiceError(400, "Enter the missing deduction in exact cents.");
     const [advance] = await tx
       .select()
       .from(salaryAdvances)
       .where(and(eq(salaryAdvances.companyId, companyId), eq(salaryAdvances.id, decision.salaryAdvanceId)))
       .for("update");
-    if (!advance || advance.employeeId !== item.employeeId) throw new PayrollServiceError(409, "Choose an advance of the payroll item's employee.");
-    const pending = await tx.execute(sql`SELECT 1 FROM salary_advance_deductions d JOIN salary_advances a ON a.id=d.salary_advance_id
+    if (!advance || advance.employeeId !== item.employeeId)
+      throw new PayrollServiceError(409, "Choose an advance of the payroll item's employee.");
+    const pending =
+      await tx.execute(sql`SELECT 1 FROM salary_advance_deductions d JOIN salary_advances a ON a.id=d.salary_advance_id
       WHERE a.company_id=${companyId} AND a.employee_id=${item.employeeId} AND d.payroll_month=${item.date.slice(0, 7)}
         AND NOT EXISTS (SELECT 1 FROM salary_advance_deduction_sources s WHERE s.deduction_id=d.id) LIMIT 1`);
-    if (pending.rows.length) throw new PayrollServiceError(409, "Attribute the employee's unlinked deductions of that month first.");
-    const recorded = await tx.execute(sql`SELECT COALESCE(sum(deduction_amount),0)::text AS total FROM salary_advance_deductions WHERE salary_advance_id=${advance.id}`);
-    const remaining = toMoney(advance.amount).minus(String(recorded.rows[0]?.total ?? "0")).minus(amount);
-    if (remaining.lt(0)) throw new PayrollServiceError(409, "The missing deduction exceeds the advance's open balance.");
+    if (pending.rows.length)
+      throw new PayrollServiceError(409, "Attribute the employee's unlinked deductions of that month first.");
+    const recorded = await tx.execute(
+      sql`SELECT COALESCE(sum(deduction_amount),0)::text AS total FROM salary_advance_deductions WHERE salary_advance_id=${advance.id}`
+    );
+    const remaining = toMoney(advance.amount)
+      .minus(String(recorded.rows[0]?.total ?? "0"))
+      .minus(amount);
+    if (remaining.lt(0))
+      throw new PayrollServiceError(409, "The missing deduction exceeds the advance's open balance.");
     const date = await companyBusinessDate(companyId, tx);
     const through = await companyClosedThroughTx(tx, companyId);
     if (through && date <= through) throw new PayrollServiceError(409, "There is no current open accounting date.");
     const [row] = await tx
       .insert(salaryAdvanceDeductions)
-      .values({ salaryAdvanceId: advance.id, payrollMonth: item.date.slice(0, 7), deductionAmount: amount.toFixed(2), createdAt: new Date(`${date}T12:00:00Z`) })
+      .values({
+        salaryAdvanceId: advance.id,
+        payrollMonth: item.date.slice(0, 7),
+        deductionAmount: amount.toFixed(2),
+        createdAt: new Date(`${date}T12:00:00Z`),
+      })
       .returning({ id: salaryAdvanceDeductions.id });
     await recordDeductionSourceTx(tx, {
       companyId,

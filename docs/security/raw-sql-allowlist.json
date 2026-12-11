@@ -8607,7 +8607,7 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
-      "id": "a495dbeec0221d963bc3",
+      "id": "5fdafd867af45fcdd0b0",
       "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
       "kind": "assembled-sql-text",
       "context": "daybookBaseCtes",
@@ -8645,7 +8645,7 @@
           "validation": "Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders."
         }
       ],
-      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters."
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input."
     },
     {
       "id": "606a7b430968f8aa6308",
@@ -13207,6 +13207,22 @@
         }
       ],
       "reason": "Reuses the one linked-receipt lifecycle projection (effective state and posting date) inside a correlated LATERAL join."
+    },
+    {
+      "id": "f9d6e04ca144fcadd29f",
+      "path": "server/services/containers/closedLinkedChargeSource.ts",
+      "kind": "sql.raw",
+      "context": "readReceipt",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level string literal in server/services/intercompany/linkedReceiptEffectiveSql.ts with no interpolation.",
+          "validation": "The text is a constant; every caller-supplied value in the surrounding query is a bound Drizzle parameter, and the fragment only reads the correlated r/t rows."
+        }
+      ],
+      "reason": "Reuses the one linked-receipt lifecycle projection to accept only an active, unchanged closed periodic linked receipt for a dated cost correction; company and receipt ids are bound parameters."
     },
     {
       "id": "6fb1412376d756429d35",

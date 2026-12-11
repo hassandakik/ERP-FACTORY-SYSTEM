@@ -34,11 +34,19 @@ export async function reconcileSalaryAdvanceBalances(companyId: number): Promise
     const deductions = await tx
       .select()
       .from(salaryAdvanceDeductions)
-      .where(inArray(salaryAdvanceDeductions.salaryAdvanceId, advances.map((a) => a.id)))
+      .where(
+        inArray(
+          salaryAdvanceDeductions.salaryAdvanceId,
+          advances.map((a) => a.id)
+        )
+      )
       .orderBy(salaryAdvanceDeductions.id);
     const totals = new Map<number, Decimal>();
     for (const d of deductions) {
-      totals.set(d.salaryAdvanceId, (totals.get(d.salaryAdvanceId) ?? new MoneyDecimal(0)).plus(toMoney(d.deductionAmount)));
+      totals.set(
+        d.salaryAdvanceId,
+        (totals.get(d.salaryAdvanceId) ?? new MoneyDecimal(0)).plus(toMoney(d.deductionAmount))
+      );
     }
     // Missing or ambiguous allocation evidence is resolved by review, never by
     // re-deducting paid payroll item totals or guessing by payroll month.

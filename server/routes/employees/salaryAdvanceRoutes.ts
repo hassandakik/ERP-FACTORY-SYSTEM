@@ -72,11 +72,14 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
           if (deductionAmount.greaterThan(remainingBalance)) {
             throw new HttpError(400, `Deduction amount cannot exceed remaining balance of ${remainingBalance}`);
           }
-          const [recorded] = await tx.insert(salaryAdvanceDeductions).values({
-            salaryAdvanceId: advanceId,
-            payrollMonth: parsed.payrollMonth,
-            deductionAmount: parsed.deductionAmount,
-          }).returning({ id: salaryAdvanceDeductions.id });
+          const [recorded] = await tx
+            .insert(salaryAdvanceDeductions)
+            .values({
+              salaryAdvanceId: advanceId,
+              payrollMonth: parsed.payrollMonth,
+              deductionAmount: parsed.deductionAmount,
+            })
+            .returning({ id: salaryAdvanceDeductions.id });
           await recordDeductionSourceTx(tx, {
             companyId,
             employeeId: advance.employeeId,

@@ -27,7 +27,9 @@ export async function reversePaidPayrollRunForVoucherTx(
   await tx
     .update(factoryWorkerDeductions)
     .set({ applied: false, erpPayrollRunId: null })
-    .where(and(eq(factoryWorkerDeductions.companyId, companyId), eq(factoryWorkerDeductions.erpPayrollRunId, payRunId)));
+    .where(
+      and(eq(factoryWorkerDeductions.companyId, companyId), eq(factoryWorkerDeductions.erpPayrollRunId, payRunId))
+    );
   await tx
     .update(erpPayrollRuns)
     .set({ status: "DRAFT", paymentAccountId: null, paidAt: null })

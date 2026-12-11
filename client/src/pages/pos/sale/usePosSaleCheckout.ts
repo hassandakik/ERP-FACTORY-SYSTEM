@@ -9,6 +9,7 @@ import { usePosSaleSubmission, type PosSaleSaved } from "../hooks/usePosSaleSubm
 import type { PosCart, PosSaleCurrency, PosSaveAction, PosSettlementController } from "./posSaleContracts";
 import type { PosSaleSession } from "./usePosSaleSession";
 import { preparePosSale } from "./preparePosSale";
+import { confirmAction } from "@/components/ConfirmHost";
 
 export interface PosSaleCheckout {
   /** The Save / Update button. */
@@ -59,7 +60,7 @@ export function usePosSaleCheckout(input: {
     },
   });
 
-  const save = () => {
+  const save = async () => {
     const check = preparePosSale({
       rows: cart.rows,
       notes: cart.notes,
@@ -80,7 +81,14 @@ export function usePosSaleCheckout(input: {
       goldenCoast,
     });
     if (check.ok) {
-      if (editVoucher?.closedPosPriceCorrection && !window.confirm(`This sale belongs to a period locked through ${editVoucher.closedPosPriceCorrection.closedThrough}. The quantity, price, cost and payment differences will be posted on today's accounting date. The historical receipt remains unchanged. Continue?`)) return;
+      if (
+        editVoucher?.closedPosPriceCorrection &&
+        !(await confirmAction({
+          title: "Post correction in the current period",
+          description: `This sale belongs to a period locked through ${editVoucher.closedPosPriceCorrection.closedThrough}. The quantity, price, cost and payment differences will be posted on today's accounting date. The historical receipt remains unchanged. Continue?`,
+        }))
+      )
+        return;
       saveMutation.mutate(check.payload);
       return;
     }
@@ -94,7 +102,11 @@ export function usePosSaleCheckout(input: {
     action: {
       onSave: save,
       pending: saveMutation.isPending,
-      blocked: goldenCoast.saveDisabled || session.writesDisabled || editNotReady || Boolean(editVoucher?.closedPosPriceCorrection?.cancelled),
+      blocked:
+        goldenCoast.saveDisabled ||
+        session.writesDisabled ||
+        editNotReady ||
+        Boolean(editVoucher?.closedPosPriceCorrection?.cancelled),
       hasValidItems: cart.hasValidItems,
     },
     renewRequestId: () => {

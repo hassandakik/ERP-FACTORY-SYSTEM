@@ -104,8 +104,9 @@ export function usePosEditVoucherHydration({
 
     // Primary source: salesItems attached to the voucher object.
     // Fallback: view-entries endpoint (populated when salesItems is missing from the voucher).
-    const resolvedItems: PosEditSalesItem[] = editVoucher?.closedPosPriceCorrection?.lines ?? (
-      Array.isArray(editVoucher?.salesItems) && editVoucher.salesItems.length > 0
+    const resolvedItems: PosEditSalesItem[] =
+      editVoucher?.closedPosPriceCorrection?.lines ??
+      (Array.isArray(editVoucher?.salesItems) && editVoucher.salesItems.length > 0
         ? editVoucher.salesItems
         : (editVoucherViewEntries ?? [])
             .filter((e) => e.isStockItem || e.stockItemId)

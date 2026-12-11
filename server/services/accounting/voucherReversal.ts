@@ -1,4 +1,8 @@
-import { hasClosedPosCorrectionHistoryTx, isClosedPosCorrectionVoucher, CLOSED_POS_CORRECTION_IMMUTABLE } from "./closedPosCorrectionProtection";
+import {
+  hasClosedPosCorrectionHistoryTx,
+  isClosedPosCorrectionVoucher,
+  CLOSED_POS_CORRECTION_IMMUTABLE,
+} from "./closedPosCorrectionProtection";
 import { isTrackedRetailPosVoucherTx } from "../retail/retailSackPosVoucherGuard";
 import type { VoucherEntryInsertFields, VoucherInsertFields } from "./account/accountingTypes";
 import { EXACT_VOUCHER_REVERSAL_SOURCE, exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
@@ -103,8 +107,10 @@ export function buildExactVoucherReversal(input: {
       "Locked original voucher belongs to a different company"
     );
   }
-  if (originalVoucher.sourceModule === "ERP_MANAGEMENT_SOURCE_CORRECTION") throw new PostingValidationError("MANAGEMENT_SOURCE_IMMUTABLE","Use the linked source correction workflow.");
-  if (originalVoucher.sourceModule === "ERP_MANAGEMENT_REVERSAL") throw new PostingValidationError("MANAGEMENT_REVERSAL_IMMUTABLE","Edit the linked replacement voucher instead.");
+  if (originalVoucher.sourceModule === "ERP_MANAGEMENT_SOURCE_CORRECTION")
+    throw new PostingValidationError("MANAGEMENT_SOURCE_IMMUTABLE", "Use the linked source correction workflow.");
+  if (originalVoucher.sourceModule === "ERP_MANAGEMENT_REVERSAL")
+    throw new PostingValidationError("MANAGEMENT_REVERSAL_IMMUTABLE", "Edit the linked replacement voucher instead.");
   if (isClosedPosCorrectionVoucher(originalVoucher)) {
     throw new PostingValidationError("CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE);
   }
@@ -292,7 +298,10 @@ export async function assertExactReversalAllowedTx(
     .from(vouchers)
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
     .limit(1);
-  if (original && (isClosedPosCorrectionVoucher(original) || await hasClosedPosCorrectionHistoryTx(tx, companyId, voucherId))) {
+  if (
+    original &&
+    (isClosedPosCorrectionVoucher(original) || (await hasClosedPosCorrectionHistoryTx(tx, companyId, voucherId)))
+  ) {
     throw new PostingValidationError("CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE);
   }
   if (original && (isRetailSackVoucher(original) || (await isTrackedRetailPosVoucherTx(tx, companyId, original)))) {

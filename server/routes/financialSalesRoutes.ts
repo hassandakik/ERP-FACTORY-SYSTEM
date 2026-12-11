@@ -32,9 +32,12 @@ const closeFiscalPeriodInput = {
     periodEndDate: z.string().optional(),
     retainedEarningsAccountId: z.union([z.number(), z.string()]).nullable().optional(),
     notes: z.string().nullable().optional(),
-    managementAction: z.enum(["preview","lock","reopen"]).optional(),
+    managementAction: z.enum(["preview", "lock", "reopen"]).optional(),
     expectedRevision: z.number().int().nonnegative().optional(),
-    expectedSnapshotHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    expectedSnapshotHash: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -56,10 +59,21 @@ export function registerFinancialSalesRoutes(app: Express) {
       const { periodStartDate, periodEndDate, retainedEarningsAccountId, notes, managementAction } = req.body;
       if (managementAction) {
         const access = await getActiveCompanyPermissionContext(req);
-        const result = await changeManagementPeriod(req.session.currentCompanyId, {
-          userId: req.session.userId!, username: req.session.username || "unknown", role: access.role,
-        }, { action: managementAction, date: periodEndDate, reason: notes,
-          expectedRevision: req.body.expectedRevision, expectedSnapshotHash: req.body.expectedSnapshotHash });
+        const result = await changeManagementPeriod(
+          req.session.currentCompanyId,
+          {
+            userId: req.session.userId!,
+            username: req.session.username || "unknown",
+            role: access.role,
+          },
+          {
+            action: managementAction,
+            date: periodEndDate,
+            reason: notes,
+            expectedRevision: req.body.expectedRevision,
+            expectedSnapshotHash: req.body.expectedSnapshotHash,
+          }
+        );
         return res.json(result);
       }
 
@@ -208,7 +222,10 @@ export function registerFinancialSalesRoutes(app: Express) {
           const voucher = voucherById.get(entry.voucherId);
           if (!voucher) continue;
           // A negative sale reverses the payment side.
-          const signedTotal=voucher.sourceModule==="ERP_POS_CORRECTION"?sumMoney((itemsByVoucher.get(voucher.id)??[]).map(item=>item.totalSales)):toMoney(voucher.totalAmount);
+          const signedTotal =
+            voucher.sourceModule === "ERP_POS_CORRECTION"
+              ? sumMoney((itemsByVoucher.get(voucher.id) ?? []).map((item) => item.totalSales))
+              : toMoney(voucher.totalAmount);
           const paymentAmount = signedTotal.lt(0) ? entry.creditAmount : entry.debitAmount;
           if (!toMoney(paymentAmount).gt(0)) continue;
 
@@ -234,7 +251,11 @@ export function registerFinancialSalesRoutes(app: Express) {
         const transactions = salesVouchers.map((voucher) => {
           const items = itemsByVoucher.get(voucher.id) || [];
           const totalQty = sumMoney(items.map((item) => item.quantity)).toNumber();
-          const totalAmt = (voucher.sourceModule==="ERP_POS_CORRECTION"?sumMoney(items.map(item=>item.totalSales)):toMoney(voucher.totalAmount)).toNumber();
+          const totalAmt = (
+            voucher.sourceModule === "ERP_POS_CORRECTION"
+              ? sumMoney(items.map((item) => item.totalSales))
+              : toMoney(voucher.totalAmount)
+          ).toNumber();
           const cashAccountName = cashAccountByVoucher.get(voucher.id) ?? null;
           const creditAccountName = creditAccountByVoucher.get(voucher.id)?.name ?? null;
 

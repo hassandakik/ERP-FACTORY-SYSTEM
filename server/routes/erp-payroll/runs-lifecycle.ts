@@ -15,12 +15,7 @@ import { storage } from "../../storage";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { payrollRunActionInput } from "./payrollWriteSchemas";
-import {
-  erpPayrollRunItems,
-  erpPayrollRuns,
-  factoryWorkerDeductions,
-  vouchers,
-} from "@shared/schema";
+import { erpPayrollRunItems, erpPayrollRuns, factoryWorkerDeductions, vouchers } from "@shared/schema";
 
 export function registerPayrollRunLifecycleRoutes(app: Express) {
   // Delete a DRAFT payroll run
@@ -66,8 +61,12 @@ export function registerPayrollRunLifecycleRoutes(app: Express) {
           .where(and(eq(erpPayrollRuns.id, runId), eq(erpPayrollRuns.companyId, companyId)));
         if (!run) return res.status(404).json({ message: "Payroll run not found" });
         if (run.status !== "PAID") return res.status(400).json({ message: "Only PAID runs can be undone" });
-        const correction=await readPayrollCorrectionEligibility(companyId,runId,run.date,run.status,[]);
-        if(correction.locked||correction.revision) return res.status(409).json({code:"MANAGEMENT_PAYROLL_LOCKED",message:"Use Correct closed payroll; the original payment and deductions must remain intact."});
+        const correction = await readPayrollCorrectionEligibility(companyId, runId, run.date, run.status, []);
+        if (correction.locked || correction.revision)
+          return res.status(409).json({
+            code: "MANAGEMENT_PAYROLL_LOCKED",
+            message: "Use Correct closed payroll; the original payment and deductions must remain intact.",
+          });
 
         await db.transaction(async (tx) => {
           // 1. Find and soft-delete the SAL- voucher tied to this run

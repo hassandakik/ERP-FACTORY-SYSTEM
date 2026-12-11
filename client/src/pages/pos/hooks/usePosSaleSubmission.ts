@@ -94,7 +94,10 @@ export function usePosSaleSubmission({
       invalidateCustomerBalances(data?.voucher?.customerId ?? undefined);
 
       if (data.closedPeriodCorrection === true) {
-        toast({ title: "Closed-period correction saved", description: data.message + " Difference: USD " + data.correctionAmount });
+        toast({
+          title: "Closed-period correction saved",
+          description: data.message + " Difference: USD " + data.correctionAmount,
+        });
         onCorrectionSaved?.();
         return;
       }

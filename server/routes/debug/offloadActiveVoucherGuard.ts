@@ -69,7 +69,7 @@ export function registerOffloadActiveVoucherGuard(app: Express) {
           activeVouchers
             .filter((voucher) => voucher.voucherNumber.startsWith(`${prefix}-${cn}-`))
             .map((voucher) => voucher.totalAmount)
-        ).plus(sumMoney(costCorrections.filter(c => c.payload.prefix === prefix).map(c => c.payload.delta)));
+        ).plus(sumMoney(costCorrections.filter((c) => c.payload.prefix === prefix).map((c) => c.payload.delta)));
 
       const duties = sumByPrefix("DUTY");
       const officeCharges = sumByPrefix("OFFICE");

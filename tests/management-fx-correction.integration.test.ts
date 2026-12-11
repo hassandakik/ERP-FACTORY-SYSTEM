@@ -42,23 +42,42 @@ describe("historical foreign-currency correction", () => {
       const actor = { userId: w.userId, username: w.username };
       const original = await db.transaction((tx) =>
         postErpEntriesTx(tx, {
-          companyId: w.companyId, voucherType: "Journal", voucherDate: "2026-01-15", currency: "ZMW", exchangeRate: "25",
-          description: "ZMW expense", entries: [zmw(exp, "debit", "2500", "25"), zmw(cash, "credit", "2500", "25")] as never,
-          source: { type: "manual-journal", id: "fx-" + w.tag }, actor,
+          companyId: w.companyId,
+          voucherType: "Journal",
+          voucherDate: "2026-01-15",
+          currency: "ZMW",
+          exchangeRate: "25",
+          description: "ZMW expense",
+          entries: [zmw(exp, "debit", "2500", "25"), zmw(cash, "credit", "2500", "25")] as never,
+          source: { type: "manual-journal", id: "fx-" + w.tag },
+          actor,
         })
       );
       await lockManagement(w, "2026-01-31");
       // Today's ZMW rate is very different: it must never be applied to history.
-      await w.q("INSERT INTO exchange_rates(company_id,from_currency,to_currency,rate,effective_date) VALUES($1,'USD','ZMW',20,CURRENT_DATE)", [w.companyId]);
+      await w.q(
+        "INSERT INTO exchange_rates(company_id,from_currency,to_currency,rate,effective_date) VALUES($1,'USD','ZMW',20,CURRENT_DATE)",
+        [w.companyId]
+      );
       const before = await w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [original.voucher.id]);
       const version = await readVoucherEditVersion(db, original.voucher.id, w.companyId);
       const correct = (native: string, rate: string) =>
         db.transaction((tx) =>
           correctClosedManagementLedgerTx(tx, {
-            companyId: w.companyId, voucherId: original.voucher.id, role: "Admin", actor,
+            companyId: w.companyId,
+            voucherId: original.voucher.id,
+            role: "Admin",
+            actor,
             versionCheck: { expectedVersion: version ?? undefined, route: "test" },
             proposed: {
-              voucher: { companyId: w.companyId, voucherType: "Journal", voucherDate: "2026-01-15", currency: "ZMW", totalAmount: "0", description: "Corrected ZMW expense" },
+              voucher: {
+                companyId: w.companyId,
+                voucherType: "Journal",
+                voucherDate: "2026-01-15",
+                currency: "ZMW",
+                totalAmount: "0",
+                description: "Corrected ZMW expense",
+              },
               entries: [zmw(exp, "debit", native, rate), zmw(cash, "credit", native, rate)] as never,
             },
           })
@@ -66,7 +85,9 @@ describe("historical foreign-currency correction", () => {
       await expect(correct("3000", "20")).rejects.toMatchObject({ code: "MANAGEMENT_CORRECTION_REVIEW_REQUIRED" });
       const corrected = await correct("3000", "25");
       expect(corrected?.closedPeriodCorrection).toBe(true);
-      expect(await w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [original.voucher.id])).toEqual(before);
+      expect(await w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id", [original.voucher.id])).toEqual(
+        before
+      );
       const rows = await w.q(
         `SELECT v.id, v.currency, v.voucher_date::text AS date, e.ledger_account_id AS account,
            e.transaction_debit_amount::numeric - e.transaction_credit_amount::numeric AS native,
@@ -77,8 +98,13 @@ describe("historical foreign-currency correction", () => {
       expect(rows.every((r) => r.currency === "ZMW" && Number(r.rate) === 25 && r.date > "2026-01-31")).toBe(true);
       const expense = rows.filter((r) => r.account === exp);
       // Reversal -2500 ZMW / -100 USD, replacement +3000 ZMW / +120 USD at the original 25.
-      expect(expense.map((r) => [Number(r.native), Number(r.base)])).toEqual([[-2500, -100], [3000, 120]]);
-      const fxRows = await w.q("SELECT count(*)::int AS n FROM accounting_fx_realizations WHERE company_id=$1", [w.companyId]);
+      expect(expense.map((r) => [Number(r.native), Number(r.base)])).toEqual([
+        [-2500, -100],
+        [3000, 120],
+      ]);
+      const fxRows = await w.q("SELECT count(*)::int AS n FROM accounting_fx_realizations WHERE company_id=$1", [
+        w.companyId,
+      ]);
       expect(fxRows).toEqual([{ n: 0 }]);
     });
   }, 60000);

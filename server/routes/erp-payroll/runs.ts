@@ -42,9 +42,15 @@ export function registerPayrollRunRoutes(app: Express) {
           return res.status(400).json({ message: "Invalid payroll salary amounts", employee: checked.invalidEmployee });
         const rows = await snapshotNativePayrollRows(companyId, date, checked.rows);
         const createdAt = new Date().toISOString();
-        const result = await db.transaction(async tx => {
-          const [run] = await tx.insert(erpPayrollRuns).values({ companyId, status: "DRAFT", date, notes: notes || null, createdAt }).returning();
-          const saved = await tx.insert(erpPayrollRunItems).values(rows.map(row => ({ ...row, runId: run.id }))).returning();
+        const result = await db.transaction(async (tx) => {
+          const [run] = await tx
+            .insert(erpPayrollRuns)
+            .values({ companyId, status: "DRAFT", date, notes: notes || null, createdAt })
+            .returning();
+          const saved = await tx
+            .insert(erpPayrollRunItems)
+            .values(rows.map((row) => ({ ...row, runId: run.id })))
+            .returning();
           return { ...run, items: saved };
         });
         res.json(result);
@@ -80,12 +86,23 @@ export function registerPayrollRunRoutes(app: Express) {
       const result = await Promise.all(
         runs.map(async (run) => {
           const rawItems = await db.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId, run.id));
-          const correction=await readPayrollCorrectionEligibility(companyId,run.id,run.date,run.status,rawItems);
+          const correction = await readPayrollCorrectionEligibility(companyId, run.id, run.date, run.status, rawItems);
           const items = correction.items.map((i) => ({ ...i, payrollDeduction: moneyString(payrollDeductionOf(i)) }));
           return {
             ...run,
-            managementCorrection:{locked:correction.locked,available:correction.available,revision:correction.revision,paymentAccountId:correction.paymentAccountId,history:correction.revisions.map(r=>({revision:r.revision,voucherId:r.voucherId,date:r.date,reason:r.reason}))},
-            originalItems:correction.revision?rawItems:undefined,
+            managementCorrection: {
+              locked: correction.locked,
+              available: correction.available,
+              revision: correction.revision,
+              paymentAccountId: correction.paymentAccountId,
+              history: correction.revisions.map((r) => ({
+                revision: r.revision,
+                voucherId: r.voucherId,
+                date: r.date,
+                reason: r.reason,
+              })),
+            },
+            originalItems: correction.revision ? rawItems : undefined,
             itemCount: items.length,
             totalNet: moneyString(sumMoney(items.map((i) => i.netPay))),
             totalBase: moneyString(sumMoney(items.map((i) => i.baseSalary))),

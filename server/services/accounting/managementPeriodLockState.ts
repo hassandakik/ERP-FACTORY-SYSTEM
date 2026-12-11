@@ -12,7 +12,10 @@ export type ManagementLockEvent = {
   createdAt: string;
 };
 
-export async function readManagementLockState(companyId: number, executor: DatabaseOrTransaction = db): Promise<ManagementLockEvent | null> {
+export async function readManagementLockState(
+  companyId: number,
+  executor: DatabaseOrTransaction = db
+): Promise<ManagementLockEvent | null> {
   const result = await executor.execute(sql`
     SELECT revision,locked_through::text AS "lockedThrough",baseline,
       snapshot_hash AS "snapshotHash",actor_id AS "actorId",reason,created_at::text AS "createdAt"

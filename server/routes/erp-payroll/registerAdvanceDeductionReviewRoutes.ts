@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { db } from "../../db";
+import { runSourceCorrection } from "../../services/accounting/managementSourceRevisions";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { getErrorMessage } from "../../lib/httpHandlers";
@@ -25,7 +25,7 @@ export function registerAdvanceDeductionReviewRoutes(app: Express) {
     try {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
-      res.json(await readDeductionReviewQueue(db, companyId));
+      res.json(await readDeductionReviewQueue(undefined, companyId));
     } catch (error) {
       sendError(res, error);
     }
@@ -43,7 +43,11 @@ export function registerAdvanceDeductionReviewRoutes(app: Express) {
         const { body } = validatedInput(req, resolveAdvanceDeductionReviewInput);
         const access = await getActiveCompanyPermissionContext(req);
         const actor = { userId: access.userId, username: req.session.username || "unknown", role: access.role };
-        res.json(await db.transaction((tx) => resolveDeductionReviewTx(tx, { companyId, actor, reason: body.reason, decisions: body.decisions })));
+        res.json(
+          await runSourceCorrection((tx) =>
+            resolveDeductionReviewTx(tx, { companyId, actor, reason: body.reason, decisions: body.decisions })
+          )
+        );
       } catch (error) {
         sendError(res, error);
       }
@@ -63,8 +67,14 @@ export function registerAdvanceDeductionReviewRoutes(app: Express) {
         const access = await getActiveCompanyPermissionContext(req);
         const actor = { userId: access.userId, username: req.session.username || "unknown", role: access.role };
         res.json(
-          await db.transaction((tx) =>
-            reassignAdvanceDeductionTx(tx, { companyId, deductionId: params.id, targetAdvanceId: body.targetAdvanceId, reason: body.reason, actor })
+          await runSourceCorrection((tx) =>
+            reassignAdvanceDeductionTx(tx, {
+              companyId,
+              deductionId: params.id,
+              targetAdvanceId: body.targetAdvanceId,
+              reason: body.reason,
+              actor,
+            })
           )
         );
       } catch (error) {

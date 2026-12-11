@@ -49,7 +49,10 @@ export function registerStatsNetProfitRoutes(app: Express) {
         const lock = await readManagementLockState(req.session.currentCompanyId);
         if (lock?.lockedThrough === req.query.toDate && lock.baseline) {
           res.setHeader?.("Cache-Control", "private, no-store");
-          return res.json({ ...lock.baseline, managementBaseline: { date: lock.lockedThrough, revision: lock.revision } });
+          return res.json({
+            ...lock.baseline,
+            managementBaseline: { date: lock.lockedThrough, revision: lock.revision },
+          });
         }
       }
       const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res);
@@ -146,7 +149,14 @@ export function registerStatsNetProfitRoutes(app: Express) {
         const rebuild = (accounts: NetPositionAccount[], breakdown: { name: string; value: number }[]) => {
           const sums = new Map<string, number>();
           for (const row of accounts) sums.set(row.category, plusMoney(sums.get(row.category) ?? 0, row.value));
-          breakdown.splice(0, breakdown.length, ...[...sums].filter(([,value]) => value !== 0).map(([name,value]) => ({ name, value: round2(value) })).sort((a,b) => b.value-a.value));
+          breakdown.splice(
+            0,
+            breakdown.length,
+            ...[...sums]
+              .filter(([, value]) => value !== 0)
+              .map(([name, value]) => ({ name, value: round2(value) }))
+              .sort((a, b) => b.value - a.value)
+          );
         };
         rebuild(forUsAccounts, forUsBreakdown);
         rebuild(onUsAccounts, onUsBreakdown);
@@ -160,9 +170,20 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // inventory adjustment to the balance sheet.
       const erpReconciliation =
         req.query.reconcile === "1" && companyRecord?.companyType === "erp"
-          ? { ...await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate,
-              companyAccounts.filter(acc => expenseCategory(acc.accountType, acc.subType) && !snp1.excludedFromExpenses.has(acc.id)).map(acc => acc.id)),
-              inventoryExcludedAnomalyValue: toDate ? inventoryExcludedAnomalyValue : undefined }
+          ? {
+              ...(await readErpNetPositionReconciliation(
+                companyId,
+                toDate || businessToday,
+                !ledgerStock,
+                !toDate,
+                companyAccounts
+                  .filter(
+                    (acc) => expenseCategory(acc.accountType, acc.subType) && !snp1.excludedFromExpenses.has(acc.id)
+                  )
+                  .map((acc) => acc.id)
+              )),
+              inventoryExcludedAnomalyValue: toDate ? inventoryExcludedAnomalyValue : undefined,
+            }
           : undefined;
 
       const stockAdjustmentNet =

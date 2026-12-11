@@ -71,7 +71,13 @@ export interface PayrollRun {
   totalBase: string;
   items: PayrollRunItem[];
   originalItems?: PayrollRunItem[];
-  managementCorrection?: {locked:boolean;available:boolean;revision:number;paymentAccountId:number|null;history:{revision:number;voucherId:number;date:string;reason:string}[]};
+  managementCorrection?: {
+    locked: boolean;
+    available: boolean;
+    revision: number;
+    paymentAccountId: number | null;
+    history: { revision: number; voucherId: number; date: string; reason: string }[];
+  };
 }
 
 export interface PayrollRunItem {
