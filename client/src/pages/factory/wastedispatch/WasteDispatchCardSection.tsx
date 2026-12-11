@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight, Trash2 } from "lucide-react";
-import { fmt, fmtKg } from "./utils";
+import { fmtKg } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { SearchField } from "@/components/ui/search-field";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -44,6 +45,8 @@ export function WasteDispatchCardSection({
   | "isError"
   | "refetch"
 >) {
+  const formatDisplay = useDisplayUsdFormatter();
+  const fmt = (value: number) => formatDisplay(value, 0, 2);
   return (
     <Card>
       <CardHeader className="pb-2 px-4 pt-3">

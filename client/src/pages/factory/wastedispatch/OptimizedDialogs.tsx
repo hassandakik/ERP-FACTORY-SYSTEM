@@ -17,7 +17,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 
 import { printDispatchDocument } from "./optimizedPrint";
 import type { HistoryBale, PrintDispatch } from "./optimizedTypes";
-import { fmt, fmtKg } from "./utils";
+import { fmtKg } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function ConfirmDisposalDialog({
   open,
@@ -40,6 +41,8 @@ export function ConfirmDisposalDialog({
   isPending: boolean;
   onConfirm: () => void;
 }) {
+  const formatDisplay = useDisplayUsdFormatter();
+  const fmt = (value: number) => formatDisplay(value, 0, 2);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -165,6 +168,8 @@ export function PrintDispatchDialog({
   printData: { dispatch: PrintDispatch; bales: HistoryBale[] } | null;
   onClose: () => void;
 }) {
+  const formatDisplay = useDisplayUsdFormatter();
+  const fmt = (value: number) => formatDisplay(value, 0, 2);
   return (
     <Dialog
       open={printData !== null}
@@ -198,7 +203,7 @@ export function PrintDispatchDialog({
             kind="print"
             variant="default"
             onClick={() => {
-              if (printData) printDispatchDocument(printData.dispatch, printData.bales);
+              if (printData) printDispatchDocument(printData.dispatch, printData.bales, fmt);
             }}
           />
         </DialogFooter>

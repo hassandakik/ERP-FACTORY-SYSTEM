@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * Data and selection model for the Waste Dispatch page.
  *
@@ -21,6 +22,8 @@ import {
 } from "./useWasteDispatchSelection";
 
 export function useWasteDispatchModel() {
+  const formatDisplay = useDisplayUsdFormatter();
+  const fmt = (value: number) => formatDisplay(value, 0, 2);
   const wasteDispatchPageState = useWasteDispatchPageState();
   const {
     toast,
@@ -140,7 +143,7 @@ export function useWasteDispatchModel() {
         queryFn: () => fetchHistoryBales(dispatch.id),
         staleTime: DETAIL_STALE_MS,
       });
-      printDispatchDocument(dispatch, bales);
+      printDispatchDocument(dispatch, bales, fmt);
     } catch (error: unknown) {
       toast({ title: "Could not load dispatch", description: errorMessage(error), variant: "destructive" });
     }

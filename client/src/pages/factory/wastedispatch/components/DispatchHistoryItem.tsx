@@ -6,7 +6,8 @@ import { ExportButton } from "@/components/export/ReportExportMenu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fetchHistoryBales } from "../optimizedData";
-import { fmt, fmtKg } from "../utils";
+import { fmtKg } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { HistoryBale } from "../optimizedTypes";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -21,6 +22,8 @@ export function DispatchHistoryItem({
   model: WasteDispatchModel;
   dispatch: WasteDispatchModel["historyItems"][number];
 }) {
+  const formatDisplay = useDisplayUsdFormatter();
+  const fmt = (value: number) => formatDisplay(value, 0, 2);
   const { expandedHistoryIds, toggleHistoryItem, handleHistoryPrint, setDeleteDispatchId, historyView } = model;
   const isDetailed = historyView === "detailed";
   const isOpen = isDetailed || expandedHistoryIds.has(dispatch.id);
@@ -140,6 +143,8 @@ export function DispatchHistoryItem({
 }
 
 function HistoryBaleTable({ bales }: { bales: HistoryBale[] }) {
+  const formatDisplay = useDisplayUsdFormatter();
+  const fmt = (value: number) => formatDisplay(value, 0, 2);
   return (
     <div className="overflow-x-auto">
       <MobileCardsTable className="mt-1 w-full min-w-[420px] border-collapse text-xs">

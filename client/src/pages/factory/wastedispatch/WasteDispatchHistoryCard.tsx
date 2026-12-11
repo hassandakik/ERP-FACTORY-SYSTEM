@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight, History, Trash2 } from "lucide-react";
 import type { WasteDispatchHistoryBale } from "./types";
-import { fmt, fmtKg } from "./utils";
+import { fmtKg } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { EmptyState } from "@/components/ui/page-state";
@@ -29,6 +30,8 @@ export function WasteDispatchHistoryCard({
   | "showAllHistory"
   | "toggleHistoryItem"
 >) {
+  const formatDisplay = useDisplayUsdFormatter();
+  const fmt = (value: number) => formatDisplay(value, 0, 2);
   return (
     <Card>
       <CardHeader className="pb-2 px-4 pt-3 flex flex-row items-center justify-between gap-2">
