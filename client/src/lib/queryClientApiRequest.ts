@@ -1,5 +1,6 @@
 // Extracted from ./queryClient.ts to keep that module under the source-size cap.
 import { offlineError } from "./offline/offlineError";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
@@ -55,7 +56,7 @@ export async function apiRequest(
     isKnownOffline()
   ) {
     if (
-      queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role !== "POS" ||
+      !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
       !isOfflinePosCashInput(data, getAppDate())
     ) {
       throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");

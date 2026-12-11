@@ -32,7 +32,9 @@
     "user_activity_log": "Per-request telemetry.",
     "user_credential_versions": "Sign-in credential versions.",
     "user_presence": "Live online status.",
-    "whatsapp_settings": "Holds the WhatsApp API token."
+    "whatsapp_settings": "Holds the WhatsApp API token.",
+    "rate_limit_counters": "Cloud request throttle counters keyed by client; never replicated to offline PCs.",
+    "scheduler_job_leases": "Cloud scheduler leases that keep one instance running each job; never replicated to offline PCs."
   },
   "self": {
     "companies": "id"
@@ -92,6 +94,35 @@
     "intercompany_trades": [
       "source_company_id",
       "destination_company_id"
+    ],
+    "account_statement_handover_vouchers": [
+      "source_company_id",
+      "destination_company_id"
+    ],
+    "account_statement_handovers": [
+      "source_company_id",
+      "destination_company_id"
+    ],
+    "historical_po_freight_adjustments": [
+      "po_company_id",
+      "properties_company_id"
+    ],
+    "intercompany_receipt_local_charge_vouchers": [
+      "destination_company_id"
+    ],
+    "properties_cutover_reporting_pairs": [
+      "erp_company_id",
+      "left_company_id",
+      "right_company_id"
+    ],
+    "properties_purchasing_enrollments": [
+      "erp_company_id",
+      "properties_company_id",
+      "former_parent_company_id"
+    ],
+    "properties_supplier_aliases": [
+      "source_company_id",
+      "properties_company_id"
     ]
   },
   "parents": {

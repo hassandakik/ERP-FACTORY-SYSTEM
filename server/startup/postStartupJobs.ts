@@ -157,12 +157,14 @@ export function runPostStartupJobs(): void {
   unrefTimer(orphanCleanupTimer);
   unrefTimer(hungCleanupTimer);
 
-  const exportRecoveryTimer = setTimeout(async () => {
+  // The lease tick swallows errors from its work, so the recovery reports its own failure.
+  const recoverDailyExport = async () => {
     try {
-      await exportLease(checkAndRecoverDailyExport)();
+      await checkAndRecoverDailyExport();
     } catch (e: unknown) {
       logger.warn("[DailyExport] Startup recovery call failed:", { error: getErrorMessage(e) });
     }
-  }, 90 * 1000);
+  };
+  const exportRecoveryTimer = setTimeout(() => void exportLease(recoverDailyExport)(), 90 * 1000);
   unrefTimer(exportRecoveryTimer);
 }

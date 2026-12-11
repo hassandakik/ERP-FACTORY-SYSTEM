@@ -15,6 +15,13 @@ import { db } from "../server/db";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "../shared/schema";
 import { chat } from "../server/chatService";
+import { chatAccessFor } from "../server/chat/chatAccess";
+
+// chat() reads no ERP data unless the caller's access allows it; these
+// requests come from an Admin with full ERP data access.
+const ADMIN_ACCESS = chatAccessFor({ role: "Admin", hasCostPermission: true, hiddenErpCostFields: [] });
+const chatAsAdmin = (message: string, company: number) =>
+  chat(message, company, [], undefined, undefined, undefined, ADMIN_ACCESS);
 
 const PREFIX = "cmst";
 
@@ -45,18 +52,12 @@ async function cleanup() {
 }
 
 async function makeLocation(name: string, code: string) {
-  const [loc] = await db
-    .insert(schema.locations)
-    .values({ companyId, code, name })
-    .returning();
+  const [loc] = await db.insert(schema.locations).values({ companyId, code, name }).returning();
   return loc.id as number;
 }
 
 async function makeStockGroup(name: string, code: string) {
-  const [g] = await db
-    .insert(schema.stockGroups)
-    .values({ companyId, code, name })
-    .returning();
+  const [g] = await db.insert(schema.stockGroups).values({ companyId, code, name }).returning();
   return g.id as number;
 }
 
@@ -112,7 +113,11 @@ beforeAll(async () => {
   const sources = [hadi1, hadi2, hadi3, hadi4];
   for (let i = 0; i < sources.length; i++) {
     const eligibleItem = await makeStockItem(`${PREFIX}-H${i + 1}-EL`, `Hadi${i + 1} Eligible Item`, eligibleGroupId);
-    const ineligibleItem = await makeStockItem(`${PREFIX}-H${i + 1}-IN`, `Hadi${i + 1} Ineligible Item`, ineligibleGroupId);
+    const ineligibleItem = await makeStockItem(
+      `${PREFIX}-H${i + 1}-IN`,
+      `Hadi${i + 1} Ineligible Item`,
+      ineligibleGroupId
+    );
     await setInventory(sources[i], eligibleItem, 100);
     await setInventory(sources[i], ineligibleItem, 100);
   }
@@ -129,22 +134,25 @@ const MESSAGE =
 
 describe("chat() — deterministic multi-source stock transfer", () => {
   it("returns a draft (stockTransferDraft or stockTransferDrafts), never the generic locations-required error", async () => {
-    const result = await chat(MESSAGE, companyId);
+    const result = await chatAsAdmin(MESSAGE, companyId);
 
     expect(result.response).not.toContain("Source and destination locations are required");
     expect(result.stockTransferDraft || result.stockTransferDrafts).toBeTruthy();
   });
 
   it("does not fall through to generic AI acknowledgment text without a draft", async () => {
-    const result = await chat(MESSAGE, companyId);
-    const hasDraft = !!(result.stockTransferDraft || (result.stockTransferDrafts && result.stockTransferDrafts.length > 0));
+    const result = await chatAsAdmin(MESSAGE, companyId);
+    const hasDraft = !!(
+      result.stockTransferDraft ||
+      (result.stockTransferDrafts && result.stockTransferDrafts.length > 0)
+    );
     expect(hasDraft).toBe(true);
     // Guard against the historical "I understand... I will create it..." hallucination bug.
     expect(result.response.toLowerCase()).not.toMatch(/^i understand/);
   });
 
   it("resolves the destination to Kolwezi, never Kolwezi 2", async () => {
-    const result = await chat(MESSAGE, companyId);
+    const result = await chatAsAdmin(MESSAGE, companyId);
     const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
     expect(drafts.length).toBeGreaterThan(0);
     for (const d of drafts) {
@@ -156,7 +164,7 @@ describe("chat() — deterministic multi-source stock transfer", () => {
   });
 
   it("uses Hadi 1, Hadi 2, Hadi 3, and Hadi 4 as sources where eligible stock exists", async () => {
-    const result = await chat(MESSAGE, companyId);
+    const result = await chatAsAdmin(MESSAGE, companyId);
     const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
     const sourceNames = drafts.map((d: any) => d.sourceLocationName);
     expect(new Set(sourceNames)).toEqual(new Set(["Hadi 1", "Hadi 2", "Hadi 3", "Hadi 4"]));
@@ -166,7 +174,7 @@ describe("chat() — deterministic multi-source stock transfer", () => {
   });
 
   it("only includes items whose stock group is already carried at the destination", async () => {
-    const result = await chat(MESSAGE, companyId);
+    const result = await chatAsAdmin(MESSAGE, companyId);
     const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
     for (const d of drafts) {
       for (const item of d.items) {
@@ -177,7 +185,7 @@ describe("chat() — deterministic multi-source stock transfer", () => {
   });
 
   it("keeps optional: true on the draft(s) when the user says 'optional'", async () => {
-    const result = await chat(MESSAGE, companyId);
+    const result = await chatAsAdmin(MESSAGE, companyId);
     const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
     for (const d of drafts) {
       expect(d.optional).toBe(true);
@@ -221,7 +229,7 @@ describe("chat() — ambiguous destination name", () => {
   });
 
   it("asks for clarification instead of picking one of the ambiguous Kolwezi locations", async () => {
-    const result = await chat(AMBIGUOUS_MESSAGE, dupCompanyId);
+    const result = await chatAsAdmin(AMBIGUOUS_MESSAGE, dupCompanyId);
     // Must not silently resolve to either duplicate location's id.
     const drafts = result.stockTransferDraft ? [result.stockTransferDraft] : result.stockTransferDrafts || [];
     for (const d of drafts) {
@@ -268,7 +276,14 @@ describe("chat() — no eligible stock at any source", () => {
     // Destination carries a stock group that none of the sources carry.
     const [destItem] = await db
       .insert(schema.stockItems)
-      .values({ companyId: noEligCompanyId, code: `${p}-DEST1`, name: "Dest Item", uom: "PCS", stockGroupId: groupDest.id, active: true })
+      .values({
+        companyId: noEligCompanyId,
+        code: `${p}-DEST1`,
+        name: "Dest Item",
+        uom: "PCS",
+        stockGroupId: groupDest.id,
+        active: true,
+      })
       .returning();
     await db.insert(schema.inventory).values({
       companyId: noEligCompanyId,
@@ -306,7 +321,14 @@ describe("chat() — no eligible stock at any source", () => {
     // Also seed Kolwezi 2 with the dest group so we can confirm it's never used as a fallback source.
     const [kolwezi2Item] = await db
       .insert(schema.stockItems)
-      .values({ companyId: noEligCompanyId, code: `${p}-KLW2-1`, name: "Kolwezi2 Item", uom: "PCS", stockGroupId: groupDest.id, active: true })
+      .values({
+        companyId: noEligCompanyId,
+        code: `${p}-KLW2-1`,
+        name: "Kolwezi2 Item",
+        uom: "PCS",
+        stockGroupId: groupDest.id,
+        active: true,
+      })
       .returning();
     await db.insert(schema.inventory).values({
       companyId: noEligCompanyId,
@@ -327,7 +349,7 @@ describe("chat() — no eligible stock at any source", () => {
   });
 
   it("returns a clear no-eligible-stock message and no draft", async () => {
-    const result = await chat(NO_ELIGIBLE_MESSAGE, noEligCompanyId);
+    const result = await chatAsAdmin(NO_ELIGIBLE_MESSAGE, noEligCompanyId);
     expect(result.stockTransferDraft).toBeFalsy();
     expect(result.stockTransferDrafts).toBeFalsy();
     expect(result.response.toLowerCase()).toMatch(/no eligible stock|no draft was created|didn't find any stock/);

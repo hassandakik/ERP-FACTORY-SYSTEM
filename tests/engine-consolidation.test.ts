@@ -80,6 +80,7 @@ async function call(route: string, req: Record<string, unknown>) {
     },
     set: () => res,
     setHeader: () => res,
+    locals: {} as Record<string, unknown>,
   };
   await handler({ params: {}, query: {}, headers: { "x-client-date": "2026-10-08" }, body: {}, ...req }, res);
   return { statusCode, body };

@@ -5,7 +5,7 @@
     "GET /api/stats/net-profit": {
       "status": 200,
       "shape": "{currency,currencyRevaluation,equity,expenses,expensesTotal,forUs,forUsTotal,income,incomeTotal,netPosition,netPositionBreakdown,netPositionLabel,netProfit,netWorth,notInLedger,onUs,onUsTotal,ownersCapital,spPosProfit,totalExpenses,totalIncome}",
-      "hash": "7777717f450d10cbe7c4af15b80a2bdf9059b66df1dbc42ce4d443e5505eedff"
+      "hash": "a72e7a1ce5e6071b88e11e702510ee17251ff50b8b42c8aeb37e5cae9577eb47"
     },
     "GET /api/reports/net-profit-excel": {
       "status": 200,

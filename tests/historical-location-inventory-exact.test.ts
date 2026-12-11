@@ -31,6 +31,8 @@ vi.mock("../server/db", async () => {
     db: {
       select: () => ({ from: (table: never) => chain(rowsFor(table, false)) }),
       selectDistinct: () => ({ from: (table: never) => chain(rowsFor(table, true)) }),
+      // Raw reads (posted supplier returns): none in this world.
+      execute: async () => ({ rows: [] }),
     },
   };
 });

@@ -62,6 +62,8 @@ async function withFakeQueries(answer: (text: string) => Promise<unknown>, work:
       const sql = typeof text === "string" ? text : String((text as { text?: string })?.text);
       // The scoped pool primes and resets session settings around each query.
       if (sql.includes("set_config(")) return Promise.resolve({ rowCount: 1, rows: [{}] });
+      // This process is the only instance, so it always takes the job leases (lib/clusterJobLease).
+      if (sql.includes("scheduler_job_leases")) return Promise.resolve({ rowCount: 1, rows: [{ job_name: "lease" }] });
       return answer(sql);
     }) as never);
     try {
@@ -175,7 +177,8 @@ describe("runPostStartupJobs", () => {
       expect(logs.warn.some((m) => m.includes("still have old roles"))).toBe(true);
 
       await vi.advanceTimersByTimeAsync(60000);
-      expect(recovery.fn).toHaveBeenCalledTimes(1);
+      // The recovery first takes the daily export's cluster lease from the database.
+      await vi.waitFor(() => expect(recovery.fn).toHaveBeenCalledTimes(1), { timeout: 5_000 });
 
       await client.query(`UPDATE daily_export_runs SET status = 'running' WHERE id = $1`, [hung]);
       await vi.advanceTimersByTimeAsync(30 * 60 * 1000);

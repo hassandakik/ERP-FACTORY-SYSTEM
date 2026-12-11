@@ -47,10 +47,15 @@ vi.mock("../server/services/scheduler/daily-export-state", () => ({
   isTodayExportRunning: jobs.exportRunning,
 }));
 vi.mock("../server/services/rental/dueRentalPosting", () => ({ postDueRentalForCompany: jobs.postDueRental }));
-vi.mock("../server/services/accounting/recurring-journal/recurringJournalService", () => ({ runDueRecurringJournals: jobs.recurring }));
-vi.mock("../server/services/accounting/scheduled-convergence-reconciliation/scheduledConvergenceReconciliation", () => ({
-  runScheduledConvergenceReconciliation: jobs.convergence,
+vi.mock("../server/services/accounting/recurring-journal/recurringJournalService", () => ({
+  runDueRecurringJournals: jobs.recurring,
 }));
+vi.mock(
+  "../server/services/accounting/scheduled-convergence-reconciliation/scheduledConvergenceReconciliation",
+  () => ({
+    runScheduledConvergenceReconciliation: jobs.convergence,
+  })
+);
 
 import cron from "node-cron";
 import { logger } from "../server/lib/logger";
@@ -67,6 +72,9 @@ function settings(table: string, rows: Row[] | Error) {
 }
 
 function answer(sql: string): { rows: Row[]; rowCount: number } {
+  // This process is the only instance, so it always takes the job lease
+  // (lib/clusterJobLease); renewals and releases touch one row.
+  if (sql.includes("scheduler_job_leases")) return { rows: [{ job_name: "lease" }], rowCount: 1 };
   const table = [
     "scheduled_whatsapp_occurrences",
     "whatsapp_stock_settings",

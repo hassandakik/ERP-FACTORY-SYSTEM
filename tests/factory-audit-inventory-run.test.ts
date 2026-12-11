@@ -35,9 +35,14 @@ describe("Factory review inventory", () => {
     expect(plain.status).toBe(0);
     const summary = JSON.parse(plain.stdout.slice(0, plain.stdout.indexOf("\n}\n") + 2));
     expect(summary.auditType).toBe("STATIC_SOURCE_ONLY");
+    // Every finding is one of the audit's kinds; unscoped access keys are all fixed (0).
     expect(Object.keys(summary.findingCounts)).toEqual(
-      expect.arrayContaining(["unscoped-access-query", "review-fail-open-access"])
+      expect.arrayContaining(["unscoped-factory-query", "review-fail-open-access"])
     );
+    for (const kind of Object.keys(summary.findingCounts)) {
+      expect(["unscoped-factory-query", "unscoped-access-query", "review-fail-open-access"]).toContain(kind);
+    }
+    expect(summary.unscopedFactoryAccessKeys).toBe(summary.findingCounts["unscoped-access-query"] ?? 0);
 
     const strict = spawnSync(process.execPath, [AUDIT, "--strict"], { encoding: "utf8" });
     expect(strict.status).toBe(1);
