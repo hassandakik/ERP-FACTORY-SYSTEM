@@ -3,10 +3,14 @@ import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { getCurrencyDisplayMetadata, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 
-type DaybookMoney = { currencyCode: string; amountCurrency: string | number; amountUsd: string | number };
+export type DaybookMoney = {
+  currencyCode: string;
+  amountCurrency: string | number | null | undefined;
+  amountUsd: string | number | null | undefined;
+};
 
-function finite(value: string | number): number | null {
-  if (typeof value === "string" && !value.trim()) return null;
+function finite(value: DaybookMoney["amountCurrency"]): number | null {
+  if (value == null || (typeof value === "string" && !value.trim())) return null;
   const amount = Number(value);
   return Number.isFinite(amount) ? amount : null;
 }
