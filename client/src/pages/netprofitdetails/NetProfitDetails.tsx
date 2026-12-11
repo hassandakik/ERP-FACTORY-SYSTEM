@@ -69,6 +69,7 @@ export default function NetProfitDetails() {
     return refetch();
   };
 
+  const [showProfitComparison, setShowProfitComparison] = useState(false);
   const [bulkGroups, setBulkGroups] = useState<{ companyId: number | undefined; open: boolean }>();
   const expansion = bulkGroups?.companyId === selectedCompany?.id ? bulkGroups : undefined;
 
@@ -256,22 +257,33 @@ export default function NetProfitDetails() {
         isPositive={isPositive}
         netPos={netPos}
         assetPct={assetPct}
+        showBalanceCalculation={showsErpPositionComparison(selectedCompany)}
       />
 
       {roleReady && selectedCompany?.companyType === "erp" && (
-          <ErpNetPositionSalesProfit
-            companyId={selectedCompany.id}
-            fromDate={fromDate}
-            toDate={toDate}
-            reconciliation={showsErpPositionComparison(selectedCompany)
-              ? {
-                whatWeHave: forUsTotal,
-                whatWeOwe: onUsTotal,
-                opening: data.periodOpeningNetPosition,
-                closing: data.periodClosingNetPosition,
-              }
-              : undefined}
-          />
+        showsErpPositionComparison(selectedCompany) ? (
+          <details
+            className="space-y-2"
+            onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer text-sm font-medium">Sales and expense details</summary>
+            {showProfitComparison && (
+              <ErpNetPositionSalesProfit
+                companyId={selectedCompany.id}
+                fromDate={fromDate}
+                toDate={toDate}
+                reconciliation={{
+                  whatWeHave: forUsTotal,
+                  whatWeOwe: onUsTotal,
+                  opening: data.periodOpeningNetPosition,
+                  closing: data.periodClosingNetPosition,
+                }}
+              />
+            )}
+          </details>
+        ) : (
+          <ErpNetPositionSalesProfit companyId={selectedCompany.id} fromDate={fromDate} toDate={toDate} />
+        )
       )}
 
       {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
