@@ -1,7 +1,7 @@
 // Extracted from ./SpOffloadDialog.tsx
 import { Badge } from "@/components/ui/badge";
 import { FileText, TrendingDown, TrendingUp, Building2 } from "lucide-react";
-import { fmt2 } from "./SpOffloadLandedCharges";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import type { SpOffloadDialogModel, SpOffloadDialogView } from "./SpOffloadDialogModel";
 
@@ -14,6 +14,7 @@ export function SpOffloadDialogPostingPreview({
   costs: SpOffloadDialogView;
   container: NonNullable<SpOffloadDialogProps["container"]>;
 }) {
+  const fmt2 = useDisplayUsdFormatter();
   return (
     <>
       {sp.freshStartOtw ? (

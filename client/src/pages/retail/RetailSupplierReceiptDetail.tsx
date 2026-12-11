@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // The selected receipt in RetailSupplierImportHistory.
 import { AlertTriangle, FileText, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ export function RetailSupplierReceiptDetail({
   receipt: RetailSupplierPurchaseDetail;
   onReprint: () => void;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const { t, tNode } = useModuleTranslation(retailCatalog);
   const { formatDisplayDate } = useDateFormat();
   return (
@@ -34,6 +36,7 @@ export function RetailSupplierReceiptDetail({
               baseTotal: receipt.baseTotal,
             })}
           </p>
+          <p className="text-xs text-muted-foreground">Display equivalent: {formatDisplayUsd(receipt.baseTotal, 2)}</p>
           {receipt.partialReceipt && (
             <p className="text-xs">
               {tNode("retail.retailSupplierImportHistory.partialDeliveryReference", {
@@ -110,7 +113,7 @@ export function RetailSupplierReceiptDetail({
             id: "sellingPrice",
             header: "Selling price",
             className: "tabular-nums",
-            cell: (item) => item.sellingPrice ?? "—",
+            cell: (item) => item.sellingPrice == null ? "—" : formatDisplayUsd(item.sellingPrice, 2),
           },
         ]}
         rows={receipt.items}

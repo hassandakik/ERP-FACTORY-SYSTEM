@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./IntercompanyLifecycle.tsx
 import { formatUsd } from "@/lib/moneyDisplay";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,7 @@ export function IntercompanyLifecycleContentCard({
   | "setSelectedTradeId"
   | "visibleTrades"
 >) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <Card>
       <CardHeader>
@@ -75,7 +77,7 @@ export function IntercompanyLifecycleContentCard({
                 <TableRow key={row.tradeId}>
                   <TableCell>{row.containerNumber}</TableCell>
                   <TableCell>Company #{row.destinationCompanyId}</TableCell>
-                  <TableCell className="text-end tabular-nums">{formatUsd(row.landedCost)}</TableCell>
+                  <TableCell className="text-end tabular-nums">{formatDisplayUsd(row.landedCost)}<div className="text-xs text-muted-foreground">Booked: {formatUsd(row.landedCost)}</div></TableCell>
                   <TableCell>
                     {row.canceled
                       ? "Canceled " + row.canceled.date

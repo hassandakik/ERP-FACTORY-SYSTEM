@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./SpOffloadDialog.tsx
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export function SpOffloadLandedCharges({
   sp: ReturnType<typeof useSpOffloadDialogModel>;
   container: SpOffloadContainer;
 }) {
+  const fmt2 = useDisplayUsdFormatter();
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">

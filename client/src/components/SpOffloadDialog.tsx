@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,7 @@ import { Loader2 } from "lucide-react";
 import type { SpOffloadContainer } from "./spOffloadDialogTypes";
 import { useSpOffloadDialogModel, deriveSpOffloadDialogView } from "./SpOffloadDialogModel";
 import { SpOffloadDialogPostingPreview } from "./SpOffloadDialogPostingPreview";
-import { SpOffloadLandedCharges, fmt2 } from "./SpOffloadLandedCharges";
+import { SpOffloadLandedCharges } from "./SpOffloadLandedCharges";
 import { formatNumber } from "@/lib/format/numbers";
 export { fmt2 } from "./SpOffloadLandedCharges";
 
@@ -20,6 +21,7 @@ export interface SpOffloadDialogProps {
 }
 
 export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: SpOffloadDialogProps) {
+  const fmt2 = useDisplayUsdFormatter();
   const sp = useSpOffloadDialogModel({ open, onOpenChange, container, onSuccess });
 
   if (!container) return null;

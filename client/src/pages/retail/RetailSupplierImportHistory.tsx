@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
@@ -33,6 +34,7 @@ export function RetailSupplierImportHistory({
   companyId: number;
   onReprint: (items: RetailSupplierReceiptLabelItem[]) => void;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
   const { formatDisplayDate } = useDateFormat();
@@ -152,7 +154,12 @@ export function RetailSupplierImportHistory({
                   id: "payable",
                   header: "Payable",
                   className: "whitespace-nowrap tabular-nums",
-                  cell: (entry) => formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency }),
+                  cell: (entry) => (
+                    <div>
+                      <div>{formatDisplayUsd(entry.baseTotal, 2)}</div>
+                      <div className="text-xs text-muted-foreground">Original: {formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency })}</div>
+                    </div>
+                  ),
                 },
                 {
                   id: "details",

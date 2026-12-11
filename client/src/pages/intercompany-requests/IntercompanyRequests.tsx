@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ function formatRequestAmount(amount: string) {
 }
 
 export default function IntercompanyRequests() {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const intercompanyRequestsData = useIntercompanyRequestsData();
   const {
     statusFilter,
@@ -107,7 +109,7 @@ export default function IntercompanyRequests() {
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs">Amount</p>
-                    <p className="font-medium tabular-nums">{formatRequestAmount(req.amount)}</p>
+                    <p className="font-medium tabular-nums">{formatDisplayUsd(req.amount, 0, 2)}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs">IC Account (CR)</p>
@@ -169,7 +171,7 @@ export default function IntercompanyRequests() {
                 </p>
                 <p>
                   <span className="text-muted-foreground">Amount:</span>{" "}
-                  <span className="tabular-nums">{formatRequestAmount(approveDialogRequest.amount)}</span>
+                  <span className="tabular-nums">{formatDisplayUsd(approveDialogRequest.amount, 0, 2)} <span className="text-xs text-muted-foreground">(booked {formatRequestAmount(approveDialogRequest.amount)})</span></span>
                 </p>
                 <p>
                   <span className="text-muted-foreground">CR side:</span> {approveDialogRequest.linkDestLedgerName}

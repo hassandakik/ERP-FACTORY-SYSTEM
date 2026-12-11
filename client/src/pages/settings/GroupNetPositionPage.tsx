@@ -1,3 +1,5 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, CalendarDays, Info, RefreshCw, Scale } from "lucide-react";
@@ -15,15 +17,16 @@ import { todayStr, CompanyCard, type GroupNetPositionData } from "./GroupNetPosi
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
-  const { formatHistoricalBaseAmount } = useCurrencyContext();
+  const { formatAmount: formatDisplayAmount } = useCurrencyContext();
+  const projection = useUsdReportProjection();
   const [asOfDate, setAsOfDate] = useState(todayStr());
   const [refreshGeneration, setRefreshGeneration] = useState(0);
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
 
   const formatAmount = (amount: number) => {
-    if (amount < 0) return `-${formatHistoricalBaseAmount(Math.abs(amount))}`;
-    return formatHistoricalBaseAmount(amount);
+    if (amount < 0) return `-${formatDisplayAmount(Math.abs(amount))}`;
+    return formatDisplayAmount(amount);
   };
 
   const { data, isLoading, error, refetch, isFetching } = useQuery<GroupNetPositionData>({
@@ -71,7 +74,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
             </div>
             <p className="text-sm text-muted-foreground mt-1">
               Combined What We Have, What We Owe, and Net Position across active ERP companies. Supplier Partner,
-              Factory, and Properties are excluded.
+              Factory, and Properties are excluded. Amounts use a common USD basis and are shown in {projection.currencyCode} using the active company’s display rate.
             </p>
           </div>
         </div>
@@ -93,7 +96,22 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
           <Button variant="outline" onClick={() => setRefreshGeneration((value) => value + 1)} disabled={isFetching}>
             <RefreshCw className={`h-4 w-4 me-2 ${isFetching ? "animate-spin" : ""}`} /> Refresh
           </Button>
-          <ExportButton kind="excel" busy={exporting} onClick={exportExcel} disabled={!data} />
+          <div className="flex flex-col gap-1"><ExportButton kind="excel" busy={exporting} onClick={exportExcel} disabled={!data} /><span className="text-[10px] text-muted-foreground text-center">Original USD workbook</span></div>
+          {data && projection.currencyCode !== "USD" && (
+            <RowsExportMenu
+              title={"Group net position — " + projection.currencyCode + " display summary"}
+              rows={data.companies}
+              columns={[
+                { header: "Company", value: (row) => row.companyName },
+                { header: "What We Have", value: (row) => projection.amount(row.forUsTotal), type: "money" },
+                { header: "What We Owe", value: (row) => projection.amount(row.onUsTotal), type: "money" },
+                { header: "Net Position", value: (row) => projection.amount(row.netPosition), type: "money" },
+              ]}
+              footer={["GROUP TOTAL", projection.amount(data.totals.forUsTotal), projection.amount(data.totals.onUsTotal), projection.amount(data.totals.netPosition)]}
+              currencyCode={projection.currencyCode}
+              resource="erp.analytics"
+            />
+          )}
         </div>
       </div>
 

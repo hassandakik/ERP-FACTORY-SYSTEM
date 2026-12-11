@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useQuery } from "@tanstack/react-query";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
@@ -24,6 +25,7 @@ export function RetailSupplierReceiptDetails({
   receiptId: number;
   voucherId?: number;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const url = "/api/retail/supplier-import/history/" + receiptId;
   const query = useQuery<RetailSupplierPurchaseDetail>({
     queryKey: companyDataKey(url, companyId, "daybook-retail-purchase", voucherId ?? 0),
@@ -113,7 +115,7 @@ export function RetailSupplierReceiptDetails({
               </td>
               <td className="p-2">{receipt.totalUnits}</td>
               <td />
-              <td className="p-2">{money(receipt.purchaseTotal)}</td>
+              <td className="p-2">{money(receipt.purchaseTotal)}<div className="text-xs text-muted-foreground">Display equivalent: {formatDisplayUsd(receipt.baseTotal, 2)}</div></td>
             </tr>
           </tfoot>
         </MobileCardsTable>
