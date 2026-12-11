@@ -40,3 +40,9 @@ pagination, expiry, storage eviction, sign-out and reconnection. Record the
 coverage denominator and exclusions before changing HMD. Transaction capture
 and reconciliation are a separate release gate; a saved draft or cache hit
 does not prove a successful posting.
+
+The saved-workspace write guard stays active while the workspace is open,
+including when it is locked, switching between companies, or its ticket
+expires. It blocks both ordinary API writes and the direct voucher/POS
+capture paths before a new outbox item can be created. This is not a normal
+ERP route runner and does not make additional screens available offline.
