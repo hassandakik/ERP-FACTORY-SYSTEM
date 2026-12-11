@@ -254,15 +254,14 @@ async function postCostCorrectionTx(tx: DbTransaction, p: CostCorrectionInput, p
  * All received/sold/transfer evidence stays dated as originally posted. */
 export async function correctClosedOffloadCostTx(tx: DbTransaction, p: CostCorrectionInput) {
   const { companyId, offloadId, voucherId, actor, reason, expectedRevision } = p;
-  const { through, date } = await beginSourceCorrection(
-    tx,
+  const { through, date } = await beginSourceCorrection(tx, {
     companyId,
-    "container-charge",
-    voucherId,
+    kind: "container-charge",
+    id: voucherId,
     actor,
     reason,
-    expectedRevision
-  );
+    expectedRevision,
+  });
   const ctx: OffloadCostContext = { companyId, offloadId, voucherId, through, date };
   const source = await loadOffloadCostSourceTx(tx, ctx);
   const { original, parsed } = await loadOriginalChargeVoucherTx(tx, ctx, source);

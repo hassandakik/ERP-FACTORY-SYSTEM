@@ -29,30 +29,35 @@ export async function readSourceRevisions<T>(
  FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind=${kind} AND source_id=${sourceId} ORDER BY revision`);
   return result.rows as unknown as SourceRevision<T>[];
 }
-export async function beginSourceCorrection(
-  tx: DbTransaction,
-  companyId: number,
-  kind: ManagementSourceKind,
-  id: number,
-  actor: SourceActor,
-  reason: string,
-  expectedRevision: number
-) {
+export type SourceCorrectionStart = {
+  companyId: number;
+  kind: ManagementSourceKind;
+  id: number;
+  actor: SourceActor;
+  reason: string;
+  expectedRevision: number;
+};
+function assertSourceCorrectionActor(actor: SourceActor) {
   if (!["Admin", "Owner", "Developer"].includes(actor.role) || !actor.userId)
     throw new VoucherCorrectionError(
       403,
       "MANAGEMENT_SOURCE_FORBIDDEN",
       "An authorized administrator must post the correction."
     );
-  if (
-    !Number.isSafeInteger(id) ||
-    id <= 0 ||
-    !Number.isSafeInteger(expectedRevision) ||
-    expectedRevision < 0 ||
-    !reason?.trim() ||
-    reason.length > 1000
-  )
+}
+function isPositiveSafeInteger(value: number) {
+  return Number.isSafeInteger(value) && value > 0;
+}
+function assertSourceCorrectionInput(id: number, reason: string, expectedRevision: number) {
+  const validRevision = Number.isSafeInteger(expectedRevision) && expectedRevision >= 0;
+  const validReason = Boolean(reason?.trim()) && reason.length <= 1000;
+  if (!isPositiveSafeInteger(id) || !validRevision || !validReason)
     sourceRefuse("A valid source, reviewed revision and reason are required.");
+}
+export async function beginSourceCorrection(tx: DbTransaction, options: SourceCorrectionStart) {
+  const { companyId, kind, id, actor, reason, expectedRevision } = options;
+  assertSourceCorrectionActor(actor);
+  assertSourceCorrectionInput(id, reason, expectedRevision);
   await assertTransactionCompanyScope(tx, companyId);
   await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
   await tx.execute(

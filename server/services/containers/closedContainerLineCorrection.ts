@@ -245,15 +245,14 @@ async function postLineCorrectionTx(tx: DbTransaction, plan: LineCorrectionPlan)
  */
 export async function correctClosedContainerLineTx(tx: DbTransaction, p: LineCorrectionInput) {
   const { companyId, poLineId, actor, reason, expectedRevision } = p;
-  const { through, date } = await beginSourceCorrection(
-    tx,
+  const { through, date } = await beginSourceCorrection(tx, {
     companyId,
-    "container-line",
-    poLineId,
+    kind: "container-line",
+    id: poLineId,
     actor,
     reason,
-    expectedRevision
-  );
+    expectedRevision,
+  });
   const s = await readEligibleContainerLineTx(tx, companyId, poLineId, through);
   const { offloadId, item } = await readSingleOffloadItemTx(tx, companyId, s);
   const original = await verifyOriginalPurchaseVoucherTx(tx, companyId, s, through);

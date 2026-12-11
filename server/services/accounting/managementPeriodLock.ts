@@ -75,74 +75,34 @@ export interface ManagementPeriodRequest {
   expectedSnapshotHash?: string;
   reason?: string | null;
 }
-export async function changeManagementPeriod(
-  companyId: number,
-  actor: { userId: string; username: string; role?: string },
-  input: ManagementPeriodRequest
-) {
-  if (!hasRolePermission(actor.role, "company.privileged"))
-    throw new HttpError(403, "Only authorized company administrators can manage the posting lock");
-  if (input.action === "preview") {
-    if (!input.date) throw new HttpError(400, "Choose the closing date");
-    const [current, proposal] = await Promise.all([readManagementLockState(companyId), preview(companyId, input.date)]);
-    return { current, ...proposal };
-  }
+type ManagementActor = { userId: string; username: string; role?: string };
+type ManagementLockState = Awaited<ReturnType<typeof readManagementLockState>>;
+type ManagementProposal = Awaited<ReturnType<typeof preview>>;
+
+async function previewManagementPeriod(companyId: number, input: ManagementPeriodRequest) {
+  if (!input.date) throw new HttpError(400, "Choose the closing date");
+  const [current, proposal] = await Promise.all([readManagementLockState(companyId), preview(companyId, input.date)]);
+  return { current, ...proposal };
+}
+
+function assertManagementChangeInput(actor: ManagementActor, input: ManagementPeriodRequest): string {
   if (input.action === "reopen" && !hasRolePermission(actor.role, "system.admin"))
     throw new HttpError(403, "Only system administrators can reopen a management lock");
   const reason = input.reason?.trim();
   if (!reason || !actor.userId) throw new HttpError(400, "An authenticated actor and reason are required");
   if (!Number.isSafeInteger(input.expectedRevision) || Number(input.expectedRevision) < 0)
     throw new HttpError(400, "Refresh the management lock before saving");
-  // Pin all report reads and the audit/event write to one transaction and hold
-  // the same exclusive lock used by every guarded accounting/source writer.
+  return reason;
+}
+
+/** Pin all report reads and the audit/event write to one transaction holding the exclusive lock. */
+async function withPinnedManagementLock<T>(companyId: number, work: () => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SELECT set_config('app.current_company_id',$1,true)", [String(companyId)]);
     await client.query("SELECT pg_advisory_xact_lock(74122,$1)", [companyId]);
-    const result = await runWithPinnedDbClient(client, async () => {
-      await requireErp(companyId);
-      const current = await readManagementLockState(companyId);
-      if ((current?.revision ?? 0) !== input.expectedRevision)
-        throw new HttpError(409, "The lock changed; refresh and review the latest snapshot");
-      const revision = (current?.revision ?? 0) + 1;
-      if (input.action === "reopen" && !current?.lockedThrough) throw new HttpError(409, "No active management lock");
-      let proposal: Awaited<ReturnType<typeof preview>> | null = null;
-      if (input.action === "lock") {
-        if (!input.date) throw new HttpError(400, "Choose the closing date");
-        if (current?.lockedThrough && input.date <= current.lockedThrough)
-          throw new HttpError(409, "Extend the lock to a later date or reopen it explicitly");
-        proposal = await preview(companyId, input.date);
-        if (proposal.snapshotHash !== input.expectedSnapshotHash)
-          throw new HttpError(409, "The financial snapshot changed. Preview and review it again.");
-      }
-      await db.transaction(async (tx) => {
-        await tx.execute(sql`
-          INSERT INTO public.erp_management_period_events
-            (company_id,revision,locked_through,baseline,snapshot_hash,actor_id,reason)
-          VALUES(${companyId},${revision},${proposal?.lockedThrough ?? null}::date,
-            ${proposal ? JSON.stringify(proposal.snapshot) : null}::jsonb,${proposal?.snapshotHash ?? null},${actor.userId},${reason})
-        `);
-        await writeAuditEvent(
-          {
-            companyId,
-            userId: actor.userId,
-            username: actor.username,
-            action: "settings_change",
-            tableName: "erp_management_period_events",
-            recordId: revision,
-            reason,
-            changes: {
-              managementLock: { old: current?.lockedThrough ?? null, new: proposal?.lockedThrough ?? null },
-              netPositionBaseline: { new: proposal?.snapshot.netPosition ?? null },
-              snapshotHash: { new: proposal?.snapshotHash ?? null },
-            },
-          },
-          tx
-        );
-      });
-      return { current: await readManagementLockState(companyId), vouchersPosted: 0 };
-    });
+    const result = await runWithPinnedDbClient(client, work);
     await client.query("COMMIT");
     return result;
   } catch (error) {
@@ -151,4 +111,84 @@ export async function changeManagementPeriod(
   } finally {
     client.release();
   }
+}
+
+async function readLockProposal(
+  companyId: number,
+  input: ManagementPeriodRequest,
+  current: ManagementLockState
+): Promise<ManagementProposal | null> {
+  if (input.action !== "lock") return null;
+  if (!input.date) throw new HttpError(400, "Choose the closing date");
+  if (current?.lockedThrough && input.date <= current.lockedThrough)
+    throw new HttpError(409, "Extend the lock to a later date or reopen it explicitly");
+  const proposal = await preview(companyId, input.date);
+  if (proposal.snapshotHash !== input.expectedSnapshotHash)
+    throw new HttpError(409, "The financial snapshot changed. Preview and review it again.");
+  return proposal;
+}
+
+async function recordManagementPeriodEvent(p: {
+  companyId: number;
+  actor: ManagementActor;
+  revision: number;
+  reason: string;
+  current: ManagementLockState;
+  proposal: ManagementProposal | null;
+}) {
+  const { companyId, actor, revision, reason, current, proposal } = p;
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`
+          INSERT INTO public.erp_management_period_events
+            (company_id,revision,locked_through,baseline,snapshot_hash,actor_id,reason)
+          VALUES(${companyId},${revision},${proposal?.lockedThrough ?? null}::date,
+            ${proposal ? JSON.stringify(proposal.snapshot) : null}::jsonb,${proposal?.snapshotHash ?? null},${actor.userId},${reason})
+        `);
+    await writeAuditEvent(
+      {
+        companyId,
+        userId: actor.userId,
+        username: actor.username,
+        action: "settings_change",
+        tableName: "erp_management_period_events",
+        recordId: revision,
+        reason,
+        changes: {
+          managementLock: { old: current?.lockedThrough ?? null, new: proposal?.lockedThrough ?? null },
+          netPositionBaseline: { new: proposal?.snapshot.netPosition ?? null },
+          snapshotHash: { new: proposal?.snapshotHash ?? null },
+        },
+      },
+      tx
+    );
+  });
+}
+
+async function applyManagementPeriodChange(
+  companyId: number,
+  actor: ManagementActor,
+  input: ManagementPeriodRequest,
+  reason: string
+) {
+  await requireErp(companyId);
+  const current = await readManagementLockState(companyId);
+  if ((current?.revision ?? 0) !== input.expectedRevision)
+    throw new HttpError(409, "The lock changed; refresh and review the latest snapshot");
+  const revision = (current?.revision ?? 0) + 1;
+  if (input.action === "reopen" && !current?.lockedThrough) throw new HttpError(409, "No active management lock");
+  const proposal = await readLockProposal(companyId, input, current);
+  await recordManagementPeriodEvent({ companyId, actor, revision, reason, current, proposal });
+  return { current: await readManagementLockState(companyId), vouchersPosted: 0 };
+}
+
+export async function changeManagementPeriod(
+  companyId: number,
+  actor: ManagementActor,
+  input: ManagementPeriodRequest
+) {
+  if (!hasRolePermission(actor.role, "company.privileged"))
+    throw new HttpError(403, "Only authorized company administrators can manage the posting lock");
+  if (input.action === "preview") return previewManagementPeriod(companyId, input);
+  const reason = assertManagementChangeInput(actor, input);
+  return withPinnedManagementLock(companyId, () => applyManagementPeriodChange(companyId, actor, input, reason));
 }
