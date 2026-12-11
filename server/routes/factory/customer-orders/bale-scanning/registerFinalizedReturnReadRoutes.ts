@@ -153,7 +153,7 @@ export function registerFinalizedReturnReadRoutes(app: Express) {
           MAX(reason) AS reason
         FROM factory_finalized_sale_returns WHERE company_id=${cid}
         GROUP BY return_batch, order_id, invoice_number, container_number, product_name, article_code
-        ORDER BY MIN(returned_at) DESC LIMIT 500
+        ORDER BY MIN(returned_at) DESC, return_batch DESC, order_id DESC, article_code, product_name, invoice_number, container_number LIMIT 500
       `);
       return res.json(rows.rows);
     } catch (error) {

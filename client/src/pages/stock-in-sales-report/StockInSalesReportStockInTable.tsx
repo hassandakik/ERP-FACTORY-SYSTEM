@@ -7,15 +7,18 @@ import { breakdownTitle } from "./StockInSalesReportDetailModel";
 import type { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
 
 export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof useStockInSalesReportDetailModel> }) {
+  const scope = m.data?.stockIn;
+  const partial = !!scope && (scope.truncated || scope.page !== 1 || scope.rows.length !== scope.total);
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-2">
         <PackagePlus className="h-5 w-5" />
         <h2 className="text-lg font-semibold">Container Stock In</h2>
         <span className="text-xs text-muted-foreground">
-          {formatNumber(m.groupedStockIn.length, 0)} items · merged across all offloads
+          {formatNumber(m.groupedStockIn.length, 0)} items · {partial ? "loaded offloads only" : "merged across all offloads"}
         </span>
       </div>
+      {partial && <p role="alert" className="text-sm text-destructive">Incomplete stock-in detail: showing {scope?.rows.length} of {scope?.total} source rows. Narrow the report period; these grouped amounts are not complete totals.</p>}
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table className="min-w-[900px]" mobileLayout="cards">

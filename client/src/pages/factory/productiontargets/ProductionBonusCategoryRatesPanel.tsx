@@ -207,6 +207,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
               Rate change history ({data.history.length}
               {data.historyTruncated ? "+" : ""})
             </summary>
+            {data.historyTruncated && <p role="status" className="mt-1 text-muted-foreground">History is limited to the latest 3,000 effective-date versions. Current rates are resolved separately.</p>}
             <div className="mt-2 max-h-48 space-y-1 overflow-y-auto">
               {data.history.map((version) => (
                 <div key={version.id} className="flex flex-wrap justify-between gap-3 border-b py-1">

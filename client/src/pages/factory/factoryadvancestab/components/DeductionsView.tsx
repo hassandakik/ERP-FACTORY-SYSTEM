@@ -42,6 +42,9 @@ export function DeductionsView() {
     setForm,
     workers,
     isLoading,
+    isError,
+    error,
+    refetch,
     createMutation,
     deleteMutation,
     filtered,
@@ -49,6 +52,8 @@ export function DeductionsView() {
     pendingCount,
   } = useDeductionsViewState();
 
+  if (isError) return <div role="alert" className="space-y-2 p-4"><p>{error?.message ?? "Complete deductions are unavailable."}</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>;
+  if (isLoading) return <p role="status">Loading complete worker deductions…</p>;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

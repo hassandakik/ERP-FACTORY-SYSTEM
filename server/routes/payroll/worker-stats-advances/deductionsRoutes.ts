@@ -1,4 +1,4 @@
-import { parseId, parseOptionalId } from "../../../lib/parseId";
+import { parseId } from "../../../lib/parseId";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../db";
@@ -138,8 +138,10 @@ export function registerWorkerDeductionsRoutes(app: Express) {
   // GET /api/factory/worker-deductions - All deductions for company (joined with worker name)
   app.get("/api/factory/worker-deductions", requireAuth, async (req: Request, res: Response) => {
     try {
-      const companyId = req.query.companyId ? parseOptionalId(req.query.companyId) : getFactoryCompanyId(req);
+      const companyId = getFactoryCompanyId(req);
       if (!companyId) return res.status(400).json({ message: "No company selected" });
+      if (req.query.companyId !== undefined && req.query.companyId !== String(companyId))
+        return res.status(403).json({ message: "Company scope mismatch" });
       const scope = eq(factoryWorkerDeductions.companyId, companyId);
       const pageOfDeductions = (limit: number, offset: number) =>
         db
@@ -156,7 +158,7 @@ export function registerWorkerDeductionsRoutes(app: Express) {
             createdAt: factoryWorkerDeductions.createdAt,
           })
           .from(factoryWorkerDeductions)
-          .leftJoin(factoryWorkers, eq(factoryWorkerDeductions.workerId, factoryWorkers.id))
+          .leftJoin(factoryWorkers, and(eq(factoryWorkerDeductions.workerId, factoryWorkers.id), eq(factoryWorkers.companyId, companyId)))
           .where(scope)
           .orderBy(desc(factoryWorkerDeductions.createdAt), desc(factoryWorkerDeductions.id))
           .limit(limit)

@@ -11,6 +11,7 @@ import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { transactionsIncludingCustomerMemo } from "./agentStatementMath";
 import type { Account, Transaction } from "./agentStatementMath";
 import { API } from "@/lib/api/endpoints";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 
 /** The toast callable shape used by the mutation callbacks. */
 type ToastFn = (props: { title?: string; description?: string; variant?: "default" | "destructive" }) => void;
@@ -83,21 +84,27 @@ export function useAgentLedger(
     queryKey: selectedAccount
       ? [
           `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions`,
-          { startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
+          { companyId: selectedCompany?.id, startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
         ]
       : [],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!selectedAccount) return [];
+      const snapshot = captureCompanyReadSnapshot();
       const params = new URLSearchParams();
       if (periodFilter.fromDate) params.append("startDate", periodFilter.fromDate);
       if (periodFilter.toDate) params.append("endDate", periodFilter.toDate);
       const url = `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions${params.toString() ? `?${params.toString()}` : ""}`;
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(url, { credentials: "include", signal });
       if (!res.ok) throw new Error("Failed to fetch transactions");
       const data: unknown = await res.json();
+      assertCompanyReadSnapshot(snapshot);
+      if (res.headers.get("X-Has-More") === "true" || (data && typeof data === "object" && "hasMore" in data && data.hasMore === true))
+        throw new Error("Statement is incomplete. Narrow the date range before viewing or exporting balances.");
+      if (!Array.isArray(data) && !(data && typeof data === "object" && "transactions" in data && Array.isArray(data.transactions)))
+        throw new Error("Complete agent statement is unavailable.");
       return transactionsIncludingCustomerMemo(data);
     },
-    enabled: !!selectedAccount,
+    enabled: !!selectedAccount && !!selectedCompany?.id,
   });
 
   const openingBalanceQuery = useQuery<{ balance: number; notInLedgerBefore?: string }>({
@@ -105,19 +112,22 @@ export function useAgentLedger(
       selectedAccount && periodFilter.fromDate
         ? [
             `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/pre-period-balance`,
-            { endDate: periodFilter.fromDate },
+            { companyId: selectedCompany?.id, endDate: periodFilter.fromDate },
           ]
         : [],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!selectedAccount || !periodFilter.fromDate) throw new Error("An account and start date are required");
+      const snapshot = captureCompanyReadSnapshot();
       const res = await fetch(
         `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/pre-period-balance?endDate=${encodeURIComponent(periodFilter.fromDate)}`,
-        { credentials: "include" }
+        { credentials: "include", signal }
       );
       if (!res.ok) throw new Error("Failed to fetch the opening balance");
-      return res.json();
+      const data = await res.json();
+      assertCompanyReadSnapshot(snapshot);
+      return data;
     },
-    enabled: !!selectedAccount && !!periodFilter.fromDate,
+    enabled: !!selectedAccount && !!selectedCompany?.id && !!periodFilter.fromDate,
   });
 
   const addMutation = useMutation({

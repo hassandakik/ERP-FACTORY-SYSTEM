@@ -175,7 +175,7 @@ export default function FactoryFinalizedSaleReturns() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">{copy.history}</h3>
           <RowsExportMenu
-            title="Sale Returns History"
+            title="Sale Returns History (latest 500 groups)"
             rows={history}
             columns={[
               {
@@ -193,6 +193,7 @@ export default function FactoryFinalizedSaleReturns() {
             data-testid="button-export-sale-returns-history"
           />
         </div>
+        <p className="text-xs text-muted-foreground">Latest 500 return groups at most. This table and its export are not an all-history search.</p>
         <div className="overflow-x-auto rounded border">
           <MobileCardsTable className="w-full min-w-[780px] text-start text-sm">
             <thead>

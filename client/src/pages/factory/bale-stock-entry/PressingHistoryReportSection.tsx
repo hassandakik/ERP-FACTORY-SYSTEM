@@ -56,7 +56,7 @@ export function PressingHistoryReportSection({
             Detailed
           </ToggleGroupItem>
         </ToggleGroup>
-        <span className="text-xs text-muted-foreground">Server-confirmed history</span>
+        <span className="text-xs text-muted-foreground">Server-confirmed history · filters apply before paging</span>
       </div>
       {report.isLoading && <p className="text-sm text-muted-foreground">Loading scans…</p>}
       {report.isError && (
