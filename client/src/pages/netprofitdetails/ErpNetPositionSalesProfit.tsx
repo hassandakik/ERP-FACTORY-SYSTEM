@@ -22,6 +22,7 @@ type Props = {
     opening?: number;
     closing?: number;
     historicalStockDifference?: number;
+    kinshasa?: { accessCash: number; salesReturns: number; postedSales: number; exactCost?: number };
     jnahIncome?: { accessMoney: number; salesReturns: number };
     mali?: { ledgerBasis?: number };
     zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
@@ -91,7 +92,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     : undefined;
   const zambiaAdjustments = reconciliation?.zambiaAdjustments;
   const jnah = reconciliation?.jnahIncome;
-  const mixing = zambiaAdjustments || jnah ? 0 : indirect?.stockMixing?.netExpense ?? 0;
+  const kinshasa = reconciliation?.kinshasa;
+  const mixing = zambiaAdjustments || jnah || kinshasa ? 0 : indirect?.stockMixing?.netExpense ?? 0;
   const historicalStockDifference = reconciliation?.historicalStockDifference ?? 0;
   const auditedStockDifferences = reconciliation?.auditedStockDifferences ?? [];
   const beiraBasis = reconciliation?.beiraBasis;
@@ -125,11 +127,18 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
       value: differencePositionMoney(zambiaAdjustments.postedSales, totals.totalSales),
     }]),
   ] : [];
-  const incomeRows = jnah ? [
+  const incomeRows = kinshasa ? [
+    { label: "Posted sales compared with Sales Report", value: differencePositionMoney(kinshasa.postedSales, totals.totalSales) },
+    { label: "Access Cash income", value: kinshasa.accessCash },
+    { label: "Sales returns and allowances", value: kinshasa.salesReturns },
+    ...(kinshasa.exactCost === undefined || expense.data?.inventoryCostBasisExpense != null ? [] : [{
+      label: "Recorded versus exact sales cost", value: differencePositionMoney(totals.totalCost, kinshasa.exactCost),
+    }]),
+  ] : jnah ? [
     { label: "Access Money income", value: jnah.accessMoney },
     { label: "Sales returns and allowances", value: jnah.salesReturns },
   ] : zambiaRows;
-  const showIncomeRows = Boolean(jnah || zambiaAdjustments);
+  const showIncomeRows = Boolean(kinshasa || jnah || zambiaAdjustments);
   const bridgeRows = showIncomeRows ? incomeRows : beiraBasis ? beiraRows : [
     { label: "Historical stock difference", value: historicalStockDifference },
     ...auditedStockDifferences,
@@ -179,7 +188,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                   ["Remaining difference", differencePositionMoney(difference, maliBasis ?? 0)] as const,
                 ] : showIncomeRows ? [
                   ...incomeRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
-                  ...(jnah || otherDifference ? [["Remaining difference", otherDifference ?? 0] as const] : []),
+                  ...(kinshasa || jnah || otherDifference ? [["Remaining difference", otherDifference ?? 0] as const] : []),
                 ] : beiraBasis ? [
                   ...(mixing ? [["Stock mixing already reflected in inventory", mixing] as const] : []),
                   [beiraSubtotalLabel, beiraSubtotal] as const,
@@ -208,6 +217,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
             <p className="text-xs text-muted-foreground">
               {mali
                 ? "Mali uses posted FX in indirect expenses. Opening Balance Net Position groups opening accounts, purchase clearing, historical stock and voucher differences, sales returns and rounding."
+                : kinshasa
+                ? "Stock mixing is included in indirect expenses. Remaining difference is the amount still to trace after the listed adjustments."
                 : jnah
                 ? "Access Money and sales returns are posted to income. Stock mixing and management adjustments shown in Indirect Expenses are already included in the expense total."
                 : zambiaAdjustments

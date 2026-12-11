@@ -57,7 +57,7 @@ export default function NetProfitDetails() {
     setFxHistorySide,
     setPeriod,
     toDate,
-  } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode, roleReady);
+  } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode || selectedCompany?.id === 8, roleReady);
 
   const gcMovement = useGcLshiMovement(
     selectedCompany?.id,
@@ -325,6 +325,12 @@ export default function NetProfitDetails() {
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
                   zambiaAdjustments,
+                  kinshasa: selectedCompany.id === 8 ? {
+                    accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+                    salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+                    postedSales: data.income.accounts.find(({ code }) => code === "SALES_REV")?.value ?? 0,
+                    exactCost: data.erpReconciliation?.salesInventoryCost,
+                  } : undefined,
                   jnahIncome: selectedCompany.id === 17 ? {
                     accessMoney: data.income.accounts.find(({ code }) => code === "ACCMON")?.value ?? 0,
                     salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,

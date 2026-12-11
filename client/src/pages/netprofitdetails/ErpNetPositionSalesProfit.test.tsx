@@ -155,3 +155,16 @@ it.each([[undefined, 87, "0.00"], ["2026-12-01", 90, "3.00"]])("explains Jnah's 
   expect(screen.getByText("Sales returns and allowances").nextElementSibling).toHaveTextContent("-10.00");
   expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent(remaining);
 });
+
+it("reports the outstanding Kinshasa difference after identified adjustments", async () => {
+  getReport.mockImplementation((url: string) => url.includes("/sales-report/")
+    ? { totals: { totalSales: 150, totalCost: 30, costProfit: 120 } }
+    : { total: 20, accounts: [], stockMixing: { voucherCount: 1, netExpense: 6 } });
+  render(<QueryClientProvider client={new QueryClient()}>
+    <ErpNetPositionSalesProfit companyId={8} reconciliation={{
+      whatWeHave: 130, whatWeOwe: 10, kinshasa: { accessCash: 3, salesReturns: -10, postedSales: 155, exactCost: 32 },
+    }} />
+  </QueryClientProvider>);
+  expect((await screen.findByText("Recorded versus exact sales cost")).nextElementSibling).toHaveTextContent("-2.00");
+  expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent("30.00");
+});
