@@ -255,20 +255,57 @@ test("the CLI rejects a missing selection instead of interpreting it as false", 
 
 test("specialist aggregate rejects failed, cancelled and unexpectedly skipped selected jobs", () => {
   for (const result of ["failure", "cancelled", "skipped", undefined]) {
-    assert.equal(validateSelectedJobs(["contract"], { contract: "true" }, { changes: "success", contract: result }).ok, false);
+    assert.equal(
+      validateSelectedJobs(["contract"], { contract: "true" }, { changes: "success", contract: result }).ok,
+      false
+    );
   }
-  assert.equal(validateSelectedJobs(["contract"], { contract: "false" }, { changes: "success", contract: "skipped" }).ok, true);
+  assert.equal(
+    validateSelectedJobs(["contract"], { contract: "false" }, { changes: "success", contract: "skipped" }).ok,
+    true
+  );
   assert.equal(validateSelectedJobs(["contract"], {}, { changes: "success", contract: "skipped" }).ok, false);
-  assert.equal(validateSelectedJobs(["contract"], { contract: "false" }, { changes: "failure", contract: "skipped" }).ok, false);
+  assert.equal(
+    validateSelectedJobs(["contract"], { contract: "false" }, { changes: "failure", contract: "skipped" }).ok,
+    false
+  );
 });
 
 test("all three PR gates await every named component and the browser workflow has one owner", () => {
   const load = (name) => YAML.parse(readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8"));
   const cases = [
-    ["pr-checks", "ci-gate", "core-specialists", ["i18n-audit","rtl-accessibility","mobile-responsive","actionlint","zizmor","source-size","migrations"]],
-    ["security", "security-gate", "security", ["dependency-audit","dependency-review","secret-scan","focused-security-readiness","regression-scan","fuzz","analyze"]],
-    ["domain-contracts", "business-gate", "business", ["offline","stock-transfer","intercompany","engineering","posting-postgres","browser"]],
-    ["e2e", "browser-gate", "browser", ["business-journeys","realtime-browser-verification","transactional-browser-e2e"]],
+    [
+      "pr-checks",
+      "ci-gate",
+      "core-specialists",
+      ["i18n-audit", "rtl-accessibility", "mobile-responsive", "actionlint", "zizmor", "source-size", "migrations"],
+    ],
+    [
+      "security",
+      "security-gate",
+      "security",
+      [
+        "dependency-audit",
+        "dependency-review",
+        "secret-scan",
+        "focused-security-readiness",
+        "regression-scan",
+        "fuzz",
+        "analyze",
+      ],
+    ],
+    [
+      "domain-contracts",
+      "business-gate",
+      "business",
+      ["offline", "stock-transfer", "intercompany", "engineering", "posting-postgres", "browser"],
+    ],
+    [
+      "e2e",
+      "browser-gate",
+      "browser",
+      ["business-journeys", "realtime-browser-verification", "transactional-browser-e2e"],
+    ],
   ];
   for (const [file, gate, group, components] of cases) {
     const workflow = load(file);

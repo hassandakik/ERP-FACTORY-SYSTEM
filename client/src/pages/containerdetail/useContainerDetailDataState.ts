@@ -74,8 +74,7 @@ export function useContainerDetailDataState(
     const url = new URL(window.location.href);
     if (url.searchParams.get("print") !== "true") return;
     const timer = window.setTimeout(() => {
-      // Consume the one-shot request only when the print actually starts.
-      // Strict Mode cleanup or navigation must not print an abandoned page.
+      // Consume the one-shot print only when it starts; cleanup/navigation must not print an abandoned page.
       if (window.location.href !== url.href) return;
       url.searchParams.delete("print");
       window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);

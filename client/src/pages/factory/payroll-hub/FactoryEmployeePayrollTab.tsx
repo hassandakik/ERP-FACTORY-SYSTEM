@@ -5,6 +5,7 @@ import { Play, Users, Building2, WalletCards, Loader2, ChevronDown, ChevronRight
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { fmt, useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
@@ -16,8 +17,68 @@ const employeeColumns = defineLoadedTableColumns(
   ["employee", "code", "department"] as const,
   { employee: "Employee", code: "Code", department: "Department" },
   { employee: "text", code: "text", department: "text" },
-  { employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "), code: (r: EmployeeRow) => r.code, department: (r: EmployeeRow) => r.department || "No Department" }
+  {
+    employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "),
+    code: (r: EmployeeRow) => r.code,
+    department: (r: EmployeeRow) => r.department || "No Department",
+  }
 );
+
+const filteredEmployeeColumns: ReadonlyArray<DataTableColumn<EmployeeRow>> = [
+  { id: "employee", header: "Employee", cell: (emp) => `${emp.firstName} ${emp.lastName}` },
+  { id: "code", header: "Code", cell: (emp) => emp.code || "—" },
+  { id: "department", header: "Department", cell: (emp) => emp.department || "No Department" },
+  {
+    id: "monthlySalary",
+    header: "Monthly Salary",
+    numeric: true,
+    className: "font-mono",
+    cell: (emp) => fmt(emp.monthlySalary),
+  },
+  { id: "balance", header: "Balance", numeric: true, className: "font-mono", cell: (emp) => fmt(emp.currentBalance) },
+];
+
+function PayrollSummaryBar({
+  employeeCount,
+  totalMonthlyBase,
+  canRun,
+  previewLoading,
+  onRun,
+}: {
+  employeeCount: number;
+  totalMonthlyBase: number;
+  canRun: boolean;
+  previewLoading: boolean;
+  onRun: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-500/15 bg-blue-500/[0.07] px-4 py-4 shadow-sm dark:border-slate-700/80 dark:bg-blue-950/40 sm:px-5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+        <span className="inline-flex items-center gap-2 text-muted-foreground">
+          <Users className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
+          <strong className="font-semibold text-foreground tabular-nums">{employeeCount}</strong> active employees
+        </span>
+        <span className="hidden h-7 w-px bg-border sm:block" aria-hidden="true" />
+        <span className="inline-flex items-center gap-2 text-muted-foreground">
+          <WalletCards className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
+          Base payroll: <strong className="font-semibold text-foreground tabular-nums">{fmt(totalMonthlyBase)}</strong>
+          /mo
+        </span>
+      </div>
+      {canRun && (
+        <Button
+          onClick={onRun}
+          disabled={previewLoading}
+          data-testid="button-run-payroll"
+          className="h-11 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-500/20 transition-shadow hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/25"
+        >
+          {previewLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}
+          Run Payroll
+        </Button>
+      )}
+    </div>
+  );
+}
 
 export default function FactoryEmployeePayrollTab() {
   const {
@@ -57,9 +118,14 @@ export default function FactoryEmployeePayrollTab() {
   } = useFactoryEmployeePayrollTabState();
   const company = useOptionalCompany()?.selectedCompany;
   const ready = listComplete && !payrollOpen;
-  const rules = useToolbarColumnRules(ready ? employees : [], employeeColumns, JSON.stringify([company?.id, company?.role, ready]), "employee-payroll", "Employee column filters");
+  const rules = useToolbarColumnRules(
+    ready ? employees : [],
+    employeeColumns,
+    JSON.stringify([company?.id, company?.role, ready]),
+    "employee-payroll",
+    "Employee column filters"
+  );
   const shown = ready ? rules.filteredRows : employees;
-
 
   if (isLoading) {
     return (
@@ -76,41 +142,33 @@ export default function FactoryEmployeePayrollTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-500/15 bg-blue-500/[0.07] px-4 py-4 shadow-sm dark:border-slate-700/80 dark:bg-blue-950/40 sm:px-5">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-          <span className="inline-flex items-center gap-2 text-muted-foreground">
-            <Users className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
-            <strong className="font-semibold text-foreground tabular-nums">{employees.length}</strong> active employees
-          </span>
-          <span className="hidden h-7 w-px bg-border sm:block" aria-hidden="true" />
-          <span className="inline-flex items-center gap-2 text-muted-foreground">
-            <WalletCards className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
-            Base payroll:{" "}
-            <strong className="font-semibold text-foreground tabular-nums">{fmt(totalMonthlyBase)}</strong>/mo
-          </span>
-        </div>
-        {recordChanges.allowed && (
-          <Button
-            onClick={openPayroll}
-            disabled={previewLoading}
-            data-testid="button-run-payroll"
-            className="h-11 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-500/20 transition-shadow hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/25"
-          >
-            {previewLoading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Play className="me-2 h-4 w-4" />}
-            Run Payroll
-          </Button>
-        )}
-      </div>
+      <PayrollSummaryBar
+        employeeCount={employees.length}
+        totalMonthlyBase={totalMonthlyBase}
+        canRun={recordChanges.allowed}
+        previewLoading={previewLoading}
+        onRun={openPayroll}
+      />
 
-      {listComplete ? rules.controls : <p className="text-xs text-muted-foreground">The complete employee directory is not confirmed. Column filters are unavailable.</p>}
+      {listComplete ? (
+        rules.controls
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          The complete employee directory is not confirmed. Column filters are unavailable.
+        </p>
+      )}
       {ready && rules.active ? (
         <Card className="overflow-x-auto">
-          <p className="p-3 text-xs text-muted-foreground">Filtered view only. Payroll totals and posting use the original roster.</p>
-          <Table mobileLayout="cards">
-            <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Code</TableHead><TableHead>Department</TableHead><TableHead className="text-end">Monthly Salary</TableHead><TableHead className="text-end">Balance</TableHead></TableRow></TableHeader>
-            <TableBody>{shown.map((emp) => <TableRow key={emp.id}><TableCell>{emp.firstName} {emp.lastName}</TableCell><TableCell>{emp.code || "—"}</TableCell><TableCell>{emp.department || "No Department"}</TableCell><TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell><TableCell className="text-end font-mono">{fmt(emp.currentBalance)}</TableCell></TableRow>)}</TableBody>
-          </Table>
-          {!shown.length && <p className="p-4 text-center text-sm text-muted-foreground">No matching employees.</p>}
+          <p className="p-3 text-xs text-muted-foreground">
+            Filtered view only. Payroll totals and posting use the original roster.
+          </p>
+          <DataTable
+            columns={filteredEmployeeColumns}
+            rows={shown}
+            rowKey={(emp) => emp.id}
+            emptyMessage="No matching employees."
+            mobileLayout="cards"
+          />
         </Card>
       ) : employees.length === 0 ? (
         <EmptyState icon={Users} title="No active employees found." />

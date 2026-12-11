@@ -117,7 +117,9 @@ test("weekly dependency scans have one owner while manual toolchain audits retai
   assert.ok(commands.includes("npm run verify:dependency-audit -- --report=production-audit.json"));
   assert.ok(commands.includes("npm run verify:dependency-audit -- --include-dev --report=full-dependency-audit.json"));
   assert.ok(!commands.some((command) => command.includes("npm audit ")));
-  const manual = maintenance.jobs["production-health"].steps.filter((step) => step.run?.includes("verify:dependency-audit"));
+  const manual = maintenance.jobs["production-health"].steps.filter((step) =>
+    step.run?.includes("verify:dependency-audit")
+  );
   assert.equal(manual.length, 2);
   assert.ok(manual.every((step) => step.if.includes("github.event_name == 'workflow_dispatch'")));
 });
@@ -134,7 +136,13 @@ test("the automatic main smoke cannot masquerade as full certification", () => {
   assert.deepEqual(job.permissions, { contents: "read" });
   assert.equal(job.env.DATABASE_URL, "postgresql://postgres:postgres@127.0.0.1:5432/main_ci");
   const commands = job.steps.map((step) => step.run ?? "").join("\n");
-  for (const command of ["npm run check", "npm run build", "npm run db:migrate", "npm run db:verify", "npm run verify:boot-no-ddl"]) {
+  for (const command of [
+    "npm run check",
+    "npm run build",
+    "npm run db:migrate",
+    "npm run db:verify",
+    "npm run verify:boot-no-ddl",
+  ]) {
     assert.ok(commands.includes(command), command);
   }
   assert.doesNotMatch(commands, /gh api --method POST|statuses\//);
@@ -150,7 +158,10 @@ test("migration test files serialize cluster-wide role creation without removing
 test("scheduled work is staggered, native smoke is weekly, and obsolete path jobs are absent", () => {
   const nightly = loadWorkflow("nightly-training-audit.yml");
   const native = loadWorkflow("native-builds.yml");
-  assert.deepEqual(nightly.on.schedule.map(({ cron }) => cron), ["15 2 * * *", "17 0 * * *", "17 1 * * 0"]);
+  assert.deepEqual(
+    nightly.on.schedule.map(({ cron }) => cron),
+    ["15 2 * * *", "17 0 * * *", "17 1 * * 0"]
+  );
   assert.deepEqual(Object.keys(nightly.on).sort(), ["schedule", "workflow_dispatch"]);
   assert.ok(!Object.hasOwn(nightly.jobs, "paths"));
   assert.equal(nightly.jobs["record-training"].strategy["max-parallel"], 4);
@@ -171,6 +182,6 @@ test("repair intake covers main smoke and certification without admitting PR run
   assert.ok(!job.if.includes("pull_request"));
   assert.ok(job.steps.every((step) => !step.uses));
   const shell = job.steps.map((step) => step.run ?? "").join("\n");
-  assert.ok(shell.includes('Ignoring stale success on a previous main commit.'));
-  assert.ok(shell.includes('Scheduled security successes require lane-specific review'));
+  assert.ok(shell.includes("Ignoring stale success on a previous main commit."));
+  assert.ok(shell.includes("Scheduled security successes require lane-specific review"));
 });

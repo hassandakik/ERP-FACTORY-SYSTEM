@@ -21,6 +21,10 @@ import { NetProfitFormulaCard } from "./NetProfitFormulaCard";
 import { ErpCustomNetPositionView } from "./ErpCustomNetPositionView";
 import { API } from "@/lib/api/endpoints";
 
+const GC_DETAILS_LOADING = "Loading GC–LSHI voucher details.";
+const GC_DETAILS_UNAVAILABLE =
+  "GC–LSHI voucher details unavailable; the server report already includes the posted payable.";
+
 function useNetProfitReportAccess() {
   const { selectedCompany } = useCompany();
   const { data: currentUser, isPending: isUserPending } = useQuery<{ role?: string; currentRole?: string; id: string }>(
@@ -107,8 +111,8 @@ export default function NetProfitDetails() {
     );
   }
 
-  const { adjustment, gcAvailable, onUsTotal, netPos, netPositionLabel, rows } =
-    getErpNetPositionAdjustments(data, gcMovement.result?.netPayableUsd, fromDate);
+  const adjustments = getErpNetPositionAdjustments(data, gcMovement.result?.netPayableUsd, fromDate);
+  const { adjustment, gcAvailable, onUsTotal, netPos, netPositionLabel, rows } = adjustments;
   const { forUsTotal } = data;
   const isPositive = netPos >= 0;
   const adjustedReport = {
@@ -187,7 +191,7 @@ export default function NetProfitDetails() {
       informationalGroup={
         showGcMovement ? (
           <>
-            {showGcMovement && <GcLshiMovementRow result={gcMovement.result ?? undefined} isPending={gcMovement.isPending} fromDate={fromDate} />}
+            <GcLshiMovementRow result={gcMovement.result} isPending={gcMovement.isPending} fromDate={fromDate} />
             {informationalGroup}
           </>
         ) : (
@@ -243,7 +247,7 @@ export default function NetProfitDetails() {
 
       {showGcMovement && !gcAvailable && (
         <p role="status" className="text-xs text-warning-soft-foreground">
-          {gcMovement.isPending ? "Loading GC–LSHI voucher details." : "GC–LSHI voucher details unavailable; the server report already includes the posted payable."}
+          {gcMovement.isPending ? GC_DETAILS_LOADING : GC_DETAILS_UNAVAILABLE}
         </p>
       )}
       {/* ── Summary hero ── */}

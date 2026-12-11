@@ -959,7 +959,7 @@
           "maxActionable": 1377
         },
         "inventory-logistics": {
-          "maxActionable": 187
+          "maxActionable": 184
         },
         "other-client": {
           "maxActionable": 78
@@ -1171,7 +1171,7 @@
         "raw-export": {
           "client/src/components/erprunpayroll/useERPRunPayrollModel.ts": 1,
           "client/src/components/OfflineModePanel.tsx": 1,
-          "client/src/lib/containerExportEnhancements.ts": 1,
+          "client/src/lib/containerNoCostPdf.ts": 1,
           "client/src/pages/baleproducts/baleOrderSheetExport.ts": 2,
           "client/src/pages/factory/factorycustomerstatement/statementHelpers.ts": 1,
           "client/src/pages/factory/factorysettings/MhdViewManager.tsx": 1,
@@ -1373,7 +1373,6 @@
           "client/src/pages/factory/payroll-hub/FactoryEmployeePayrollTab.tsx": 1,
           "client/src/pages/factory/employees/FactoryEmployeesTable.tsx": 1,
           "client/src/pages/factory/payroll-hub/FactoryEmployeeWithdrawalsTab.tsx": 1,
-          "client/src/pages/factory/others/FactoryFinalizedSaleReturns.tsx": 1,
           "client/src/pages/factory/factoryimport/components/ManualEntryCard.tsx": 1,
           "client/src/pages/factory/factoryimport/components/OpeningStockImport.tsx": 1,
           "client/src/pages/factory/factoryimport/components/RawStockImport.tsx": 1,
@@ -1387,7 +1386,6 @@
           "client/src/pages/factory/factoryinvoiceloadingscan/FactoryInvoiceLoadingStartSessionCard.tsx": 1,
           "client/src/pages/factory/factoryinvoices/FactoryInvoicesSection.tsx": 1,
           "client/src/pages/factory/kpis/FactoryKpis.tsx": 3,
-          "client/src/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchCompareParts.tsx": 1,
           "client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchReport.tsx": 1,
           "client/src/pages/factory/bales-hub/FactoryMasterBales.tsx": 1,
           "client/src/pages/factory/monthly-production-matrix/FactoryMonthlyProductionMatrixSection.tsx": 1,
@@ -1501,7 +1499,6 @@
           "client/src/pages/poimport/SupplierParentCutoverReview.tsx": 2,
           "client/src/pages/poimport/SupplierTransferPreviewPanel.tsx": 1,
           "client/src/pages/pos/pos-components/InvoiceTemplate.tsx": 1,
-          "client/src/pages/pos/pos-components/LocationStockReportDialog.tsx": 1,
           "client/src/pages/pos/pos-components/POSDialogs.tsx": 1,
           "client/src/pages/pos/POSContainerDetailView.tsx": 1,
           "client/src/pages/pos/POSContainerTrackingSection.tsx": 1,
@@ -2213,7 +2210,7 @@
           "client/src/pages/factory/monthly-production-matrix/useFactoryMonthlyProductionMatrixRows.ts": 1,
           "client/src/pages/factory/pendingloadings/useFactoryPendingLoadingsData.ts": 1,
           "client/src/pages/factory/reprint-labels/useFactoryReprintLabelsState.ts": 1,
-          "client/src/pages/factory/dailyproductionreport/useFactoryShippingContainersData.ts": 3,
+          "client/src/pages/factory/dailyproductionreport/useFactoryShippingContainersData.ts": 2,
           "client/src/pages/factory/dailyproductionreport/useFactoryStatusBuilderSheetEditing.ts": 1,
           "client/src/pages/factory/stock-query-workspace/useFactoryStockQueryWorkspaceState.ts": 1,
           "client/src/pages/factory/supplier-statement/useFactorySupplierStatementState.tsx": 2,
@@ -2348,7 +2345,7 @@
           "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormMutations.ts": 1,
           "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormQueries.ts": 2,
           "client/src/pages/vouchers/stock-transfer-form/useStockTransferFormSubmit.ts": 2,
-          "client/src/pages/vouchers/useAccountBalance.ts": 12,
+          "client/src/pages/vouchers/useAccountBalance.ts": 3,
           "client/src/pages/vouchers/useVoucherFxWalletSelection.ts": 1,
           "client/src/pages/vouchers/useVoucherFxWallets.ts": 1,
           "client/src/pages/vouchers/useVoucherHandlers.ts": 1,

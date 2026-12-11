@@ -1,7 +1,7 @@
-import { sql } from "drizzle-orm";
 import { intercompanyAuditEvents } from "@shared/schema";
 import type { DbTransaction } from "../../../db";
 import { FREIGHT_HANDOVER_EVENT, freightHandoverKey } from "../../intercompany/historicalFreightAccount";
+import { firstUnboundFreightHandoverTrade } from "../../intercompany/freightHandoverBinding";
 import { assertTransactionCompanyScope } from "../../security/transactionCompanyScope";
 import { AccountMigrationConflict } from "./accountMigrationConflict";
 import type { StatementHandoverPreview } from "./statementHandoverPreview";
@@ -60,15 +60,16 @@ export async function recordFreightStatementHandoverTx(
     throw new AccountMigrationConflict(
       "This freight creditor already has a freight handover; it must not be handed over again."
     );
-  for (const tradeId of d.freight.tradeIds) {
-    const check = await tx.execute<{ ok: boolean }>(
-      sql`SELECT public.properties_freight_handover_ok(${event.id},${tradeId},${input.successorAccountId}) AS ok`
+  const unboundTradeId = await firstUnboundFreightHandoverTrade(
+    tx,
+    event.id,
+    d.freight.tradeIds,
+    input.successorAccountId
+  );
+  if (unboundTradeId !== null) {
+    throw new AccountMigrationConflict(
+      `Converted trade #${unboundTradeId} does not resolve to the successor freight account.`
     );
-    if (check.rows[0]?.ok !== true) {
-      throw new AccountMigrationConflict(
-        `Converted trade #${tradeId} does not resolve to the successor freight account.`
-      );
-    }
   }
   return event.id;
 }

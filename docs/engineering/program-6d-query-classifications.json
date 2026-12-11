@@ -7536,7 +7536,7 @@
       "orderingDependency": "The transaction's active tenant must be set before hashing the five protected history tables and must not switch until that company's aggregate completes."
     },
     {
-      "id": "P6D-5f410c510686",
+      "id": "P6D-fcab133b7717",
       "reviewedAt": "2026-12-11",
       "status": "transaction-order-dependency",
       "rationale": "Committed historical cash reversal locks each trade and verifies the exact original relationship/company pair before invoking the committed lifecycle check.",
@@ -7590,6 +7590,62 @@
       "status": "false-positive",
       "rationale": "Historical article correction chooses a single counterpart lookup after a bounded in-memory map of at most two historical identity events.",
       "falsePositiveReason": "The flagged fallback SELECT is outside mapped.map and is one branch of a ternary executed once, limited to three candidates to reject ambiguity. It is not inside a database-query loop."
+    },
+    {
+      "id": "P6D-bf1d7ceec40e",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Stock transfer revision approval locks the source inventory row (FOR UPDATE) for each positive change and refuses the approval when the locked quantity cannot cover the increase.",
+      "orderingDependency": "The row lock must be taken before the availability check and held until applyTransferRevisionDeltaTx moves the same row later in this transaction; rows are locked in the revision's change order, the same order the apply loop then mutates them. A stale prefetch or a separately ordered batch lock would let a concurrent posting change the quantity between check and apply."
+    },
+    {
+      "id": "P6D-beb0ce03c752",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Stock transfer revision approval locks the destination inventory row (FOR UPDATE) for each negative change and refuses the reduction when the locked destination quantity is too low.",
+      "orderingDependency": "Same lock-check-apply sequence as the source side: the destination row stays locked from the check until applyTransferRevisionDeltaTx reduces it in this transaction, in the same change order. Batching or prefetching the read would break that guarantee."
+    },
+    {
+      "id": "P6D-29c243b9ce34",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Linked receipt stock verification locks each original canonical receipt movement after the receipt items and inventory rows have been locked in stock item order, and compares the locked movement with the recorded stock image.",
+      "orderingDependency": "Items and inventory are locked ordered by stock_item_id; each movement is then locked in that same order before assertReceiptStockImage. The caller reverses or restores stock from these locked images in the same transaction, so the locks must be held in this deterministic order and not replaced with an unlocked batch read."
+    },
+    {
+      "id": "P6D-bbbeea4fbabf",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "After locking the item's movement and inventory row, verification checks that no later canonical movement or legacy inventory update touched that stock since the receipt.",
+      "orderingDependency": "The subsequent-use check is only meaningful once the inventory row and the original movement are locked (previous statements in the same iteration); it must run under those locks and before the correction posts, so it cannot be hoisted ahead of the per-item locks."
+    },
+    {
+      "id": "P6D-6ea131f53212",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Retail supplier purchase cost correction re-validates each legacy adjustment journal: it first asserts the voucher is editable (period and posting guards), then locks that journal's two voucher entries FOR UPDATE and checks they are a balanced inventory/adjustment pair.",
+      "orderingDependency": "For each journal the editability guard runs before its entries are locked, and the locked amounts feed legacyDelta, which must reconcile with current inventory value before the correction deletes and reposts. The number of legacy journals per receipt is small and the voucher-then-entries lock order matches the posting engine."
+    },
+    {
+      "id": "P6D-b01926c61dd8",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Linked receipt hold/restore reads each local charge voucher's date, scoped to the destination company, before flipping its optional flag; the list is only this receipt's own local charge vouchers (normally one or two).",
+      "orderingDependency": "Every voucher must be proven to exist in this company and its date checked against the closed-period guard before the single UPDATE flips the vouchers in the same transaction; a missing voucher must refuse the hold before any optional flag changes."
+    },
+    {
+      "id": "P6D-a188ddc06ce6",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "For each local charge voucher, public.erp_assert_accounting_date_open takes the company's shared closing lock and raises ACCOUNTING_PERIOD_CLOSED when the voucher date is inside a closed period.",
+      "orderingDependency": "The guard must run (and hold its shared advisory lock) before the optional flag is flipped in this transaction, so a concurrent period close cannot slip between the check and the write. The loop is bounded by the receipt's own local charge vouchers."
+    },
+    {
+      "id": "P6D-f8e4b75cdad9",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "Properties freight handover evaluates public.properties_freight_handover_ok (a STABLE, read-only SQL function) once per original trade of the handed-over freight account to prove every trade now resolves to the successor account.",
+      "orderingDependency": "The check reads the handover audit event inserted just above in the same transaction, so it must run after that insert and before commit; any unbound trade rolls back the whole handover. The statement-handover path performs the same proof in one set-based statement (server/services/intercompany/freightHandoverBinding.ts)."
     }
   ]
 }
