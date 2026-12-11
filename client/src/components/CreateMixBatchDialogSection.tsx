@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getSupplierRate } from "./CreateMixBatchDialogTypes";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function CreateMixBatchDialogSection({
   addSourceType,
@@ -32,6 +32,7 @@ export function CreateMixBatchDialogSection({
   | "setWeightInput"
   | "weightInput"
 >) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="space-y-4">
       <h3 className="font-medium">Add Sources</h3>

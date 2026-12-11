@@ -5,7 +5,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function EditMixBatchDialogContent({
   handleRemoveSource,
@@ -21,6 +21,7 @@ export function EditMixBatchDialogContent({
   | "originalSupplierRates"
   | "selectedSources"
 >) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="border rounded-md">
       <Table mobileLayout="cards">

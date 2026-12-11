@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function EditMixBatchDialogSection({
   addSourceType,
@@ -36,6 +36,7 @@ export function EditMixBatchDialogSection({
   | "setWeightInput"
   | "weightInput"
 >) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="space-y-3">
       <h3 className="font-medium">Sources</h3>
@@ -91,7 +92,7 @@ export function EditMixBatchDialogSection({
                 <SelectItem key={stock.supplierId!} value={stock.supplierId!.toString()}>
                   {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
                   {formatUsd(parseFloat(stock.costPerKgUsd || stock.costPerKg || "0"), 4)}
-                  /kg USD)
+                  /kg)
                 </SelectItem>
               ))}
               {(!availableSuppliers || availableSuppliers.length === 0) && (
@@ -156,6 +157,7 @@ export function EditMixBatchDialogMixSourceEditReview({
   ReturnType<typeof useEditMixBatchDialogState>,
   "setSourceEditReason" | "setSourceReview" | "sourceEditReason" | "sourceReview"
 >) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="space-y-3 rounded-md border border-border p-4" data-testid="mix-source-edit-review">
       <div>
@@ -211,7 +213,7 @@ export function EditMixBatchDialogMixSourceEditReview({
           </div>
           {sourceReview.estimatedDeltaUsd != null && (
             <p className="text-xs text-muted-foreground">
-              Estimated valuation difference: {formatUsd(Number(sourceReview.estimatedDeltaUsd), 0, 4)} USD. The server
+              Estimated valuation difference: {formatUsd(Number(sourceReview.estimatedDeltaUsd), 0, 4)}. The server
               recalculates the cost during the final transaction.
             </p>
           )}
@@ -234,6 +236,7 @@ export function EditMixBatchDialogMixBatchRecordedValuation({
   ReturnType<typeof useEditMixBatchDialogState>,
   "currentSources" | "recordedBatchCost" | "savedSourceDifference"
 >) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="rounded-md border border-border p-4 space-y-2" data-testid="mix-batch-recorded-valuation">
       <p className="text-sm font-semibold">Recorded Historical Valuation</p>

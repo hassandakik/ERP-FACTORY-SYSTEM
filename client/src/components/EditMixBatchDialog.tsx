@@ -13,10 +13,11 @@ import {
   EditMixBatchDialogMixSourceEditReview,
   EditMixBatchDialogSection,
 } from "./EditMixBatchDialogSection";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { EditMixBatchDialogContent } from "./EditMixBatchDialogContent";
 
 export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
+  const formatUsd = useDisplayUsdFormatter();
   const {
     addSourceType,
     availableBatchesForSource,

@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -49,6 +50,7 @@ export function AddToBatchDialog({
   addToBatchMutation,
   wrapAdminAction,
 }: AddToBatchDialogProps) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const [addToBatchTargetId, setAddToBatchTargetId] = useState("");
   const [addToBatchKg, setAddToBatchKg] = useState("");
   const [addToBatchCost, setAddToBatchCost] = useState("");
@@ -134,7 +136,7 @@ export function AddToBatchDialog({
                 {activeBatches.map((b) => (
                   <SelectItem key={b.id} value={b.id.toString()}>
                     {b.name || b.batchCode} — {formatNumber(parseFloat(b.remainingKg))} kg @ $
-                    {parseFloat(b.costPerKg).toFixed(4)}/kg
+                    {formatDisplayUsd(b.costPerKg, 4)}/kg
                   </SelectItem>
                 ))}
                 {activeBatches.length === 0 && (

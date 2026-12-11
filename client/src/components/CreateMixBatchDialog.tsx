@@ -9,10 +9,11 @@ import { MIX_BATCH_TARGET_OPTIONS } from "@/pages/factory/production-raw-stock/m
 import type { CreateMixBatchDialogProps } from "./CreateMixBatchDialogTypes";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
 import { CreateMixBatchDialogSection } from "./CreateMixBatchDialogSection";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { CreateMixBatchDialogContent } from "./CreateMixBatchDialogContent";
 
 export function CreateMixBatchDialog(props: CreateMixBatchDialogProps) {
+  const formatUsd = useDisplayUsdFormatter();
   const {
     activeBatchesForTopup,
     addSourceType,
