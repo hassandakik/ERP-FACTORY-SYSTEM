@@ -7548,5 +7548,10 @@
     "en": "Sales cost field difference · six lines",
     "ar": "فرق حقل تكلفة المبيعات · ستة أسطر",
     "fr": "Écart du champ coût des ventes · six lignes"
+  },
+  {
+    "en": "Supplier source",
+    "ar": "مصدر المورد",
+    "fr": "Source fournisseur"
   }
 ]
