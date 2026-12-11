@@ -105,7 +105,7 @@ export async function monthlyBaleFacet(source: SQL, view: MonthlyBaleView, produ
   const { field, search, offset } = request.facet!;
   const expr = expression(field, view, product);
   const where = whereFor(request.headers, view, product, field);
-  const sort = monthlyBaleHeaderKinds[field] === "text" ? sql`LOWER(value::text) NULLS LAST, value` : sql`value`;
+  const sort = monthlyBaleHeaderKinds[field] === "text" ? sql`LOWER(facets.value::text) NULLS LAST, facets.value` : sql`facets.value`;
   const result = await db.execute(sql`
     WITH report_rows AS (${reportRows(source, view)}), facets AS (
       SELECT DISTINCT ${expr} AS value FROM report_rows WHERE ${where}
