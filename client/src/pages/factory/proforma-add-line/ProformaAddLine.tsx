@@ -6,12 +6,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/ui/search-field";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useProformaAddLineState } from "./useProformaAddLineState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { ghostIcon } from "../shared/proformaA11y";
 
 export default function ProformaAddLine() {
+  const formatUsd = useDisplayUsdFormatter();
   const {
     allItems,
     refetchItems,
@@ -255,7 +256,7 @@ export default function ProformaAddLine() {
                 />
               </div>
               <div className="flex-1">
-                <label className="text-xs font-medium mb-1 block text-muted-foreground">Price per bale</label>
+                <label className="text-xs font-medium mb-1 block text-muted-foreground">Price per bale (USD)</label>
                 <NumericInput
                   step="0.01"
                   placeholder="0.00"

@@ -6,7 +6,8 @@ import { DataTable } from "@/components/ui/data-table";
 import { ExternalLink, Ship } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
 const useView = scopedHistoryViewState("factory-container-tracking");
@@ -54,6 +55,7 @@ function InvoiceStatus({ status }: { status: string }) {
 }
 
 export default function FactoryContainerTracking() {
+  const projection = useUsdReportProjection();
   const [search, setSearch] = useView("search", "");
 
   const {
@@ -94,9 +96,10 @@ export default function FactoryContainerTracking() {
             { header: "Customer", value: (row) => row.customerName },
             { header: "Invoice", value: (row) => row.invoiceNumber },
             {
-              header: "Cost (USD)",
-              value: (row) => (row.grandTotal ? parseFloat(row.grandTotal) : null),
-              type: "number",
+              header: `Cost (${projection.currencyCode})`,
+              value: (row) => projection.amount(row.grandTotal),
+              type: "money",
+              numberFormatOptions: { currencyCode: projection.currencyCode },
             },
             { header: "ETA", value: (row) => (row.eta ? fmtDate(row.eta) : null) },
             { header: "Invoice Status", value: (row) => INVOICE_STATUS_LABELS[row.status] ?? row.status },
@@ -164,13 +167,13 @@ export default function FactoryContainerTracking() {
             },
             {
               id: "cost",
-              header: "Cost (USD)",
+              header: `Cost (${projection.currencyCode})`,
               numeric: true,
               className: "text-sm",
               cellProps: (row) => ({ "data-testid": `text-cost-${row.id}` }),
               cell: (row) =>
                 row.grandTotal ? (
-                  formatUsd(parseFloat(row.grandTotal), 0, 2)
+                  formatProjectedUsd(projection, row.grandTotal, 0, 2)
                 ) : (
                   <span className="text-muted-foreground">—</span>
                 ),

@@ -10,10 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/formatNumber";
 import type { BadgeVariant, DaybookEntry, DisplayDate, PayrollSummary } from "./types";
 import { apiNumber } from "./types";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
-
-const usd = (value: number) => formatUsd(value, 0, 2);
 
 export function PayrollPaymentView({
   entry,
@@ -28,6 +26,8 @@ export function PayrollPaymentView({
   badgeVariant: BadgeVariant;
   badgeClass: string | undefined;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  const usd = (value: number) => formatDisplayUsd(value, 0, 2);
   const p = payrollSummary;
   const n = apiNumber;
 

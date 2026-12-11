@@ -12,10 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/formatNumber";
 import type { DaybookEntry, DisplayDate, MixBatchDetail, MixBatchSource, Navigate } from "./types";
 import { apiNumber } from "./types";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
-
-const usd = (value: number) => formatUsd(value, 0, 2);
 
 export function MixBatchView({
   entry,
@@ -32,6 +30,8 @@ export function MixBatchView({
   mixBatchSources: MixBatchSource[];
   onNavigate: Navigate;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  const usd = (value: number) => formatDisplayUsd(value, 0, 2);
   const mb = mixBatchDetail;
   const totalKg = mb ? apiNumber(mb.totalWeightKg || "0") : 0;
   const totalCost = mb ? apiNumber(mb.totalCost || "0") : 0;

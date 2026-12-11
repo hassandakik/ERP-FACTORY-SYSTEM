@@ -13,6 +13,8 @@ import { currencySymbol } from "../daybookUtils";
 import type { ContainerImportDetail, DaybookEntry, DisplayDate, Navigate, SupplierBalance } from "./types";
 import { apiNumber } from "./types";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function ContainerImportView({
@@ -30,6 +32,7 @@ export function ContainerImportView({
   formatDisplayDate: DisplayDate;
   onNavigate: Navigate;
 }) {
+  const projection = useUsdReportProjection();
   const c = containerDetail;
   const csym = c ? currencySymbol(c.currencyCode || "USD") : "$";
   const fx = c ? apiNumber(c.fxRateToUsd || "1") || 1 : 1;
@@ -64,7 +67,7 @@ export function ContainerImportView({
                   {balanceUsd !== null && (
                     <p className="text-sm text-muted-foreground mt-0.5">
                       Balance:{" "}
-                      <span className="font-mono font-medium text-foreground">{formatUsd(balanceUsd, 0, 2)}</span>
+                      <span className="font-mono font-medium text-foreground">{formatProjectedUsd(projection, balanceUsd, 0, 2)}</span>
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground mt-0.5">Container: {c.containerNumber}</p>
@@ -186,6 +189,11 @@ export function ContainerImportView({
                     </div>
                     {c.currencyCode !== "USD" && grandTotalUsd > 0 && (
                       <div className="text-xs text-muted-foreground font-normal">{formatUsd(grandTotalUsd, 0, 2)}</div>
+                    )}
+                    {projection.currencyCode !== "USD" && projection.currencyCode !== (c.currencyCode || "USD") && grandTotalUsd > 0 && (
+                      <div className="text-xs text-muted-foreground font-normal">
+                        View equivalent: {formatProjectedUsd(projection, grandTotalUsd, 0, 2)}
+                      </div>
                     )}
                   </td>
                 </tr>

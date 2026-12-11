@@ -20,7 +20,7 @@ import { useFactorySheetsAndSacksState, type EmbeddablePageProps } from "./useFa
 import { FactorySheetsAndSacksCardSection } from "./FactorySheetsAndSacksCardSection";
 import { FactorySheetsAndSacksSection } from "./FactorySheetsAndSacksSection";
 import { FactoryHubAccessState } from "../FactoryHubAccessState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Optional workflows should not extend the initial stock tab's JavaScript load.
 const ItemFormDialog = lazy(() =>
   import("./components/ItemFormDialog").then((module) => ({ default: module.ItemFormDialog }))
@@ -37,6 +37,7 @@ const MovementLog = lazy(() =>
 
 /** `embedded`: rendered as the Overview hub "Sheets & Sacks" tab, whose PageHeader already titles the page. */
 export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
+  const formatUsd = useDisplayUsdFormatter();
   const {
     accessReady,
     companyId,

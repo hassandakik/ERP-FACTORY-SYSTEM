@@ -9,6 +9,7 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { ApiListRow, AuthMe } from "@shared/apiTypes";
 import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { PERIODS, MONTH_NAMES, getDateRange, type Period } from "./useNetProfitReportStateGetDateRange";
 import { API } from "@/lib/api/endpoints";
@@ -20,6 +21,7 @@ export function formatAmount(n: number) {
 }
 
 function AmountCell({ value, alwaysGreen }: { value: number; alwaysGreen?: boolean }) {
+  const displayAmount = useDisplayUsdFormatter();
   const isNeg = value < 0;
   const color = alwaysGreen
     ? "text-success-soft-foreground"
@@ -29,7 +31,7 @@ function AmountCell({ value, alwaysGreen }: { value: number; alwaysGreen?: boole
   return (
     <span className={color}>
       {isNeg ? "-" : ""}
-      {formatAmount(Math.abs(value))}
+      {displayAmount(Math.abs(value), 0)}
     </span>
   );
 }
@@ -47,12 +49,13 @@ export function KpiCard({
   color: string;
   isProfit?: boolean;
 }) {
+  const displayAmount = useDisplayUsdFormatter();
   const isNeg = value < 0;
   return (
     <StatCard
       compact
       title={title}
-      value={`${isNeg ? "-" : ""}${formatAmount(Math.abs(value))}`}
+      value={`${isNeg ? "-" : ""}${displayAmount(Math.abs(value), 0)}`}
       icon={icon}
       tone={statToneFromClass(color)}
       valueTone={isProfit ? (isNeg ? "destructive" : "success") : "default"}
@@ -73,6 +76,7 @@ export function AccountSection({
   type: "income" | "expense";
   badgeColor: string;
 }) {
+  const formatAmount = useDisplayUsdFormatter();
   const [open, setOpen] = useState(false);
   const filteredAccounts = accounts.filter((a) => a.debit !== 0 || a.credit !== 0);
 
@@ -96,7 +100,7 @@ export function AccountSection({
               type === "income" ? "text-success-soft-foreground" : "text-destructive-soft-foreground"
             }`}
           >
-            {formatAmount(Math.abs(total))}
+            {formatAmount(Math.abs(total), 0)}
           </span>
         </div>
       </CollapsibleTrigger>
@@ -118,8 +122,8 @@ export function AccountSection({
                 {filteredAccounts.map((acc, i: number) => (
                   <tr key={i} className="border-t">
                     <td className="px-3 py-2 text-foreground">{acc.name}</td>
-                    <td className="px-3 py-2 text-end text-muted-foreground">{formatAmount(acc.debit)}</td>
-                    <td className="px-3 py-2 text-end text-muted-foreground">{formatAmount(acc.credit)}</td>
+                    <td className="px-3 py-2 text-end text-muted-foreground">{formatAmount(acc.debit, 0)}</td>
+                    <td className="px-3 py-2 text-end text-muted-foreground">{formatAmount(acc.credit, 0)}</td>
                     <td className="px-3 py-2 text-end font-medium">
                       <AmountCell value={acc.balance} alwaysGreen={type === "income"} />
                     </td>
