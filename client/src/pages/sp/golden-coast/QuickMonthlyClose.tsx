@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * Compact Phase 11 action for the SP Reports page.
  *
@@ -43,6 +44,7 @@ function monthLabel(periodMonth: string): string {
 }
 
 export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: string; companyKey: CompanyKey }) {
+  const displayAmount = useDisplayUsdFormatter();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const queryClient = useQueryClient();
@@ -165,15 +167,15 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
           <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div>
               <span className="text-muted-foreground">{releaseDebtEnglish("Net profit / loss")}</span>
-              <p className="font-semibold tabular-nums">{money(phase11.plan.netProfitLossUsd)}</p>
+              <p className="font-semibold tabular-nums">{money(phase11.plan.netProfitLossUsd)}<span className="block text-xs text-muted-foreground">Display: {displayAmount(Number(phase11.plan.netProfitLossUsd))}</span></p>
             </div>
             <div>
               <span className="text-muted-foreground">{releaseDebtEnglish("Fresh Start share")}</span>
-              <p className="font-semibold tabular-nums">{money(phase11.plan.freshStartShareUsd)}</p>
+              <p className="font-semibold tabular-nums">{money(phase11.plan.freshStartShareUsd)}<span className="block text-xs text-muted-foreground">Display: {displayAmount(Number(phase11.plan.freshStartShareUsd))}</span></p>
             </div>
             <div>
               <span className="text-muted-foreground">{releaseDebtEnglish("Hassan share")}</span>
-              <p className="font-semibold tabular-nums">{money(phase11.plan.hassanShareUsd)}</p>
+              <p className="font-semibold tabular-nums">{money(phase11.plan.hassanShareUsd)}<span className="block text-xs text-muted-foreground">Display: {displayAmount(Number(phase11.plan.hassanShareUsd))}</span></p>
             </div>
           </div>
         ) : null}

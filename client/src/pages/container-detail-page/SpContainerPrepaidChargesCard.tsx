@@ -1,10 +1,11 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./SpContainerDetailView.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fmt2 } from "./useSpContainerDetailViewState";
 import type { SpContainerDetail } from "@/pages/containers/types";
 
 export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail }) {
+  const fmt2 = useDisplayUsdFormatter();
   return (
     <Card>
       <CardHeader className="px-4 pt-4 pb-2">
@@ -16,7 +17,7 @@ export function SpContainerPrepaidChargesCard({ spc }: { spc: SpContainerDetail 
             <TableRow>
               <TableHead>Type</TableHead>
               <TableHead>Description</TableHead>
-              <TableHead className="text-end">Amount (USD)</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
               <TableHead>Date</TableHead>
             </TableRow>
           </TableHeader>

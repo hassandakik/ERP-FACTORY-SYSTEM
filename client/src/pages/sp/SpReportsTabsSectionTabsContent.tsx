@@ -1,10 +1,11 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./SpReportsTabsSection.tsx
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TabsContent } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
 import { QuickMonthlyClose } from "./golden-coast/QuickMonthlyClose";
-import { fmt, useSpReportsState } from "./useSpReportsState";
+import { useSpReportsState } from "./useSpReportsState";
 import { PeriodFilter } from "@/components/ui/period-filter";
 
 export function SpReportsTabsSectionTabsContent({
@@ -80,6 +81,7 @@ export function SpReportsTabsSectionTabsContent({
   | "splitsLoading"
   | "startDate"
 >) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <TabsContent value="profit" className="mt-4 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">

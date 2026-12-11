@@ -1,6 +1,6 @@
 // Extracted from ./SpContainerDetailView.tsx
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fmt2, fmt4 } from "./useSpContainerDetailViewState";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { formatNumber } from "@/lib/format/numbers";
 
@@ -13,11 +13,13 @@ export function SpContainerDetailItemsTable({
   baseCostAfterDiscount: number;
   discountFactor: number;
 }) {
+  const fmt2 = useDisplayUsdFormatter();
+  const fmt4 = (value: number) => fmt2(value, 4);
   return (
     <div className="rounded-lg border bg-card overflow-hidden">
       <div className="flex justify-between bg-muted/40 px-4 py-3 text-sm font-semibold">
         <span>
-          {spc.invoiceNumber} <span className="text-muted-foreground font-normal ms-2">USD</span>
+          {spc.invoiceNumber} <span className="text-muted-foreground font-normal ms-2">Invoice currency: USD</span>
         </span>
         <span className="tabular-nums">{fmt2(baseCostAfterDiscount)}</span>
       </div>

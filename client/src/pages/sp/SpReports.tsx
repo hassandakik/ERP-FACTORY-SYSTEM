@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,10 +11,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { fmt, useSpReportsState } from "./useSpReportsState";
+import { useSpReportsState } from "./useSpReportsState";
 import { SpReportsTabsSection } from "./SpReportsTabsSection";
 
 export default function SpReports() {
+  const fmt = useDisplayUsdFormatter();
   const {
     accounts,
     completeMonth,
