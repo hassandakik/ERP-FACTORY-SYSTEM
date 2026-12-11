@@ -35,7 +35,7 @@ describe("Net Profit detail period requests", () => {
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/stats/net-profit?stockAdjustments=1&reconcile=1&toDate=2024-03-31"]);
     closing.resolve(Response.json({ netProfit: 120 }));
     expect((await snapshots).map((x) => x?.netProfit)).toEqual([120, 100]);
-    expect(fetch.mock.calls[1][0]).toBe("/api/stats/net-profit?stockAdjustments=1&reconcile=1&toDate=2024-02-29");
+    expect(fetch.mock.calls[1][0]).toBe("/api/stats/net-profit?stockAdjustments=1&reconcile=1&baselineOpening=1&toDate=2024-02-29");
   });
 
   it("skips the opening snapshot when the closing read fails", async () => {
