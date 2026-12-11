@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { SackProfitMetrics, SackProfitReport } from "@shared/retailSackProfitability";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +16,7 @@ import { retailCatalog } from "@/i18n/catalog/retail";
 type ResultsProps = { view: ProfitReportView; data: SackProfitReport };
 
 function InventorySummary({ summary }: { summary: SackProfitMetrics }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const { t } = useModuleTranslation(retailCatalog);
 
   return (
@@ -26,7 +28,7 @@ function InventorySummary({ summary }: { summary: SackProfitMetrics }) {
         {t("retail.retailSackProfitResults.remaining")} <strong>{reportNumber(summary.remainingQuantity)}</strong>
       </span>
       <span>
-        {t("retail.retailSackProfitResults.remainingInventory")} <strong>${reportNumber(summary.remainingCost)}</strong>
+        {t("retail.retailSackProfitResults.remainingInventory")} <strong>{formatDisplayUsd(summary.remainingCost, 2)}</strong>
       </span>
       <span>
         {t("retail.retailSackProfitResults.inTransit")} <strong>{reportNumber(summary.inTransitQuantity)}</strong>
@@ -34,7 +36,7 @@ function InventorySummary({ summary }: { summary: SackProfitMetrics }) {
       <span>
         {t("retail.retailSackProfitResults.writtenOff")}{" "}
         <strong>
-          {reportNumber(summary.lostQuantity)} · ${reportNumber(summary.lossCost)}
+          {reportNumber(summary.lostQuantity)} · {formatDisplayUsd(summary.lossCost, 2)}
         </strong>
       </span>
     </div>
@@ -170,7 +172,7 @@ export function RetailSackProfitResults({ view }: { view: ProfitReportView }) {
       </div>
       <ComparisonTable view={view} data={data} />
       <ResultPagination view={view} data={data} />
-      <p className="text-xs text-muted-foreground">{t("retail.retailSackProfitResults.allAmountsInUsdNetSales")}</p>
+      <p className="text-xs text-muted-foreground">Amounts are display equivalents of USD records. Net sales exclude tax and include refunds. COGS includes damaged returns that were never restocked. Remaining inventory includes pieces in transit. Totals cover every matching row.</p>
     </>
   );
 }

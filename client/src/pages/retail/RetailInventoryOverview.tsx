@@ -1,6 +1,7 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Boxes, Coins, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { money, type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
+import { type Location, type RetailCatalogOverview } from "./retailInventoryTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
@@ -21,11 +22,12 @@ export function RetailInventoryOverview({
   loading: boolean;
   failed: boolean;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
 const { t } = useModuleTranslation(retailCatalog);
 
   const metrics = [
     { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-warning-soft-foreground bg-warning-soft" },
-    { label: "Inventory value (cost)", value: overview && "$" + money(overview.inventoryValue), icon: Coins, tone: "text-success-soft-foreground bg-success-soft" },
+    { label: "Inventory value (cost)", value: overview && formatDisplayUsd(overview.inventoryValue, 2), icon: Coins, tone: "text-success-soft-foreground bg-success-soft" },
   ];
   return (
     <section className="space-y-3" aria-label={t("retail.retailInventoryOverview.companyInventoryOverview")}>
@@ -72,7 +74,7 @@ const { t } = useModuleTranslation(retailCatalog);
                   {overview ? units(stock?.stockUnits ?? 0) + " units" : "—"}
                 </span>
                 <span className="block break-words text-xs font-medium tabular-nums text-success-soft-foreground">
-                  {overview ? "$" + money(stock?.inventoryValue ?? 0) : "—"}
+                  {overview ? formatDisplayUsd(stock?.inventoryValue ?? 0, 2) : "—"}
                 </span>
               </button>
             );

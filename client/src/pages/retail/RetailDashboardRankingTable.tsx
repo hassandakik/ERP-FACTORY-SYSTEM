@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./RetailDashboard.tsx to keep that module under the source-size cap.
 import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -123,6 +124,7 @@ export function RankingTable({
   label: (row: DashboardRow) => string;
   showProfit?: boolean;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -144,14 +146,14 @@ export function RankingTable({
               header: "Revenue",
               numeric: true,
               value: (row) => row.revenue,
-              format: (value) => money(value as number | undefined),
+              format: (value) => formatDisplayUsd((value as number | undefined) ?? 0, 2),
             },
             showProfit && {
               id: "profit",
               header: "Profit",
               numeric: true,
               value: (row) => row.profit,
-              format: (value) => money(value as number | undefined),
+              format: (value) => formatDisplayUsd((value as number | undefined) ?? 0, 2),
             },
           ]}
           rows={rows}

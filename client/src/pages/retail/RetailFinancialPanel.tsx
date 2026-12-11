@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Save } from "lucide-react";
@@ -87,6 +88,7 @@ function RetailFinancialReconciliationCard({
   summary: Reconciliation["summary"] | undefined;
   problems: ReconciliationRow[];
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const { t, tNode } = useModuleTranslation(retailCatalog);
   return (
     <Card>
@@ -136,9 +138,9 @@ function RetailFinancialReconciliationCard({
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">
                       {tNode("retail.retailFinancialPanel.salePaidRefunds", {
-                        totalAmount: row.totalAmount.toFixed(2),
-                        payments: row.payments.toFixed(2),
-                        refunds: row.refunds.toFixed(2),
+                        totalAmount: formatDisplayUsd(row.totalAmount, 2),
+                        payments: formatDisplayUsd(row.payments, 2),
+                        refunds: formatDisplayUsd(row.refunds, 2),
                       })}
                       {row.accountingMissing ? " · accounting missing" : ""}
                       {row.paymentMismatch ? " · payment mismatch" : ""}

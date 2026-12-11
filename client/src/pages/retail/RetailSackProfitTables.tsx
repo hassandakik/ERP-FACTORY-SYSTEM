@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { ReactNode } from "react";
 import type {
   SackProfitGroup,
@@ -15,8 +16,6 @@ export function reportNumber(value: string | number) {
   const [whole, fraction] = String(value).split(".");
   return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (fraction ? "." + fraction : "");
 }
-const dollars = (value: string) =>
-  value.startsWith("-") ? "-$" + reportNumber(value.slice(1)) : "$" + reportNumber(value);
 const pct = (value: string | null) => (value === null ? "—" : reportNumber(value) + "%");
 const profitColour = (value: string) =>
   Number(value) > 0
@@ -26,6 +25,7 @@ const profitColour = (value: string) =>
       : undefined;
 
 export function ProfitSummary({ totals }: { totals: SackProfitMetrics }) {
+  const dollars = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
       {[
@@ -67,7 +67,9 @@ const measures: [string, keyof SackProfitMetrics][] = [
   ["Loss cost", "lossCost"],
 ];
 
-function measureText(metrics: SackProfitMetrics, key: keyof SackProfitMetrics) {
+const moneyMeasures = new Set<keyof SackProfitMetrics>(["originalCost", "salesRevenue", "costOfGoodsSold", "grossProfit", "remainingCost", "lossCost"]);
+function measureText(metrics: SackProfitMetrics, key: keyof SackProfitMetrics, formatAmount: (amount: string | number) => string) {
+  if (moneyMeasures.has(key)) return formatAmount(metrics[key] as string | number);
   return key === "sellThroughPct" || key === "grossMarginPct"
     ? pct(metrics[key])
     : reportNumber(metrics[key] as string | number);
@@ -85,6 +87,7 @@ function ProfitTable({
   rows: DataRow[];
   totals: SackProfitMetrics;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const columns: DataTableColumn<DataRow>[] = [
     {
       id: "label",
@@ -100,8 +103,8 @@ function ProfitTable({
       header: label,
       numeric: true,
       className: (row) => (key === "grossProfit" ? profitColour(row.metrics.grossProfit) : undefined),
-      cell: (row) => measureText(row.metrics, key),
-      footer: measureText(totals, key),
+      cell: (row) => measureText(row.metrics, key, formatDisplayUsd),
+      footer: measureText(totals, key, formatDisplayUsd),
       footerClassName: cn("font-semibold", key === "grossProfit" && profitColour(totals.grossProfit)),
     })),
   ];
@@ -202,6 +205,7 @@ export function GroupComparison({
 }
 
 export function ItemProfit({ items, totals }: { items: SackProfitItem[]; totals: SackProfitMetrics }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const { t } = useModuleTranslation(retailCatalog);
 
   return (
@@ -221,7 +225,7 @@ export function ItemProfit({ items, totals }: { items: SackProfitItem[]; totals:
                 item.sku,
                 item.barcode,
                 item.category,
-                "Intake price $" + reportNumber(item.sellingPrice),
+                "Intake price " + formatDisplayUsd(item.sellingPrice, 2),
               ]
                 .filter(Boolean)
                 .join(" · ")}

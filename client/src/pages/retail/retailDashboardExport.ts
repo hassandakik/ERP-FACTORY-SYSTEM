@@ -5,7 +5,8 @@ export function rankingSheet(
   name: string,
   rows: DashboardRow[],
   label: (row: DashboardRow) => string,
-  showProfit = false
+  showProfit = false,
+  projection?: { currencyCode: string; amount: (value: number | undefined) => number | null }
 ): RowsExportSheet<DashboardRow> {
   return {
     name,
@@ -13,8 +14,8 @@ export function rankingSheet(
     columns: [
       { header: "Name", value: label },
       { header: "Qty", value: (row) => row.quantity, type: "number" },
-      { header: "Revenue", value: (row) => row.revenue, type: "number" },
-      ...(showProfit ? [{ header: "Profit", value: (row: DashboardRow) => row.profit, type: "number" as const }] : []),
+      { header: "Revenue", value: (row) => projection ? projection.amount(row.revenue) : row.revenue, type: "money", numberFormatOptions: { currencyCode: projection?.currencyCode ?? "USD" } },
+      ...(showProfit ? [{ header: "Profit", value: (row: DashboardRow) => projection ? projection.amount(row.profit) : row.profit, type: "money" as const, numberFormatOptions: { currencyCode: projection?.currencyCode ?? "USD" } }] : []),
     ],
   };
 }
