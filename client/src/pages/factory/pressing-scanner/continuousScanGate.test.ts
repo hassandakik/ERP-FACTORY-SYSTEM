@@ -29,6 +29,18 @@ describe("ContinuousScanGate", () => {
     expect(gate.frame("REF300208", 13600)).toBe("REF300208");
   });
 
+  it("does not re-arm a loading override after a brief camera decoding dropout", () => {
+    const gate = new ContinuousScanGate(1200, 2, 600);
+    expect(gate.frame("REF300208", 10000)).toBe("REF300208");
+    expect(gate.frame(null, 11500)).toBeNull();
+    expect(gate.frame(null, 11600)).toBeNull();
+    expect(gate.frame("REF300208", 11700)).toBeNull();
+    expect(gate.frame(null, 12000)).toBeNull();
+    expect(gate.frame(null, 12600)).toBeNull();
+    expect(gate.frame("REF300208", 12700)).toBe("REF300208");
+    expect(gate.frame("REF300209", 12710)).toBe("REF300209");
+  });
+
   it("suppresses manual-entry bounces but accepts different codes", () => {
     const gate = new ContinuousScanGate();
     expect(gate.manual("REF300208", 1000)).toBe("REF300208");

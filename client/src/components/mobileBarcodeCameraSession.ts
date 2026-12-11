@@ -14,6 +14,7 @@ export interface MobileBarcodeCameraBindings {
   trackRef: RefObject<MediaStreamTrack | null>;
   disabledRef: RefObject<boolean>;
   scanHandler: RefObject<(barcode: string) => void>;
+  requireStableRescan?: boolean;
   setError: (message: string) => void;
   setLastDetected: (code: string) => void;
   setTorchAvailable: (available: boolean) => void;
@@ -62,7 +63,7 @@ function handleTrackEnded(session: CameraSession) {
 async function decodeFrame(session: CameraSession, video: HTMLVideoElement, decoder: CameraBarcodeDecoder) {
   try {
     const matches = await decoder.detect(video);
-    if (session.canceled) return;
+    if (session.canceled || session.bindings.disabledRef.current) return;
     const code = session.gate.frame(matches.find((match) => match.rawValue?.trim())?.rawValue, Date.now());
     if (code) {
       session.bindings.setLastDetected(code);
@@ -202,7 +203,9 @@ export function runMobileBarcodeCameraSession(bindings: MobileBarcodeCameraBindi
     videoElement: bindings.videoRef.current,
     // Re-presenting the same retail item should count again after a brief removal;
     // suppress duplicate frames while leaving different barcodes immediately scannable.
-    gate: new ContinuousScanGate(1200, 2),
+    // A loading rejection arms a second-scan override. Do not treat a short
+    // decoding dropout on the same stationary barcode as a second scan.
+    gate: new ContinuousScanGate(1200, 2, bindings.requireStableRescan ? 600 : 0),
     onTrackEnded: () => handleTrackEnded(session),
   };
   const onSuspend = () => {

@@ -14,6 +14,8 @@ export interface MobileBarcodeScannerProps {
   feedback?: CameraScanFeedback | null;
   onScan: (barcode: string) => void;
   disabled?: boolean;
+  /** Loading overrides require a deliberate second camera presentation. */
+  requireStableRescan?: boolean;
   /** A page's existing manual/hardware handler is always the authority. */
   className?: string;
 }
@@ -22,7 +24,8 @@ export function useMobileBarcodeScannerState({
   onScan,
   disabled = false,
   feedback = null,
-}: Pick<MobileBarcodeScannerProps, "onScan" | "disabled" | "feedback">) {
+  requireStableRescan = false,
+}: Pick<MobileBarcodeScannerProps, "onScan" | "disabled" | "feedback" | "requireStableRescan">) {
   // Shared scanner: tolerate rendering outside the language provider.
   const language = useOptionalApplicationLanguage()?.language ?? "en";
   const [open, setOpen] = useState(false);
@@ -58,13 +61,14 @@ export function useMobileBarcodeScannerState({
       trackRef,
       disabledRef,
       scanHandler,
+      requireStableRescan,
       setError,
       setLastDetected,
       setTorchAvailable,
       setTorchOn,
       setOpen,
     });
-  }, [open, retryAttempt]);
+  }, [open, retryAttempt, requireStableRescan]);
 
   const toggleTorch = () => toggleCameraTorch(trackRef.current, torchOn, setTorchOn, setTorchAvailable);
   return {
