@@ -4,10 +4,12 @@ import { getOfflineReadGrant } from "@/lib/offline/offlineReadCacheFindColdStart
 import { openColdStartTicket, parseVerifiedIdentityResponses } from "@/lib/offline/saveVerifiedOfflineReadBatchHelpers";
 import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secureSnapshotVault";
 import { enterOfflineSavedWorkspace } from "@/lib/offline/coldStartState";
+import { OfflineStockQuery } from "@/pages/stock-query/OfflineStockQuery";
+import { isOfflineStockQueryRoute, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type SavedRead = { label: string; body: string; cachedAt: number; expiresAt: number };
+type SavedRead = SavedStockQueryRead;
 type Workspace = { ticket: OfflineColdStartTicket; name: string; reads: SavedRead[]; expiresAt: number };
 
 async function availableTickets() {
@@ -70,8 +72,20 @@ async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string)
       if (row.key.startsWith("page:v1:")) {
         const envelope = JSON.parse(plain);
         const representation = JSON.parse(envelope.representation);
-        if (typeof representation[1] !== "string" || typeof envelope.body !== "string") continue;
-        reads.push({ label: representation[1], body: envelope.body, cachedAt: row.cachedAt, expiresAt: row.expiresAt });
+        if (
+          typeof representation[0] !== "string" ||
+          typeof representation[1] !== "string" ||
+          typeof envelope.body !== "string"
+        )
+          continue;
+        reads.push({
+          page: representation[0],
+          label: representation[1],
+          variants: representation[2],
+          body: envelope.body,
+          cachedAt: row.cachedAt,
+          expiresAt: row.expiresAt,
+        });
       } else if (
         row.cachedAt === grant.preparedAt &&
         row.expiresAt === grant.expiresAt &&
@@ -199,7 +213,8 @@ export function OfflineSavedWorkspace() {
       clearInterval(timer);
     };
   }, [workspace?.ticket]);
-  const read = workspace?.reads[index];
+  const stockQuery = isOfflineStockQueryRoute(window.location.pathname, window.location.search);
+  const read = stockQuery ? undefined : workspace?.reads[index];
   let rows: Record<string, unknown>[] = [];
   let raw = "";
   if (read && read.expiresAt > Math.max(now, Date.now())) {
@@ -269,52 +284,68 @@ export function OfflineSavedWorkspace() {
           >
             Lock / switch company
           </Button>
-          <select
-            className="w-full border rounded p-2 bg-background"
-            value={index}
-            onChange={(e) => {
-              setIndex(Number(e.target.value));
-              setSearch("");
-            }}
-          >
-            {workspace.reads.map((item, i) => (
-              <option key={i} value={i}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          {read && <p>Saved at {new Date(read.cachedAt).toLocaleString()}</p>}
-          {rows.length > 0 && (
+          {stockQuery ? (
+            <OfflineStockQuery
+              key={workspace.ticket.key}
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+              query={new URLSearchParams(window.location.search).get("q")?.trim() ?? ""}
+            />
+          ) : (
             <>
-              <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search saved records" />
-              <p>{filtered.length} matching records · showing up to 200</p>
-              <div className="overflow-auto">
-                <table className="text-sm border-collapse">
-                  <thead>
-                    <tr>
-                      {columns.map((key) => (
-                        <th className="border p-2" key={key}>
-                          {key}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.slice(0, 200).map((row, i) => (
-                      <tr key={i}>
-                        {columns.map((key) => (
-                          <td className="border p-2" key={key}>
-                            {typeof row[key] === "object" ? JSON.stringify(row[key]) : String(row[key] ?? "")}
-                          </td>
+              <select
+                className="w-full border rounded p-2 bg-background"
+                value={index}
+                onChange={(e) => {
+                  setIndex(Number(e.target.value));
+                  setSearch("");
+                }}
+              >
+                {workspace.reads.map((item, i) => (
+                  <option key={i} value={i}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+              {read && <p>Saved at {new Date(read.cachedAt).toLocaleString()}</p>}
+              {rows.length > 0 && (
+                <>
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search saved records"
+                  />
+                  <p>{filtered.length} matching records · showing up to 200</p>
+                  <div className="overflow-auto">
+                    <table className="text-sm border-collapse">
+                      <thead>
+                        <tr>
+                          {columns.map((key) => (
+                            <th className="border p-2" key={key}>
+                              {key}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filtered.slice(0, 200).map((row, i) => (
+                          <tr key={i}>
+                            {columns.map((key) => (
+                              <td className="border p-2" key={key}>
+                                {typeof row[key] === "object" ? JSON.stringify(row[key]) : String(row[key] ?? "")}
+                              </td>
+                            ))}
+                          </tr>
                         ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+              {raw && <pre className="overflow-auto whitespace-pre-wrap text-xs">{raw}</pre>}
             </>
           )}
-          {raw && <pre className="overflow-auto whitespace-pre-wrap text-xs">{raw}</pre>}
         </>
       )}
     </main>

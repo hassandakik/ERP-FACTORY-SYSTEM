@@ -1,0 +1,94 @@
+import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { activationProps } from "@/lib/keyboardActivation";
+import { Package } from "lucide-react";
+import type { StockQueryItem } from "./savedStockQuery";
+
+/** Same results presentation online and in the unlocked read-only workspace. */
+export function StockQueryResults({
+  items,
+  companyId,
+  showDensityControl,
+  renderHeader,
+  onItemClick,
+}: {
+  items: readonly StockQueryItem[];
+  companyId: number | undefined;
+  showDensityControl?: boolean;
+  renderHeader?: (field: "code" | "name" | "status") => ReactNode;
+  onItemClick?: (item: StockQueryItem) => void;
+}) {
+  return (
+    <>
+      {/* Desktop table */}
+      <ErpListTable
+        pageKey="stock-query"
+        companyId={companyId}
+        showDensityControl={showDensityControl}
+        scrollLabel="Stock query results"
+        wrapperClassName="hidden md:block phone-land:hidden rounded-xl"
+      >
+        <TableHeader className="sticky top-0 z-30 bg-muted">
+          <TableRow className="h-11 bg-muted/40 border-b">
+            <TableHead className="text-start px-4 font-medium w-32">{renderHeader?.("code") ?? "Code"}</TableHead>
+            <TableHead className="text-start px-4 font-medium">{renderHeader?.("name") ?? "Name"}</TableHead>
+            <TableHead className="text-start px-4 font-medium w-24">{renderHeader?.("status") ?? "Status"}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map((item) => (
+            <TableRow
+              key={item.id}
+              className={onItemClick ? "border-t hover:bg-muted/30 transition-colors cursor-pointer" : "border-t"}
+              onClick={onItemClick ? () => onItemClick(item) : undefined}
+              data-testid={`row-stock-item-${item.id}`}
+            >
+              <TableCell className="px-4 py-3 text-muted-foreground font-mono text-xs" data-testid={`code-${item.id}`}>
+                {item.code}
+              </TableCell>
+              <TableCell className="px-4 py-3 font-medium" data-testid={`button-item-name-${item.id}`}>
+                <div className="flex items-center gap-2">
+                  <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  {item.name}
+                </div>
+              </TableCell>
+              <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
+                <Badge variant={item.active ? "default" : "secondary"} className="text-xs">
+                  {item.active ? "Active" : "Inactive"}
+                </Badge>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </ErpListTable>
+
+      {/* Mobile list */}
+      <div className="md:hidden phone-land:block space-y-1.5">
+        {items.map((item) => (
+          <div
+            key={item.id}
+            className={
+              "flex items-center gap-3 border rounded-xl px-4 py-3" +
+              (onItemClick ? " cursor-pointer hover:bg-muted/30 transition-colors" : "")
+            }
+            {...(onItemClick ? activationProps(() => onItemClick(item)) : {})}
+            data-testid={`row-stock-item-${item.id}`}
+          >
+            <Package className="h-4 w-4 text-muted-foreground shrink-0" />
+            <div className="flex-1 min-w-0">
+              <div className="font-medium text-sm truncate" data-testid={`button-item-name-${item.id}`}>
+                {item.name}
+              </div>
+              <div className="text-xs text-muted-foreground font-mono mt-0.5">{item.code}</div>
+            </div>
+            <Badge variant={item.active ? "default" : "secondary"} className="text-xs shrink-0">
+              {item.active ? "Active" : "Inactive"}
+            </Badge>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

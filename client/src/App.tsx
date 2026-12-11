@@ -22,12 +22,12 @@ import { resetGlobalForceRefreshBaseline } from "@/lib/globalForceRefresh";
 import { applyRequestedForceRefresh, isLoginPath, isNewBuildVersion, subscribeBuildInfoChecks } from "./buildInfoWatch";
 import { CompanyWorkspaceBoundary } from "./AppHelpers";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
-import { loadOfflineSavedWorkspace } from "@/lib/offline/loadOfflineSavedWorkspace";
+import { loadAppToaster, loadOfflineSavedWorkspace } from "@/lib/offline/loadOfflineSavedWorkspace";
 
 import { canTrySavedWorkspace } from "@/app/offlineWorkspaceAvailability";
 
 const OfflineSavedWorkspace = lazy(loadOfflineSavedWorkspace);
-const Toaster = lazy(() => import("@/components/ui/toaster").then((module) => ({ default: module.Toaster })));
+const Toaster = lazy(loadAppToaster);
 const Login = lazy(() => import("@/pages/Login"));
 
 function clearRecoveryMarkersAndReload() {

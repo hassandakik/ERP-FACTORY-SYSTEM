@@ -46,3 +46,18 @@ including when it is locked, switching between companies, or its ticket
 expires. It blocks both ordinary API writes and the direct voucher/POS
 capture paths before a new outbox item can be created. This is not a normal
 ERP route runner and does not make additional screens available offline.
+
+### First normal-URL read-only route: ERP Stock Query
+
+While connected, prepare the company and unlock its vault. Open Stock → Query
+and visit the directory pages you want saved. On a cold offline browser launch,
+open `/stock?tab=query` (or `/stock-query`), then select the saved company and
+unlock its vault. The route renders the same responsive results component used
+by online Stock Query, without mounting the authenticated ERP workspace, making
+business requests, or offering edits and drilldowns.
+
+This first route uses only explicitly saved directory responses for the exact
+search and page size, with no column filters. An unavailable page is labeled
+unsaved rather than replaced with another result. Other normal routes, new
+filter combinations, and loading data for all companies are not part of this
+increment. No offline write support or activation is added.

@@ -1,4 +1,4 @@
-import { loadOfflineSavedWorkspace } from "./loadOfflineSavedWorkspace";
+import { loadAppToaster, loadOfflineSavedWorkspace } from "./loadOfflineSavedWorkspace";
 
 /** Store public bootstrap and saved-viewer assets separately from the bounded
  * ordinary page cache. No API responses or credentials are stored here. */
@@ -17,7 +17,7 @@ export async function prepareSavedWorkspaceAssets(): Promise<void> {
   if (!entry) throw new Error("The current app build couldn't be identified.");
   // The viewer chunk may already be warm from an earlier preparation. Include
   // loaded scripts/styles, with bootstrap preloads taking priority.
-  await loadOfflineSavedWorkspace();
+  await Promise.all([loadOfflineSavedWorkspace(), loadAppToaster()]);
   const assets = [
     ...new Set(
       [
