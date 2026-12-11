@@ -18,6 +18,11 @@ describe("Production grade cumulative value", () => {
     });
     const chart = await screen.findByTestId("card-grade-pie-no-wipers");
     expect(within(chart).getByTestId("text-grade-cumulative-value")).toHaveTextContent("$1,875");
+    const viewport = within(chart).getByRole("region", {
+      name: "Production by Grade (excl. Wipers & Garbage) pie chart",
+    });
+    // The amount sits directly in the donut viewport, with no separate metric card or visible heading.
+    expect(within(viewport).getByTestId("production-grade-cumulative-value")).toHaveTextContent(/^\$1,875$/);
     expect(within(chart).getByTestId("production-grade-cumulative-value")).toHaveAccessibleName(
       /Cost Value.*\$3,900.*2,700 kg.*\$0\.750\/kg.*\$1,875/,
     );
