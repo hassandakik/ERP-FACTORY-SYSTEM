@@ -14,12 +14,9 @@ import { MoneyDecimal, toMoney } from "../../lib/money";
 import { sourceRefuse } from "../../services/accounting/managementSourceRevisions";
 import { readDeductionReviewQueue } from "../../services/payroll/advanceDeductionReview";
 import { salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
+import { isPaidOff } from "../../services/payroll/salaryAdvanceManualDeduction";
 
 /** An advance is paid off only when nothing is left at cents. */
-export function isPaidOff(remaining: Decimal): boolean {
-  return !remaining.toDecimalPlaces(2).greaterThan(0);
-}
-
 type AdvanceRow = typeof salaryAdvances.$inferSelect;
 
 function deductionTotalsByAdvance(deductions: (typeof salaryAdvanceDeductions.$inferSelect)[]) {

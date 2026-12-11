@@ -1,8 +1,7 @@
 import type { Request, Response } from "express";
-import { db } from "../../db";
 import { getClientDate } from "../../lib/dateUtils";
 import type { CompanyAccessContext } from "../../security/companyAccessBoundary";
-import { correctClosedOffloadCostTx } from "../../services/containers/closedOffloadCostCorrection";
+import { correctClosedOffloadCost } from "../../services/containers/closedOffloadCostCorrection";
 import { runLinkedReceiptCorrection } from "../../services/intercompany/runLinkedReceiptCorrection";
 
 type ToggleAccess = Pick<CompanyAccessContext, "activeCompanyId" | "role">;
@@ -17,18 +16,16 @@ export async function sendManagementCostCorrection(
 ) {
   if (req.body.linkedReceipt || req.body.optional != null)
     return res.status(400).json({ message: "Choose only the dated cost correction." });
-  const result = await db.transaction((tx) =>
-    correctClosedOffloadCostTx(tx, {
-      ...req.body.managementCostCorrection,
-      companyId: access.activeCompanyId,
-      offloadId,
-      actor: {
-        userId: String(req.session.userId),
-        username: req.session.username || "unknown",
-        role: access.role,
-      },
-    })
-  );
+  const result = await correctClosedOffloadCost({
+    ...req.body.managementCostCorrection,
+    companyId: access.activeCompanyId,
+    offloadId,
+    actor: {
+      userId: String(req.session.userId),
+      username: req.session.username || "unknown",
+      role: access.role,
+    },
+  });
   return res.json(result);
 }
 

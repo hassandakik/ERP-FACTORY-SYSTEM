@@ -23,7 +23,7 @@ import {
   costCorrectionView,
   readCorrectedChargeTotals,
   readLinkedCostCorrectionView,
-} from "./offloadCostCorrectionTotals";
+} from "../../services/containers/offloadCostCorrectionTotals";
 
 export function registerOffloadDetailRoutes(app: Express) {
   // Get full offload detail with items for daybook view

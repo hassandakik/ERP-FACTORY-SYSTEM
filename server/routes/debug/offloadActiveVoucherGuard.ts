@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { sumMoney, toMoney } from "../../lib/money";
-import { readCorrectedChargeTotals } from "./offloadCostCorrectionTotals";
+import { readCorrectedChargeTotals } from "../../services/containers/offloadCostCorrectionTotals";
 
 type OffloadDetailResponse = {
   liveCharges?: unknown;

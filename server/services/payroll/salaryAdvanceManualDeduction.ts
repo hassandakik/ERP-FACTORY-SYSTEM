@@ -2,9 +2,13 @@ import { and, eq } from "drizzle-orm";
 import type Decimal from "decimal.js";
 
 import type { DbTransaction } from "../../db";
-import { recordDeductionSourceTx } from "../../services/payroll/advanceDeductionSources";
+import { recordDeductionSourceTx } from "./advanceDeductionSources";
 import { salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
-import { isPaidOff } from "./salaryAdvanceReconcile";
+
+/** An advance is paid off once its balance, to the cent, is not positive. */
+export function isPaidOff(remaining: Decimal): boolean {
+  return !remaining.toDecimalPlaces(2).greaterThan(0);
+}
 
 /** Record one manual deduction row with its permanent "manual" source link
  * and lower the advance balance by the deducted amount. */

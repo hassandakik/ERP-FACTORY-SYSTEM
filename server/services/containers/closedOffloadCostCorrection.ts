@@ -252,6 +252,11 @@ async function postCostCorrectionTx(tx: DbTransaction, p: CostCorrectionInput, p
 
 /** Historical cost correction with explicitly reviewed remaining quantities.
  * All received/sold/transfer evidence stays dated as originally posted. */
+/** One dated management cost correction in its own transaction. */
+export function correctClosedOffloadCost(p: CostCorrectionInput) {
+  return db.transaction((tx) => correctClosedOffloadCostTx(tx, p));
+}
+
 export async function correctClosedOffloadCostTx(tx: DbTransaction, p: CostCorrectionInput) {
   const { companyId, offloadId, voucherId, actor, reason, expectedRevision } = p;
   const { through, date } = await beginSourceCorrection(tx, {
