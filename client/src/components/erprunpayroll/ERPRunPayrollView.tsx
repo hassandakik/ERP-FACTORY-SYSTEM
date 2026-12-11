@@ -119,6 +119,7 @@ export function ERPRunPayrollView(props: ERPRunPayrollViewProps) {
 
         {/* ── TAB 2: Payroll History ──────────────────────────────────────── */}
         <ERPRunPayrollViewTabsContentSection
+          cashAccounts={cashAccounts}
           canChangeExistingRecords={canChangeExistingRecords}
           exportRunExcel={exportRunExcel}
           formatAmount={formatAmount}

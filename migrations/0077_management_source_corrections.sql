@@ -50,13 +50,59 @@ CREATE OR REPLACE FUNCTION public.erp_management_source_voucher_guard()
  LANGUAGE plpgsql
 AS $function$
 DECLARE
-  voucher_ref integer;
+  old_ref integer;
+  new_ref integer;
 BEGIN
-  IF TG_TABLE_NAME='vouchers' THEN voucher_ref:=OLD.id; ELSE voucher_ref:=OLD.voucher_id; END IF;
   IF TG_OP='UPDATE' AND to_jsonb(OLD)=to_jsonb(NEW) THEN RETURN NEW; END IF;
-  IF EXISTS(SELECT 1 FROM public.erp_management_source_revisions r WHERE r.original_voucher_id=voucher_ref OR r.correction_voucher_id=voucher_ref) THEN
+  IF TG_OP<>'INSERT' THEN
+    IF TG_TABLE_NAME='vouchers' THEN old_ref:=OLD.id; ELSE old_ref:=OLD.voucher_id; END IF;
+  END IF;
+  IF TG_OP<>'DELETE' THEN
+    IF TG_TABLE_NAME='vouchers' THEN new_ref:=NEW.id; ELSE new_ref:=NEW.voucher_id; END IF;
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.erp_management_source_revisions r
+      WHERE r.original_voucher_id IN (old_ref,new_ref) OR r.correction_voucher_id IN (old_ref,new_ref)) THEN
     RAISE EXCEPTION 'A management correction and its original voucher are immutable';
   END IF;
+  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END
+$function$;
+
+CREATE OR REPLACE FUNCTION public.erp_management_source_document_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+  old_row jsonb;
+  new_row jsonb;
+  row_data jsonb;
+  ref integer;
+  kind text;
+BEGIN
+  IF TG_OP='UPDATE' AND to_jsonb(OLD)=to_jsonb(NEW) THEN RETURN NEW; END IF;
+  IF TG_OP<>'INSERT' THEN old_row:=to_jsonb(OLD); END IF;
+  IF TG_OP<>'DELETE' THEN new_row:=to_jsonb(NEW); END IF;
+  FOREACH row_data IN ARRAY ARRAY[old_row,new_row] LOOP
+    IF row_data IS NULL THEN CONTINUE; END IF;
+    IF TG_TABLE_NAME IN ('erp_payroll_runs','erp_payroll_run_items') THEN
+      kind:='payroll';
+      ref:=CASE WHEN TG_TABLE_NAME='erp_payroll_runs' THEN (row_data->>'id')::int ELSE (row_data->>'run_id')::int END;
+      IF EXISTS(SELECT 1 FROM public.erp_management_source_revisions r WHERE r.source_kind=kind AND r.source_id=ref) THEN
+        RAISE EXCEPTION 'Corrected payroll history is immutable; use the linked correction workflow';
+      END IF;
+    ELSIF TG_TABLE_NAME IN ('container_offloads','container_offload_items') THEN
+      ref:=CASE WHEN TG_TABLE_NAME='container_offloads' THEN (row_data->>'id')::int ELSE (row_data->>'offload_id')::int END;
+      IF EXISTS(SELECT 1 FROM public.erp_management_source_revisions r WHERE r.source_kind='container-charge' AND r.payload->>'offloadId'=ref::text) THEN
+        RAISE EXCEPTION 'Corrected offload history is immutable; use the linked correction workflow';
+      END IF;
+    ELSIF TG_TABLE_NAME='inventory_value_movements' THEN
+      IF row_data->>'source_type'='management-container-cost' AND EXISTS(
+        SELECT 1 FROM public.erp_management_source_revisions r WHERE r.company_id=(row_data->>'company_id')::int
+          AND r.source_kind='container-charge' AND r.source_id::text||':'||r.revision::text=row_data->>'source_id'
+      ) THEN RAISE EXCEPTION 'Posted cost correction stock evidence is immutable'; END IF;
+    END IF;
+  END LOOP;
   IF TG_OP='DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END
@@ -64,4 +110,10 @@ $function$;
 CREATE TRIGGER erp_management_source_revisions_guard BEFORE INSERT OR DELETE OR UPDATE ON public.erp_management_source_revisions FOR EACH ROW EXECUTE FUNCTION erp_management_source_revision_guard();
 CREATE TRIGGER erp_management_source_revisions_no_truncate BEFORE TRUNCATE ON public.erp_management_source_revisions FOR EACH STATEMENT EXECUTE FUNCTION erp_management_source_revision_guard();
 CREATE TRIGGER vouchers_management_source_guard BEFORE DELETE OR UPDATE ON public.vouchers FOR EACH ROW EXECUTE FUNCTION erp_management_source_voucher_guard();
-CREATE TRIGGER voucher_entries_management_source_guard BEFORE DELETE OR UPDATE ON public.voucher_entries FOR EACH ROW EXECUTE FUNCTION erp_management_source_voucher_guard();
+CREATE TRIGGER voucher_entries_management_source_guard BEFORE INSERT OR DELETE OR UPDATE ON public.voucher_entries FOR EACH ROW EXECUTE FUNCTION erp_management_source_voucher_guard();
+
+CREATE TRIGGER erp_payroll_runs_management_source_guard BEFORE INSERT OR DELETE OR UPDATE ON public.erp_payroll_runs FOR EACH ROW EXECUTE FUNCTION erp_management_source_document_guard();
+CREATE TRIGGER erp_payroll_run_items_management_source_guard BEFORE INSERT OR DELETE OR UPDATE ON public.erp_payroll_run_items FOR EACH ROW EXECUTE FUNCTION erp_management_source_document_guard();
+CREATE TRIGGER container_offloads_management_source_guard BEFORE INSERT OR DELETE OR UPDATE ON public.container_offloads FOR EACH ROW EXECUTE FUNCTION erp_management_source_document_guard();
+CREATE TRIGGER container_offload_items_management_source_guard BEFORE INSERT OR DELETE OR UPDATE ON public.container_offload_items FOR EACH ROW EXECUTE FUNCTION erp_management_source_document_guard();
+CREATE TRIGGER inventory_value_movements_management_source_guard BEFORE INSERT OR DELETE OR UPDATE ON public.inventory_value_movements FOR EACH ROW EXECUTE FUNCTION erp_management_source_document_guard();

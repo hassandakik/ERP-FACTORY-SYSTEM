@@ -1,42 +1,40 @@
-# Closed-period POS correction rollout
+# ERP management posting lock and historical corrections
 
-## Accounting policy
-Do not post an entry merely to make a management Net Position baseline zero.
-Lubumbashi's Dec 8 2026 management snapshot is a reporting origin, not a fiscal close.
-A date-range report starting Dec 9 measures changes since that opening.
-Do not call the fiscal closing writer to activate a management-only lock.
+## Policy
+A management baseline is not a fiscal close. The actual dated Net Position
+snapshot is stored with its digest. A report beginning the following day
+uses that immutable opening. Never post a balancing journal solely to
+normalize the opening. Deployment does not activate any company's lock.
 
-## This branch (first phase)
-Explicit, versioned, online price-only adjustments for ordinary USD ERP sales
-already covered by an actual closed period. Preserve original voucher, sales
-lines, COGS and physical inventory. Post signed revenue/payment differences
-in a new current-period voucher, link to the original through a deterministic
-posting request, and audit it transactionally. Refuse unsupported corrections.
-No company is locked, reopened, or financially adjusted by deployment alone.
+## Supported correction paths
+- USD ordinary ERP POS: price, quantity, item substitution, cancellation
+  and funding account; signed current-period sale lines and stock movement,
+  with original booking preserved and optimistic concurrency checks.
+- Standalone posted USD manual journals, receipts and payments: atomic
+  reversal and replacement on the current business date.
+- Paid USD payroll: corrected base/net salary by employee and funding
+  ledger account. Prior advance and worker deductions remain unchanged.
+- Standalone active single offload with an exact original USD local charge:
+  reviewed remaining quantities by item/location, signed cost difference
+  allocated to current stock and sold cost, separate dated evidence,
+  immutable original receipt/charge and consistent current display.
 
-## Mandatory release gates
-- Confirm TypeScript and isolated real PostgreSQL integration tests pass.
-- Verify positive and negative corrections in Sales Report, Daybook,
-  account statements, Net Position and every Excel export. In particular,
-  a negative correction's debit/credit header total is a magnitude and must
-  not be treated as positive sales revenue by any report.
-- Verify credit and cash settlement treatment, tenant access, stale editor
-  revisions, and all deletion, reversal, optional and direct stock routes.
-- No production activation until the following phases are reviewed.
+## Deliberately refused cases
+Never guess the allocation of historical advance deductions, stock lots,
+foreign currency amounts or paired-company liabilities. Changes to
+deductions, linked Properties/ERP receipts or POs, multiple/suspended
+offloads, supplier returns, and other ambiguous source documents require
+their own reviewed accounting lifecycle. No fiscal lock bypass is allowed.
+Do not activate a management lock if the company's necessary source
+workflows are not supported. Corrected source records and correction
+vouchers remain immutable even if a management period is reopened.
 
-## Remaining phases
-1. Separate, audited, database-enforced management posting lock and immutable
-   baseline snapshot, without a retained-earnings journal; guard current and
-   effective dates, original stock documents, openings, and scheduled writers.
-   Reuse the existing per-company lock serialization. Test forward movement,
-   authorized reopen, concurrency, database guards and recovery on a restored DB.
-2. Dated stock-aware corrections for quantity, item substitution, returns,
-   cancellation and stock costing. Preserve the original booking and issue/
-   return exactly once on the new date using the existing valuation engine.
-3. Payment reclassification, expenses, salary and container/offload corrections.
-   Respect paired companies, supplier/payroll subledgers and inventory cost
-   basis; never use a balancing plug or disable closed-period guards.
-4. Compare original and post-correction historical snapshots, live Net Position,
-   sales profit, all exports and ledger movements. Run before/after reconciliation
-   for Lubumbashi and all ERP companies. Activate the management lock through
-   Dec 8 only after these tests pass and the actual baseline is verified.
+## Release evidence and gates
+Isolated PostgreSQL test exercises lock/reopen without fiscal journal,
+price/stock/payment/cancellation corrections, ordinary manual expense
+correction, payroll correction including a funding change, exact signed
+landed-cost adjustment, historical stock replay and Excel/Net Position
+opening parity. Verify all current tests and production build/typecheck on
+the exact release revision. Check authenticated UI, every export and
+company-specific data before activation. No production journal, inventory
+row, or management lock was changed in the validation environment.

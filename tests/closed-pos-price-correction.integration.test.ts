@@ -168,6 +168,8 @@ describe("dated payroll and landed cost corrections",()=>{
    const read=await w.agent.get("/api/payroll/runs");
    expect(read.status,read.text).toBe(200);expect(read.body.find((r:{id:number})=>r.id===run)).toMatchObject({totalNet:"900.00",managementCorrection:{revision:2}});
    await expect(db.transaction(tx=>tx.execute(sql`UPDATE vouchers SET total_amount=1 WHERE id=${moved.voucherId}`))).rejects.toThrow();
+   await expect(db.transaction(tx=>tx.execute(sql`INSERT INTO voucher_entries(company_id,voucher_id,ledger_account_id,debit_amount,credit_amount) VALUES(${w.companyId},${moved.voucherId},${expense},1,0)`))).rejects.toThrow(/immutable/i);
+   await expect(db.transaction(tx=>tx.execute(sql`UPDATE erp_payroll_run_items SET base_salary=1 WHERE run_id=${run}`))).rejects.toThrow(/immutable/i);
   });
  },60000);
  it("allocates landing-charge changes to verified remaining stock and sold cost, preserving historical stock",async()=>{
@@ -199,6 +201,8 @@ describe("dated payroll and landed cost corrections",()=>{
    const read=await w.agent.get("/api/offloads/"+offload);
    expect(read.status,read.text).toBe(200);expect(read.body.liveCharges.duties).toBe(125);
    expect(Number((await w.q("SELECT total_value FROM inventory WHERE stock_item_id=$1",[item]))[0].total_value)).toBe(290);
+   await expect(db.transaction(tx=>tx.execute(sql`UPDATE container_offload_items SET total_value=1 WHERE offload_id=${offload}`))).rejects.toThrow(/immutable/i);
+   await expect(db.transaction(tx=>tx.execute(sql`UPDATE inventory_value_movements SET value_delta=1 WHERE company_id=${w.companyId} AND source_type=\'management-container-cost\'`))).rejects.toThrow(/immutable/i);
   });
  },60000);
 });

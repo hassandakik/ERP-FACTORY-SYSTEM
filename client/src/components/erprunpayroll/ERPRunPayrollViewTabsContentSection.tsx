@@ -12,6 +12,7 @@ export { ERPRunPayrollViewDialogSection } from "./ERPRunPayrollViewDialogSection
 
 export function ERPRunPayrollViewTabsContentSection({
   canChangeExistingRecords,
+  cashAccounts,
   exportRunExcel,
   formatAmount,
   payrollRuns,
@@ -24,6 +25,7 @@ export function ERPRunPayrollViewTabsContentSection({
 }: Pick<
   ReturnType<typeof useERPRunPayrollViewState>,
   | "canChangeExistingRecords"
+  | "cashAccounts"
   | "exportRunExcel"
   | "formatAmount"
   | "payrollRuns"
@@ -138,7 +140,7 @@ export function ERPRunPayrollViewTabsContentSection({
                             </Button>
                           </>
                         )}
-                        {canChangeExistingRecords && run.managementCorrection?.available && <ClosedPayrollCorrection run={run}/>}
+                        {canChangeExistingRecords && run.managementCorrection?.available && <ClosedPayrollCorrection run={run} cashAccounts={cashAccounts}/>}
                         {canChangeExistingRecords && run.status === "PAID" && !run.managementCorrection?.locked && !run.managementCorrection?.revision && (
                           <Button
                             size="sm"

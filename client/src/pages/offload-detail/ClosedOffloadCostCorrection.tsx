@@ -8,7 +8,8 @@ import {apiRequest,queryClient} from "@/lib/queryClient";
 import {useToast} from "@/hooks/use-toast";
 import type {OffloadDetailData} from "./OffloadDetailChargeRow";
 export function ClosedOffloadCostCorrection({offload}:{offload:OffloadDetailData}){
- const data=offload.managementCostCorrection;
+ const [snapshot,setSnapshot]=useState<OffloadDetailData["managementCostCorrection"]>();
+ const data=snapshot??offload.managementCostCorrection;
  const [open,setOpen]=useState(false),[voucher,setVoucher]=useState(""),[amount,setAmount]=useState(""),[reason,setReason]=useState(""),[qtys,setQtys]=useState<Record<string,string>>({}),[reviewed,setReviewed]=useState(false);
  const {toast}=useToast();
  const selected=data?.charges.find(c=>String(c.id)===voucher);
@@ -17,8 +18,9 @@ export function ClosedOffloadCostCorrection({offload}:{offload:OffloadDetailData
   if(!selected)throw Error("Select the original charge voucher.");
   const r=await apiRequest("POST","/api/offloads/"+offload.id+"/toggle-optional",{managementCostCorrection:{voucherId:selected.id,newAmount:amount,expectedRevision:selected.revision,reason,allocations:stock.map(r=>({stockItemId:r.stockItemId,locationId:r.locationId!,quantity:qtys[r.stockItemId+":"+r.locationId]??"0"}))}});return r.json();
  },onSuccess:r=>{setOpen(false);void queryClient.invalidateQueries();toast({title:r.changed?"Landed cost correction posted":"No cost change",description:r.changed?`Stock: USD ${r.stockDelta}; sold cost: USD ${r.soldDelta}`:"No voucher created."});},onError:(e:Error)=>toast({title:"Cost correction failed",description:e.message,variant:"destructive"})});
- if(!data?.charges.length)return null;
- return <><Button variant="outline" onClick={()=>{setVoucher("");setReason("");setQtys({});setReviewed(false);setOpen(true);}}>Correct locked landed cost</Button>
+ if(!offload.managementCostCorrection?.charges.length&&!open)return null;
+ if(!data)return null;
+ return <><Button variant="outline" onClick={()=>{setSnapshot(offload.managementCostCorrection);setVoucher("");setReason("");setQtys({});setReviewed(false);setOpen(true);}}>Correct locked landed cost</Button>
  <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Correct landed cost — {offload.containerNumber}</DialogTitle><DialogDescription>Original offload and accounting entries remain unchanged. Enter the corrected charge and verify the units from this container that remain in each location. The balance is treated as sold cost; never enter an estimated allocation.</DialogDescription></DialogHeader>
  <label className="text-sm">Original charge voucher<select className="block w-full border rounded-md p-2 bg-background" value={voucher} onChange={e=>{setVoucher(e.target.value);setAmount(data.charges.find(c=>String(c.id)===e.target.value)?.amount??"");setReviewed(false);}}><option value="">Select voucher</option>{data.charges.map(c=><option key={c.id} value={c.id}>{c.number} — USD {c.amount}</option>)}</select></label>
  <label className="text-sm">Correct charge (USD)<Input inputMode="decimal" value={amount} onChange={e=>{setAmount(e.target.value);setReviewed(false);}}/></label>
