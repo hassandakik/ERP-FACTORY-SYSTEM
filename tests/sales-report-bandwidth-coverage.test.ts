@@ -153,4 +153,55 @@ describe("all-company sales report and comparison", () => {
       const filtered = await w.agent.get("/api/dashboard/sales-report-comparison").query({ companyFilter: "NOPE" });
       expect(filtered.body).toEqual([]);
     }));
+
+  it("captures only an exact complete authorized comparison scope", () =>
+    withFactoryWorld(async (w) => {
+      await seedSales(w);
+      const second = await otherCompany(w);
+      const [company] = await w.q<{ code: string; name: string }>("SELECT code, name FROM companies WHERE id=$1", [
+        second,
+      ]);
+      await w.q("INSERT INTO user_company_roles(user_id, company_id, role) VALUES($1,$2,'Manager')", [
+        w.userId,
+        second,
+      ]);
+      const exact = await w.agent.get("/api/dashboard/sales-report-comparison").query({
+        startDate: "2026-01-01",
+        endDate: "2026-12-31",
+        companyFilter: `${company.code},${w.tag}`,
+        offlineScope: "exact-v1",
+      });
+      expect(exact.status).toBe(200);
+      expect(exact.body).toMatchObject({
+        basisVersion: "sales-comparison-exact-v1",
+        companyCodes: [company.code, w.tag].sort(),
+        startDate: "2026-01-01",
+        endDate: "2026-12-31",
+        complete: true,
+      });
+      expect(exact.body.companyIds).toEqual([w.companyId, second].sort((a, b) => a - b));
+      expect(
+        exact.body.rows.every((row: { companyCode: string }) => [company.code, w.tag].includes(row.companyCode))
+      ).toBe(true);
+      expect(
+        (
+          await w.agent.get("/api/dashboard/sales-report-comparison").query({
+            startDate: "2026-01-01",
+            endDate: "2026-12-31",
+            companyFilter: `${w.tag},NOPE`,
+            offlineScope: "exact-v1",
+          })
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await w.agent.get("/api/dashboard/sales-report-comparison").query({
+            startDate: "2026-01-01",
+            endDate: "2026-12-31",
+            companyFilter: `${w.tag},${w.tag}`,
+            offlineScope: "exact-v1",
+          })
+        ).status
+      ).toBe(400);
+    }));
 });

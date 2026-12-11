@@ -324,3 +324,24 @@ as an authoritative Combined Inventory snapshot by itself. No existing route
 returns the complete joined dataset with a shared revision.
 Administrative, settings, integration, file,
 attachment, export, download, and write routes remain unsupported by policy.
+
+### Phase 1 completion update: Sales Comparison
+
+`/sales-report/comparison` is now a verified read-only saved route. The normal
+screen requests `offlineScope=exact-v1` only after at least two companies are
+selected. The server rejects duplicate, missing, or unauthorized company codes
+instead of silently dropping them, then reads the exact selected set in one
+repeatable-read transaction under the existing `mod_analytics` and
+`page_sales_report` guards. The immutable response binds the canonical company
+IDs/codes, exact start/end dates, basis version, capture time, completeness and
+minimized aggregate rows.
+
+Before encryption, capture requires the response company set and dates to
+match the exact request and rejects partial, stale-basis, unknown-filter, or
+out-of-scope rows. The vault and cold-start ticket continue to bind every saved
+response to the verified actor and active-company unlock; their expiry requires
+reconnection to refresh permissions. The offline screen never joins captures,
+never keys the multi-company result as an active-company total, and instructs
+the user to reconnect before changing companies, dates, filters, or access.
+Voucher/customer details and raw transactions are not persisted. Creation,
+editing, posting and export remain unavailable offline.

@@ -18,6 +18,7 @@ import { OfflineLocationStockSummary } from "@/pages/OfflineLocationStockSummary
 import { OfflineNetPositionSummary } from "@/pages/OfflineNetPositionSummary";
 import { OfflineNetProfitStatement } from "@/pages/OfflineNetProfitStatement";
 import { OfflineSupplierProfit } from "@/pages/OfflineSupplierProfit";
+import { OfflineSalesComparison } from "@/pages/OfflineSalesComparison";
 import { OfflineStockTransferHistory } from "@/pages/OfflineStockTransferHistory";
 import { OfflineVoucherList } from "@/pages/OfflineVoucherList";
 import { OfflineLedgerMonthlySummary, parseOfflineLedgerMonthlyRoute } from "@/pages/OfflineLedgerMonthlySummary";
@@ -292,7 +293,7 @@ export function OfflineSavedWorkspace() {
   const posDaybookDate = posDaybook ? new URLSearchParams(queryString).get("date") : null;
   const openingStock = path === "/opening-stock" && !queryString;
   const openingStockDetail = parseOfflineOpeningStockDetailRoute(path, queryString);
-  const reportUnavailable = path === "/sales-report/comparison";
+  const salesComparison = path === "/sales-report/comparison";
   const read =
     stockQuery ||
     stockItems ||
@@ -322,7 +323,7 @@ export function OfflineSavedWorkspace() {
     transferHistory ||
     openingStock ||
     openingStockDetail ||
-    reportUnavailable
+    salesComparison
       ? undefined
       : workspace?.reads[index];
   let rows: Record<string, unknown>[] = [];
@@ -420,7 +421,7 @@ export function OfflineSavedWorkspace() {
             transferHistory ||
             openingStock ||
             openingStockDetail ||
-            reportUnavailable) && (
+            salesComparison) && (
             <nav aria-label="Offline ERP pages" className="flex gap-4 text-sm">
               <Link href="/stock?tab=query" aria-current={stockQuery ? "page" : undefined}>
                 Stock Query
@@ -473,7 +474,7 @@ export function OfflineSavedWorkspace() {
               <Link href="/vouchers" aria-current={vouchersUnavailable ? "page" : undefined}>
                 Vouchers
               </Link>
-              <Link href="/analytics" aria-current={reportUnavailable ? "page" : undefined}>
+              <Link href="/analytics" aria-current={netProfit ? "page" : undefined}>
                 Reports
               </Link>
               <Link href="/closing-stock-summary" aria-current={closingStock ? "page" : undefined}>
@@ -590,6 +591,8 @@ export function OfflineSavedWorkspace() {
               reads={workspace.reads}
               now={Math.max(now, Date.now())}
             />
+          ) : salesComparison ? (
+            <OfflineSalesComparison reads={workspace.reads} now={Math.max(now, Date.now())} />
           ) : locationMovements ? (
             <OfflineLocationStockMovements
               companyId={workspace.ticket.companyId}
@@ -670,11 +673,6 @@ export function OfflineSavedWorkspace() {
               now={Math.max(now, Date.now())}
               route={openingStockDetail}
             />
-          ) : reportUnavailable ? (
-            <OfflineQualifiedUnavailable heading="Reports">
-              This report depends on filters and parameterized or generated responses outside the exact-URL snapshot
-              policy. No saved picker, directory, or unrelated summary is presented as report parity.
-            </OfflineQualifiedUnavailable>
           ) : (
             <>
               <select

@@ -7,6 +7,66 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
   const parsedUrl = new URL(url, "https://offline.invalid");
   const path = parsedUrl.pathname;
   const parsed: unknown = JSON.parse(body);
+  if (path === "/api/dashboard/sales-report-comparison") {
+    const allowed = new Set(["startDate", "endDate", "companyFilter", "offlineScope"]);
+    const requestedCodes = (parsedUrl.searchParams.get("companyFilter") ?? "")
+      .split(",")
+      .map((code) => code.trim())
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b));
+    if (
+      parsedUrl.searchParams.get("offlineScope") !== "exact-v1" ||
+      [...parsedUrl.searchParams.keys()].some((key) => !allowed.has(key)) ||
+      requestedCodes.length < 2 ||
+      new Set(requestedCodes).size !== requestedCodes.length ||
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    )
+      throw new Error("OFFLINE_SALES_COMPARISON_SCOPE");
+    const record = parsed as Row;
+    const responseCodes = Array.isArray(record.companyCodes) ? record.companyCodes.map(String) : [];
+    const companies = Array.isArray(record.companies) ? record.companies : [];
+    const rows = Array.isArray(record.rows) ? record.rows : [];
+    if (
+      record.basisVersion !== "sales-comparison-exact-v1" ||
+      record.complete !== true ||
+      JSON.stringify(responseCodes) !== JSON.stringify(requestedCodes) ||
+      record.startDate !== parsedUrl.searchParams.get("startDate") ||
+      record.endDate !== parsedUrl.searchParams.get("endDate") ||
+      companies.length !== requestedCodes.length ||
+      rows.length > 10_000 ||
+      companies.some(
+        (company) => !company || typeof company !== "object" || !requestedCodes.includes(String((company as Row).code))
+      ) ||
+      rows.some((row) => !row || typeof row !== "object" || !requestedCodes.includes(String((row as Row).companyCode)))
+    )
+      throw new Error("OFFLINE_SALES_COMPARISON_INCOMPLETE");
+    return JSON.stringify({
+      basisVersion: record.basisVersion,
+      companyIds: record.companyIds,
+      companyCodes: responseCodes,
+      companies: companies.map((company) => pick(company as Row, ["id", "code", "name"])),
+      startDate: record.startDate,
+      endDate: record.endDate,
+      capturedAt: record.capturedAt,
+      complete: true,
+      rows: rows.map((row) =>
+        pick(row as Row, [
+          "stockItemId",
+          "stockItemCode",
+          "stockItemName",
+          "stockGroupName",
+          "quantity",
+          "totalSales",
+          "costProfit",
+          "companyId",
+          "companyCode",
+          "companyName",
+        ])
+      ),
+    });
+  }
   if (path === "/api/offline-reports/net-position-summary") {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_NET_POSITION_SHAPE");
     const record = parsed as Row;

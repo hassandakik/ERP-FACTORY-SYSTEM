@@ -129,6 +129,10 @@ const seedBundle = await build({
         const supplierProfitContext = pageReadContext("/api/supplier-profit-reconciliation/report?supplierId=82&startDate=2026-12-01&endDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/supplier-profit-reconciliation");
         const supplierProfitBody = JSON.stringify({ basisVersion: "supplier-profit-reconciliation-v1", companyId: 7, capturedAt: "2026-12-11T09:00:00.000Z", complete: true, detailsTruncated: false, itemsTruncated: false, supplier: { id: 82, name: "Synthetic supplier", privateContact: "SECRET-CONTACT" }, groupId: null, dateRange: { from: "2026-12-01", to: "2026-12-11" }, grouping: "daily", totals: { salesRevenue: 100, recordedCogs: 70, salesReportProfit: 30 }, periods: [{ period: "2026-12-11", revenue: 100, cogs: 70, salesReportProfit: 30 }], items: [{ id: 41, code: "SYN-041", name: "Synthetic cloth", revenue: 100, cogs: 70, rawVoucher: "SECRET-VOUCHER" }], saleDetails: [{ voucher: "SECRET-VOUCHER" }], warnings: [] });
         if (!supplierProfitContext || !(await savePageResponse(supplierProfitContext, new Response(supplierProfitBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Supplier Profit snapshot failed");
+        const comparisonUrl = "/api/dashboard/sales-report-comparison?startDate=2026-12-01&endDate=2026-12-11&companyFilter=SYN%2CALT&offlineScope=exact-v1";
+        const comparisonContext = pageReadContext(comparisonUrl, undefined, captureCompanyReadSnapshot(), "/sales-report/comparison");
+        const comparisonBody = JSON.stringify({ basisVersion: "sales-comparison-exact-v1", companyIds: [7, 8], companyCodes: ["ALT", "SYN"], companies: [{ id: 8, code: "ALT", name: "Alternate Company", private: "SECRET-COMPANY" }, { id: 7, code: "SYN", name: "Synthetic Company" }], startDate: "2026-12-01", endDate: "2026-12-11", capturedAt: "2026-12-11T09:00:00.000Z", complete: true, rows: [{ stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockGroupName: "Cloth", quantity: "2", totalSales: "100", costProfit: "30", companyId: 7, companyCode: "SYN", companyName: "Synthetic Company", voucherNumber: "SECRET-COMPARISON-VOUCHER" }, { stockItemId: 81, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockGroupName: "Cloth", quantity: "3", totalSales: "120", costProfit: "40", companyId: 8, companyCode: "ALT", companyName: "Alternate Company" }] });
+        if (!comparisonContext || !(await savePageResponse(comparisonContext, new Response(comparisonBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Sales Comparison snapshot failed");
         window.fetch = original;
         return { tickets: await db.offlineColdStartTickets.count(), snapshots: await db.offlineReadSnapshots.count(), mismatchedScopeRejected, staleBasisRejected, salesDetailBulkRejected };
       };
@@ -209,7 +213,7 @@ try {
   await page.addScriptTag({ url: `${origin}/seed.mjs`, type: "module" });
   await page.waitForFunction(() => typeof window.seedOfflineNormalRoute === "function");
   const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
-  assert.deepEqual(seeded, { tickets: 1, snapshots: 26, mismatchedScopeRejected: true, staleBasisRejected: true, salesDetailBulkRejected: true });
+  assert.deepEqual(seeded, { tickets: 1, snapshots: 27, mismatchedScopeRejected: true, staleBasisRejected: true, salesDetailBulkRejected: true });
   await page.evaluate(async (asset) => import(asset), workspaceAsset);
   await page.evaluate(async (asset) => {
     const response = await fetch(asset);
@@ -359,6 +363,10 @@ try {
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-supplier-profit-heading"]', { timeout: 15000 });
   const supplierProfitText = await page.evaluate(() => document.body.innerText); assert.match(supplierProfitText, /Synthetic supplier/); assert.match(supplierProfitText, /\$30\.00/); assert.match(supplierProfitText, /never combined/i); assert.doesNotMatch(supplierProfitText, /SECRET-CONTACT|SECRET-VOUCHER/);
+  await page.goto(`${origin}/sales-report/comparison`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-sales-comparison-heading"]', { timeout: 15000 });
+  const comparisonText = await page.evaluate(() => document.body.innerText); assert.match(comparisonText, /Synthetic Company · Alternate Company|Alternate Company · Synthetic Company/); assert.match(comparisonText, /Synthetic cloth/); assert.match(comparisonText, /Reconnect to refresh access/); assert.doesNotMatch(comparisonText, /SECRET-COMPANY|SECRET-COMPARISON-VOUCHER/);
   await page.goto(`${origin}/net-position-details`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-net-position-heading"]', { timeout: 15000 });
@@ -416,7 +424,7 @@ try {
   const combinedText = await page.evaluate(() => document.body.innerText);
   assert.match(combinedText, /Combined Inventory/); assert.match(combinedText, /Synthetic cloth/); assert.match(combinedText, /15/); assert.doesNotMatch(combinedText, /SECRET-ACTOR|14985|999/);
   await page.goto(`${origin}/location-summary`, { waitUntil: "domcontentloaded" }); await page.waitForSelector('input[type="password"]',{timeout:10000}); await page.type('input[type="password"]',passphrase); await page.click('button[type="submit"]'); await page.waitForSelector('[aria-labelledby="offline-location-summary-heading"]',{timeout:15000}); const locationSummaryText=await page.evaluate(()=>document.body.innerText); assert.match(locationSummaryText,/Lusaka Warehouse/); assert.match(locationSummaryText,/12\.5/); assert.match(locationSummaryText,/No other snapshot is combined/); assert.doesNotMatch(locationSummaryText,/112\.50/);
-  console.log("Disconnected browser restart reopened canonical Net Profit on Net Profit and Analytics, atomic quantity-only Combined Inventory, canonical-basis Net Position, exact-date Transfer History, view-only Saved Vouchers, and bounded Sales Detail, plus all previously qualified routes and explicit unavailable states.");
+  console.log("Disconnected browser restart reopened exact multi-company Sales Comparison, canonical Net Profit on Net Profit and Analytics, atomic quantity-only Combined Inventory, canonical-basis Net Position, exact-date Transfer History, view-only Saved Vouchers, and bounded Sales Detail, plus all previously qualified routes and explicit unavailable states.");
 } finally {
   await browser?.close();
   if (serverOpen) await new Promise((resolveClose) => server.close(resolveClose));
