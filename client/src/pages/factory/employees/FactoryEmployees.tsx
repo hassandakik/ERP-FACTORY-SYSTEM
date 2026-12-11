@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { searchAny } from "@shared/searchNormalization";
 import { Users, DollarSign, UserCheck2, UserMinus } from "lucide-react";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -11,6 +12,7 @@ import {
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
 import { EmployeeFormFields, type EmployeeFormValues } from "@/pages/factory/people/EmployeeFormFields";
 import {
+  projectPeopleReport,
   exportPeopleTableExcel,
   exportPeopleTablePdf,
   type PeopleExportColumn,
@@ -28,6 +30,7 @@ import { FactoryEmployeesTable } from "./FactoryEmployeesTable";
 import { API } from "@/lib/api/endpoints";
 
 export default function FactoryEmployees() {
+  const exportProjection = useUsdReportProjection();
   const fmt = useDisplayUsdFormatter();
   const {
     departmentFilter,
@@ -137,13 +140,13 @@ export default function FactoryEmployees() {
     ];
     const salaryTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.monthlySalary || "0") || 0), 0);
     const balanceTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.currentBalance || "0") || 0), 0);
-    return {
+    return projectPeopleReport({
       title: "Factory Employees",
       fileStem: "factory employees",
       columns,
       rows: filtered,
       footer: [null, "", `Total Employees: ${filtered.length}`, "", "", "", salaryTotal, balanceTotal, ""],
-    };
+    }, exportProjection);
   };
   const runExport = async (format: "excel" | "pdf") => {
     setExportBusy(true);

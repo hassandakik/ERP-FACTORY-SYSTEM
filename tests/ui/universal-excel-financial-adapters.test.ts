@@ -109,6 +109,18 @@ describe("Phase 7 voucher financial exports", () => {
 });
 
 describe("Phase 7 Factory Daybook exports", () => {
+  it("keeps original amounts and adds a separately denominated viewing equivalent", async () => {
+    await exportFactoryDaybookSummary([daybookEntry()], (v) => v, {
+      currencyCode: "ZMW",
+      amount: (v) => v == null ? null : Number(v) * 20.8,
+    });
+    const sheet = mocked.exporter.mock.calls[0][0].sheets[0];
+    expect(sheet.rows[0].Amount).toBe(120.5);
+    expect(sheet.rows[0]["Amount (USD)"]).toBe(107.11);
+    expect(sheet.rows[0]["View equivalent"]).toBeCloseTo(2227.888);
+    expect(sheet.columns.find((col: { key: string }) => col.key === "View equivalent").numberFormatOptions.currencyCode).toBe("ZMW");
+  });
+
   it("keeps base-currency value, transaction amount, and FX rate as separate numbers", async () => {
     const result = await exportFactoryDaybookSummary([daybookEntry()], (v) => v);
     expect(result.rowCount).toBe(1);

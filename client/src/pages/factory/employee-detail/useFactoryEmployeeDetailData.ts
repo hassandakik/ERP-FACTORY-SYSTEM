@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./useFactoryEmployeeDetailState.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -16,6 +17,7 @@ import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import {
+  projectPeopleReport,
   exportPeopleTableExcel,
   exportPeopleTablePdf,
   printPeopleTable,
@@ -32,6 +34,7 @@ import {
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 export function useFactoryEmployeeDetailData() {
+  const exportProjection = useUsdReportProjection();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
@@ -174,16 +177,17 @@ export function useFactoryEmployeeDetailData() {
         statementRows.length ? statementRows[statementRows.length - 1].balance : null,
       ],
     };
+    const viewingSpec = projectPeopleReport(spec, exportProjection);
     if (format === "print") {
-      if (!printPeopleTable(spec)) {
+      if (!printPeopleTable(viewingSpec)) {
         toast({ title: "Print failed", description: "Allow pop-ups to print.", variant: "destructive" });
       }
       return;
     }
     setExportBusy(true);
     try {
-      if (format === "excel") await exportPeopleTableExcel(spec);
-      else await exportPeopleTablePdf(spec);
+      if (format === "excel") await exportPeopleTableExcel(viewingSpec);
+      else await exportPeopleTablePdf(viewingSpec);
     } catch (error) {
       toast({
         title: "Export failed",

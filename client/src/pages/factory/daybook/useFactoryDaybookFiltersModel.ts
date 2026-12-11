@@ -1,5 +1,6 @@
 // Extracted from ./useFactoryDaybookModel.ts: Factory Daybook filters, paged query and entry state.
 import { useMemo, useEffect } from "react";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { filterDaybookEntries, findDeepLinkedEntry, groupCondensedDaybookRows } from "./factoryDaybookEntryFilters";
 import { useFactoryDaybookFilterState } from "./useFactoryDaybookFilterState";
@@ -41,6 +42,7 @@ function hasActiveDaybookFilters(state: FilterState): boolean {
 }
 
 export function useFactoryDaybookFiltersModel(transactionsActive: boolean) {
+  const exportProjection = useUsdReportProjection();
   const factoryDaybookFilterState = useFactoryDaybookFilterState(transactionsActive);
   const { currentUser, debouncedSearchQuery, urlEntryHandled, setUrlEntryHandled, entries, ...filterState } =
     factoryDaybookFilterState;
@@ -93,6 +95,7 @@ export function useFactoryDaybookFiltersModel(transactionsActive: boolean) {
 
   return {
     ...filterState,
+    exportProjection,
     filteredEntries,
     columnHeaders,
     condensedRows,

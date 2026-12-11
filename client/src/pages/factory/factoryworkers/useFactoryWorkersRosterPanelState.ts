@@ -1,10 +1,11 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./FactoryWorkersRosterPanel.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { Banknote, Bus, Download, UserCheck, Users, UserX, WalletCards } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { PeopleFilterChip } from "../people/PeopleRoster";
-import { exportPeopleTablePdf, type PeopleExportColumn } from "../people/peopleExport";
+import { exportPeopleTablePdf, projectPeopleReport, type PeopleExportColumn } from "../people/peopleExport";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
 
 export const SALARY_RANGE_LABELS: Record<string, string> = {
@@ -21,6 +22,7 @@ export interface FactoryWorkersModelProps {
 }
 
 export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: FactoryWorkersModelProps) {
+  const exportProjection = useUsdReportProjection();
   const formatUsd = useDisplayUsdFormatter();
   const { toast } = useToast();
   const {
@@ -117,13 +119,13 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
         const net = amountDue[worker.id]?.net;
         return sum + (typeof net === "number" && Number.isFinite(net) ? net : 0);
       }, 0);
-      await exportPeopleTablePdf({
+      await exportPeopleTablePdf(projectPeopleReport({
         title: "Factory Workers — Salaries",
         fileStem: "workers salaries",
         columns: pdfColumns,
         rows: filteredWorkers,
         footer: [null, "", `Total Workers: ${filteredWorkers.length}`, "", "", "TOTAL", salaryTotal, dueTotal],
-      });
+      }, exportProjection));
     } catch (error) {
       toast({
         title: "Export failed",

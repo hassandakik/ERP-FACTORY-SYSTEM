@@ -1,8 +1,10 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./FactoryWorkerDetailView.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useToast } from "@/hooks/use-toast";
 import {
+  projectPeopleReport,
   exportPeopleTableExcel,
   exportPeopleTablePdf,
   printPeopleTable,
@@ -16,6 +18,7 @@ export type WorkerDetailTab = (typeof WORKER_DETAIL_TABS)[number];
 
 /** Detail tab kept in ?tab= plus the statement Excel/PDF/print export. */
 export function useFactoryWorkerDetailViewTabs(model: ReturnType<typeof useFactoryWorkerDetailModel>) {
+  const exportProjection = useUsdReportProjection();
   const {
     formatDate,
     payrolls,
@@ -82,16 +85,17 @@ export function useFactoryWorkerDetailViewTabs(model: ReturnType<typeof useFacto
         "",
       ],
     };
+    const viewingSpec = projectPeopleReport(spec, exportProjection);
     if (format === "print") {
-      if (!printPeopleTable(spec)) {
+      if (!printPeopleTable(viewingSpec)) {
         toast({ title: "Print failed", description: "Allow pop-ups to print.", variant: "destructive" });
       }
       return;
     }
     setStatementExportBusy(true);
     try {
-      if (format === "excel") await exportPeopleTableExcel(spec);
-      else await exportPeopleTablePdf(spec);
+      if (format === "excel") await exportPeopleTableExcel(viewingSpec);
+      else await exportPeopleTablePdf(viewingSpec);
     } catch (error) {
       toast({
         title: "Export failed",

@@ -12,6 +12,7 @@ import { formatDaybookDescription, formatTxType } from "./daybookUtils";
 import type { DaybookEntry } from "./types";
 import { loadDaybookVoucherLines } from "./loadDaybookVoucherLines";
 import { exportFileName } from "@/lib/exportFile";
+import type { UsdReportProjection } from "@/lib/usdReportProjection";
 
 type FormatDisplayDate = (value: string) => string;
 
@@ -57,9 +58,24 @@ const detailColumns = [
   { key: "Credit", header: "Credit", type: "money" as const, width: 15 },
 ];
 
+/** Preserve all native and historical USD fields; append a separately labeled viewing equivalent. */
+function viewingColumns(columns: UniversalExcelColumn[], projection?: UsdReportProjection): UniversalExcelColumn[] {
+  if (!projection || projection.currencyCode === "USD") return columns;
+  return [...columns, {
+    key: "View equivalent", header: `View equivalent (${projection.currencyCode})`,
+    type: "money", numberFormatOptions: { currencyCode: projection.currencyCode }, width: 20,
+  }];
+}
+
+function viewingValue(amountUsd: number, projection?: UsdReportProjection) {
+  return projection && projection.currencyCode !== "USD"
+    ? { "View equivalent": projection.amount(amountUsd) } : {};
+}
+
 export async function exportFactoryDaybookSummary(
   entries: DaybookEntry[],
-  formatDisplayDate: FormatDisplayDate
+  formatDisplayDate: FormatDisplayDate,
+  projection?: UsdReportProjection
 ): Promise<DaybookExportResult> {
   const exportData = entries.map((e) => ({
     Date: formatDisplayDate(e.txDate + "T00:00:00"),
@@ -69,6 +85,7 @@ export async function exportFactoryDaybookSummary(
     Amount: parseFloat(e.amountCurrency || "0"),
     "FX Rate": parseFloat(e.fxRateToUsd || "1"),
     "Amount (USD)": parseFloat(e.amountUsd || "0"),
+    ...viewingValue(parseFloat(e.amountUsd || "0"), projection),
     Optional: e.optional ? "Yes" : "No",
   }));
   const fileName = exportFileName("factory daybook", "xlsx");
@@ -78,7 +95,7 @@ export async function exportFactoryDaybookSummary(
     sheets: [
       {
         name: "Factory Daybook",
-        columns: summaryColumns,
+        columns: viewingColumns(summaryColumns, projection),
         rows: exportData,
       },
     ],
@@ -93,6 +110,7 @@ type DetailRow = {
   Currency: string;
   Amount: number;
   "Amount (USD)": number;
+  "View equivalent"?: number | null;
   Optional: string;
   "Account Name": string;
   Debit: number | "";
@@ -106,7 +124,8 @@ type DetailRow = {
  */
 export async function exportFactoryDaybookDetailed(
   entries: DaybookEntry[],
-  formatDisplayDate: FormatDisplayDate
+  formatDisplayDate: FormatDisplayDate,
+  projection?: UsdReportProjection
 ): Promise<DaybookExportResult> {
   const detailedData: DetailRow[] = [];
   const voucherLines = await loadDaybookVoucherLines(entries);
@@ -120,6 +139,7 @@ export async function exportFactoryDaybookDetailed(
       Currency: entry.currencyCode,
       Amount: parseFloat(entry.amountCurrency || "0"),
       "Amount (USD)": parseFloat(entry.amountUsd || "0"),
+      ...viewingValue(parseFloat(entry.amountUsd || "0"), projection),
       Optional: entry.optional ? "Yes" : "No",
     };
     if (isVoucherBacked) {
@@ -146,14 +166,14 @@ export async function exportFactoryDaybookDetailed(
     .sort()
     .map((type) => ({
       name: type.substring(0, 31).replace(/[^a-z0-9 _-]/gi, "_"),
-      columns: detailColumns,
+      columns: viewingColumns(detailColumns, projection),
       rows: dataByType[type],
     }));
   const fileName = exportFileName("factory daybook detailed", "xlsx");
   await exportOperationalWorkbook({
     title: "Factory Daybook — Detailed",
     fileName,
-    sheets: sheets.length ? sheets : [{ name: "Factory Daybook Detail", columns: detailColumns, rows: [] }],
+    sheets: sheets.length ? sheets : [{ name: "Factory Daybook Detail", columns: viewingColumns(detailColumns, projection), rows: [] }],
   });
   return { fileName, rowCount: detailedData.length };
 }

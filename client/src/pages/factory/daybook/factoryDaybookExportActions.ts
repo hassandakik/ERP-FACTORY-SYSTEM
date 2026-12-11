@@ -5,7 +5,7 @@ import type { useFactoryDaybookFiltersModel } from "./useFactoryDaybookFiltersMo
 
 type ExportContext = Pick<
   ReturnType<typeof useFactoryDaybookFiltersModel>,
-  "canExportAmounts" | "queryParams" | "formatDisplayDate" | "setIsExportingDetailed" | "toast"
+  "canExportAmounts" | "queryParams" | "formatDisplayDate" | "setIsExportingDetailed" | "toast" | "exportProjection"
 >;
 
 export function factoryDaybookExportActions(context: ExportContext) {
@@ -25,7 +25,7 @@ export function factoryDaybookExportActions(context: ExportContext) {
         return;
       }
       const write = detailed ? exportFactoryDaybookDetailed : exportFactoryDaybookSummary;
-      const { fileName, rowCount } = await write(entries, context.formatDisplayDate);
+      const { fileName, rowCount } = await write(entries, context.formatDisplayDate, context.exportProjection);
       context.toast({ title: "Export successful", description: `Downloaded ${fileName} with ${rowCount} entries.` });
     } catch (error) {
       context.toast({

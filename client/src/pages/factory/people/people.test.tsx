@@ -12,7 +12,8 @@ import {
 } from "./PeopleRoster";
 import { PersonFormDialog, PersonFormSection } from "./PersonFormDialog";
 import { EmployeeFormFields } from "./EmployeeFormFields";
-import { peopleExportCellText, peopleTablePrintHtml } from "./peopleExport";
+import { peopleExportCellText, peopleTablePrintHtml, projectPeopleReport } from "./peopleExport";
+import { createUsdReportProjection } from "@/lib/usdReportProjection";
 import { Users } from "lucide-react";
 
 describe("shared Factory people roster pieces", () => {
@@ -184,6 +185,30 @@ describe("shared person form dialog", () => {
 });
 
 describe("people export layout", () => {
+  it("uses the viewing currency in print and PDF cell text and projects only money", () => {
+    const spec = {
+      title: "Workers", fileStem: "workers",
+      rows: [{ count: 2, amount: 10 }],
+      columns: [
+        { header: "Count", type: "integer" as const, value: (r: { count: number }) => r.count },
+        { header: "Due", type: "money" as const, value: (r: { amount: number }) => r.amount },
+      ],
+      footer: [2, 10],
+    };
+    const zmw = projectPeopleReport(spec, createUsdReportProjection({
+      selectedCurrency: "ZMW", baseCurrency: "USD", displayCurrency: "ZMW", exchangeRate: 20.8,
+    }));
+    expect(zmw.footer).toEqual([2, 208]);
+    expect(peopleTablePrintHtml(zmw)).toContain("K208.00");
+    expect(zmw.columns[1].header).toBe("Due (ZMW)");
+    expect(spec.footer).toEqual([2, 10]);
+    const cfa = projectPeopleReport(spec, createUsdReportProjection({
+      selectedCurrency: "CFA", baseCurrency: "CFA", displayCurrency: "USD", exchangeRate: 600,
+    }));
+    expect(cfa.footer).toEqual([2, 6000]);
+    expect(peopleTablePrintHtml(cfa)).toContain("CFA 6,000");
+  });
+
   it("formats money cells and builds an escaped print table with totals", () => {
     expect(peopleExportCellText(1234.5, "money")).toContain("1,234.50");
     expect(peopleExportCellText(null, "money")).toBe("");
