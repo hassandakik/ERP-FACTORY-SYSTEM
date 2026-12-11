@@ -275,6 +275,11 @@ const server = createServer(async (request, response) => {
       response.writeHead(200, scope);
       return response.end(JSON.stringify({ basisVersion: "net-position-canonical-v2-3858", companyId: 7, currency: "USD", asOf: "2026-12-11", forUsTotal: 900, onUsTotal: 123, netPosition: 777, netPositionLabel: "Prepared canonical net position", capturedAt: "2026-12-11T12:00:00.000Z", rawLedger: "SECRET-LEDGER" }));
     }
+    if (url.pathname === "/api/reports/net-profit-statement") {
+      singleCapturePrepareRequests++;
+      response.writeHead(200, scope);
+      return response.end(JSON.stringify({ basisVersion: "net-profit-statement-canonical-v1", companyId: 7, currency: "USD", startDate: "2026-12-01", endDate: "2026-12-11", capturedAt: "2026-12-11T12:00:00.000Z", netPosition: 200, leftPane: { openingStock: { value: 0 }, purchaseAccounts: { total: 22, count: 1, accounts: [] }, directExpenses: { total: 0, count: 0, accounts: [] }, tradingTotal: 22, grossProfit: 200, indirectExpenses: { total: 0, count: 0, accounts: [] }, netProfit: 200 }, rightPane: { salesAccounts: { total: 222, count: 1, accounts: [] }, directIncomes: { total: 0, count: 0, accounts: [] }, closingStock: { value: 0 }, tradingTotal: 222, grossProfitBf: 200, indirectIncomes: { total: 0, count: 0, accounts: [] }, total: 222 }, rawVouchers: [{ description: "SECRET-PREPARED-NARRATION" }] }));
+    }
     const objects = new Set(["/api/company-settings", "/api/my-erp-pages"]);
     const paged = url.pathname === "/api/inventory"
       ? { data: [{ inventoryId: 71, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.5" }], total: 1, page: 1, pageSize: 1, totalPages: 1 }
@@ -359,6 +364,13 @@ try {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(netDate, "2026-12-11");
       netDate.dispatchEvent(new Event("input", { bubbles: true }));
       netDate.dispatchEvent(new Event("change", { bubbles: true }));
+      for (const [text, value] of [["Net Profit start date", "2026-12-01"], ["Net Profit end date", "2026-12-11"]]) {
+        const input = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes(text))?.querySelector("input");
+        if (!(input instanceof HTMLInputElement)) throw new Error(`OFFLINE_NET_PROFIT_DATE_MISSING:${text}`);
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
     });
     await page.evaluate(() => {
       const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save complete Sales Detail pages"));
@@ -396,8 +408,8 @@ try {
       const key = localStorage.key(index); return key?.startsWith("erp:offline-preparation-selections:") ? localStorage.getItem(key) : null;
     }).find(Boolean));
     assert.deepEqual(
-      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled, JSON.parse(selectedPreparation || "null")?.singleCapture?.priceListLocationId, JSON.parse(selectedPreparation || "null")?.singleCapture?.combinedInventory, JSON.parse(selectedPreparation || "null")?.singleCapture?.netPositionToDate],
-      [true, false, true, 61, true, "2026-12-11"],
+      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled, JSON.parse(selectedPreparation || "null")?.singleCapture?.priceListLocationId, JSON.parse(selectedPreparation || "null")?.singleCapture?.combinedInventory, JSON.parse(selectedPreparation || "null")?.singleCapture?.netPositionToDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitStartDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitEndDate],
+      [true, false, true, 61, true, "2026-12-11", "2026-12-01", "2026-12-11"],
       `OFFLINE_PAGE_SELECTION_NOT_SAVED:${selectedPreparation}`
     );
     await page.type('#offline-vault-passphrase', passphrase);
@@ -408,11 +420,11 @@ try {
     const stockDeadline = Date.now() + 15000;
     while (stockItemsPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     while (salesDetailPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
-    while (singleCapturePrepareRequests < 8 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    while (singleCapturePrepareRequests < 9 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(daybookPrepareRequests, 1, "OFFLINE_DAYBOOK_PREP_REQUEST_MISSING");
     assert.equal(stockItemsPrepareRequests, 1, `OFFLINE_STOCK_ITEMS_PREP_REQUEST_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1200))}`);
     assert.equal(salesDetailPrepareRequests, 1, "OFFLINE_SALES_DETAIL_PREP_REQUEST_MISSING");
-    assert.ok(singleCapturePrepareRequests >= 8, `OFFLINE_SINGLE_CAPTURE_PREP_REQUESTS_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1800))}`);
+    assert.ok(singleCapturePrepareRequests >= 9, `OFFLINE_SINGLE_CAPTURE_PREP_REQUESTS_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1800))}`);
     const firstLedgerText = await page.$eval('[aria-label="Prepared offline scopes"]', (element) => element.textContent);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
@@ -464,8 +476,8 @@ try {
     assert.equal(stockItemsPrepareRequests, 2, "OFFLINE_STOCK_ITEMS_FINAL_PREP_REQUEST_MISSING");
     while (salesDetailPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(salesDetailPrepareRequests, 2, "OFFLINE_SALES_DETAIL_FINAL_PREP_REQUEST_MISSING");
-    while (singleCapturePrepareRequests < 16 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
-    assert.ok(singleCapturePrepareRequests >= 16, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
+    while (singleCapturePrepareRequests < 18 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    assert.ok(singleCapturePrepareRequests >= 18, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
       return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data");
@@ -724,11 +736,11 @@ try {
   await page.click('a[href="/analytics"]');
   await page.waitForSelector('[aria-labelledby="offline-net-profit-heading"]', { timeout: 15000 });
   const analyticsText = await page.evaluate(() => document.body.innerText);
-  assert.match(analyticsText, /2026-12-01/); assert.match(analyticsText, /\$60\.00/); assert.match(analyticsText, /not combined with any other capture/i); assert.doesNotMatch(analyticsText, /SECRET-VOUCHER|SECRET-NARRATION/);
+  assert.match(analyticsText, /2026-12-01/); assert.match(analyticsText, /\$200\.00/); assert.match(analyticsText, /not combined with any other capture/i); assert.doesNotMatch(analyticsText, /SECRET-VOUCHER|SECRET-NARRATION|SECRET-PREPARED-NARRATION/);
   await page.goto(`${origin}/net-profit-report`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-net-profit-heading"]', { timeout: 15000 });
-  assert.match(await page.evaluate(() => document.body.innerText), /\$60\.00/);
+  assert.match(await page.evaluate(() => document.body.innerText), /\$200\.00/);
   await page.goto(`${origin}/supplier-profit-reconciliation`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-supplier-profit-heading"]', { timeout: 15000 });

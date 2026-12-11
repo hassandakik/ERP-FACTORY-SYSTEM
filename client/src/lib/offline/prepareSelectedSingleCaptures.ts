@@ -4,7 +4,7 @@ import { discardPageResponse, pageReadContext, readPageResponse, savePageRespons
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
-type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" };
+type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" };
 
 function specs(actor: OfflineReadActor): Spec[][] {
   const selected = loadOfflinePreparationSelections(actor)?.singleCapture;
@@ -20,6 +20,7 @@ function specs(actor: OfflineReadActor): Spec[][] {
   if (selected.priceListLocationId) result.push([{ key: "priceList", page: "/pos-price-list", url: `/api/pos/price-list?locationId=${selected.priceListLocationId}`, maxRows: 100_000 }]);
   if (selected.combinedInventory) result.push([{ key: "combinedInventory", page: "/inventory", url: "/api/offline-reports/combined-inventory", maxRows: 5_000, shape: "combined" }]);
   if (selected.netPositionToDate) result.push([{ key: "netPosition", page: "/net-position-details", url: `/api/offline-reports/net-position-summary?currency=USD&toDate=${selected.netPositionToDate}`, maxRows: 1, shape: "netPosition" }]);
+  if (selected.netProfitStartDate && selected.netProfitEndDate) result.push([{ key: "netProfit", page: "/net-profit-report", url: `/api/reports/net-profit-statement?startDate=${selected.netProfitStartDate}&endDate=${selected.netProfitEndDate}`, maxRows: 1, shape: "netProfit" }]);
   return result;
 }
 
@@ -57,6 +58,23 @@ function assertCompleteCapture(value: unknown, spec: Spec, response: Response, c
       !Number.isFinite(Date.parse(record.capturedAt))
     )
       throw new Error("OFFLINE_NET_POSITION_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "netProfit") {
+    const record = value as Record<string, unknown>;
+    const url = new URL(spec.url, "https://offline.invalid");
+    if (
+      !record ||
+      record.basisVersion !== "net-profit-statement-canonical-v1" ||
+      record.companyId !== companyId ||
+      record.currency !== "USD" ||
+      record.startDate !== url.searchParams.get("startDate") ||
+      record.endDate !== url.searchParams.get("endDate") ||
+      typeof record.capturedAt !== "string" ||
+      !Number.isFinite(Date.parse(record.capturedAt)) ||
+      !record.leftPane || typeof record.leftPane !== "object" || Array.isArray(record.leftPane) ||
+      !record.rightPane || typeof record.rightPane !== "object" || Array.isArray(record.rightPane)
+    ) throw new Error("OFFLINE_NET_PROFIT_CAPTURE_INVALID");
     return;
   }
   if (!Array.isArray(value) || value.length > spec.maxRows) throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);

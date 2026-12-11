@@ -28,7 +28,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
   const [inventory, setInventory] = useState({ enabled: true, locationId: "", pageSize: 100 as 100 | 250 });
   const [stockItems, setStockItems] = useState({ enabled: false, search: "", active: "all" as "all" | "true" | "false", pageSize: 100 as 100 | 250 });
   const [salesDetail, setSalesDetail] = useState({ enabled: false, startDate: getAppDate(), endDate: getAppDate(), locationIds: "", stockGroupIds: "", search: "", pageSize: 100 as 25 | 50 | 100 });
-  const [singleCapture, setSingleCapture] = useState({ containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: "", combinedInventory: false, netPositionToDate: "" });
+  const [singleCapture, setSingleCapture] = useState({ containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: "", combinedInventory: false, netPositionToDate: "", netProfitStartDate: "", netProfitEndDate: "" });
   const [saved, setSaved] = useState(false);
   const [inventoryReady, setInventoryReady] = useState<string | null>(null);
   const [daybookReady, setDaybookReady] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
       });
       setStockItems(existing.stockItems);
       setSalesDetail({ ...existing.salesDetail, locationIds: existing.salesDetail.locationIds.join(","), stockGroupIds: existing.salesDetail.stockGroupIds.join(",") });
-      setSingleCapture({ ...existing.singleCapture, priceListLocationId: existing.singleCapture.priceListLocationId === null ? "" : String(existing.singleCapture.priceListLocationId), netPositionToDate: existing.singleCapture.netPositionToDate ?? "" });
+      setSingleCapture({ ...existing.singleCapture, priceListLocationId: existing.singleCapture.priceListLocationId === null ? "" : String(existing.singleCapture.priceListLocationId), netPositionToDate: existing.singleCapture.netPositionToDate ?? "", netProfitStartDate: existing.singleCapture.netProfitStartDate ?? "", netProfitEndDate: existing.singleCapture.netProfitEndDate ?? "" });
     }
     if (actor) void readPreparedInventorySelection(actor).then((value) => setInventoryReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedDaybookSelection(actor).then((value) => setDaybookReady(value ? `${value.pages} pages ready` : null));
@@ -76,7 +76,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         ...salesDetail,
         locationIds: parseIds(salesDetail.locationIds),
         stockGroupIds: parseIds(salesDetail.stockGroupIds),
-      }, { ...singleCapture, priceListLocationId: singleCapture.priceListLocationId ? Number(singleCapture.priceListLocationId) : null, netPositionToDate: singleCapture.netPositionToDate || null });
+      }, { ...singleCapture, priceListLocationId: singleCapture.priceListLocationId ? Number(singleCapture.priceListLocationId) : null, netPositionToDate: singleCapture.netPositionToDate || null, netProfitStartDate: singleCapture.netProfitStartDate || null, netProfitEndDate: singleCapture.netProfitEndDate || null });
       setSaved(true);
     } catch {
       setSaved(false);
@@ -208,6 +208,19 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
             onChange={(event) => { setSaved(false); setSingleCapture((value) => ({ ...value, netPositionToDate: event.target.value })); }} />
         </label>
         {singleCaptureReady.includes("netPosition") ? <p className="text-xs text-muted-foreground">Net Position ready</p> : null}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="block text-xs font-medium">
+            Net Profit start date (leave both blank to skip)
+            <Input type="date" value={singleCapture.netProfitStartDate} disabled={disabled}
+              onChange={(event) => { setSaved(false); setSingleCapture((value) => ({ ...value, netProfitStartDate: event.target.value })); }} />
+          </label>
+          <label className="block text-xs font-medium">
+            Net Profit end date
+            <Input type="date" value={singleCapture.netProfitEndDate} disabled={disabled}
+              onChange={(event) => { setSaved(false); setSingleCapture((value) => ({ ...value, netProfitEndDate: event.target.value })); }} />
+          </label>
+        </div>
+        {singleCaptureReady.includes("netProfit") ? <p className="text-xs text-muted-foreground">Net Profit and Analytics statement ready</p> : null}
       </fieldset>
       {inventory.enabled && (
         <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>

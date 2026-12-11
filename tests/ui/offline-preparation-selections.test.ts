@@ -29,6 +29,7 @@ describe("bounded offline preparation selections", () => {
     expect(loadOfflinePreparationSelections(actor)?.singleCapture).toEqual({
       containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null,
       combinedInventory: false, netPositionToDate: null,
+      netProfitStartDate: null, netProfitEndDate: null,
     });
     expect(loadOfflinePreparationSelections({ ...actor, companyId: 8 })).toBeNull();
     expect(loadOfflinePreparationSelections({ ...actor, userId: "actor-b" })).toBeNull();
@@ -48,7 +49,7 @@ describe("bounded offline preparation selections", () => {
   it("binds single captures to explicit choices and one exact Price List location", () => {
     const base = saveOfflinePreparationSelections(
       actor, selection, undefined, undefined, undefined,
-      { containers: true, accounts: true, parties: true, posCustomers: true, priceListLocationId: 61, combinedInventory: true, netPositionToDate: "2026-12-11" }
+      { containers: true, accounts: true, parties: true, posCustomers: true, priceListLocationId: 61, combinedInventory: true, netPositionToDate: "2026-12-11", netProfitStartDate: "2026-12-01", netProfitEndDate: "2026-12-11" }
     );
     expect(base.singleCapture.priceListLocationId).toBe(61);
     expect(base.singleCapture.combinedInventory).toBe(true);
@@ -57,6 +58,9 @@ describe("bounded offline preparation selections", () => {
     })).toBeNull();
     expect(validatePreparationSelections(actor, {
       ...base, singleCapture: { ...base.singleCapture, netPositionToDate: "2026-02-30" },
+    })).toBeNull();
+    expect(validatePreparationSelections(actor, {
+      ...base, singleCapture: { ...base.singleCapture, netProfitEndDate: null },
     })).toBeNull();
     expect(validatePreparationSelections(actor, {
       ...base, singleCapture: { ...base.singleCapture, accounts: "yes" },
