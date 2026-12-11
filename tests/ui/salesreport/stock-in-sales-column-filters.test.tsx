@@ -175,3 +175,61 @@ it("filters every comparison item row by group before the item pages", async () 
   expect(screen.getAllByText("Jeans").length).toBeGreaterThan(0);
   expect(screen.queryByText("Shirt")).toBeNull();
 });
+
+const comparisonRoute = "/stock-in-sales-report?view=comparison&grouping=monthly&sideALocationId=1&sideBLocationId=2";
+function comparisonFixture(rowCount = 2) {
+  const side = {
+    stockInQty: 3, stockInValue: 30, stockInAvgRate: 10, stockOutQty: 1,
+    totalSales: 20, costOfSales: 10, costProfit: 10, avgProfitPerBale: 10,
+  };
+  const set = { sideA: side, sideB: side, difference: side };
+  return {
+    generatedAt: "2026-12-10T00:00:00Z",
+    summary: set,
+    rows: ["2026-01", "2026-02"].map((periodKey) => ({
+      ...set, periodKey, periodStart: periodKey + "-01", periodEnd: periodKey + "-28",
+    })),
+    rowCount,
+    itemRows: [],
+    itemRowCount: 0,
+  };
+}
+
+it("filters the overall and period comparison independently without exposing monetary facets or losing period labels", async () => {
+  const page = open(comparisonRoute, (api) => api.get("/api/reports/stock-in-sales/comparison", comparisonFixture()));
+  const overall = (await screen.findByRole("heading", { name: "Overall comparison" })).closest("section")!;
+  const periods = (await screen.findByRole("heading", { name: "Period comparison" })).closest("section")!;
+  await page.user.click(await within(overall).findByTestId("stock-comparison-overall-desktop-metric"));
+  let filter = await screen.findByRole("dialog", { name: "Metric column filter" });
+  await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(filter).getByRole("checkbox", { name: "Stock Out Qty" }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  expect(within(overall).getByTestId("stock-comparison-overall-filtered")).toHaveTextContent(/1.*8/);
+  expect(within(periods).getAllByRole("row")).toHaveLength(17);
+
+  await page.user.click(within(periods).getByTestId("stock-comparison-period-desktop-metric"));
+  filter = await screen.findByRole("dialog", { name: "Metric column filter" });
+  await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(filter).getByRole("checkbox", { name: "Stock Out Qty" }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  expect(within(periods).getByTestId("stock-comparison-period-filtered")).toHaveTextContent(/2.*16/);
+  expect(within(periods).getAllByRole("row")).toHaveLength(3);
+  expect(within(periods).getByText("January 2026")).toBeInTheDocument();
+  expect(within(periods).getByText("February 2026")).toBeInTheDocument();
+  expect(within(periods).queryByTestId("stock-comparison-period-desktop-a")).toBeNull();
+
+  await page.user.click(within(periods).getByTestId("stock-comparison-period-desktop-period"));
+  filter = await screen.findByRole("dialog", { name: "Period column filter" });
+  await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+  await page.user.click(within(filter).getByRole("checkbox", { name: "2026-02" }));
+  await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+  expect(within(periods).getAllByRole("row")).toHaveLength(2);
+  expect(within(periods).queryByText("January 2026")).toBeNull();
+});
+
+it("does not offer period facets when the reported period count is incomplete", async () => {
+  open(comparisonRoute, (api) => api.get("/api/reports/stock-in-sales/comparison", comparisonFixture(3)));
+  await screen.findByText("3 periods");
+  expect(screen.queryByTestId("stock-comparison-period-filters")).toBeNull();
+  expect(screen.getByText("Period filters require the complete comparison.")).toBeInTheDocument();
+});
