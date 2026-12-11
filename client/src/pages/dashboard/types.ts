@@ -20,6 +20,7 @@ export type ProfitData = {
   ownersCapital: number;
   netWorth: number;
   netPosition: number;
+  stockAdjustmentNet?: number;
   netPositionLabel: string;
   netPositionBreakdown: {
     assets: {
