@@ -6,7 +6,7 @@ import { db } from "../../db";
 /** Credits increase what Lubumbashi owes GC; debits reduce it. Opening balances
  * and pre-cutoff postings are not included. Rows with unproven USD values
  * must not silently contribute a guessed amount. */
-export async function readGcLshiMovement(companyId: number, ledgerId: number, asOf: string) {
+export async function readGcLshiMovement(companyId: number, ledgerId: number, asOf: string, fromDate = GC_LSHI_MOVEMENT_START) {
   const date = sql<string>`coalesce(${vouchers.effectiveDate}, ${vouchers.voucherDate})`;
   const isUsd = sql`coalesce(${voucherEntries.transactionCurrency}, ${vouchers.currency}) = 'USD'`;
   const credit = sql`coalesce(${voucherEntries.baseCreditAmount}, case when ${isUsd} then coalesce(${voucherEntries.creditAmount}, 0) end)`;
@@ -36,7 +36,7 @@ export async function readGcLshiMovement(companyId: number, ledgerId: number, as
         eq(voucherEntries.ledgerAccountId, ledgerId),
         eq(vouchers.optional, false),
         isNull(vouchers.deletedAt),
-        gte(date, GC_LSHI_MOVEMENT_START),
+        gte(date, fromDate > GC_LSHI_MOVEMENT_START ? fromDate : GC_LSHI_MOVEMENT_START),
         lte(date, asOf)
       )
     )

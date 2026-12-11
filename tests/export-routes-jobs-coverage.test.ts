@@ -46,7 +46,7 @@ vi.mock("../server/helpers/exportRunTracker", async (importOriginal) => ({
 
 import { withFactoryWorld as factoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
-/** The export center is Developer-only: run as the world's user promoted to Developer. */
+/** Run the global export fixtures as Developer, independent of the world's company memberships. */
 function withFactoryWorld(work: (w: FactoryWorld) => Promise<void>) {
   return factoryWorld(async (w) => {
     await w.setRole("Developer");
@@ -77,10 +77,10 @@ beforeEach(() => {
 });
 
 describe("export recipients and settings", () => {
-  it("refuses every role but Developer before the handler (the all-company export center)", async () => {
+  it("refuses company-limited Admin and Manager before the all-company export handler", async () => {
     await factoryWorld(async (w) => {
       const admin = await w.agent.get("/api/export/recipients");
-      expect([admin.status, admin.body.code]).toEqual([403, "GLOBAL_EXPORT_DEVELOPER_REQUIRED"]);
+      expect([admin.status, admin.body.code]).toEqual([403, "GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED"]);
       const manager = await w.agentFor("Manager");
       expect((await manager.post("/api/export/start").send({ mode: "download" })).status).toBe(403);
       expect(h.createRun).not.toHaveBeenCalled();

@@ -19,6 +19,8 @@ export function registerContainerRoutes(app: Express) {
   // Explicit pagination requests are handled in SQL; legacy callers continue to
   // fall through to the compatibility readers below.
   registerContainerListPaginationRoutes(app);
+  // Register the literal workbook export before the generic container detail reader.
+  registerContainerDocumentsRoutes(app);
   registerContainerCrudRoutes(app);
   registerContainerAccountingRoutes(app);
   registerContainerFreightRoutes(app);
@@ -29,6 +31,5 @@ export function registerContainerRoutes(app: Express) {
   // Keep reverse-offload and charge readers; the central POST/PATCH handlers above
   // exclusively own active offload creation and edit requests.
   registerContainerOffloadRoutes(app);
-  registerContainerDocumentsRoutes(app);
   registerContainerCostingRoutes(app);
 }

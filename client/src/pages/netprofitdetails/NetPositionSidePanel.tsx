@@ -36,7 +36,7 @@ export function SidePanel({
   displayLayout?: AccountDisplayLayout;
   orderActions?: InlineOrderActions;
   onFxClick?: (side: "gain" | "loss") => void;
-  /** Display-only sibling of account groups. Never included in accounts or totals. */
+  /** Sibling of account groups; caller determines whether its amount is included in total. */
   informationalGroup?: ReactNode;
   groupExpansion?: { open: boolean };
 }) {

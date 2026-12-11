@@ -40,7 +40,8 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
   const [groupNetPositionOpen, setGroupNetPositionOpen] = useState(false);
   const { data: parentCompanyData } = useQuery<{ parentCompanyId: number | null }>({
     queryKey: ["/api/system/parent-company"],
-    enabled: ["Admin", "Owner", "Developer"].includes(currentUser?.role || ""),
+    // This setting is rendered only in the Developer-only section below.
+    enabled: isDev,
   });
 
   const setParentCompanyMutation = useMutation({

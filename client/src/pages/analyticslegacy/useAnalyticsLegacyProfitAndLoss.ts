@@ -137,7 +137,9 @@ export function useAnalyticsLegacyProfitAndLoss({
       const data = (await response.json()) as NetProfitStatementData;
       return sanitizeNetProfitInventoryExpenses(data);
     },
-    enabled: !!selectedCompany,
+    // Only the legacy reports panel consumes this statement. Balance, expense,
+    // sales and container sections must not fetch it in the background.
+    enabled: !!selectedCompany && activeSection === "reports",
   });
 
   // Toggle Net Profit section expansion
