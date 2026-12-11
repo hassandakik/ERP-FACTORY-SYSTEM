@@ -7,8 +7,10 @@ import { removePosDraftSummary, upsertPosDraftSummary } from "@/api/posApi";
 import type { Location, PosToast, SaleRow } from "../pos-components/posTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { draftSaveFields, draftSaveItems, draftItemFingerprint, type DraftMoneyView } from "../sale/posDraftDisplay";
 
 export interface PosDraftContent {
+  draftCurrency?: DraftMoneyView;
   rows: SaleRow[];
   notes: string;
   isCreditSale: boolean;
@@ -30,6 +32,7 @@ export interface UsePosDraftMutationsParams extends PosDraftContent {
 export function usePosDraftMutations({
   activeLocation,
   writesDisabled = false,
+  draftCurrency,
   rows,
   notes,
   isCreditSale,
@@ -64,7 +67,15 @@ export function usePosDraftMutations({
       if (!activeLocation) throw new Error("No location selected");
       const validItems = rows.filter((r) => r.stockItemId && r.quantity > 0 && r.rate > 0);
       if (validItems.length === 0) throw new Error("No items to save");
+      const fields = draftSaveFields(draftCurrency);
+      const items = draftSaveItems(validItems, draftCurrency);
+      const fingerprint = JSON.stringify({
+        ...fields,
+        items: draftItemFingerprint(validItems, draftCurrency),
+        notes, isCreditSale, paymentAccountType, paymentAccountId, selectedCustomerId,
+      });
       const draftData = {
+        ...fields,
         locationId: activeLocation.id,
         paymentAccountType: isCreditSale ? "credit" : paymentAccountType,
         paymentAccountId: isCreditSale
@@ -76,33 +87,19 @@ export function usePosDraftMutations({
             : null,
         isCreditSale,
         notes,
-        items: validItems.map((row) => ({
-          stockItemId: row.stockItemId,
-          quantity: row.quantity.toString(),
-          rate: row.rate.toString(),
-          amount: row.amount.toString(),
-        })),
+        items,
       };
-      if (currentDraftId) {
-        const res = await apiRequest("PATCH", `${API.pos.drafts.path}/${currentDraftId}`, draftData);
-        return res.json();
-      }
-      const res = await apiRequest("POST", API.pos.drafts.path, draftData);
-      return res.json();
+      const res = currentDraftId
+        ? await apiRequest("PATCH", `${API.pos.drafts.path}/${currentDraftId}`, draftData)
+        : await apiRequest("POST", API.pos.drafts.path, draftData);
+      const data = await res.json();
+      return { data, locationId: activeLocation.id, items: draftCurrency ? items : validItems, fingerprint };
     },
-    onSuccess: (data) => {
+    onSuccess: ({ data, locationId, items, fingerprint }) => {
       setCurrentDraftId(data.id);
       setLastAutosaved(new Date());
-      const validItems = rows.filter((r) => r.stockItemId && r.quantity > 0 && r.rate > 0);
-      upsertPosDraftSummary(activeLocation?.id, data, validItems);
-      lastSavedFingerprintRef.current = JSON.stringify({
-        items: validItems.map((r) => ({ id: r.stockItemId, qty: r.quantity, rate: r.rate })),
-        notes,
-        isCreditSale,
-        paymentAccountType,
-        paymentAccountId,
-        selectedCustomerId,
-      });
+      upsertPosDraftSummary(locationId, data, items);
+      lastSavedFingerprintRef.current = fingerprint;
       toast({
         title: t("pos.usePosMutations.draftSaved"),
         description: t("pos.usePosMutations.yourTransactionHasBeenSavedAs"),

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { upsertPosDraftSummary } from "@/api/posApi";
 import type { PosAutoSaveState } from "../pos-components/posTypes";
+import { draftSaveFields, draftSaveItems, draftItemFingerprint } from "../sale/posDraftDisplay";
 
 interface PosAutosaveParams {
   autoSaveStateRef: React.MutableRefObject<PosAutoSaveState>;
@@ -48,8 +49,11 @@ export function usePosAutosave({
       if (autoSaveInProgressRef.current || s.saveDraftIsPending) return;
       const validItems = s.rows.filter((r) => r.stockItemId && r.quantity > 0 && r.rate > 0);
       if (validItems.length === 0) return;
+      let fields: ReturnType<typeof draftSaveFields>;
+      try { fields = draftSaveFields(s.draftCurrency); } catch { return; }
       const fingerprint = JSON.stringify({
-        items: validItems.map((r) => ({ id: r.stockItemId, qty: r.quantity, rate: r.rate })),
+        ...fields,
+        items: draftItemFingerprint(validItems, s.draftCurrency),
         notes: s.notes,
         isCreditSale: s.isCreditSale,
         paymentAccountType: s.paymentAccountType,
@@ -61,6 +65,7 @@ export function usePosAutosave({
       autoSaveInProgressRef.current = true;
       try {
         const draftData = {
+          ...fields,
           locationId: s.activeLocation.id,
           paymentAccountType: s.isCreditSale ? "credit" : s.paymentAccountType,
           paymentAccountId: s.isCreditSale
@@ -72,12 +77,7 @@ export function usePosAutosave({
               : null,
           isCreditSale: s.isCreditSale,
           notes: s.notes,
-          items: validItems.map((row) => ({
-            stockItemId: row.stockItemId,
-            quantity: row.quantity.toString(),
-            rate: row.rate.toString(),
-            amount: row.amount.toString(),
-          })),
+          items: draftSaveItems(validItems, s.draftCurrency),
         };
         let data;
         if (s.currentDraftId) {

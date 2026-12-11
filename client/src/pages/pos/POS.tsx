@@ -47,7 +47,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
     toast,
     outOfStock: zeroStock,
   });
-  const drafts = usePosDrafts({ session, cart, settlement, inventory: inventory.inventory });
+  const drafts = usePosDrafts({ session, cart, settlement, inventory: inventory.inventory, currency });
   usePosEditHydration(session, settlement, cart, currency);
   const receipt = usePosReceipt(session, () => startNewSale());
   const stockReport = usePosStockReport({

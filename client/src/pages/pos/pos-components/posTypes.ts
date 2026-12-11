@@ -71,6 +71,8 @@ export type CompanySettingsRow = {
 
 export type PosDraftSummary = {
   id: number;
+  currencyCode?: string | null;
+  exchangeRate?: string | number | null;
   updatedAt?: string | null;
   createdAt?: string | null;
   updated_at?: string | null;
@@ -191,6 +193,7 @@ export type PosStockPrintRow = {
 };
 
 export interface PosAutoSaveState {
+  draftCurrency?: { activeCurrency: string; exchangeRate: number | null };
   activeLocation: Pick<Location, "id"> | null;
   rows: SaleRow[];
   notes: string;

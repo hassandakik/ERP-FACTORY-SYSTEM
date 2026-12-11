@@ -10,6 +10,8 @@ interface DraftSummaryItem {
 }
 
 interface DraftSummarySource {
+  currencyCode?: string | null;
+  exchangeRate?: string | number | null;
   id?: number | null;
   created_at?: string | null;
   createdAt?: string | null;
@@ -18,6 +20,8 @@ interface DraftSummarySource {
 }
 
 interface PosDraftSummary {
+  currencyCode?: string | null;
+  exchangeRate?: string | number | null;
   id: number;
   location_id: number;
   locationId: number;
@@ -50,6 +54,7 @@ export function upsertPosDraftSummary(
   const now = new Date().toISOString();
   const summary: PosDraftSummary = {
     id: draft.id,
+    ...(draft.currencyCode !== undefined ? { currencyCode: draft.currencyCode, exchangeRate: draft.exchangeRate ?? null } : {}),
     location_id: locationId,
     locationId,
     created_at: draft.created_at ?? draft.createdAt ?? now,
