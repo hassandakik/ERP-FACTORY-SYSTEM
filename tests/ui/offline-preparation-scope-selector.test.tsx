@@ -11,7 +11,7 @@ vi.mock("@/lib/offline/prepareSelectedInventoryPages", () => ({ readPreparedInve
 vi.mock("@/lib/offline/prepareSelectedDaybookPages", () => ({ readPreparedDaybookSelection: async () => null }));
 vi.mock("@/lib/offline/prepareSelectedStockItemPages", () => ({ readPreparedStockItemSelection: async () => null }));
 vi.mock("@/lib/offline/prepareSelectedSalesDetailPages", () => ({ readPreparedSalesDetailSelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedSingleCaptures", () => ({ readPreparedSingleCaptures: async () => ["salesSummary"] }));
+vi.mock("@/lib/offline/prepareSelectedSingleCaptures", () => ({ readPreparedSingleCaptures: async () => ["salesSummary", "openingStock"] }));
 
 describe("offline preparation scope selector", () => {
   beforeEach(() => localStorage.clear());
@@ -43,5 +43,16 @@ describe("offline preparation scope selector", () => {
       stockGroupIds: [4, 5],
     });
     await waitFor(() => expect(screen.getByText("Sales Summary ready")).toBeTruthy());
+  });
+
+  it("persists one exact Opening Stock location set", async () => {
+    render(<OfflinePreparationScopeSelector disabled={false} />);
+    await screen.findByText("Opening Stock ready");
+
+    fireEvent.click(screen.getByLabelText("Save Opening Stock summary and grouped detail"));
+    fireEvent.change(screen.getByLabelText("Opening Stock location IDs"), { target: { value: "61,62" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save preparation scope" }));
+
+    expect(loadOfflinePreparationSelections(actor)?.singleCapture.openingStockLocationIds).toEqual([61, 62]);
   });
 });

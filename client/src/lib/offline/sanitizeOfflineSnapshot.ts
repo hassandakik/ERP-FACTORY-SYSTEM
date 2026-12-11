@@ -365,6 +365,12 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
       throw new Error("OFFLINE_OPENING_STOCK_SUMMARY_SHAPE");
     const record = parsed as Row;
     if (!Array.isArray(record.stockGroups)) throw new Error("OFFLINE_OPENING_STOCK_GROUPS");
+    const offlineScope = record.offlineScope as Row | null;
+    if (offlineScope && (
+      offlineScope.basisVersion !== "opening-stock-atomic-v1" || offlineScope.companyId !== activeCompanyId ||
+      offlineScope.complete !== true || typeof offlineScope.revision !== "string" || !offlineScope.revision ||
+      !Array.isArray(offlineScope.locationIds)
+    )) throw new Error("OFFLINE_OPENING_STOCK_SCOPE");
     return JSON.stringify({
       stockGroups: record.stockGroups.map((value) =>
         value && typeof value === "object"
@@ -383,6 +389,7 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
       ),
       filters:
         record.filters && typeof record.filters === "object" ? pick(record.filters as Row, ["locationId"]) : null,
+      ...(offlineScope ? { offlineScope: pick(offlineScope, ["basisVersion", "companyId", "locationIds", "capturedAt", "revision", "complete"]) } : {}),
     });
   }
   if (/^\/api\/reports\/opening-stock-summary\/\d+\/items$/.test(path)) {
@@ -390,6 +397,12 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
       throw new Error("OFFLINE_OPENING_STOCK_DETAIL_SHAPE");
     const record = parsed as Row;
     if (!Array.isArray(record.items)) throw new Error("OFFLINE_OPENING_STOCK_ITEMS");
+    const offlineScope = record.offlineScope as Row | null;
+    if (offlineScope && (
+      offlineScope.basisVersion !== "opening-stock-atomic-v1" || offlineScope.companyId !== activeCompanyId ||
+      offlineScope.complete !== true || typeof offlineScope.revision !== "string" || !offlineScope.revision ||
+      !Array.isArray(offlineScope.locationIds)
+    )) throw new Error("OFFLINE_OPENING_STOCK_SCOPE");
     return JSON.stringify({
       stockGroup:
         record.stockGroup && typeof record.stockGroup === "object"
@@ -410,6 +423,7 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
             }
           : value
       ),
+      ...(offlineScope ? { offlineScope: pick(offlineScope, ["basisVersion", "companyId", "locationIds", "capturedAt", "revision", "complete"]) } : {}),
     });
   }
   if (path === "/api/sales-report/summary" || path === "/api/offline-reports/sales-summary") {

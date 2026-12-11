@@ -120,10 +120,10 @@ const seedBundle = await build({
         const mismatchedScopeRejected = !(await savePageResponse(posDaybookContext, new Response(posDaybookBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "8:other-user" } })));
         const openingContext = pageReadContext("/api/reports/opening-stock-summary", undefined, captureCompanyReadSnapshot(), "/opening-stock");
         const openingBody = JSON.stringify({ stockGroups: [{ id: 91, code: "CLOTH", name: "Cloth", itemCount: 1, opening: { quantity: 10, rate: 9, value: 90 }, closing: { quantity: 8, rate: 11, value: 88 } }], grandTotal: { opening: { quantity: 10, value: 90 }, closing: { quantity: 8, value: 88 } }, filters: { locationId: null }, notes: { private: "SECRET-OPENING-NOTE" } });
-        if (!openingContext || !(await savePageResponse(openingContext, new Response(openingBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Opening Stock summary snapshot failed");
+        if (!${JSON.stringify(verifyPrepareUi)} && (!openingContext || !(await savePageResponse(openingContext, new Response(openingBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }))))) throw new Error("Opening Stock summary snapshot failed");
         const openingDetailContext = pageReadContext("/api/reports/opening-stock-summary/91/items", undefined, captureCompanyReadSnapshot(), "/opening-stock/91");
         const openingDetailBody = JSON.stringify({ stockGroup: { id: 91, code: "CLOTH", name: "Cloth", private: "SECRET-GROUP" }, items: [{ id: 41, code: "SYN-041", name: "Synthetic cloth", uom: "BL", opening: { quantity: 10, rate: 9, value: 90 }, closing: { quantity: 8, rate: 11, value: 88 } }], grandTotal: { opening: { value: 90 }, closing: { value: 88 } } });
-        if (!openingDetailContext || !(await savePageResponse(openingDetailContext, new Response(openingDetailBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Opening Stock detail snapshot failed");
+        if (!${JSON.stringify(verifyPrepareUi)} && (!openingDetailContext || !(await savePageResponse(openingDetailContext, new Response(openingDetailBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }))))) throw new Error("Opening Stock detail snapshot failed");
         const combinedContext = pageReadContext("/api/offline-reports/combined-inventory", undefined, captureCompanyReadSnapshot(), "/inventory");
         const combinedBody = JSON.stringify({ basisVersion: "combined-inventory-atomic-v1", companyId: 7, actorId: "SECRET-ACTOR", locationIds: [61], capturedAt: "2026-12-11T09:00:00.000Z", complete: true, rows: [{ stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockGroupId: 91, stockGroupName: "Cloth", inHandQty: 11, otwQty: 4, totalQty: 15, avgRate: 999, combinedValue: 14985 }] });
         if (!combinedContext || !(await savePageResponse(combinedContext, new Response(combinedBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Combined Inventory snapshot failed");
@@ -295,6 +295,23 @@ const server = createServer(async (request, response) => {
       response.writeHead(200, scope);
       return response.end(JSON.stringify({ basisVersion: "sales-summary-exact-v1", companyId: 7, capturedAt: "2026-12-11T12:00:00.000Z", complete: true, scope: { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: true, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [91] }, groups: [{ date: "2026-12-01", dateKey: "2026-12", displayDate: "December 2026", totalSales: 144, totalCost: 100, totalConfiguredCost: 100, costProfit: 44, configuredProfit: 44, itemCount: 3, totalQty: 4, isCreditSale: false, hasMixedSales: false, customerName: "SECRET-SUMMARY-CUSTOMER" }], totals: { itemCount: 3, totalQty: 4, totalSales: 144, totalCost: 100, totalConfiguredCost: 100, costProfit: 44, configuredProfit: 44, rawVoucherTotal: 999 }, rawRows: [{ voucherNumber: "SECRET-SUMMARY-VOUCHER" }] }));
     }
+    if (url.pathname === "/api/offline-reports/opening-stock") {
+      singleCapturePrepareRequests++;
+      const suffix = prepareGeneration >= 3 ? "B" : "A";
+      response.writeHead(200, scope);
+      return response.end(JSON.stringify({
+        basisVersion: "opening-stock-atomic-v1", companyId: 7, locationIds: [61],
+        capturedAt: "2026-12-11T12:00:00.000Z", revision: `opening-${suffix}`, complete: true,
+        totalGroups: 1, totalItems: 1,
+        grandTotal: { opening: { quantity: suffix === "B" ? 15 : 10 }, closing: { quantity: suffix === "B" ? 13 : 8 } },
+        groups: [{ id: 91, code: "CLOTH", name: `Prepared opening ${suffix}`, itemCount: 1,
+          opening: { quantity: suffix === "B" ? 15 : 10 }, closing: { quantity: suffix === "B" ? 13 : 8 },
+          items: [{ id: 41, code: "SYN-041", name: `Prepared opening item ${suffix}`, uom: "BL",
+            opening: { quantity: suffix === "B" ? 15 : 10 }, closing: { quantity: suffix === "B" ? 13 : 8 },
+            openingRate: "SECRET-OPENING-RATE", openingValue: "SECRET-OPENING-VALUE" }],
+        }],
+      }));
+    }
     const objects = new Set(["/api/company-settings", "/api/my-erp-pages"]);
     const paged = url.pathname === "/api/inventory"
       ? { data: [{ inventoryId: 71, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.5" }], total: 1, page: 1, pageSize: 1, totalPages: 1 }
@@ -386,6 +403,14 @@ try {
         input.dispatchEvent(new Event("input", { bubbles: true }));
         input.dispatchEvent(new Event("change", { bubbles: true }));
       }
+      const opening = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save Opening Stock summary and grouped detail"))?.querySelector('input[type="checkbox"]');
+      if (!(opening instanceof HTMLInputElement)) throw new Error("OFFLINE_OPENING_STOCK_CHECKBOX_MISSING");
+      if (!opening.checked) opening.click();
+      const openingLocations = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Opening Stock location IDs"))?.querySelector("input");
+      if (!(openingLocations instanceof HTMLInputElement)) throw new Error("OFFLINE_OPENING_STOCK_LOCATIONS_MISSING");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(openingLocations, "61");
+      openingLocations.dispatchEvent(new Event("input", { bubbles: true }));
+      openingLocations.dispatchEvent(new Event("change", { bubbles: true }));
       for (const labelText of ["Save exact Supplier Profit", "Save exact Sales Comparison", "Save exact Sales Summary"]) {
         const checkbox = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes(labelText))?.querySelector('input[type="checkbox"]');
         if (!(checkbox instanceof HTMLInputElement)) throw new Error(`OFFLINE_REPORT_CHECKBOX_MISSING:${labelText}`);
@@ -445,8 +470,8 @@ try {
       const key = localStorage.key(index); return key?.startsWith("erp:offline-preparation-selections:") ? localStorage.getItem(key) : null;
     }).find(Boolean));
     assert.deepEqual(
-      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled, JSON.parse(selectedPreparation || "null")?.singleCapture?.priceListLocationId, JSON.parse(selectedPreparation || "null")?.singleCapture?.combinedInventory, JSON.parse(selectedPreparation || "null")?.singleCapture?.netPositionToDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitStartDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitEndDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.salesSummary],
-      [true, false, true, 61, true, "2026-12-11", "2026-12-01", "2026-12-11", { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: true, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [91] }],
+      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled, JSON.parse(selectedPreparation || "null")?.singleCapture?.priceListLocationId, JSON.parse(selectedPreparation || "null")?.singleCapture?.combinedInventory, JSON.parse(selectedPreparation || "null")?.singleCapture?.netPositionToDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitStartDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitEndDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.salesSummary, JSON.parse(selectedPreparation || "null")?.singleCapture?.openingStockLocationIds],
+      [true, false, true, 61, true, "2026-12-11", "2026-12-01", "2026-12-11", { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: true, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [91] }, [61]],
       `OFFLINE_PAGE_SELECTION_NOT_SAVED:${selectedPreparation}`
     );
     await page.type('#offline-vault-passphrase', passphrase);
@@ -457,11 +482,11 @@ try {
     const stockDeadline = Date.now() + 15000;
     while (stockItemsPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     while (salesDetailPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
-    while (singleCapturePrepareRequests < 12 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    while (singleCapturePrepareRequests < 13 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(daybookPrepareRequests, 1, "OFFLINE_DAYBOOK_PREP_REQUEST_MISSING");
     assert.equal(stockItemsPrepareRequests, 1, `OFFLINE_STOCK_ITEMS_PREP_REQUEST_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1200))}`);
     assert.equal(salesDetailPrepareRequests, 1, "OFFLINE_SALES_DETAIL_PREP_REQUEST_MISSING");
-    assert.ok(singleCapturePrepareRequests >= 12, `OFFLINE_SINGLE_CAPTURE_PREP_REQUESTS_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1800))}`);
+    assert.ok(singleCapturePrepareRequests >= 13, `OFFLINE_SINGLE_CAPTURE_PREP_REQUESTS_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1800))}`);
     const firstLedgerText = await page.$eval('[aria-label="Prepared offline scopes"]', (element) => element.textContent);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
@@ -513,8 +538,8 @@ try {
     assert.equal(stockItemsPrepareRequests, 2, "OFFLINE_STOCK_ITEMS_FINAL_PREP_REQUEST_MISSING");
     while (salesDetailPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(salesDetailPrepareRequests, 2, "OFFLINE_SALES_DETAIL_FINAL_PREP_REQUEST_MISSING");
-    while (singleCapturePrepareRequests < 24 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
-    assert.ok(singleCapturePrepareRequests >= 24, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
+    while (singleCapturePrepareRequests < 26 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    assert.ok(singleCapturePrepareRequests >= 26, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
       return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data");
@@ -695,7 +720,21 @@ try {
       if (route.also) assert.match(routeText, new RegExp(route.also));
       assert.doesNotMatch(routeText, route.excluded);
     }
-    console.log("Normal Prepare selected coherent paginated datasets and bounded single captures; Containers, Combined Inventory, Net Position, Accounts, Parties, POS Customers, and Price List reopened after a genuinely disconnected browser restart.");
+    await page.goto(`${origin}/opening-stock`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+    await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared opening B"), { timeout: 15000 });
+    const preparedOpeningText = await page.evaluate(() => document.body.innerText);
+    assert.match(preparedOpeningText, /Locations 61/); assert.match(preparedOpeningText, /capture revision opening-B/);
+    assert.doesNotMatch(preparedOpeningText, /SECRET-OPENING-RATE|SECRET-OPENING-VALUE/);
+    await page.goto(`${origin}/opening-stock/91?name=Prepared%20opening%20B`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+    await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared opening item B"), { timeout: 15000 });
+    const preparedOpeningDetailText = await page.evaluate(() => document.body.innerText);
+    assert.match(preparedOpeningDetailText, /capture revision opening-B/);
+    assert.doesNotMatch(preparedOpeningDetailText, /SECRET-OPENING-RATE|SECRET-OPENING-VALUE/);
+    console.log("Normal Prepare selected coherent paginated datasets and bounded single captures; Opening Stock summary and grouped detail reopened from one prepared revision after a genuinely disconnected browser restart.");
     break verification;
   }
   assert.match(text, /MSCU-SYN-051/);

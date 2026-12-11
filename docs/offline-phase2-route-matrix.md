@@ -36,12 +36,12 @@ revision. A partial/capped request is never promoted.
 | 26 | Stock & Sales | exact selected variant | exact dates/grouping/location/group/search scope | mismatched filters and partial datasets |
 | 27 | Item Market | exact selected variant | active-company-only exact dates/groups/search | multi-company mode and unselected filters |
 | 28 | Transfer History | exact selected variant | exact date range under Stock Transfers permission | creation/editing and unsaved ranges |
-| 29 | Opening Stock Summary | coherent server capture required | configured opening quantities from one repeatable-read summary-and-details projection | historical as-of balances, values and the current independently fetched summary |
-| 30 | Opening Stock Detail | derived from coherent Opening Stock capture | configured opening quantities for a selected group from that same projection | historical as-of balances, absent groups and details fetched under a different revision |
+| 29 | Opening Stock Summary | native single atomic capture | configured opening quantities and current counted closing quantities for the exact permitted location set, from one quantity-only repeatable-read summary-and-details projection | historical as-of balances, values, scopes over 5,000 items or 250 groups, and independently fetched summary/detail rows |
+| 30 | Opening Stock Detail | derived from coherent Opening Stock capture | selected group from the same prepared location set and revision as the summary | historical as-of balances, absent groups, values and details fetched under a different revision |
 | 31 | Sales Comparison | exact multi-company variant | exact authorized canonical company set, dates and basis | changed company sets, silent company omission and partial totals |
 
-Current Phase 2 vertical slices are Inventory by Location, Daybook/Vouchers,
-Stock Items, and Sales Detail (published or locally verified). Sales Detail
+Current Phase 2 vertical slices include Inventory by Location, Daybook/Vouchers,
+Stock Items, Sales Detail and Opening Stock (published or locally verified). Sales Detail
 prepares the exact date/location/group/search selection as a bounded Cartesian
 set of its stock-in and stock-out pages from one repeatable-read server revision,
 then publishes every normal page-pair key in one browser transaction. Routes in the table keep
@@ -74,8 +74,9 @@ does not claim Phase 2 readiness.
 | Sales Comparison | Prepared — browser | exact ordered authorized company set and date range on `sales-comparison-exact-v1`; missing/partial companies fail closed; disconnected normal URL |
 | Sales Summary | Prepared — browser | active company; exact dates, grouping, merge mode, profit filter, search, permitted locations and stock groups; minimized canonical response; disconnected normal URL |
 | Closing Stock Summary, Closing Stock Detail, Location Summary | Derived | same complete prepared Inventory generation; no values or cross-generation totals |
-| Stock Query, Offload Search, Location Stock Movements, Account Monthly Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History, Opening Stock Summary, Opening Stock Detail | Pending | add an explicit selected preparation contract; Opening Stock needs one server-authoritative repeatable-read summary plus every derived group detail because its current separate GETs have no common revision |
+| Opening Stock Summary, Opening Stock Detail | Prepared — browser | exact permitted location selection; one quantity-only repeatable-read revision atomically publishes the normal summary plus every grouped detail; cancelled replacement preserves the prior complete generation; both normal URLs reopen after a disconnected restart |
+| Stock Query, Offload Search, Location Stock Movements, Account Monthly Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History | Pending | add an explicit selected preparation contract and verify it through the normal Prepare and disconnected route entry points |
 
-Phase 2 count at this checkpoint: **20 of 31 routes prepared or safely derived;
-11 pending**. A route is not counted merely because a Phase 1 snapshot reader
+Phase 2 count at this checkpoint: **22 of 31 routes prepared or safely derived;
+9 pending**. A route is not counted merely because a Phase 1 snapshot reader
 exists.

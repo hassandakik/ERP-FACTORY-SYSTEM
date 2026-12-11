@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
 import { storage } from "../../storage";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireNonPOS } from "../../auth";
 import { inventory, stockItems, locations } from "@shared/schema";
 import { eq, and, inArray, isNull } from "drizzle-orm";
 import { _getCached, _setCached } from "../../services/shared/ttlCache";
@@ -14,6 +14,10 @@ import {
   summarizeOpeningStockGroups,
   summarizeOpeningStockItems,
 } from "./openingStockSummary";
+import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { resolveStockInSalesLocationIds, StockInSalesLocationAccessError } from "../../services/reports/stockInSalesLocationAccess";
+import { readOfflineOpeningStock } from "../../services/reports/readOfflineOpeningStock";
 
 export function registerStatsReportsRoutes(app: Express) {
   registerSalesAndStockMovementReportRoutes(app);
@@ -21,6 +25,68 @@ export function registerStatsReportsRoutes(app: Express) {
 }
 
 function registerContainerReportRoutes(app: Express) {
+  app.get(
+    "/api/offline-reports/opening-stock",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_inventory"),
+    requirePageAccess("page_stock_items"),
+    async (req, res) => {
+      if (Object.keys(req.query).some((key) => key !== "locationIds")) {
+        return res.status(400).json({ message: "Unsupported opening stock scope" });
+      }
+      const raw = req.query.locationIds;
+      if (Array.isArray(raw) || (raw !== undefined && typeof raw !== "string")) {
+        return res.status(400).json({ message: "Invalid opening stock location scope" });
+      }
+      if (raw === "") {
+        return res.status(400).json({ message: "Invalid opening stock location scope" });
+      }
+      const parts = typeof raw === "string" && raw.length > 0 ? raw.split(",").map((value) => value.trim()) : [];
+      if (
+        parts.some((value) => !/^[1-9]\d*$/.test(value)) ||
+        parts.length > 100 ||
+        new Set(parts).size !== parts.length
+      ) {
+        return res.status(400).json({ message: "Invalid opening stock location scope" });
+      }
+      try {
+        const context = await getActiveCompanyPermissionContext(req);
+        let locationIds = await resolveStockInSalesLocationIds({
+          companyId: context.companyId,
+          userId: context.userId,
+          role: context.role,
+          currentLocationId: context.assignedLocationId,
+          requestedLocationIds: parts.map(Number),
+        });
+        if (parts.length === 0) {
+          const activeLocations = locationIds.size === 0 ? [] : await db
+            .select({ id: locations.id })
+            .from(locations)
+            .where(and(
+              eq(locations.companyId, context.companyId),
+              isNull(locations.deletedAt),
+              inArray(locations.id, [...locationIds])
+            ));
+          locationIds = new Set(activeLocations.map((location) => location.id));
+        }
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(await readOfflineOpeningStock(context.companyId, [...locationIds].sort((a, b) => a - b)));
+      } catch (error: unknown) {
+        if (error instanceof StockInSalesLocationAccessError) {
+          return res.status(error.statusCode).json({ message: error.message });
+        }
+        const message = getErrorMessage(error);
+        if (message === "OFFLINE_OPENING_STOCK_LOCATION_SCOPE_INVALID") {
+          return res.status(403).json({ message: "Opening stock location scope is not available" });
+        }
+        if (message === "OFFLINE_OPENING_STOCK_SCOPE_INVALID") return res.status(400).json({ message });
+        if (message === "OFFLINE_OPENING_STOCK_SCOPE_TOO_LARGE") return res.status(413).json({ message });
+        return res.status(500).json({ message: "Failed to prepare opening stock" });
+      }
+    }
+  );
+
   app.get("/api/reports/ratios", requireAuth, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;

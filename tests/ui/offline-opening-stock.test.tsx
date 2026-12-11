@@ -32,6 +32,24 @@ const detail = {
   cachedAt: 11,
   expiresAt: 30,
 };
+const preparedScope = {
+  basisVersion: "opening-stock-atomic-v1",
+  companyId: 7,
+  locationIds: [61, 62],
+  capturedAt: "2026-12-11T12:00:00.000Z",
+  revision: "901:901:",
+  complete: true,
+};
+const preparedSummary = {
+  ...summary,
+  cachedAt: 12,
+  body: JSON.stringify({ ...JSON.parse(summary.body), offlineScope: preparedScope }),
+};
+const preparedDetail = {
+  ...detail,
+  cachedAt: 12,
+  body: JSON.stringify({ ...JSON.parse(detail.body), offlineScope: preparedScope }),
+};
 
 describe("offline Opening Stock", () => {
   it("renders one complete all-location quantity summary", () => {
@@ -58,6 +76,19 @@ describe("offline Opening Stock", () => {
         route={{ groupId: 92, requestedName: "Other" }}
       />
     );
+    expect(screen.getByRole("status")).toHaveTextContent(/wasn’t saved/);
+  });
+
+  it("labels the exact prepared locations and requires the detail to share the summary revision", () => {
+    const route = parseOfflineOpeningStockDetailRoute("/opening-stock/91", "name=Cloth")!;
+    const { rerender } = render(<OfflineOpeningStockSummary companyId={7} reads={[preparedSummary]} now={20} />);
+    expect(screen.getByText(/Locations 61, 62/)).toBeTruthy();
+
+    rerender(<OfflineOpeningStockDetail companyId={7} reads={[preparedSummary, preparedDetail]} now={20} route={route} />);
+    expect(screen.getByText(/Synthetic cloth \(S-41\)/)).toBeTruthy();
+
+    const mismatched = { ...preparedDetail, body: preparedDetail.body.replace("901:901:", "902:902:") };
+    rerender(<OfflineOpeningStockDetail companyId={7} reads={[preparedSummary, mismatched]} now={20} route={route} />);
     expect(screen.getByRole("status")).toHaveTextContent(/wasn’t saved/);
   });
 });
