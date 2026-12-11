@@ -106,7 +106,7 @@ export async function readClosedPosPriceState(
     voucherIds: sql`SELECT p.voucher_id FROM accounting_posting_requests p
       WHERE p.company_id=${voucher.companyId} AND p.source_type=${CLOSED_POS_PRICE_SOURCE}
         AND p.source_id LIKE ${String(voucher.id) + ":%"}`,
-    accountIds: [first.revenueAccountId],
+    accountIds: first.revenueAccountId == null ? [] : [first.revenueAccountId],
   });
   const rows = (r.rows as unknown as Omit<Evidence, "revenueNet">[]).map((row) => ({
     ...row,
