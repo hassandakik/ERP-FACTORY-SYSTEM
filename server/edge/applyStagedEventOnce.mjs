@@ -88,6 +88,11 @@ export async function applyStagedEventOnce(queryable, input, handlers) {
       throw new Phase9ApplyRefusal("PHASE9_CLOUD_WRITER_FENCE_UNVERIFIED");
     }
 
+    // The staged company has been validated against operator approval and the
+    // cloud writer fence. Keep tenant RLS enabled and bind the scope to this
+    // transaction only, including authorization and read-after-apply proof.
+    await queryable.query("SELECT set_config('app.current_company_id', $1, true)", [String(event.companyId)]);
+
     const decision = await queryable.query(
       `SELECT d.decision, c.operation_id::text AS operation_id, c.code, c.operation_kind
          FROM factory_edge_event_conflict_decisions d
