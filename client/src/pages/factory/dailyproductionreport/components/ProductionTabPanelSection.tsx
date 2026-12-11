@@ -2,7 +2,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Filter, FlaskConical, Minus, PackageCheck, Scale, Trash2, TrendingDown, TrendingUp } from "lucide-react";
-import { fmtKg, fmtMoney, fmtRate } from "../utils";
+import { fmtKg } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StatRow } from "./StatRow";
 import { BalanceOnTableCostRows } from "./BalanceOnTableCostRows";
 import { SkeletonBox } from "./SkeletonBox";
@@ -19,6 +20,8 @@ export function ProductionTabPanelSection({
   ReturnType<typeof useProductionTabPanelState>,
   "costsHidden" | "data" | "isLoading" | "isOwner" | "valuationMode"
 >) {
+  const fmtMoney = useDisplayUsdFormatter();
+  const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (
     <div className="production-premium-kpis grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       {/* 1 — Original Batches */}

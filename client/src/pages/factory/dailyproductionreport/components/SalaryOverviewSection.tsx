@@ -2,11 +2,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
 
-import { fmtSalary } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { SalaryOverviewEmployeeCard } from "./SalaryOverviewEmployeeCard";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 
 export function SalaryOverviewSection({ report }: { report: DailyProductionReportState }) {
+  const fmtSalary = useDisplayUsdFormatter();
   const {
     salaryKpi,
     monthlySalarySummary,

@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight, Tag } from "lucide-react";
-import { fmtKg, fmtMoney } from "../utils";
+import { fmtKg } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function CategoryProductBreakdown({
   categories,
@@ -36,6 +37,7 @@ export function CategoryProductBreakdown({
   hideCosts?: boolean;
   valuationMode?: "cost" | "selling";
 }) {
+  const fmtMoney = useDisplayUsdFormatter();
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
 
   const allOpen = categories.length > 0 && openCats.size === categories.length;

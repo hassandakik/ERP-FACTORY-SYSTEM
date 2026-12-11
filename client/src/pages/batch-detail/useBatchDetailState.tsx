@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./BatchDetail.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
@@ -141,6 +142,8 @@ export function useBatchDetailState({ batchId, onBack, onDeleted }: BatchDetailP
 }
 
 export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBatchDetailState>, "sources">) {
+  const displayAmount = useDisplayUsdFormatter();
+  const costPerKgText = (value: number | string) => displayAmount(value, 4);
   return (
     <Card data-testid="card-sources">
       <CardHeader>
@@ -181,7 +184,7 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
                       {costPerKgText(parseFloat(source.costPerKg))}
                     </TableCell>
                     <TableCell className="text-end font-mono">
-                      ${formatNumber(parseFloat(source.totalCost), 2)}
+                      {displayAmount(source.totalCost, 2)}
                     </TableCell>
                   </TableRow>
                 ))}

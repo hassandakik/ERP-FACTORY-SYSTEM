@@ -1,5 +1,5 @@
 import type { ReportData } from "../types";
-import { fmtMoney, fmtRate } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StatRow } from "./StatRow";
 
 /** Cumulative Rate and Value, plus the display-only Running Rate when the server sends it. */
@@ -10,6 +10,8 @@ export function BalanceOnTableCostRows({
   balance?: ReportData["balanceOnTable"];
   running?: ReportData["runningTableBalance"];
 }) {
+  const fmtMoney = useDisplayUsdFormatter();
+  const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (
     <>
       <StatRow label="Cumulative Rate" value={fmtRate(balance?.costPerKg ?? 0)} />

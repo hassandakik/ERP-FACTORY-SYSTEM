@@ -3,13 +3,16 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, Layers3 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fmtKg, fmtUsd, costPerKgUsd } from "../utils";
+import { fmtKg } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { MultiSelectFilter } from "./MultiSelectFilter";
 import { DiffCell } from "./DiffCell";
 import { SupplierDailyTrend } from "./SupplierDailyTrend";
 import type { ProductionComparisonModel } from "../useProductionComparisonModel";
 
 export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
+  const fmtUsd = useDisplayUsdFormatter();
+  const costPerKgUsd = (cost: number, kg: number) => kg > 0 ? fmtUsd(cost / kg, 4) : "—";
   return (
     <>
       {(m.supplierBreakdownA.length > 0 || m.supplierBreakdownB.length > 0) && (

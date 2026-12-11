@@ -3,7 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlaskConical, Minus, TrendingDown, TrendingUp } from "lucide-react";
-import { fmtKg, fmtMoney } from "../utils";
+import { fmtKg } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { ExpandableCard } from "./ExpandableCard";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
 
@@ -25,6 +26,7 @@ export function ProductionTabPanelCardSummaryBar({
   | "showMoneySummary"
   | "valuationMode"
 >) {
+  const fmtMoney = useDisplayUsdFormatter();
   return (
     <Card data-testid="card-summary-bar">
       <CardContent className="py-3 px-4">
@@ -162,6 +164,7 @@ export function ProductionTabPanelExpandableCardSection({
   ReturnType<typeof useProductionTabPanelState>,
   "costsHidden" | "data" | "isLoading" | "setSelectedMixBatchId"
 >) {
+  const fmtMoney = useDisplayUsdFormatter();
   return (
     <ExpandableCard
       title="Mix Batches"
@@ -219,7 +222,7 @@ export function ProductionTabPanelExpandableCardSection({
                   <TableCell className="text-end font-mono text-sm">{fmtKg(parseFloat(b.totalWeightKg))}</TableCell>
                   {!costsHidden && (
                     <TableCell className="text-end font-mono text-sm">
-                      {`${Number(b.costPerKg || 0).toFixed(4)}`}
+                      {fmtMoney(Number(b.costPerKg || 0), 4)}
                     </TableCell>
                   )}
                   {!costsHidden && (

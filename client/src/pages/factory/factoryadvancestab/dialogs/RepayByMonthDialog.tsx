@@ -22,7 +22,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import type { AdvanceRecord } from "../types";
-import { fmt } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { activationProps } from "@/lib/keyboardActivation";
 
 export function RepayByMonthDialog({
@@ -52,6 +52,7 @@ export function RepayByMonthDialog({
   setRepayByMonthOpen: AdvancesModel["setRepayByMonthOpen"];
   setRepayingMonth: AdvancesModel["setRepayingMonth"];
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog
       open={repayByMonthOpen}
@@ -223,6 +224,7 @@ export function RepayByMonthDialog({
 }
 
 function RepayByMonthAdvanceRows({ items, total }: { items: AdvanceRecord[]; total: number }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div className="divide-y">
       <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-4 py-1 text-xs font-medium text-muted-foreground bg-muted/20">

@@ -2,7 +2,7 @@
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
 
-import { fmtSalary } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 
 type MonthlySalarySummary = DailyProductionReportState["monthlySalarySummary"];
@@ -19,6 +19,7 @@ export function SalaryOverviewEmployeeTrigger({
   empPayrollOpen: DailyProductionReportState["empPayrollOpen"];
   setEmpPayrollOpen: DailyProductionReportState["setEmpPayrollOpen"];
 }) {
+  const fmtSalary = useDisplayUsdFormatter();
   return (
     <CollapsibleTrigger asChild>
       <div
@@ -65,6 +66,7 @@ export function SalaryOverviewEmployeeTrigger({
 
 /** Per-employee expected and daily salary breakdown of the Employee Expected payroll card. */
 export function SalaryOverviewEmployeeBreakdown({ ms }: { ms: MonthlySalarySummary }) {
+  const fmtSalary = useDisplayUsdFormatter();
   return (
     <div className="border-t px-4 pb-3 pt-2 space-y-1">
       {ms?.employeeBreakdown && ms.employeeBreakdown.length > 0 ? (

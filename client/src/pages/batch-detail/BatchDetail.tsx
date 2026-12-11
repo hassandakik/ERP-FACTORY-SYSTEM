@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { ArrowLeft, Package, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,6 @@ import { formatNumber } from "@/lib/formatNumber";
 import { recordedMixBatchCost } from "@/lib/recordedMixBatchCost";
 import {
   BatchDetailCardSources,
-  costPerKgText,
   useBatchDetailState,
   type BatchDetailProps,
 } from "./useBatchDetailState";
@@ -19,6 +19,8 @@ import { BatchDetailInfoCard } from "./BatchDetailInfoCard";
 import { BatchDetailEditDialog } from "./BatchDetailEditDialog";
 
 export default function BatchDetail(props: BatchDetailProps) {
+  const displayAmount = useDisplayUsdFormatter();
+  const costPerKgText = (value: number | string) => displayAmount(value, 4);
   const {
     balesData,
     batch,

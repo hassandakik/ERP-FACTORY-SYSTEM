@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { ArrowDownCircle, ArrowUpCircle, Package } from "lucide-react";
 import { formatNumber, formatQuantity } from "@/lib/formatNumber";
 
@@ -22,6 +23,7 @@ export function KpiCards({
   totalFree,
   totalValue,
 }: KpiCardsProps) {
+  const displayAmount = useDisplayUsdFormatter();
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-4" data-testid="raw-production-kpis">
       <div className="relative isolate min-w-0 overflow-hidden rounded-2xl border border-blue-200/80 bg-linear-to-br from-blue-50 via-card to-slate-50 p-4 shadow-sm transition-shadow hover:shadow-md dark:border-blue-400/20 dark:from-[hsl(var(--factory-hue)_40%_14%)] dark:via-[hsl(var(--factory-hue)_28%_12%)] dark:to-[hsl(var(--factory-hue)_49%_19%)] sm:p-5">
@@ -47,7 +49,7 @@ export function KpiCards({
               className="mt-2 font-mono text-xs font-medium tabular-nums text-muted-foreground"
               data-testid="text-total-received-value"
             >
-              ${formatNumber(totalReceivedValue)}
+              {displayAmount(totalReceivedValue)}
             </p>
           </div>
         </div>
@@ -76,7 +78,7 @@ export function KpiCards({
               className="mt-2 font-mono text-xs font-medium tabular-nums text-muted-foreground"
               data-testid="text-total-used-value"
             >
-              ${formatNumber(totalUsedValue)}
+              {displayAmount(totalUsedValue)}
             </p>
           </div>
         </div>
@@ -104,7 +106,7 @@ export function KpiCards({
             </p>
             <p className="mt-2 text-xs font-medium text-muted-foreground" data-testid="text-total-value">
               Stock Value:{" "}
-              <span className="font-mono font-bold tabular-nums text-foreground">${formatNumber(totalValue)}</span>
+              <span className="font-mono font-bold tabular-nums text-foreground">{displayAmount(totalValue)}</span>
             </p>
           </div>
         </div>
