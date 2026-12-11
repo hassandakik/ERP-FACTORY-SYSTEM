@@ -32,10 +32,8 @@ const TEST_PREFIX = "prunlc";
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let employeeId: number;
-let runSeq = 0;
 
 async function createRun(status: string): Promise<number> {
-  runSeq += 1;
   const result = await pool.query<{ id: number }>(
     `INSERT INTO erp_payroll_runs (company_id, status, date, created_at)
      VALUES ($1, $2, '2026-05-31', '2026-05-31') RETURNING id`,
