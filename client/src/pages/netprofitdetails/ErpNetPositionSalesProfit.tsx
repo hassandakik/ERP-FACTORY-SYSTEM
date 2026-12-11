@@ -102,6 +102,10 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
       differencePositionMoney(beiraStockTotal, -totals.totalCost), beiraBasis.purchaseAndDutyCost,
     ) },
   ] : [];
+  const beiraSubtotal = beiraRows.reduce((sum, row) => differencePositionMoney(sum, -row.value), 0);
+  const beiraSubtotalLabel = fromDate
+    ? "Change from opening balances, clearing and stock valuation"
+    : "Opening balances, clearing and stock valuation";
   const zambiaRows = zambiaAdjustments ? [
     { label: "Access Cash (indirect income)", value: zambiaAdjustments.accessCash },
     { label: "Unrealized FX gain or loss", value: zambiaAdjustments.unrealizedFx },
@@ -157,6 +161,10 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                 ...(zambiaAdjustments ? [
                   ...zambiaRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
                   ...(otherDifference ? [["Remaining difference", otherDifference] as const] : []),
+                ] : beiraBasis ? [
+                  ...(mixing ? [["Stock mixing already reflected in inventory", mixing] as const] : []),
+                  [beiraSubtotalLabel, beiraSubtotal] as const,
+                  ["Remaining difference", otherDifference ?? 0] as const,
                 ] : [["Difference between the reports", difference] as const]),
                 [fromDate ? "Net Position change" : "Net Position balance", netPosition],
                 ...(reconciliation.closing === undefined ? [] : [["Net Position at the end", reconciliation.closing] as const]),
@@ -181,6 +189,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
             <p className="text-xs text-muted-foreground">
               {zambiaAdjustments
                 ? "Net Position is what we have minus what we owe. Access Cash and the exchange-rate change explain how profit moves toward that balance."
+                : beiraBasis
+                ? "The subtotal combines the original opening balances, purchases later moved to supplier clearing, and stock valuation. Expand below to see each amount."
                 : "Net Position is what we have minus what we owe. The difference above is calculated from the two reports. It does not create a ledger entry."}
             </p>
             <details className="space-y-2 text-sm">
@@ -189,9 +199,9 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                 {([
                   [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
                   [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
-                  ...(mixing === 0 ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
+                  ...(mixing === 0 || beiraBasis ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
                   ...bridgeRows.filter(({ value }) => !zambiaAdjustments && value !== 0).map(({ label, value }) => [label, value] as const),
-                  ...(!otherDifference || zambiaAdjustments ? [] : [["Other amounts still to break down", otherDifference] as const]),
+                  ...(!otherDifference || zambiaAdjustments || beiraBasis ? [] : [["Other amounts still to break down", otherDifference] as const]),
                 ] as const).map(([label, amount]) => (
                   <div key={label} className="flex justify-between gap-3">
                     <dt>{label}</dt>

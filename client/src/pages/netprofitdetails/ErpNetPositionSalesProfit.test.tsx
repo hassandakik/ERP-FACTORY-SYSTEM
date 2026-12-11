@@ -95,6 +95,8 @@ it("uses the Beira opening and stock cost evidence once when bridging to Net Pos
   );
 
   expect(await screen.findByText("Net opening balances")).toBeInTheDocument();
+  expect(screen.getByText("Opening balances, clearing and stock valuation").nextElementSibling).toHaveTextContent("30.00");
+  expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent("0.00");
   expect(screen.getByText("Purchases reclassified to supplier clearing").nextElementSibling).toHaveTextContent("-7.00");
   expect(screen.getByText("Stock and purchase-cost difference").nextElementSibling).toHaveTextContent("20.00");
   expect(screen.queryByText("Other amounts still to break down")).not.toBeInTheDocument();
