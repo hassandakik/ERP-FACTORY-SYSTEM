@@ -1,7 +1,10 @@
 import Decimal from "decimal.js";
 
 const Money = Decimal.clone({ precision: 40, rounding: Decimal.ROUND_HALF_UP });
-const rounded = (value: Decimal.Value) => new Money(value).toDecimalPlaces(2).toNumber();
+const rounded = (value: Decimal.Value) => {
+  const roundedValue = new Money(value).toDecimalPlaces(2).toNumber();
+  return roundedValue === 0 ? 0 : roundedValue;
+};
 const difference = (a: number, b: number) => rounded(new Money(a).minus(b));
 
 /** Source observations, not new balance-sheet entries. */
