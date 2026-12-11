@@ -33,8 +33,6 @@ vi.mock("../server/db", async () => {
       execute,
       select: () => ({ from: (table: never) => chain(rowsFor(table, false)) }),
       selectDistinct: () => ({ from: (table: never) => chain(rowsFor(table, true)) }),
-      // Raw reads (posted supplier returns): none in this world.
-      execute: async () => ({ rows: [] }),
     },
   };
 });
@@ -42,6 +40,7 @@ vi.mock("../server/db", async () => {
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 
 describe("historical location inventory", () => {
+  // Raw reads (posted supplier returns, legacy linked receipts) answer empty unless a test says otherwise.
   beforeEach(() => execute.mockReset().mockResolvedValue({ rows: [] }));
 
   it("reverses legacy linked receipts from the historical closing quantity and value", async () => {
