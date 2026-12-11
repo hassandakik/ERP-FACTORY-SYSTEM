@@ -78,7 +78,7 @@ export async function rebuildSaleItems(
     }
 
     const oldItem = id !== undefined && id > 0 ? oldItemsMap.get(id) : null;
-    const costPrice = toInventoryDecimal((oldItem?.stockItemId === stockItemId ? oldItem.costPrice : null) ?? inventoryRecord?.averageRate);
+    const costPrice = toInventoryDecimal((oldItem && (!useExactErpCost || oldItem.stockItemId === stockItemId) ? oldItem.costPrice : null) ?? inventoryRecord?.averageRate);
     const effectiveSellingPrice = toInventoryDecimal(sellingPrice);
 
     // Only trusted in-process callers can preserve an exact historical rounded

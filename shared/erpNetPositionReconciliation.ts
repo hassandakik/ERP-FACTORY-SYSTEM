@@ -9,6 +9,12 @@ export interface ErpNetPositionReconciliation {
   periodicInventory: boolean;
   salesRevenue: number;
   salesCost: number;
+  /** Exact persisted inventory relief for the same posted sales. */
+  salesInventoryCost?: number;
+  /** Posted import expenses already capitalized into linked receipts. */
+  capitalizedReceiptCharges?: number;
+  /** Actual itemized receipt value less the documented landed cost and local charges. */
+  linkedReceiptValuationDifference?: number;
   stockMixingAdjustment: number;
   postedMixingAdjustment: number;
   mixingVoucherCount: number;
@@ -27,16 +33,27 @@ export function calculateErpOperatingBridge(
   report: { incomeTotal: number; expensesTotal: number; netPosition: number }
 ) {
   const costProfit = new Money(sources.salesRevenue).minus(sources.salesCost);
-  const operatingResult = costProfit.minus(report.expensesTotal);
+  const capitalizedReceiptCharges = new Money(sources.capitalizedReceiptCharges ?? 0);
+  const operatingResult = costProfit.minus(report.expensesTotal).plus(capitalizedReceiptCharges);
+  // A full cost-basis comparison already includes sale/receipt variances.
+  // For dated periods that comparison is unavailable: use exact event values.
+  const salesCostBasisDifference = sources.inventoryCostBasisDifference == null && sources.salesInventoryCost != null
+    ? new Money(sources.salesCost).minus(sources.salesInventoryCost) : new Money(0);
+  const receiptValuationDifference = sources.inventoryCostBasisDifference == null
+    ? new Money(sources.linkedReceiptValuationDifference ?? 0) : new Money(0);
   // This includes non-sales income, return margins and any difference between
   // the posted Sales Revenue account and the recorded sale-line revenue.
   const otherIncome = new Money(report.incomeTotal).minus(sources.salesRevenue);
   const explained = operatingResult.plus(sources.stockMixingAdjustment).plus(otherIncome)
+    .plus(salesCostBasisDifference).plus(receiptValuationDifference)
     .plus(sources.inventoryCostBasisDifference ?? 0)
     .plus(sources.unpostedSupplierOpeningDifference ?? 0);
   return {
     costProfit: rounded(costProfit),
     operatingResult: rounded(operatingResult),
+    capitalizedReceiptCharges: rounded(capitalizedReceiptCharges),
+    salesCostBasisDifference: rounded(salesCostBasisDifference),
+    receiptValuationDifference: rounded(receiptValuationDifference),
     otherIncome: rounded(otherIncome),
     otherBalanceSheetMovements: rounded(new Money(report.netPosition).minus(explained)),
     mixingPostingDifference: difference(sources.stockMixingAdjustment, sources.postedMixingAdjustment),
@@ -53,6 +70,10 @@ export function differenceErpReconciliation(
     periodicInventory: closing.periodicInventory && opening.periodicInventory,
     salesRevenue: difference(closing.salesRevenue, opening.salesRevenue),
     salesCost: difference(closing.salesCost, opening.salesCost),
+    salesInventoryCost: closing.salesInventoryCost != null && opening.salesInventoryCost != null
+      ? difference(closing.salesInventoryCost, opening.salesInventoryCost) : undefined,
+    capitalizedReceiptCharges: difference(closing.capitalizedReceiptCharges ?? 0, opening.capitalizedReceiptCharges ?? 0),
+    linkedReceiptValuationDifference: difference(closing.linkedReceiptValuationDifference ?? 0, opening.linkedReceiptValuationDifference ?? 0),
     stockMixingAdjustment: difference(closing.stockMixingAdjustment, opening.stockMixingAdjustment),
     postedMixingAdjustment: difference(closing.postedMixingAdjustment, opening.postedMixingAdjustment),
     mixingVoucherCount: closing.mixingVoucherCount - opening.mixingVoucherCount,

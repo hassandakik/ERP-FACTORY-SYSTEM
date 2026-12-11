@@ -17,7 +17,8 @@ export async function readErpNetPositionReconciliation(
   companyId: number,
   asOf: string,
   periodicInventory: boolean,
-  isLive: boolean
+  isLive: boolean,
+  expenseAccountIds: readonly number[] = []
 ): Promise<ErpNetPositionReconciliation> {
   const result = await db.execute(sql`
     WITH posted AS (
@@ -26,19 +27,56 @@ export async function readErpNetPositionReconciliation(
         AND COALESCE(effective_date, voucher_date) <= ${asOf}::date
     ), sales AS (
       SELECT COALESCE(SUM(si.total_sales), 0) AS revenue,
-             COALESCE(SUM(si.total_cost), 0) AS cost
+             COALESCE(SUM(si.total_cost), 0) AS cost,
+             COALESCE(SUM(COALESCE(si.value_moved, si.total_cost)), 0) AS inventory_cost
       FROM posted v
       JOIN sales_items si ON si.voucher_id = v.id
       JOIN stock_items s ON s.id = si.stock_item_id AND s.company_id = ${companyId}
     ), ${stockMixingCtes(companyId)}
-    SELECT sales.revenue::text, sales.cost::text, mixing.* FROM sales CROSS JOIN mixing
+    SELECT sales.revenue::text, sales.cost::text, sales.inventory_cost::text, mixing.* FROM sales CROSS JOIN mixing
   `);
   const row = result.rows[0] as {
-    revenue: string; cost: string; value: string; posted_value: string;
+    revenue: string; cost: string; inventory_cost: string; value: string; posted_value: string;
     voucher_count: number; legacy_count: number; missing_count: number;
   } | undefined;
   if (!row) throw new Error("ERP net position reconciliation source unavailable");
 
+  // Use the posted expense entries, not an estimate based on today's container charges.
+  // Charge vouchers may be dated after the actual receipt. Both cutoffs are respected.
+  const linkedReceipts = periodicInventory ? await db.execute(sql`
+    WITH receipts AS (
+      SELECT r.id, r.trade_id, r.landed_cost, r.local_charge_total,
+             SUM(m.value_delta) FILTER (WHERE m.source_type IN ('linked-periodic-original','intercompany-receipt-settlement')) AS actual,
+             COALESCE(SUM(m.value_delta) FILTER (WHERE m.source_type='intercompany-periodic-stock-hold'),0) AS hold
+      FROM intercompany_destination_receipts r
+      JOIN inventory_value_movements m ON m.company_id=r.destination_company_id
+        AND m.source_id=r.id::text AND m.movement_date<=${asOf}::date
+        AND m.source_type IN ('linked-periodic-original','intercompany-receipt-settlement','intercompany-periodic-stock-hold')
+      WHERE r.destination_company_id=${companyId} AND r.posting_date<=${asOf}::date
+        AND r.accounting_basis='historical-periodic'
+        AND NOT EXISTS (
+          SELECT 1 FROM intercompany_audit_events rev
+          WHERE rev.event_type='intercompany-linked-receipt-reversed'
+            AND rev.event_key='ic-linked-receipt-reversed:'||r.id
+            AND CASE WHEN pg_input_is_valid(rev.payload->>'postingDate','date')
+              THEN (rev.payload->>'postingDate')::date END<=${asOf}::date
+        )
+      GROUP BY r.id,r.trade_id,r.landed_cost,r.local_charge_total
+    ), active_receipts AS (
+      SELECT * FROM receipts WHERE actual IS NOT NULL AND hold=0
+    ), charge_ids AS (
+      SELECT DISTINCT q.voucher_id FROM intercompany_receipt_local_charge_vouchers q
+      JOIN active_receipts r ON r.trade_id=q.trade_id
+      WHERE q.destination_company_id=${companyId}
+    )
+    SELECT COALESCE((SELECT SUM(actual-landed_cost-COALESCE(local_charge_total,0)) FROM active_receipts),0)::text AS variance,
+      COALESCE((SELECT SUM(COALESCE(e.base_debit_amount,e.debit_amount)-COALESCE(e.base_credit_amount,e.credit_amount))
+        FROM charge_ids q JOIN vouchers v ON v.id=q.voucher_id AND v.company_id=${companyId}
+        JOIN voucher_entries e ON e.voucher_id=v.id AND e.company_id=v.company_id
+        WHERE v.optional=false AND v.deleted_at IS NULL AND COALESCE(v.effective_date,v.voucher_date)<=${asOf}::date
+          AND ${expenseAccountIds.length ? sql`e.ledger_account_id IN (${sql.join(expenseAccountIds.map(id=>sql`${id}`),sql`, `)})` : sql`false`}),0)::text AS charges
+  `) : null;
+  const linked = linkedReceipts?.rows[0];
   // A retired PO voucher can leave a live offload without the purchase
   // document. This is an evidence warning, never a guessed payable.
   const coverage = isLive ? await db.execute(sql`
@@ -62,6 +100,9 @@ export async function readErpNetPositionReconciliation(
     periodicInventory,
     salesRevenue: roundCents(row.revenue),
     salesCost: roundCents(row.cost),
+    salesInventoryCost: roundCents(row.inventory_cost),
+    capitalizedReceiptCharges: roundCents(String(linked?.charges ?? 0)),
+    linkedReceiptValuationDifference: roundCents(String(linked?.variance ?? 0)),
     stockMixingAdjustment: roundCents(row.value),
     postedMixingAdjustment: roundCents(row.posted_value),
     mixingVoucherCount: Number(row.voucher_count),

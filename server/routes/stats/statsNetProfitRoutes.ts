@@ -9,6 +9,7 @@ import { type NetPositionAccount } from "../../netPositionHelper";
 
 import { _setCached } from "../../services/shared/ttlCache";
 import { getSupplierPartnerPosProfit } from "./realizedProfit";
+import { expenseCategory } from "../../services/accounting/account/accountClassification";
 import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
@@ -142,7 +143,8 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // inventory adjustment to the balance sheet.
       const erpReconciliation =
         req.query.reconcile === "1" && companyRecord?.companyType === "erp"
-          ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate)
+          ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate,
+              companyAccounts.filter(acc => expenseCategory(acc.accountType, acc.subType) && !snp1.excludedFromExpenses.has(acc.id)).map(acc => acc.id))
           : undefined;
 
       const stockAdjustmentNet =

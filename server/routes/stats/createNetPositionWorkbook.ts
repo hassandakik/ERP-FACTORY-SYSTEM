@@ -14,7 +14,7 @@ export async function createNetPositionWorkbook(
     toDate,
     onUsAccounts,
     parties,
-    periodMovement,
+    periodMovement = false,
   }: Pick<
     Figures,
     | "forUsTotal"
@@ -26,8 +26,7 @@ export async function createNetPositionWorkbook(
     | "toDate"
     | "onUsAccounts"
     | "parties"
-    | "periodMovement"
-  >,
+  > & Partial<Pick<Figures, "periodMovement">>,
   layout: readonly PositionExportLayoutNode[] = [],
   notes: string[] = []
 ) {

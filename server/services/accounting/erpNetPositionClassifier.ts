@@ -60,8 +60,11 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     accountsForClassify,
     accountBalances
   );
+  const isGcManagement = companyType === "erp" && companyId === GC_LSHI_MOVEMENT_COMPANY_ID;
+  const gcAccounts = isGcManagement ? await readGcLshiLedgerAccounts(companyId) : [];
+  const gcAccountIds = new Set(gcAccounts.map(a => a.id));
   const classified = classifyNetPositionAccounts(
-    retailStock ? accountsForClassify.filter((a) => !retailStock.accountIds.has(a.id)) : accountsForClassify,
+    accountsForClassify.filter(a => !gcAccountIds.has(a.id) && (!retailStock || !retailStock.accountIds.has(a.id))),
     accountBalances,
     classifyOptionsFor(isSupplierPartner, ledgerStock)
   );
@@ -70,8 +73,8 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
   // payable. Include it once on the server for every ERP report consumer.
   const gcToday = getCompanyBusinessDate("Africa/Lubumbashi");
   const gcAsOf = toDate && toDate < gcToday ? toDate : gcToday;
-  if (companyType === "erp" && companyId === GC_LSHI_MOVEMENT_COMPANY_ID && gcAsOf >= GC_LSHI_MOVEMENT_START) {
-    const accounts = await readGcLshiLedgerAccounts(companyId);
+  if (isGcManagement && gcAsOf >= GC_LSHI_MOVEMENT_START) {
+    const accounts = gcAccounts;
     if (accounts.length !== 1) throw new Error("GC–LSHI ledger could not be uniquely verified");
     const rows = await readGcLshiMovement(companyId, accounts[0].id, gcAsOf);
     const amount = rows.length ? rows[0].netPayableUsd : 0;
