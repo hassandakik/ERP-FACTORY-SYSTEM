@@ -4,7 +4,7 @@ import { discardPageResponse, pageReadContext, readPageResponse, savePageRespons
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
-type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" | "supplierProfit" | "salesComparison" | "salesSummary" };
+type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" | "supplierProfit" | "salesComparison" | "salesSummary" | "transferHistory" | "stockInSales" | "itemMarket" };
 type OpeningStockQuantity = { quantity: number };
 type OpeningStockItem = { id: number; code: string; name: string; uom: string; opening: OpeningStockQuantity; closing: OpeningStockQuantity };
 type OpeningStockGroup = { id: number; code: string; name: string; itemCount: number; opening: OpeningStockQuantity; closing: OpeningStockQuantity; items: OpeningStockItem[] };
@@ -42,6 +42,34 @@ function specs(actor: OfflineReadActor): Spec[][] {
     if (value.locationIds.length) query.set("locationIds", value.locationIds.join(","));
     if (value.stockGroupIds.length) query.set("stockGroupIds", value.stockGroupIds.join(","));
     result.push([{ key: "salesSummary", page: "/sales-report", url: `/api/offline-reports/sales-summary?${query}`, maxRows: 10_000, shape: "salesSummary" }]);
+  }
+  if (selected.transferHistory) {
+    const query = new URLSearchParams({
+      startDate: selected.transferHistory.startDate,
+      endDate: selected.transferHistory.endDate,
+    });
+    result.push([{
+      key: "transferHistory",
+      page: "/sales-tools?tab=transfers",
+      url: `/api/stock-transfers/list?${query}`,
+      maxRows: 5_000,
+      shape: "transferHistory",
+    }]);
+  }
+  if (selected.stockInSales) {
+    const value = selected.stockInSales;
+    const query = new URLSearchParams({ startDate: value.startDate, endDate: value.endDate, grouping: value.grouping, profitFilter: "all" });
+    if (value.locationIds.length) query.set("locationIds", value.locationIds.join(","));
+    if (value.stockGroupIds.length) query.set("stockGroupIds", value.stockGroupIds.join(","));
+    if (value.search) query.set("search", value.search);
+    result.push([{ key: "stockInSales", page: "/stock-in-sales-report", url: `/api/reports/stock-in-sales?${query}`, maxRows: 10_000, shape: "stockInSales" }]);
+  }
+  if (selected.itemMarket) {
+    const value = selected.itemMarket;
+    const query = new URLSearchParams({ startDate: value.startDate, endDate: value.endDate, companyIds: String(actor.companyId) });
+    if (value.search) query.set("search", value.search);
+    if (value.stockGroupNames.length) query.set("stockGroupNames", value.stockGroupNames.join(","));
+    result.push([{ key: "itemMarket", page: "/item-market-analysis", url: `/api/reports/item-market-analysis?${query}`, maxRows: 10_000, shape: "itemMarket" }]);
   }
   return result;
 }
@@ -120,6 +148,53 @@ function assertCompleteCapture(value: unknown, spec: Spec, response: Response, c
     const ids = (key: string) => url.searchParams.get(key)?.split(",").map(Number) ?? [];
     if (!record || record.basisVersion !== "sales-summary-exact-v1" || record.companyId !== companyId || record.complete !== true || typeof record.capturedAt !== "string" || !Number.isFinite(Date.parse(record.capturedAt)) || !scope || scope.startDate !== url.searchParams.get("startDate") || scope.endDate !== url.searchParams.get("endDate") || scope.grouping !== url.searchParams.get("grouping") || scope.mergeView !== (url.searchParams.get("mergeView") === "true") || scope.profitFilter !== url.searchParams.get("profitFilter") || scope.search !== (url.searchParams.get("search") ?? "") || JSON.stringify(scope.locationIds) !== JSON.stringify(ids("locationIds")) || JSON.stringify(scope.stockGroupIds) !== JSON.stringify(ids("stockGroupIds")) || !Array.isArray(record.groups) || record.groups.length > spec.maxRows || !record.totals || typeof record.totals !== "object")
       throw new Error("OFFLINE_SALES_SUMMARY_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "transferHistory") {
+    const url = new URL(spec.url, "https://offline.invalid");
+    const startDate = url.searchParams.get("startDate") ?? "";
+    const endDate = url.searchParams.get("endDate") ?? "";
+    const rows = value as Array<Record<string, unknown>>;
+    if (!Array.isArray(rows) || rows.length > spec.maxRows || rows.some((row) =>
+      !row || typeof row !== "object" || typeof row.voucherNumber !== "string" ||
+      typeof row.voucherDate !== "string" || row.voucherDate < startDate || row.voucherDate > endDate ||
+      ![true, false, null].includes(row.inventoryApplied as boolean | null) ||
+      typeof row.sourceLocationName !== "string" || typeof row.destinationLocationName !== "string" ||
+      !Number.isSafeInteger(row.itemCount) || Number(row.itemCount) < 0 ||
+      !Array.isArray(row.stockItemNames) || row.stockItemNames.length > 1_000 ||
+      row.stockItemNames.some((name) => typeof name !== "string") ||
+      typeof row.createdAt !== "string" || !Number.isFinite(Date.parse(row.createdAt))
+    )) throw new Error("OFFLINE_TRANSFERHISTORY_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "stockInSales") {
+    const record = value as Record<string, unknown>;
+    const url = new URL(spec.url, "https://offline.invalid");
+    const numeric = (candidate: unknown) => typeof candidate === "number" && Number.isFinite(candidate);
+    const metricKeys = ["openingStockQty", "stockInQty", "stockOutQty", "closingStockQty", "closingStockValue", "totalSales", "costProfit"];
+    const validMetrics = (candidate: unknown) => !!candidate && typeof candidate === "object" && metricKeys.every((key) => numeric((candidate as Record<string, unknown>)[key]));
+    if (
+      !record || !Array.isArray(record.rows) || record.rows.length > spec.maxRows ||
+      record.rowCount !== record.rows.length || !validMetrics(record.summary) ||
+      record.rows.some((candidate) => {
+        const row = candidate as Record<string, unknown>;
+        return !row || typeof row !== "object" || typeof row.periodKey !== "string" ||
+          typeof row.periodStart !== "string" || typeof row.periodEnd !== "string" ||
+          row.periodStart < (url.searchParams.get("startDate") ?? "") ||
+          row.periodEnd > (url.searchParams.get("endDate") ?? "") || !validMetrics(row);
+      })
+    ) throw new Error("OFFLINE_STOCK_IN_SALES_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "itemMarket") {
+    const record = value as Record<string, unknown>;
+    const rows = record?.rows as Array<Record<string, unknown>> | undefined;
+    const summaries = record?.companySummaries as Array<Record<string, unknown>> | undefined;
+    if (
+      !record || !Array.isArray(rows) || rows.length > spec.maxRows || !Array.isArray(summaries) ||
+      rows.some((row) => row.companyId !== companyId) || summaries.length !== 1 || summaries[0]?.companyId !== companyId ||
+      !record.summary || typeof record.summary !== "object"
+    ) throw new Error("OFFLINE_ITEM_MARKET_CAPTURE_INVALID");
     return;
   }
   if (!Array.isArray(value) || value.length > spec.maxRows) throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);

@@ -11,7 +11,7 @@ vi.mock("@/lib/offline/prepareSelectedInventoryPages", () => ({ readPreparedInve
 vi.mock("@/lib/offline/prepareSelectedDaybookPages", () => ({ readPreparedDaybookSelection: async () => null }));
 vi.mock("@/lib/offline/prepareSelectedStockItemPages", () => ({ readPreparedStockItemSelection: async () => null }));
 vi.mock("@/lib/offline/prepareSelectedSalesDetailPages", () => ({ readPreparedSalesDetailSelection: async () => null }));
-vi.mock("@/lib/offline/prepareSelectedSingleCaptures", () => ({ readPreparedSingleCaptures: async () => ["salesSummary", "openingStock"] }));
+vi.mock("@/lib/offline/prepareSelectedSingleCaptures", () => ({ readPreparedSingleCaptures: async () => ["salesSummary", "openingStock", "transferHistory"] }));
 
 describe("offline preparation scope selector", () => {
   beforeEach(() => localStorage.clear());
@@ -54,5 +54,20 @@ describe("offline preparation scope selector", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save preparation scope" }));
 
     expect(loadOfflinePreparationSelections(actor)?.singleCapture.openingStockLocationIds).toEqual([61, 62]);
+  });
+
+  it("persists one exact Stock Transfer History date range", async () => {
+    render(<OfflinePreparationScopeSelector disabled={false} />);
+    await screen.findByText("Stock Transfer History ready");
+
+    fireEvent.click(screen.getByLabelText("Save exact Stock Transfer History"));
+    fireEvent.change(screen.getByLabelText("Transfer History start date"), { target: { value: "2026-12-02" } });
+    fireEvent.change(screen.getByLabelText("Transfer History end date"), { target: { value: "2026-12-09" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save preparation scope" }));
+
+    expect(loadOfflinePreparationSelections(actor)?.singleCapture.transferHistory).toEqual({
+      startDate: "2026-12-02",
+      endDate: "2026-12-09",
+    });
   });
 });

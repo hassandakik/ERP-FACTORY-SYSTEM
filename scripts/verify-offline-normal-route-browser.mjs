@@ -101,14 +101,14 @@ const seedBundle = await build({
         if (!posDaybookContext || !(await savePageResponse(posDaybookContext, new Response(posDaybookBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("POS Daybook snapshot failed");
         const transferContext = pageReadContext("/api/stock-transfers/list?startDate=2026-12-01&endDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/sales-tools?tab=transfers");
         const transferBody = JSON.stringify([{ transferId: 301, voucherId: 302, voucherNumber: "ST-SYN-1", voucherDate: "2026-12-10", notes: "SECRET-TRANSFER-NOTE", inventoryApplied: true, sourceLocationName: "Warehouse A", destinationLocationName: "Warehouse B", itemCount: 1, totalAmount: 900, stockItemNames: ["Synthetic cloth"], createdAt: "2026-12-10T10:00:00.000Z" }]);
-        if (!transferContext || !(await savePageResponse(transferContext, new Response(transferBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Transfer History snapshot failed");
+        if (!${JSON.stringify(verifyPrepareUi)} && (!transferContext || !(await savePageResponse(transferContext, new Response(transferBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }))))) throw new Error("Transfer History snapshot failed");
         const priceListContext = pageReadContext("/api/pos/price-list?locationId=61&fromDate=2026-12-01&toDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/sales-tools?tab=pricelist");
         const priceListBody = JSON.stringify([{ stockItemId: 41, code: "SYN-041", name: "Synthetic cloth", stockGroupName: "Cloth", baseSellingPrice: "20", hasCustomPrice: true, sellingPrice: "21", quantity: "8", costPrice: "SECRET-COST", offloadingCost: "SECRET-OFFLOAD", highestPriceSold: "SECRET-HIGH", lowestPriceSold: "SECRET-LOW", qtySold: "SECRET-SOLD" }]);
         if (!priceListContext || !(await savePageResponse(priceListContext, new Response(priceListBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("POS price-list snapshot failed");
         const stockInSalesContext = pageReadContext("/api/reports/stock-in-sales?startDate=2026-12-01&endDate=2026-12-31&grouping=monthly&profitFilter=all&locationIds=61", undefined, captureCompanyReadSnapshot(), "/stock-in-sales-report");
         const stockInSalesMetrics = { openingStockQty: 10, openingStockValue: 90, stockInQty: 4, stockInValue: 40, stockInAvgRate: 10, stockAdjustmentQty: 0, stockAdjustmentValue: 0, totalAvailableQty: 14, stockOutQty: 3, stockOutValue: 30, closingStockQty: 11, closingStockValue: 110, totalSales: 60, costOfSales: 40, costProfit: 20, avgProfitPerBale: 6.66, privateReconciliation: "SECRET-RECONCILIATION" };
         const stockInSalesBody = JSON.stringify({ generatedAt: "SECRET-GENERATED", rowCount: 1, rows: [{ ...stockInSalesMetrics, periodKey: "2026-12", periodStart: "2026-12-01", periodEnd: "2026-12-31" }], summary: stockInSalesMetrics, reconciliation: { private: "SECRET-RECONCILIATION" } });
-        if (!stockInSalesContext || !(await savePageResponse(stockInSalesContext, new Response(stockInSalesBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Stock and Sales summary snapshot failed");
+        if (!${JSON.stringify(verifyPrepareUi)} && (!stockInSalesContext || !(await savePageResponse(stockInSalesContext, new Response(stockInSalesBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }))))) throw new Error("Stock and Sales summary snapshot failed");
         const salesDetailPage = "/sales-report/detail?startDate=2026-12-01&endDate=2026-12-11";
         const salesDetailContext = pageReadContext("/api/reports/stock-in-sales/detail?startDate=2026-12-01&endDate=2026-12-11&stockInPage=2&stockOutPage=1&limit=25", undefined, captureCompanyReadSnapshot(), salesDetailPage);
         const salesDetailBody = JSON.stringify({ generatedAt: "2026-12-11T09:00:00Z", period: { startDate: "2026-12-01", endDate: "2026-12-11" }, stockIn: { total: 30, page: 2, limit: 25, totalPages: 2, truncated: false, rows: [{ id: 401, activityDate: "2026-12-02", containerNumber: "SECRET-CONTAINER", locationName: "Warehouse A", stockItemName: "Synthetic cloth", quantity: 2, totalValue: 20 }] }, stockOut: { total: 1, page: 1, limit: 25, totalPages: 1, truncated: false, rows: [{ id: 402, sourceType: "Sale", activityDate: "2026-12-10", locationName: "Warehouse B", stockItemName: "Synthetic cloth", quantity: 1, totalSales: 15, totalCost: 9, costProfit: 6 }] } });
@@ -116,7 +116,7 @@ const seedBundle = await build({
         const salesDetailBulkRejected = !(await savePageResponse(pageReadContext("/api/reports/stock-in-sales/detail?startDate=2026-12-01&endDate=2026-12-11&exportAll=true", undefined, captureCompanyReadSnapshot(), salesDetailPage), new Response(salesDetailBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })));
         const itemMarketContext = pageReadContext("/api/reports/item-market-analysis?companyIds=7", undefined, captureCompanyReadSnapshot(), "/item-market-analysis");
         const itemMarketBody = JSON.stringify({ rows: [{ companyId: 7, companyCode: "SYN", companyName: "Synthetic Company", stockItemId: 41, code: "SYN-041", name: "Synthetic cloth", stockGroupName: "Cloth", importCount: 1, importedQty: 10, purchaseValue: "SECRET-PURCHASE", historicalCost: "SECRET-COST", soldQty: 4, revenue: 80, profit: 20, avgSellingPrice: 20, profitPerUnit: 5, marginPct: 25, marketStatus: "strong" }], companySummaries: [{ companyId: 7, companyCode: "SYN", companyName: "Synthetic Company", itemCount: 1, importedQty: 10, soldQty: 4, revenue: 80, profit: 20, marginPct: 25 }], summary: { itemCount: 1, importedQty: 10, soldQty: 4, revenue: 80, profit: 20, marginPct: 25 }, generatedAt: "SECRET-GENERATED" });
-        if (!itemMarketContext || !(await savePageResponse(itemMarketContext, new Response(itemMarketBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Item Market snapshot failed");
+        if (!${JSON.stringify(verifyPrepareUi)} && (!itemMarketContext || !(await savePageResponse(itemMarketContext, new Response(itemMarketBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }))))) throw new Error("Item Market snapshot failed");
         const mismatchedScopeRejected = !(await savePageResponse(posDaybookContext, new Response(posDaybookBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "8:other-user" } })));
         const openingContext = pageReadContext("/api/reports/opening-stock-summary", undefined, captureCompanyReadSnapshot(), "/opening-stock");
         const openingBody = JSON.stringify({ stockGroups: [{ id: 91, code: "CLOTH", name: "Cloth", itemCount: 1, opening: { quantity: 10, rate: 9, value: 90 }, closing: { quantity: 8, rate: 11, value: 88 } }], grandTotal: { opening: { quantity: 10, value: 90 }, closing: { quantity: 8, value: 88 } }, filters: { locationId: null }, notes: { private: "SECRET-OPENING-NOTE" } });
@@ -312,6 +312,42 @@ const server = createServer(async (request, response) => {
         }],
       }));
     }
+    if (url.pathname === "/api/stock-transfers/list") {
+      singleCapturePrepareRequests++;
+      const suffix = prepareGeneration >= 3 ? "B" : "A";
+      response.writeHead(200, scope);
+      return response.end(JSON.stringify([{
+        transferId: 801,
+        voucherId: 802,
+        voucherNumber: `PREPARED-TRANSFER-${suffix}`,
+        voucherDate: "2026-12-10",
+        notes: "SECRET-TRANSFER-NOTE",
+        inventoryApplied: true,
+        sourceLocationName: "Prepared Warehouse A",
+        destinationLocationName: "Prepared Warehouse B",
+        itemCount: 1,
+        totalAmount: 999,
+        stockItemNames: [`Prepared transfer item ${suffix}`],
+        createdAt: "2026-12-10T10:00:00.000Z",
+      }]));
+    }
+    if (url.pathname === "/api/reports/stock-in-sales") {
+      singleCapturePrepareRequests++;
+      const suffix = prepareGeneration >= 3 ? "B" : "A";
+      const metrics = { openingStockQty: 10, stockInQty: 4, stockOutQty: 3, closingStockQty: 11, closingStockValue: 110, totalSales: suffix === "B" ? 160 : 60, costProfit: suffix === "B" ? 45 : 20 };
+      response.writeHead(200, scope);
+      return response.end(JSON.stringify({ generatedAt: "2026-12-11T12:00:00.000Z", rowCount: 1, rows: [{ ...metrics, periodKey: `Prepared stock sales ${suffix}`, periodStart: "2026-12-01", periodEnd: "2026-12-11", privateReconciliation: "SECRET-STOCK-SALES" }], summary: metrics, rawRows: [{ voucher: "SECRET-STOCK-SALES" }] }));
+    }
+    if (url.pathname === "/api/reports/item-market-analysis") {
+      singleCapturePrepareRequests++;
+      const suffix = prepareGeneration >= 3 ? "B" : "A";
+      response.writeHead(200, scope);
+      return response.end(JSON.stringify({
+        rows: [{ companyId: 7, companyCode: "SYN", companyName: "Synthetic Company", code: `MARKET-${suffix}`, name: `Prepared market item ${suffix}`, stockGroupName: "Cloth", importedQty: 10, soldQty: 4, revenue: 80, profit: 20, marginPct: 25, marketStatus: "strong", purchaseValue: "SECRET-PURCHASE" }],
+        companySummaries: [{ companyId: 7, itemCount: 1, importedQty: 10, soldQty: 4, revenue: 80, profit: 20, marginPct: 25 }],
+        summary: { itemCount: 1, importedQty: 10, soldQty: 4, revenue: 80, profit: 20, marginPct: 25 }, generatedAt: "SECRET-GENERATED",
+      }));
+    }
     const objects = new Set(["/api/company-settings", "/api/my-erp-pages"]);
     const paged = url.pathname === "/api/inventory"
       ? { data: [{ inventoryId: 71, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.5" }], total: 1, page: 1, pageSize: 1, totalPages: 1 }
@@ -411,15 +447,15 @@ try {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(openingLocations, "61");
       openingLocations.dispatchEvent(new Event("input", { bubbles: true }));
       openingLocations.dispatchEvent(new Event("change", { bubbles: true }));
-      for (const labelText of ["Save exact Supplier Profit", "Save exact Sales Comparison", "Save exact Sales Summary"]) {
+      for (const labelText of ["Save exact Supplier Profit", "Save exact Sales Comparison", "Save exact Sales Summary", "Save exact Stock Transfer History", "Save exact Stock & Sales summary", "Save exact active-company Item Market"]) {
         const checkbox = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes(labelText))?.querySelector('input[type="checkbox"]');
         if (!(checkbox instanceof HTMLInputElement)) throw new Error(`OFFLINE_REPORT_CHECKBOX_MISSING:${labelText}`);
         if (!checkbox.checked) checkbox.click();
       }
     });
-    await page.waitForFunction(() => document.body.innerText.includes("Supplier ID") && document.body.innerText.includes("Company codes (comma-separated)") && document.body.innerText.includes("Sales Summary search"));
+    await page.waitForFunction(() => document.body.innerText.includes("Supplier ID") && document.body.innerText.includes("Company codes (comma-separated)") && document.body.innerText.includes("Sales Summary search") && document.body.innerText.includes("Transfer History start date") && document.body.innerText.includes("Stock & Sales search") && document.body.innerText.includes("Item Market search"));
     await page.evaluate(() => {
-      const values = [["Supplier ID", "2"], ["Supplier Profit start date", "2026-12-01"], ["Supplier Profit end date", "2026-12-11"], ["Company codes (comma-separated)", "SYN,TWO"], ["Comparison start date", "2026-12-01"], ["Comparison end date", "2026-12-11"], ["Sales Summary start date", "2026-12-01"], ["Sales Summary end date", "2026-12-11"], ["Sales Summary search", "fabric"], ["Sales Summary location IDs", "61"], ["Sales Summary stock group IDs", "91"]];
+      const values = [["Supplier ID", "2"], ["Supplier Profit start date", "2026-12-01"], ["Supplier Profit end date", "2026-12-11"], ["Company codes (comma-separated)", "SYN,TWO"], ["Comparison start date", "2026-12-01"], ["Comparison end date", "2026-12-11"], ["Sales Summary start date", "2026-12-01"], ["Sales Summary end date", "2026-12-11"], ["Sales Summary search", "fabric"], ["Sales Summary location IDs", "61"], ["Sales Summary stock group IDs", "91"], ["Transfer History start date", "2026-12-01"], ["Transfer History end date", "2026-12-11"], ["Stock & Sales start date", "2026-12-01"], ["Stock & Sales end date", "2026-12-11"], ["Stock & Sales location IDs", "61"], ["Stock & Sales stock group IDs", "91"], ["Stock & Sales search", "fabric"], ["Item Market start date", "2026-12-01"], ["Item Market end date", "2026-12-11"], ["Item Market stock group names", "Cloth"], ["Item Market search", "fabric"]];
       for (const [text, value] of values) {
         const input = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes(text))?.querySelector("input");
         if (!(input instanceof HTMLInputElement)) throw new Error(`OFFLINE_REPORT_INPUT_MISSING:${text}`);
@@ -433,6 +469,9 @@ try {
       grouping.value = "monthly"; grouping.dispatchEvent(new Event("change", { bubbles: true }));
       profit.value = "positive"; profit.dispatchEvent(new Event("change", { bubbles: true }));
       if (!merge.checked) merge.click();
+      const stockSalesGrouping = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Stock & Sales grouping"))?.querySelector("select");
+      if (!(stockSalesGrouping instanceof HTMLSelectElement)) throw new Error("OFFLINE_STOCK_SALES_GROUPING_MISSING");
+      stockSalesGrouping.value = "monthly"; stockSalesGrouping.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await page.evaluate(() => {
       const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save complete Sales Detail pages"));
@@ -470,8 +509,8 @@ try {
       const key = localStorage.key(index); return key?.startsWith("erp:offline-preparation-selections:") ? localStorage.getItem(key) : null;
     }).find(Boolean));
     assert.deepEqual(
-      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled, JSON.parse(selectedPreparation || "null")?.singleCapture?.priceListLocationId, JSON.parse(selectedPreparation || "null")?.singleCapture?.combinedInventory, JSON.parse(selectedPreparation || "null")?.singleCapture?.netPositionToDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitStartDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitEndDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.salesSummary, JSON.parse(selectedPreparation || "null")?.singleCapture?.openingStockLocationIds],
-      [true, false, true, 61, true, "2026-12-11", "2026-12-01", "2026-12-11", { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: true, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [91] }, [61]],
+      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled, JSON.parse(selectedPreparation || "null")?.singleCapture?.priceListLocationId, JSON.parse(selectedPreparation || "null")?.singleCapture?.combinedInventory, JSON.parse(selectedPreparation || "null")?.singleCapture?.netPositionToDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitStartDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitEndDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.salesSummary, JSON.parse(selectedPreparation || "null")?.singleCapture?.openingStockLocationIds, JSON.parse(selectedPreparation || "null")?.singleCapture?.transferHistory, JSON.parse(selectedPreparation || "null")?.singleCapture?.stockInSales, JSON.parse(selectedPreparation || "null")?.singleCapture?.itemMarket],
+      [true, false, true, 61, true, "2026-12-11", "2026-12-01", "2026-12-11", { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: true, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [91] }, [61], { startDate: "2026-12-01", endDate: "2026-12-11" }, { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", locationIds: [61], stockGroupIds: [91], search: "fabric" }, { startDate: "2026-12-01", endDate: "2026-12-11", stockGroupNames: ["Cloth"], search: "fabric" }],
       `OFFLINE_PAGE_SELECTION_NOT_SAVED:${selectedPreparation}`
     );
     await page.type('#offline-vault-passphrase', passphrase);
@@ -482,11 +521,11 @@ try {
     const stockDeadline = Date.now() + 15000;
     while (stockItemsPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     while (salesDetailPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
-    while (singleCapturePrepareRequests < 13 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    while (singleCapturePrepareRequests < 16 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(daybookPrepareRequests, 1, "OFFLINE_DAYBOOK_PREP_REQUEST_MISSING");
     assert.equal(stockItemsPrepareRequests, 1, `OFFLINE_STOCK_ITEMS_PREP_REQUEST_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1200))}`);
     assert.equal(salesDetailPrepareRequests, 1, "OFFLINE_SALES_DETAIL_PREP_REQUEST_MISSING");
-    assert.ok(singleCapturePrepareRequests >= 13, `OFFLINE_SINGLE_CAPTURE_PREP_REQUESTS_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1800))}`);
+    assert.ok(singleCapturePrepareRequests >= 16, `OFFLINE_SINGLE_CAPTURE_PREP_REQUESTS_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1800))}`);
     const firstLedgerText = await page.$eval('[aria-label="Prepared offline scopes"]', (element) => element.textContent);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
@@ -538,8 +577,8 @@ try {
     assert.equal(stockItemsPrepareRequests, 2, "OFFLINE_STOCK_ITEMS_FINAL_PREP_REQUEST_MISSING");
     while (salesDetailPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(salesDetailPrepareRequests, 2, "OFFLINE_SALES_DETAIL_FINAL_PREP_REQUEST_MISSING");
-    while (singleCapturePrepareRequests < 26 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
-    assert.ok(singleCapturePrepareRequests >= 26, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
+    while (singleCapturePrepareRequests < 32 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    assert.ok(singleCapturePrepareRequests >= 32, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
       return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data");
@@ -734,7 +773,27 @@ try {
     const preparedOpeningDetailText = await page.evaluate(() => document.body.innerText);
     assert.match(preparedOpeningDetailText, /capture revision opening-B/);
     assert.doesNotMatch(preparedOpeningDetailText, /SECRET-OPENING-RATE|SECRET-OPENING-VALUE/);
-    console.log("Normal Prepare selected coherent paginated datasets and bounded single captures; Opening Stock summary and grouped detail reopened from one prepared revision after a genuinely disconnected browser restart.");
+    await page.goto(`${origin}/sales-tools?tab=transfers`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+    await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("PREPARED-TRANSFER-B"), { timeout: 15000 });
+    const preparedTransferText = await page.evaluate(() => document.body.innerText);
+    assert.match(preparedTransferText, /Prepared Warehouse A/); assert.match(preparedTransferText, /Prepared transfer item B/);
+    assert.doesNotMatch(preparedTransferText, /SECRET-TRANSFER-NOTE|999|801|802/);
+    await page.goto(`${origin}/stock-in-sales-report`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+    await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared stock sales B"), { timeout: 15000 });
+    const preparedStockSalesText = await page.evaluate(() => document.body.innerText);
+    assert.match(preparedStockSalesText, /160\.00/); assert.match(preparedStockSalesText, /45\.00/);
+    assert.doesNotMatch(preparedStockSalesText, /SECRET-STOCK-SALES|Prepared stock sales A/);
+    await page.goto(`${origin}/item-market-analysis`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+    await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared market item B"), { timeout: 15000 });
+    const preparedItemMarketText = await page.evaluate(() => document.body.innerText);
+    assert.match(preparedItemMarketText, /MARKET-B/); assert.doesNotMatch(preparedItemMarketText, /SECRET-PURCHASE|SECRET-GENERATED|Prepared market item A/);
+    console.log("Normal Prepare saved exact Stock Transfer History, Stock & Sales, and active-company Item Market and reopened each after a genuinely disconnected browser restart; cancellation preserved the prior generation and final replacement switched all three to B.");
     break verification;
   }
   assert.match(text, /MSCU-SYN-051/);

@@ -1,6 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeOfflineSnapshotBody } from "@/lib/offline/sanitizeOfflineSnapshot";
 describe("offline snapshot storage minimization", () => {
+  it("keeps only rendered Stock Transfer History fields for one exact date range", () => {
+    const url = "/api/stock-transfers/list?startDate=2026-12-02&endDate=2026-12-09";
+    const saved = JSON.parse(sanitizeOfflineSnapshotBody(url, JSON.stringify([{
+      transferId: 8,
+      voucherId: 9,
+      voucherNumber: "ST-9",
+      voucherDate: "2026-12-04",
+      notes: "SECRET-NOTE",
+      inventoryApplied: true,
+      sourceLocationName: "A",
+      destinationLocationName: "B",
+      itemCount: 1,
+      totalAmount: 999,
+      stockItemNames: ["Fabric"],
+      createdAt: "2026-12-04T10:00:00.000Z",
+    }])));
+    expect(saved).toEqual([{
+      voucherNumber: "ST-9",
+      voucherDate: "2026-12-04",
+      inventoryApplied: true,
+      sourceLocationName: "A",
+      destinationLocationName: "B",
+      itemCount: 1,
+      stockItemNames: ["Fabric"],
+      createdAt: "2026-12-04T10:00:00.000Z",
+    }]);
+    expect(JSON.stringify(saved)).not.toMatch(/SECRET|999|transferId|voucherId|notes|totalAmount/);
+    expect(() => sanitizeOfflineSnapshotBody(`${url}&page=2`, JSON.stringify([]))).toThrow("SCOPE");
+  });
   it("stores only the exact Sales Summary contract and rendered aggregates", () => {
     const saved = JSON.parse(sanitizeOfflineSnapshotBody(
       "/api/offline-reports/sales-summary?startDate=2026-12-01&endDate=2026-12-11&grouping=monthly&mergeView=false&profitFilter=positive&search=fabric&locationIds=61&stockGroupIds=4",

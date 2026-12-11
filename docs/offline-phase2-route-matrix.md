@@ -75,8 +75,11 @@ does not claim Phase 2 readiness.
 | Sales Summary | Prepared — browser | active company; exact dates, grouping, merge mode, profit filter, search, permitted locations and stock groups; minimized canonical response; disconnected normal URL |
 | Closing Stock Summary, Closing Stock Detail, Location Summary | Derived | same complete prepared Inventory generation; no values or cross-generation totals |
 | Opening Stock Summary, Opening Stock Detail | Prepared — browser | exact permitted location selection; one quantity-only repeatable-read revision atomically publishes the normal summary plus every grouped detail; cancelled replacement preserves the prior complete generation; both normal URLs reopen after a disconnected restart |
-| Stock Query, Offload Search, Location Stock Movements, Account Monthly Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History | Pending | add an explicit selected preparation contract and verify it through the normal Prepare and disconnected route entry points |
+| Transfer History | Prepared — browser | exact selected start/end date under the existing `erp.stock_transfers:view` screen permission; minimized read-only transfer rows; cancelled replacement preserves the prior generation and a successful replacement switches all saved data to the new generation; disconnected `/sales-tools?tab=transfers` normal URL |
+| Stock & Sales | Prepared — browser | exact dates, grouping, permitted location IDs, stock group IDs and search; one complete server-authorized summary response; cancelled replacement preserves the prior generation and disconnected `/stock-in-sales-report` reopens only the final selected capture |
+| Item Market | Prepared — browser | exact dates, stock-group names and search, bound to the active company as the only requested and returned company; multi-company mode stays unavailable; cancelled replacement preserves the prior generation and disconnected `/item-market-analysis` reopens the final minimized capture |
+| Stock Query, Offload Search, Location Stock Movements, Account Monthly Summary, Account Period Summary, POS Daybook | Pending | add an explicit selected preparation contract and verify it through the normal Prepare and disconnected route entry points; Location Stock Movements additionally needs its data reader to enforce the normal screen's `page_location_inventory` and permitted-location scope before preparation is safe |
 
-Phase 2 count at this checkpoint: **22 of 31 routes prepared or safely derived;
-9 pending**. A route is not counted merely because a Phase 1 snapshot reader
+Phase 2 count at this checkpoint: **25 of 31 routes prepared or safely derived;
+6 pending**. A route is not counted merely because a Phase 1 snapshot reader
 exists.
