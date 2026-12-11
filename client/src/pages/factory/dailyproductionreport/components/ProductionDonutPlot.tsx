@@ -11,6 +11,7 @@ export function ProductionDonutPlot({ slices, total }: { slices: DonutSlice[]; t
       <ResponsiveContainer
         width="100%"
         height="100%"
+        aspect={1}
         minWidth={0}
         minHeight={1}
         onResize={(width, height) => {
