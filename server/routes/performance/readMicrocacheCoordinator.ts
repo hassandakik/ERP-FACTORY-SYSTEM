@@ -24,6 +24,8 @@ interface ReadMicrocacheNotification {
 export interface ReadMicrocacheCoordinator {
   isReady: () => boolean;
   publishInvalidation: (invalidation: ReadMicrocacheInvalidation) => Promise<void>;
+  /** Releases the LISTEN connection so the pool can close on shutdown. */
+  stop: () => Promise<void>;
 }
 
 function positiveInteger(value: unknown): number | null {
@@ -88,9 +90,10 @@ export function startReadMicrocacheCoordinator(
   let ready = false;
   let activeClient: PoolClient | null = null;
   let reconnectTimer: NodeJS.Timeout | null = null;
+  let stopped = false;
 
   const scheduleReconnect = () => {
-    if (reconnectTimer) return;
+    if (reconnectTimer || stopped) return;
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null;
       void connect();
@@ -120,6 +123,7 @@ export function startReadMicrocacheCoordinator(
   };
 
   const connect = async () => {
+    if (stopped) return;
     let client: PoolClient | null = null;
     try {
       const connectedClient = await pool.connect();
@@ -146,6 +150,11 @@ export function startReadMicrocacheCoordinator(
       connectedClient.on("end", () => handleDisconnect(connectedClient));
 
       await connectedClient.query(`LISTEN ${INVALIDATION_CHANNEL}`);
+      if (stopped) {
+        activeClient = null;
+        detachClient(connectedClient);
+        return;
+      }
       ready = true;
       logger.info("Read microcache invalidation listener ready", {
         module: "read-microcache",
@@ -166,7 +175,7 @@ export function startReadMicrocacheCoordinator(
     }
   };
 
-  void connect();
+  const started = connect();
 
   return {
     isReady: () => ready,
@@ -185,6 +194,16 @@ export function startReadMicrocacheCoordinator(
           error,
         });
       }
+    },
+    stop: async () => {
+      stopped = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+      await started;
+      ready = false;
+      const client = activeClient;
+      activeClient = null;
+      if (client) detachClient(client);
     },
   };
 }

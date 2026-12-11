@@ -483,13 +483,29 @@ jobs:
       - name: Application boots against the migrated database
         id: runtime_boot
         if: always() && steps.db_schema.outcome == 'success' && steps.build.outcome == 'success'
+        # Boot and shutdown take seconds; a hang must fail here with its log,
+        # not run into the job timeout (which keeps no logs).
+        timeout-minutes: 6
         run: |
           set -o pipefail
           node --import ./server/startupPreload.mjs dist/index.js > "$RUNNER_TEMP/startup-ci.txt" 2>&1 &
           app_pid=$!
-          trap 'kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true' EXIT
+          # shellcheck disable=SC2317,SC2329  # reached through the EXIT trap below
+          stop_app() {
+            kill "$app_pid" 2>/dev/null || true
+            # Graceful shutdown takes about a second; one that hangs fails the step.
+            for _wait in $(seq 1 30); do
+              kill -0 "$app_pid" 2>/dev/null || { wait "$app_pid" 2>/dev/null || true; return; }
+              sleep 1
+            done
+            echo "Application did not exit within 30s of SIGTERM."
+            cat "$RUNNER_TEMP/startup-ci.txt"
+            kill -9 "$app_pid" 2>/dev/null || true
+            exit 1
+          }
+          trap stop_app EXIT
           for _attempt in $(seq 1 180); do
-            if curl --fail --silent --show-error "http://127.0.0.1:${PORT}/api/health/db" > "$RUNNER_TEMP/health-db-ci.json"; then cat "$RUNNER_TEMP/health-db-ci.json"; exit 0; fi
+            if curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:${PORT}/api/health/db" > "$RUNNER_TEMP/health-db-ci.json"; then cat "$RUNNER_TEMP/health-db-ci.json"; echo; exit 0; fi
             if ! kill -0 "$app_pid" 2>/dev/null; then echo "Application exited before becoming ready."; cat "$RUNNER_TEMP/startup-ci.txt"; exit 1; fi
             sleep 1
           done
