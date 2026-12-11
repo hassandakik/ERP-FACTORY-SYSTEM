@@ -114,6 +114,7 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
         </div>
         <MobileBarcodeScanner
           onScan={model.submitScannedCode}
+          requireStableRescan
           feedback={model.cameraScanFeedback}
           disabled={
             !model.canChangeExistingRecords ||

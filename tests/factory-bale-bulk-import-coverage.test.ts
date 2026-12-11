@@ -188,8 +188,21 @@ describe("bulk import: bale reference mode", () => {
 
       const bypass = await w.agent
         .post(url(orderId))
-        .send({ locationId: w.locationId, refNumbers: [offList.reference], allowBypassProforma: true });
-      expect(bypass.body.added).toBe(1);
+        .send({
+          locationId: w.locationId,
+          refNumbers: [offList.reference, overCap.reference],
+          allowBypassProforma: true,
+        });
+      expect(bypass.body.added).toBe(2);
+      expect(bypass.body.notFoundRefs).toEqual([]);
+      await bale(w, { article: "ART-A" });
+      const byArticle = await w.agent.post(url(orderId)).send({
+        locationId: w.locationId,
+        items: [{ articleCode: "ART-A", qty: 1 }],
+        allowBypassProforma: true,
+      });
+      expect(byArticle.body.added).toBe(1);
+      expect(byArticle.body.notFound).toEqual([]);
     });
   });
 });
