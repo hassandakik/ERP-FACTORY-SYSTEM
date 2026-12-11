@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  loadOfflinePreparationSelections,
+  preparationVariantKey,
+  saveOfflinePreparationSelections,
+  plannedOfflinePreparationRecipes,
+  validatePreparationSelections,
+} from "@/lib/offline/offlinePreparationSelections";
+import { sanitizeOfflineSnapshotBody } from "@/lib/offline/sanitizeOfflineSnapshot";
+
+const actor = { companyId: 7, userId: "actor-a" };
+const selection = {
+  enabled: true,
+  startDate: "2026-12-01",
+  endDate: "2026-12-11",
+  sort: "desc" as const,
+  hideHistoricalOtw: true,
+  pageSize: 100 as const,
+};
+
+describe("bounded offline preparation selections", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("stores choices under the exact actor and company and builds one canonical Daybook variant", () => {
+    saveOfflinePreparationSelections(actor, selection);
+    expect(loadOfflinePreparationSelections(actor)?.daybook).toEqual(selection);
+    expect(loadOfflinePreparationSelections({ ...actor, companyId: 8 })).toBeNull();
+    expect(loadOfflinePreparationSelections({ ...actor, userId: "actor-b" })).toBeNull();
+
+    const [recipe] = plannedOfflinePreparationRecipes(actor);
+    expect(recipe).toEqual({
+      page: "/daybook",
+      url:
+        "/api/daybook?endDate=2026-12-11&hideHistoricalOtw=1&page=1&pageSize=100&profile=page&sort=desc&sortOrder=desc&startDate=2026-12-01",
+      headers: [],
+    });
+    expect(preparationVariantKey(actor, recipe)).not.toBe(
+      preparationVariantKey({ ...actor, companyId: 8 }, recipe)
+    );
+  });
+
+  it("does not create work for a disabled selection", () => {
+    saveOfflinePreparationSelections(actor, { ...selection, enabled: false });
+    expect(plannedOfflinePreparationRecipes(actor)).toEqual([]);
+  });
+
+  it("rejects invalid dates, overlong ranges, and a mismatched actor scope", () => {
+    const base = { basis: "offline-preparation-selections-v1", ...actor, daybook: selection };
+    expect(validatePreparationSelections(actor, { ...base, companyId: 9 })).toBeNull();
+    expect(
+      validatePreparationSelections(actor, { ...base, daybook: { ...selection, startDate: "2026-02-30" } })
+    ).toBeNull();
+    expect(
+      validatePreparationSelections(actor, {
+        ...base,
+        daybook: { ...selection, startDate: "2025-01-01", endDate: "2026-12-11" },
+      })
+    ).toBeNull();
+  });
+
+  it("keeps exact Inventory page metadata while removing cost fields", () => {
+    const sanitized = JSON.parse(
+      sanitizeOfflineSnapshotBody(
+        "/api/inventory?locationId=4&page=2&pageSize=2",
+        JSON.stringify({
+          page: 2,
+          pageSize: 2,
+          total: 4,
+          totalPages: 2,
+          revision: "r1",
+          data: [{ inventoryId: 3, locationId: 4, quantity: "7.000", averageRate: "99", totalValue: "693" }],
+        })
+      )
+    );
+    expect(sanitized).toMatchObject({ page: 2, pageSize: 2, total: 4, totalPages: 2, revision: "r1" });
+    expect(sanitized.data[0]).toEqual({ inventoryId: 3, locationId: 4, quantity: "7.000" });
+  });
+});

@@ -26,9 +26,12 @@ export interface SavedInventoryRow {
 export function isOfflineLocationDirectoryRoute(path: string, search: string): boolean {
   if (path !== "/inventory") return false;
   const params = new URLSearchParams(search);
-  return (
-    !params.has("tab") || (params.get("tab") === "by-location" && [...params.keys()].every((key) => key === "tab"))
-  );
+  const allowed = new Set(["tab", "locationId", "page", "pageSize"]);
+  if ([...params.keys()].some((key) => !allowed.has(key) || params.getAll(key).length !== 1)) return false;
+  if (params.has("tab") && params.get("tab") !== "by-location") return false;
+  for (const key of ["locationId", "page", "pageSize"])
+    if (params.has(key) && !/^[1-9][0-9]*$/.test(params.get(key)!)) return false;
+  return true;
 }
 
 function optionalText(value: unknown): string | null | undefined {
@@ -116,24 +119,46 @@ function projectInventoryRow(value: unknown): SavedInventoryRow | null {
   };
 }
 
-export function parseSavedInventoryRows(read: SavedStockQueryRead, now: number) {
+export function parseSavedInventoryRows(read: SavedStockQueryRead, now: number, allowPaged = false) {
+  let url: URL;
+  try {
+    url = new URL(read.label, "https://offline.invalid");
+  } catch {
+    return null;
+  }
   if (
     read.page !== "/inventory" ||
-    read.label !== "/api/inventory" ||
+    url.pathname !== "/api/inventory" ||
     read.expiresAt <= now ||
     read.cachedAt > now ||
-    !Array.isArray(read.variants) ||
-    read.variants.length !== 0
+    !Array.isArray(read.variants)
   )
     return null;
   try {
     const payload: unknown = JSON.parse(read.body);
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
     const record = payload as Record<string, unknown>;
-    if (!Array.isArray(record.data) || record.data.length > 20_000 || record.total !== record.data.length) return null;
+    if (!Array.isArray(record.data) || record.data.length > 20_000) return null;
+    const paged = url.search.length > 0;
+    if (paged && !allowPaged) return null;
+    if (
+      (!paged && record.total !== record.data.length) ||
+      (paged &&
+        (!Number.isSafeInteger(record.page) ||
+          !Number.isSafeInteger(record.pageSize) ||
+          !Number.isSafeInteger(record.total) ||
+          !Number.isSafeInteger(record.totalPages)))
+    )
+      return null;
     const rows = record.data.map(projectInventoryRow);
     if (rows.some((row) => row === null)) return null;
-    return { rows: rows as SavedInventoryRow[], cachedAt: read.cachedAt };
+    return {
+      rows: rows as SavedInventoryRow[],
+      cachedAt: read.cachedAt,
+      page: paged ? (record.page as number) : 1,
+      totalPages: paged ? (record.totalPages as number) : 1,
+      label: read.label,
+    };
   } catch {
     return null;
   }

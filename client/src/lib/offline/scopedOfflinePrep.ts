@@ -59,6 +59,8 @@ export async function downloadCompleteOfflineDataset(url: string, transport: typ
 
   const first = await getPage(url);
   const plan = readPaginationPlan(first.payload, first.headers);
+  const revision = first.headers.get("X-ERP-Offline-Dataset-Revision")?.trim() ?? "";
+  if (plan.totalPages > 1 && !revision) throw offlineError("OFFLINE_PAGINATION_REVISION_REQUIRED");
   const pages: unknown[] = [first.payload];
   for (let page = 2; page <= plan.totalPages; page++) {
     const separator = url.includes("?") ? "&" : "?";
@@ -66,6 +68,9 @@ export async function downloadCompleteOfflineDataset(url: string, transport: typ
       plan.field === "data" ? `page=${page}&pageSize=${plan.pageSize}` : `page=${page}&limit=${plan.pageSize}`;
     const next = await getPage(`${url}${separator}${paging}`);
     const nextPlan = readPaginationPlan(next.payload, next.headers);
+    if (next.headers.get("X-ERP-Offline-Dataset-Revision")?.trim() !== revision) {
+      throw offlineError("OFFLINE_PAGINATION_REVISION_CHANGED");
+    }
     if (nextPlan.totalPages !== plan.totalPages || nextPlan.total !== plan.total || nextPlan.field !== plan.field)
       throw offlineError("OFFLINE_PAGINATION_CHANGED");
     pages.push(next.payload);

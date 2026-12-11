@@ -17,8 +17,18 @@ export function OfflineLocationDirectory({
     .filter((read) => read !== null)
     .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   const inventory = reads
-    .map((read) => parseSavedInventoryRows(read, now))
+    .map((read) => parseSavedInventoryRows(read, now, true))
     .filter((read) => read !== null)
+    .filter((read) => {
+      const requested = new URLSearchParams(window.location.search);
+      requested.delete("tab");
+      if (![...requested.keys()].length) return read.label === "/api/inventory";
+      const expected = new URLSearchParams(requested);
+      expected.sort();
+      const actual = new URL(read.label, "https://offline.invalid");
+      actual.searchParams.sort();
+      return actual.pathname === "/api/inventory" && actual.searchParams.toString() === expected.toString();
+    })
     .sort((a, b) => b.cachedAt - a.cachedAt)[0];
   return (
     <section className="flex flex-col gap-4 sm:p-4 md:p-6" aria-labelledby="offline-location-directory-heading">
@@ -72,8 +82,8 @@ export function OfflineLocationDirectory({
         <>
           <h3 className="text-lg font-semibold">Saved stock rows</h3>
           <p className="text-sm text-muted-foreground">
-            Captured independently at {new Date(inventory.cachedAt).toLocaleString()}. No combined valuation or total is
-            reported.
+            Captured independently at {new Date(inventory.cachedAt).toLocaleString()} · page {inventory.page} of{" "}
+            {inventory.totalPages}. No combined valuation or total is reported.
           </p>
           {inventory.rows.length === 0 ? (
             <p>No stock rows in this saved capture.</p>

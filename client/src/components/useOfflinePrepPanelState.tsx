@@ -20,6 +20,7 @@ import { getScopedOfflineReadiness, runScopedOfflinePrep } from "@/lib/offline/s
 import { prepareSavedWorkspaceAssets } from "@/lib/offline/prepareSavedWorkspaceAssets";
 import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { readOfflinePreparationLedger, type OfflinePreparationLedger } from "@/lib/offline/offlinePreparationLedger";
+import { prepareSelectedInventoryPages } from "@/lib/offline/prepareSelectedInventoryPages";
 
 export function useOfflinePrepPanelState() {
   const { isOnline } = useConnectivity();
@@ -120,6 +121,7 @@ export function useOfflinePrepPanelState() {
       );
       await loadReadiness();
       if (outcome.phase === "done") {
+        await prepareSelectedInventoryPages(getVerifiedOfflineReadScope()!, controller.signal);
         if (OFFLINE_PAGE_READS_ENABLED) await prepareSavedWorkspaceAssets();
         toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
       } else {

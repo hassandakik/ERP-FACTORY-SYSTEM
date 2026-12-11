@@ -29,6 +29,7 @@ const REPLAY_HEADERS = [
   "x-page-size",
   "x-page",
   "x-has-more",
+  "x-erp-offline-dataset-revision",
   "content-language",
 ];
 const SECRET_FIELD =

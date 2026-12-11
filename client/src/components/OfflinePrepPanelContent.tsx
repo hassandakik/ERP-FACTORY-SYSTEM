@@ -14,6 +14,7 @@ import { OfflinePrepPackSummaryGrid } from "./OfflinePrepPackSummaryGrid";
 import { OfflinePrepDatasetDetails } from "./OfflinePrepDatasetDetails";
 import { useOfflinePrepPanelState } from "./useOfflinePrepPanelState";
 import { OfflineAutomaticPreparationCard } from "./OfflineAutomaticPreparationCard";
+import { OfflinePreparationScopeSelector } from "./OfflinePreparationScopeSelector";
 
 export function OfflinePrepPanelContent() {
   const offlinePrepPanelState = useOfflinePrepPanelState();
@@ -106,6 +107,8 @@ export function OfflinePrepPanelContent() {
           </div>
         )}
       </div>
+
+      <OfflinePreparationScopeSelector disabled={running || !isOnline} />
 
       {/* Action button */}
       <Button

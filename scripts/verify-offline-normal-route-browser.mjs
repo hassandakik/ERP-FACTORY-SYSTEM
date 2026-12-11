@@ -62,6 +62,13 @@ const seedBundle = await build({
         const inventoryBody = JSON.stringify({ total: 1, data: [{ inventoryId: 71, companyId: 7, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.500", averageRate: "9.00", totalValue: "112.50", stockGroupId: 91, stockGroupName: "Cloth", categoryName: null }] });
         const inventorySaved = await savePageResponse(inventoryContext, new Response(inventoryBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }));
         if (!inventorySaved) throw new Error("inventory snapshot failed");
+        for (const [page, inventoryId, code] of [[1, 711, "SYN-PAGE-1"], [2, 712, "SYN-PAGE-2"]]) {
+          const url = "/api/inventory?locationId=61&page=" + page + "&pageSize=1";
+          const context = pageReadContext(url, undefined, captureCompanyReadSnapshot(), "/inventory");
+          const body = JSON.stringify({ page, pageSize: 1, total: 2, totalPages: 2, revision: "inventory-r7", data: [{ inventoryId, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 40 + page, stockItemCode: code, stockItemName: "Prepared page " + page, stockItemUom: "kg", quantity: page + ".000", averageRate: "SECRET-COST", totalValue: "SECRET-VALUE", stockGroupId: 91, stockGroupName: "Cloth", categoryName: null }] });
+          const saved = context && await savePageResponse(context, new Response(body, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user", "X-ERP-Offline-Dataset-Revision": "inventory-r7" } }));
+          if (!saved) throw new Error("inventory exact page snapshot failed");
+        }
         for (const [url, page, body] of [["/api/ledger-accounts", "/accounts", [{ id: 81, companyId: 7, code: "LED-081", name: "Synthetic ledger", active: true, openingBalance: "500" }]], ["/api/suppliers", "/parties", [{ id: 82, companyId: 7, code: "SUP-082", legalName: "Synthetic supplier", active: true, email: "private@example.invalid" }]], ["/api/customers", "/parties", [{ id: 83, companyId: 7, code: "CUS-083", legalName: "Synthetic customer", active: true, phone: "private" }]]]) {
           const context = pageReadContext(url, undefined, captureCompanyReadSnapshot(), page);
           if (!context || !(await savePageResponse(context, new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("business directory snapshot failed");
@@ -268,7 +275,7 @@ try {
   const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
   assert.deepEqual(seeded, {
     tickets: 1,
-    snapshots: verifyPrepareUi ? 35 : 27,
+    snapshots: verifyPrepareUi ? 37 : 29,
     mismatchedScopeRejected: true,
     staleBasisRejected: true,
     salesDetailBulkRejected: true,
@@ -356,6 +363,21 @@ try {
   assert.match(text, /MSCU-SYN-051/);
   assert.match(text, /Synthetic cloth/);
   assert.match(text, /Costs, suppliers, documents, tracking, sold containers, details, exports, and edits require a connection/);
+  await page.goto(`${origin}/inventory?locationId=61&page=2&pageSize=1`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+  await page.type('input[type="password"]', passphrase);
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-location-directory-heading"]', { timeout: 15000 });
+  const inventoryPage2Text = await page.evaluate(() => document.body.innerText);
+  assert.match(inventoryPage2Text, /Prepared page 2/);
+  assert.match(inventoryPage2Text, /page 2 of 2/i);
+  assert.doesNotMatch(inventoryPage2Text, /SECRET-COST|SECRET-VALUE/);
+  await page.goto(`${origin}/inventory?locationId=61&page=3&pageSize=1`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+  await page.type('input[type="password"]', passphrase);
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-location-directory-heading"]', { timeout: 15000 });
+  assert.match(await page.evaluate(() => document.body.innerText), /Stock rows weren.t saved/i);
   await page.click('a[href="/stock?tab=items"]');
   await page.waitForSelector('[aria-labelledby="offline-stock-items-heading"]', { timeout: 15000 });
   const stockText = await page.evaluate(() => document.body.innerText);

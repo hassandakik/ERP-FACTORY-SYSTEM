@@ -33,6 +33,8 @@ describe("saved Inventory by Location at its normal URL", () => {
     expect(isOfflineLocationDirectoryRoute("/inventory", "tab=by-location")).toBe(true);
     expect(isOfflineLocationDirectoryRoute("/inventory", "?tab=on-the-way")).toBe(false);
     expect(isOfflineLocationDirectoryRoute("/inventory", "?tab=by-location&admin=1")).toBe(false);
+    expect(isOfflineLocationDirectoryRoute("/inventory", "?locationId=61&page=2&pageSize=100")).toBe(true);
+    expect(isOfflineLocationDirectoryRoute("/inventory", "?locationId=61&page=0&pageSize=100")).toBe(false);
     const row = parseSavedLocationDirectory(read, 20)?.locations[0];
     expect(row).toEqual({
       id: 61,
@@ -81,5 +83,16 @@ describe("saved Inventory by Location at its normal URL", () => {
     expect(row).not.toHaveProperty("totalValue");
     expect(row).not.toHaveProperty("companyId");
     expect(parseSavedInventoryRows({ ...inventory, body: JSON.stringify({ total: 2, data }) }, 20)).toBeNull();
+    expect(
+      parseSavedInventoryRows(
+        {
+          ...inventory,
+          label: "/api/inventory?locationId=61&page=2&pageSize=1",
+          body: JSON.stringify({ page: 2, pageSize: 1, total: 2, totalPages: 2, data }),
+        },
+        20,
+        true
+      )
+    ).toMatchObject({ page: 2, totalPages: 2 });
   });
 });

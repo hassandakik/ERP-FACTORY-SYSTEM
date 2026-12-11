@@ -16,7 +16,10 @@ describe("Phase 2 paginated snapshot download", () => {
           pageSize: 1,
           totalPages: 2,
         }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", "X-ERP-Offline-Dataset-Revision": "inventory-r7" },
+        }
       );
     }) as typeof fetch;
 
@@ -40,12 +43,36 @@ describe("Phase 2 paginated snapshot download", () => {
           pageSize: 1,
           totalPages: 2,
         }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", "X-ERP-Offline-Dataset-Revision": "inventory-r7" },
+        }
       );
     }) as typeof fetch;
     await expect(downloadCompleteOfflineDataset("/api/inventory", transport)).rejects.toThrow(
       "OFFLINE_PAGINATION_INCOMPLETE"
     );
+  });
+
+  it("refuses multi-page data without one stable authoritative revision", async () => {
+    const page = (revision?: string) =>
+      new Response(JSON.stringify({ data: [{ id: 1 }], total: 2, page: 1, pageSize: 1, totalPages: 2 }), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          ...(revision ? { "X-ERP-Offline-Dataset-Revision": revision } : {}),
+        },
+      });
+    await expect(
+      downloadCompleteOfflineDataset("/api/inventory", vi.fn(async () => page()) as typeof fetch)
+    ).rejects.toThrow("OFFLINE_PAGINATION_REVISION_REQUIRED");
+    let call = 0;
+    await expect(
+      downloadCompleteOfflineDataset(
+        "/api/inventory",
+        vi.fn(async () => page(++call === 1 ? "inventory-r7" : "inventory-r8")) as typeof fetch
+      )
+    ).rejects.toThrow("OFFLINE_PAGINATION_REVISION_CHANGED");
   });
 
   it("never mistakes a 403 or an HTML app-shell response for prepared data", async () => {

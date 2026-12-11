@@ -627,12 +627,13 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
   if (!keys) return body;
   const data = source.map((value) => (value && typeof value === "object" ? pick(value as Row, keys) : value));
   if (Array.isArray(parsed)) return JSON.stringify(data);
+  const record = parsed as Row;
   return JSON.stringify({
-    ...(parsed as Row),
+    ...record,
     data,
-    total: data.length,
-    page: 1,
-    pageSize: data.length,
-    totalPages: 1,
+    total: path === "/api/inventory" && Number.isSafeInteger(record.total) ? record.total : data.length,
+    page: path === "/api/inventory" && Number.isSafeInteger(record.page) ? record.page : 1,
+    pageSize: path === "/api/inventory" && Number.isSafeInteger(record.pageSize) ? record.pageSize : data.length,
+    totalPages: path === "/api/inventory" && Number.isSafeInteger(record.totalPages) ? record.totalPages : 1,
   });
 }
