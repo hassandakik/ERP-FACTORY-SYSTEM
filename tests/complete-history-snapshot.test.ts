@@ -56,4 +56,23 @@ describe("complete history snapshots", () => {
     expect(() => assertHistoryCapacity(250001)).toThrow();
     expect(() => assertHistoryCapacity(250000)).not.toThrow();
   });
+  it("rejects an oversized page and limits concurrent snapshot preparation", async () => {
+    const expected = { companyId: 17, offset: 0 };
+    const base = { companyId: 17, snapshotToken: "token", offset: 0, metadata: null };
+    expect(() => validateCompleteHistoryPage({ ...base, total: 250001, items: [{id: 1}], nextOffset: 1 }, expected)).toThrow();
+    expect(() => validateCompleteHistoryPage({ ...base, total: 1001, items: Array.from({ length: 1001 }, (_, id) => ({id})), nextOffset: null }, expected)).toThrow();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const source = async () => { await gate; return { items: [{id: 1}] }; };
+    const first = page({}, source), second = page({}, source);
+    try {
+      await expect(page({}, source)).rejects.toThrow("Too many histories");
+    } finally {
+      release();
+      await Promise.all([first, second]);
+    }
+    await expect(page({}, async () => { throw new Error("injected read failure"); })).rejects.toThrow("injected read failure");
+    expect((await page({}, async () => ({ items: [{id: 2}] }))).body.items).toEqual([{id: 2}]);
+  });
+
 });
