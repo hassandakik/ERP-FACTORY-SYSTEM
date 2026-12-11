@@ -4,10 +4,10 @@ import { CalendarDays, Wrench } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { format } from "date-fns";
 import type { Contract, LedgerRow, Payment } from "../types";
-import { MONTH_NAMES, billingDayLabel, fmtMoneyCurrency } from "../utils";
+import { MONTH_NAMES, billingDayLabel } from "../utils";
+import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { LedgerViewSection } from "./LedgerViewSection";
-import { formatUsd } from "@/lib/moneyDisplay";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export // ──────────────────────────────────────────────────────────
@@ -48,6 +48,7 @@ function LedgerView(props: {
     totalExpected,
     totalPaid,
   } = useLedgerViewState(props);
+  const fmtMoneyCurrency = useRentalDisplayMoney();
 
   return (
     <div className="space-y-3 pt-3">
@@ -141,7 +142,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-end tabular-nums">{formatUsd(p.amount, 0, 2)}</td>
+                  <td className="px-2 py-1 text-end tabular-nums">{fmtMoneyCurrency(p.amount, p.currency)}</td>
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>
@@ -190,7 +191,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-end tabular-nums font-medium">{formatUsd(p.amount, 0, 2)}</td>
+                  <td className="px-2 py-1 text-end tabular-nums font-medium">{fmtMoneyCurrency(p.amount, p.currency)}</td>
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>
@@ -236,7 +237,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-end tabular-nums font-medium">{formatUsd(p.amount, 0, 2)}</td>
+                  <td className="px-2 py-1 text-end tabular-nums font-medium">{fmtMoneyCurrency(p.amount, p.currency)}</td>
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>

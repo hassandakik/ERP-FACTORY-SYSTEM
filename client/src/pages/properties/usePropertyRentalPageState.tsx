@@ -9,7 +9,7 @@ import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts
 import type { Props, Unit } from "./property-rental/types";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { isKwachaRentalDisplay, rentalDisplayTotals } from "./property-rental/rentalDisplayCurrency";
+import { isLocalRentalDisplay, rentalDisplayTotals } from "./property-rental/rentalDisplayCurrency";
 import { PropertyRentalPhoneHeaderActions } from "./PropertyRentalPhoneHeaderActions";
 import { PropertyRentalHeaderActions } from "./PropertyRentalHeaderActions";
 import { usePropertyRentalPageUiState } from "./usePropertyRentalPageUiState";
@@ -64,17 +64,17 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     paidFigure,
   } = overview;
   const currencyState = useCurrencyContext();
-  const kwachaView = isKwachaRentalDisplay(currencyState);
-  const convertedTotals = kwachaView ? rentalDisplayTotals(units, currencyState) : null;
+  const localCurrencyView = isLocalRentalDisplay(currencyState);
+  const convertedTotals = localCurrencyView ? rentalDisplayTotals(units, currencyState) : null;
   const totals = convertedTotals ?? nativeTotals;
-  const contractTotalsAvailable = kwachaView ? convertedTotals !== null : contractTotalsAreUsd;
+  const contractTotalsAvailable = localCurrencyView ? convertedTotals !== null : contractTotalsAreUsd;
   const ledgerUsdMoney = (amount: number) => formatMoneyDisplay(amount, { currency: "USD" });
   const summaryMoney = (amount: number) =>
     contractTotalsAvailable
-      ? formatMoneyDisplay(amount, { currency: kwachaView ? currencyState.selectedCurrency : "USD" })
+      ? formatMoneyDisplay(amount, { currency: localCurrencyView ? currencyState.selectedCurrency : "USD" })
       : "Currency conversion unavailable — see contracts";
   const paidValue =
-    kwachaView && !showHistoricalPaid && !usesRentExpensePaidBasis
+    localCurrencyView && !showHistoricalPaid && !usesRentExpensePaidBasis
       ? summaryMoney(totals.totalPaid)
       : paidFigure.amount === null
         ? showHistoricalPaid || usesRentExpensePaidBasis
@@ -250,7 +250,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     confirmDeleteUnit,
     contractTotalsAreUsd,
     contractTotalsAvailable,
-    kwachaView,
+    localCurrencyView,
     contractedUnits,
     createUnitOpen,
     currentRole,

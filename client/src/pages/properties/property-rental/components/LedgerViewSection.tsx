@@ -2,7 +2,8 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RotateCcw } from "lucide-react";
-import { fmtMoneyCurrency, MONTH_NAMES } from "../utils";
+import { MONTH_NAMES } from "../utils";
+import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
@@ -30,6 +31,7 @@ export function LedgerViewSection({
   | "totalExpected"
   | "totalPaid"
 >) {
+  const fmtMoneyCurrency = useRentalDisplayMoney();
   return (
     <div className="border rounded-md overflow-hidden">
       <MobileCardsTable data-mobile-card-density="compact" className="w-full text-sm" {...ledgerCards.tableProps}>
