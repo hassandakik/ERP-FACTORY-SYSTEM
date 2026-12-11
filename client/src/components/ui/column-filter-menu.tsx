@@ -58,7 +58,6 @@ export function ColumnFilterMenu({
   const values = [...new Set(options.data?.pages.flatMap((page) => page.values) ?? [])];
   const active = !!(selection || condition?.current);
   const Icon = active ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
-  const triggerState = `${active ? " (filtered)" : ""}${sort ? ` (sorted ${sort === "asc" ? "ascending" : "descending"})` : ""}`;
   function commit(result: string | void) {
     if (result) setMessage(result);
     else setOpen(false);
@@ -92,10 +91,8 @@ export function ColumnFilterMenu({
           data-testid={testId}
           className="h-8 gap-1 px-2"
         >
-          {/* The accessible name is built from the visible text, so it always contains it (WCAG 2.5.3). */}
-          <span className="sr-only">Filter </span>
-          {trigger ?? label}
-          <span className="sr-only">{triggerState}</span>
+          <span className="sr-only">Filter</span> {trigger ?? label}
+          <span className="sr-only">{`${active ? " (filtered)" : ""}${sort ? ` (sorted ${sort === "asc" ? "ascending" : "descending"})` : ""}`}</span>
           <Icon size={15} aria-hidden="true" />
         </Button>
       </PopoverTrigger>
