@@ -245,11 +245,11 @@ describe("module and operational permissions", () => {
     expect(viewOnly.status).toBe(403);
   });
 
-  it("opens the all-company export center to Developer only", async () => {
+  it("refuses a company-limited Admin access to the all-company export center", async () => {
     await actAs("Admin");
     const admin = await agent.get("/api/export/settings");
     expect(admin.status).toBe(403);
-    expect(admin.body.code).toBe("GLOBAL_EXPORT_DEVELOPER_REQUIRED");
+    expect(admin.body.code).toBe("GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
   });
 });
 

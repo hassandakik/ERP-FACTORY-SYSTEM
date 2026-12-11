@@ -26,6 +26,8 @@ import type { NextFunction, Request, RequestHandler, Response } from "express";
 
 import routeAccessManifestJson from "../../../config/route-access-manifest.json";
 import { logger } from "../../lib/logger";
+import { storage } from "../../storage";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { enforcePermissionKey } from "../../lib/permissionMiddleware";
 import type { ActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { ACCESS_POLICIES, type AccessPolicy } from "./accessPolicies";
@@ -87,18 +89,18 @@ function logDenial(
 }
 
 /** Company-role rule declared by the route, checked against the database role. */
-function enforceCompanyRoles(
+async function enforceCompanyRoles(
   req: Request,
   res: Response,
   access: EffectiveRouteAccess,
   context: ActiveCompanyPermissionContext
-): boolean {
+): Promise<boolean> {
   for (const rule of access.companyRoles) {
     if (rule.allow && !rule.allow.includes(context.role)) {
       if (rule.reason === "global-export-center") {
         logDenial(req, access, context, "operational_permission_denied", "GLOBAL_EXPORT_DEVELOPER_REQUIRED");
         res.status(403).json({
-          message: "Developer access is required for the all-company export center.",
+          message: "Admin or Developer access is required for the all-company export center.",
           code: "GLOBAL_EXPORT_DEVELOPER_REQUIRED",
         });
         return false;
@@ -109,6 +111,27 @@ function enforceCompanyRoles(
         code: "OPERATIONAL_ROLE_DENIED",
       });
       return false;
+    }
+    // Archives, delivery settings and recipients are global. A company Admin
+    // may use them only with explicit unrestricted admin membership in every
+    // company included by the existing export service (including inactive ones).
+    if (rule.reason === "global-export-center" && hasRolePermission(context.role, "company.admin")) {
+      const [companies, memberships] = await Promise.all([
+        storage.getAllCompanies(),
+        storage.getUserCompaniesWithRoles(context.userId),
+      ]);
+      const authorized = new Set(memberships
+        .filter((entry) => hasRolePermission(entry.role, "system.admin") && entry.assignedLocationId == null)
+        .map((entry) => entry.companyId));
+      if (context.assignedLocationId != null || !companies.length ||
+          !companies.every((company) => authorized.has(company.id))) {
+        logDenial(req, access, context, "operational_permission_denied", "GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
+        res.status(403).json({
+          code: "GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED",
+          message: "Full backup and delivery settings require Admin access to every company. Company-specific tools remain available.",
+        });
+        return false;
+      }
     }
     if (rule.deny?.includes(context.role)) {
       logDenial(req, access, context, "operational_permission_denied", "OPERATIONAL_ROLE_DENIED");
@@ -250,7 +273,7 @@ export function createManifestAccessBoundary(options: ManifestAccessBoundaryOpti
           ) {
             return;
           }
-          if (!enforceCompanyRoles(req, res, access, context)) return;
+          if (!(await enforceCompanyRoles(req, res, access, context))) return;
           if (!(await enforcePermissions(req, res, access, context, false))) return;
           if (!(await runPolicies(req, res, access, (name) => POLICIES_AFTER_PERMISSIONS.has(name)))) return;
           if (!(await authorizePathCompanyIds(req, res, access, context))) return;
