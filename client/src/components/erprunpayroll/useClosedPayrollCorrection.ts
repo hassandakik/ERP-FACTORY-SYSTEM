@@ -5,6 +5,7 @@ import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { PayrollRun, LedgerAccount } from "./types";
+import { API } from "@/lib/api/endpoints";
 
 const schema = z.object({
   reason: z.string().trim().min(3, "Enter at least 3 characters."),
@@ -58,7 +59,7 @@ export function useClosedPayrollCorrection(run: PayrollRun, cashAccounts: Ledger
   const { toast } = useToast();
   const m = useMutation({
     mutationFn: async (values: Values) => {
-      const r = await apiRequest("PATCH", "/api/payroll/runs/" + run.id, buildCorrectionBody(snapshot, values));
+      const r = await apiRequest("PATCH", API.payroll.runs.path + "/" + run.id, buildCorrectionBody(snapshot, values));
       return r.json();
     },
     onSuccess: (r) => {

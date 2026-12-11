@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { API } from "@/lib/api/endpoints";
 
 export type ManagementLockState = {
   revision: number;
@@ -24,17 +25,17 @@ export function useManagementPeriodLock(companyId: number) {
   const [date, setDate] = useState("");
   const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<ManagementLockPreview | null>(null);
-  const key = ["/api/fiscal-period/closures", "management", companyId];
+  const key = [API.fiscalPeriod.closures.path, "management", companyId];
   const status = useQuery<ManagementLockStatus>({
     queryKey: key,
     queryFn: async () => {
-      const r = await apiRequest("GET", "/api/fiscal-period/closures?management=1");
+      const r = await apiRequest("GET", API.fiscalPeriod.managementClosures.path);
       return r.json();
     },
   });
   const mutation = useMutation({
     mutationFn: async (action: ManagementLockAction) => {
-      const r = await apiRequest("POST", "/api/fiscal-period/close", {
+      const r = await apiRequest("POST", API.fiscalPeriod.close.path, {
         managementAction: action,
         periodEndDate: date || undefined,
         notes: reason,
@@ -52,7 +53,7 @@ export function useManagementPeriodLock(companyId: number) {
       setDate("");
       setReason("");
       void queryClient.invalidateQueries({ queryKey: key });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+      void queryClient.invalidateQueries({ queryKey: [API.stats.netProfit.path] });
       toast({
         title: action === "lock" ? "Management posting lock saved" : "Management lock reopened",
         description: "No fiscal closing journal was posted.",

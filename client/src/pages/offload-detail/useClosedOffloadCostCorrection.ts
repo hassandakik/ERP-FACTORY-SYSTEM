@@ -5,6 +5,7 @@ import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { OffloadDetailData } from "./OffloadDetailChargeRow";
+import { API } from "@/lib/api/endpoints";
 
 const schema = z.object({
   voucher: z.string().min(1, "Select the original charge voucher."),
@@ -48,7 +49,7 @@ export function useClosedOffloadCostCorrection(offload: OffloadDetailData) {
   const m = useMutation({
     mutationFn: async (values: Values) => {
       const body = buildCorrectionBody(data, stock, values);
-      const r = await apiRequest("POST", "/api/offloads/" + offload.id + "/toggle-optional", body);
+      const r = await apiRequest("POST", API.offloads.root.path + "/" + offload.id + "/toggle-optional", body);
       return r.json();
     },
     onSuccess: (r) => {
