@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { gitContainersUrl } from "./helpers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { gitDetailTotals } from "./gitFlatHeaders";
-import { isCompleteGitReport } from "./gitReportScope";
+import { gitDetailCompany, groupGitDetailCompanies, isCompleteGitReport } from "./gitReportScope";
 import type { GitContainersResponse, EnrichedContainerApi, CompanyViewMode } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
@@ -47,20 +47,13 @@ export function useTabDetailState() {
   const filtered = useMemo(() => {
     if (!search) return allContainers;
     return allContainers.filter((r) =>
-      searchAny(search, r.containerNumber, r.companyName, r.transporter, r.agent, r.numberPlate, r.trackingLocation)
+      searchAny(search, r.containerNumber, gitDetailCompany(r).name, r.shopName, r.transporter, r.agent, r.numberPlate, r.trackingLocation, r.supplierName, r.supplierCode)
     );
   }, [allContainers, search]);
 
   const totals = useMemo(() => gitDetailTotals(filtered), [filtered]);
 
-  const companies = useMemo(() => {
-    const seen = new Map<number, { id: number; name: string; rows: EnrichedContainerApi[] }>();
-    for (const r of filtered) {
-      if (!seen.has(r.companyId)) seen.set(r.companyId, { id: r.companyId, name: r.companyName, rows: [] });
-      seen.get(r.companyId)!.rows.push(r);
-    }
-    return [...seen.values()];
-  }, [filtered]);
+  const companies = useMemo(() => groupGitDetailCompanies(filtered), [filtered]);
 
   // Derive the overview from the exact same filtered, company-scoped rows as the workbook.
   // Never show illustrative counts from the design mockup in production.
