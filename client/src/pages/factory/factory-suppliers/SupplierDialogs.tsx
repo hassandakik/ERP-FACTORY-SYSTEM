@@ -1,0 +1,237 @@
+import { SupplierFormDialog } from "./SupplierFormDialog";
+import { SupplierOtherDialogs } from "./SupplierOtherDialogs";
+import { SupplierPaymentFxDialogs } from "./SupplierPaymentFxDialogs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Layers } from "lucide-react";
+import type { SupplierDialogsProps } from "./SupplierDialogsTypes";
+import { SupplierBulkFxDialogForm } from "./SupplierBulkFxDialogForm";
+import { formatNumber } from "@/lib/format/numbers";
+
+export function SupplierDialogs({
+  createOpen,
+  setCreateOpen,
+  editingSupplier,
+  setEditingSupplier,
+  formData,
+  setFormData,
+  formRole,
+  setFormRole,
+  allSuppliers,
+  createSubAccountParentId,
+  setCreateSubAccountParentId,
+  createMutation,
+  updateMutation,
+  resetForm,
+  paymentDialogSupplier,
+  setPaymentDialogSupplier,
+  paymentForm,
+  setPaymentForm,
+  ledgerAccounts,
+  paymentMutation,
+  paymentAmtUsd,
+  paymentBalanceUsd,
+  isOverpayment,
+  overpaymentUsd,
+  fxConversionOpen,
+  setFxConversionOpen,
+  fxConversionForm,
+  setFxConversionForm,
+  fxSourceType,
+  setFxSourceType,
+  fxConversionMutation,
+  wrapAdminAction,
+  bulkFxOpen,
+  setBulkFxOpen,
+  bulkFxBrokerName,
+  bulkFxForm,
+  setBulkFxForm,
+  bulkFxPreview,
+  setBulkFxPreview,
+  bulkFxPreviewMutation,
+  bulkFxMutation,
+  obEditSupplier,
+  setObEditSupplier,
+  obEditValue,
+  setObEditValue,
+  obEditMutation,
+  dueDialogSupplier,
+  setDueDialogSupplier,
+  formatDate,
+  formatNum,
+  editObComm,
+  setEditObComm,
+  updateObCommissionMutation,
+}: SupplierDialogsProps) {
+  return (
+    <>
+      <SupplierFormDialog
+        createOpen={createOpen}
+        setCreateOpen={setCreateOpen}
+        editingSupplier={editingSupplier}
+        setEditingSupplier={setEditingSupplier}
+        formData={formData}
+        setFormData={setFormData}
+        formRole={formRole}
+        setFormRole={setFormRole}
+        allSuppliers={allSuppliers}
+        createSubAccountParentId={createSubAccountParentId}
+        setCreateSubAccountParentId={setCreateSubAccountParentId}
+        createMutation={createMutation}
+        updateMutation={updateMutation}
+        resetForm={resetForm}
+        wrapAdminAction={wrapAdminAction}
+      />
+
+      <SupplierPaymentFxDialogs
+        paymentDialogSupplier={paymentDialogSupplier}
+        setPaymentDialogSupplier={setPaymentDialogSupplier}
+        paymentForm={paymentForm}
+        setPaymentForm={setPaymentForm}
+        allSuppliers={allSuppliers}
+        ledgerAccounts={ledgerAccounts}
+        paymentMutation={paymentMutation}
+        paymentAmtUsd={paymentAmtUsd}
+        paymentBalanceUsd={paymentBalanceUsd}
+        isOverpayment={isOverpayment}
+        overpaymentUsd={overpaymentUsd}
+        formatNum={formatNum}
+        fxConversionOpen={fxConversionOpen}
+        setFxConversionOpen={setFxConversionOpen}
+        fxConversionForm={fxConversionForm}
+        setFxConversionForm={setFxConversionForm}
+        fxSourceType={fxSourceType}
+        setFxSourceType={setFxSourceType}
+        fxConversionMutation={fxConversionMutation}
+        wrapAdminAction={wrapAdminAction}
+      />
+
+      <Dialog
+        open={bulkFxOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBulkFxOpen(false);
+            setBulkFxPreview(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Layers className="h-5 w-5 text-blue-500" />
+              Bulk FX Settlement — {bulkFxBrokerName}
+            </DialogTitle>
+            <DialogDescription>
+              {bulkFxPreview
+                ? "Review the breakdown below. Each supplier's account will be debited by the amount shown."
+                : "Enter a total amount in a foreign currency. It will be split across all linked suppliers, capped at each supplier's outstanding balance."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {bulkFxPreview ? (
+            <div className="space-y-4">
+              <div className="rounded-md border p-3 space-y-2 bg-muted/40">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Total to settle</span>
+                  <span className="font-semibold tabular-nums">
+                    {bulkFxForm.fromCurrencyCode}{" "}
+                    {formatNumber(parseFloat(bulkFxPreview.totalAllocated), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">≈ USD equivalent</span>
+                  <span className="font-semibold tabular-nums text-success-soft-foreground">
+                    $
+                    {formatNumber(parseFloat(bulkFxPreview.totalUsd || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Account deductions</p>
+                <div className="rounded-md border divide-y text-sm max-h-64 overflow-y-auto">
+                  {bulkFxPreview.transfers.map(
+                    (t: {
+                      supplierId: number;
+                      supplierName: string;
+                      overpayment?: string;
+                      allocated: string;
+                      toAmountUsd: string;
+                    }) => {
+                      const overpaid = parseFloat(t.overpayment || "0") > 0.01;
+                      return (
+                        <div key={t.supplierId} className="flex justify-between items-center px-3 py-2">
+                          <div>
+                            <div className="font-medium">{t.supplierName}</div>
+                            {overpaid && (
+                              <div className="text-xs text-warning-soft-foreground">
+                                incl. {bulkFxForm.fromCurrencyCode}{" "}
+                                {formatNumber(parseFloat(t.overpayment || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                                overpayment (will show as CR)
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-end space-y-0.5">
+                            <div className="tabular-nums font-medium">
+                              {bulkFxForm.fromCurrencyCode}{" "}
+                              {formatNumber(parseFloat(t.allocated), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              ≈ $
+                              {formatNumber(parseFloat(t.toAmountUsd), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                              USD
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+              <DialogFooter className="gap-2 flex-wrap">
+                <Button variant="outline" onClick={() => setBulkFxPreview(null)} disabled={bulkFxMutation.isPending}>
+                  Back to Edit
+                </Button>
+                <Button
+                  onClick={() => wrapAdminAction(() => bulkFxMutation.mutate(undefined), "Record Bulk FX Settlement")}
+                  disabled={bulkFxMutation.isPending}
+                  data-testid="button-bulk-fx-confirm"
+                >
+                  {bulkFxMutation.isPending ? "Recording..." : "Confirm & Record Settlement"}
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <SupplierBulkFxDialogForm
+              bulkFxForm={bulkFxForm}
+              setBulkFxForm={setBulkFxForm}
+              setBulkFxOpen={setBulkFxOpen}
+              bulkFxPreviewMutation={bulkFxPreviewMutation}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <SupplierOtherDialogs
+        obEditSupplier={obEditSupplier}
+        setObEditSupplier={setObEditSupplier}
+        obEditValue={obEditValue}
+        setObEditValue={setObEditValue}
+        obEditMutation={obEditMutation}
+        dueDialogSupplier={dueDialogSupplier}
+        setDueDialogSupplier={setDueDialogSupplier}
+        formatDate={formatDate}
+        editObComm={editObComm}
+        setEditObComm={setEditObComm}
+        updateObCommissionMutation={updateObCommissionMutation}
+        wrapAdminAction={wrapAdminAction}
+      />
+    </>
+  );
+}

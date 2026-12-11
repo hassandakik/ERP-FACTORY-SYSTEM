@@ -1,0 +1,1 @@
+export { registerFactoryUsersAccessRoutes } from "./registerFactoryUsersAccessRoutes";

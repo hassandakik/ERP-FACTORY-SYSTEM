@@ -1,0 +1,177 @@
+/**
+ * MovementLog — extracted sub-component.
+ *
+ * Extracted from FactorySheetsAndSacks.tsx during the Phase 4 god-file split.
+ */
+import { PeriodFilter } from "@/components/ui/period-filter";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { History, ArrowDownCircle, ArrowUpCircle, TrendingDown, TrendingUp, BarChart3 } from "lucide-react";
+
+import type { SheetsAndSacksItem } from "../types";
+import { fmtDateTime } from "../utils";
+import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { useMovementLogState } from "./useMovementLogState";
+import { MovementLogContent, usd } from "./MovementLogContent";
+
+export function MovementLog({ items }: { items: SheetsAndSacksItem[] }) {
+  const {
+    period,
+    setPeriod,
+    direction,
+    setDirection,
+    filterItemId,
+    setFilterItemId,
+    from,
+    to,
+    isLoading,
+    isError,
+    isFetching,
+    error,
+    logEntriesData,
+    refetch,
+    logEntries,
+    byDay,
+    totals,
+    dayTotal,
+  } = useMovementLogState();
+
+  return (
+    <div className="space-y-4">
+      {/* Filter bar */}
+      <div className="flex flex-wrap gap-2 items-center">
+        <PeriodFilter
+          value={period}
+          onChange={setPeriod}
+          shortcuts={["today", "yesterday", "last_7_days", "this_month"]}
+        />
+        <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+          {/* Direction filter */}
+          <Select
+            value={direction}
+            onValueChange={(v) => setDirection(v as React.SetStateAction<"all" | "IN" | "OUT">)}
+          >
+            <SelectTrigger aria-label="Direction" className="w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Moves</SelectItem>
+              <SelectItem value="IN">Stock In ↑</SelectItem>
+              <SelectItem value="OUT">Stock Out ↓</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Item filter */}
+          <Select value={filterItemId} onValueChange={setFilterItemId}>
+            <SelectTrigger aria-label="Item" className="w-40">
+              <SelectValue placeholder="All Items" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Items</SelectItem>
+              {items.map((i) => (
+                <SelectItem key={i.id} value={String(i.id)}>
+                  {i.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <RowsExportMenu
+            title="Sheets and Sacks Movements"
+            sheetName="Movements"
+            rows={byDay.flatMap(([, entries]) => entries)}
+            columns={[
+              { header: "Date", value: (e) => fmtDateTime(e.createdAt) },
+              { header: "Item", value: (e) => e.itemName },
+              { header: "Type", value: (e) => e.itemType },
+              { header: "Action", value: (e) => (e.action === "IN" ? "IN" : e.action === "OUT" ? "OUT" : "ADJ") },
+              { header: "Packs", value: (e) => e.packs, type: "number" },
+              { header: "Pcs", value: (e) => e.pieces, type: "number" },
+              { header: "Unit $", value: (e) => e.unitPrice, type: "number" },
+              { header: "Value", value: (e) => e.totalValue, type: "number" },
+              { header: "Notes", value: (e) => e.notes },
+            ]}
+            period={{ from: from || null, to: to || null }}
+            resource="factory.production"
+          />
+        </div>
+      </div>
+
+      {isError && (
+        <ErrorState
+          title="Could not load movement records"
+          description={logEntriesData ? "Showing the last loaded movement records." : error?.message}
+          actionLabel="Retry"
+          onAction={() => void refetch()}
+          actionPending={isFetching}
+        />
+      )}
+
+      {/* Period summary cards */}
+      {logEntries.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="rounded-lg border bg-success-soft px-3 py-2.5">
+            <div className="flex items-center gap-1.5 text-xs text-success-soft-foreground mb-1">
+              <ArrowUpCircle className="h-3.5 w-3.5" />
+              <span className="font-medium">Total In</span>
+            </div>
+            <p className="font-mono font-bold text-sm text-success-soft-foreground">
+              {totals.inPcs.toLocaleString()} pcs
+            </p>
+            <p className="text-xs text-success-soft-foreground mt-0.5">{usd(totals.inVal)}</p>
+          </div>
+          <div className="rounded-lg border bg-destructive-soft px-3 py-2.5">
+            <div className="flex items-center gap-1.5 text-xs text-destructive-soft-foreground mb-1">
+              <ArrowDownCircle className="h-3.5 w-3.5" />
+              <span className="font-medium">Total Out</span>
+            </div>
+            <p className="font-mono font-bold text-sm text-destructive-soft-foreground">
+              {totals.outPcs.toLocaleString()} pcs
+            </p>
+            <p className="text-xs text-destructive-soft-foreground mt-0.5">{usd(totals.outVal)}</p>
+          </div>
+          <div
+            className={`rounded-lg border px-3 py-2.5 ${totals.net >= 0 ? "bg-blue-50 dark:bg-blue-950/20" : "bg-warning-soft"}`}
+          >
+            <div
+              className={`flex items-center gap-1.5 text-xs mb-1 ${totals.net >= 0 ? "text-blue-700 dark:text-blue-400" : "text-warning-soft-foreground"}`}
+            >
+              {totals.net >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+              <span className="font-medium">Net Change</span>
+            </div>
+            <p
+              className={`font-mono font-bold text-sm ${totals.net >= 0 ? "text-blue-700 dark:text-blue-300" : "text-warning-soft-foreground"}`}
+            >
+              {totals.net >= 0 ? "+" : ""}
+              {totals.net.toLocaleString()} pcs
+            </p>
+          </div>
+          <div className="rounded-lg border bg-muted/30 px-3 py-2.5">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span className="font-medium">Transactions</span>
+            </div>
+            <p className="font-bold text-sm">{logEntries.length}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Day-by-day log */}
+      {isLoading ? (
+        <LoadingState title="Loading movement records…" />
+      ) : logEntries.length === 0 ? (
+        !isError && (
+          <EmptyState
+            icon={History}
+            title="No movement records for this period."
+            description='Use "Add Stock" (↑) or "Deduct" (↓) buttons to log movements.'
+            className="py-16"
+          />
+        )
+      ) : (
+        <MovementLogContent byDay={byDay} dayTotal={dayTotal} />
+      )}
+    </div>
+  );
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────

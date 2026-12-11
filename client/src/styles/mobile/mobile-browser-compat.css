@@ -1,0 +1,19 @@
+/*
+ * Shared mobile/tablet browser foundation.
+ *
+ * This file is imported after index.css so these compatibility rules can
+ * protect every ERP shell and page without duplicating responsive fixes in
+ * hundreds of feature components. Keep desktop layout behavior unchanged. Selectors stay within
+ * the documented Firefox 110+ baseline (no :has()).
+ */
+/*
+ * Cascade layer: Tailwind v4 emits its utilities inside `@layer utilities`, and unlayered CSS beats
+ * any layered rule whatever its specificity. This file joins the same layer so, as before the
+ * upgrade, specificity and source order decide between these rules and utility classes. The
+ * layer order is restated first because a document orders layers by first mention, and this
+ * file may load before index.css.
+ */
+@layer theme, base, components, utilities;
+@import "./mobile-browser-compat-layout.css";
+@import "./mobile-browser-compat-phone-fixes.css";
+@import "./mobile-touch-controls.css";

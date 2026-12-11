@@ -1,0 +1,120 @@
+/**
+ * ERP Analytics → Container Report over a long period: only the layout on
+ * screen is mounted, its rows mount in nearby chunks (each row carries a cost
+ * breakdown popover), the supplier subtotals and the grand totals still cover
+ * every container, and the last container stays reachable.
+ */
+import React from "react";
+import { screen, within } from "@testing-library/react";
+import { vi } from "vitest";
+import Analytics from "@/pages/analytics/Analytics";
+import { renderPage } from "../pageHarness";
+import { emulateViewport } from "../viewport";
+
+class OffscreenIntersectionObserver {
+  constructor(private callback: IntersectionObserverCallback) {}
+  observe(target: Element) {
+    this.callback(
+      [
+        {
+          isIntersecting: target.hasAttribute("data-rendered"),
+          target,
+          boundingClientRect: { height: 0 },
+        } as unknown as IntersectionObserverEntry,
+      ],
+      this as unknown as IntersectionObserver
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+
+const N = 300;
+const SUPPLIERS = 6;
+const containers = Array.from({ length: N }, (_, i) => ({
+  id: 1 + i,
+  containerNumber: `CNT-${String(i + 1).padStart(3, "0")}`,
+  supplierId: 1 + (i % SUPPLIERS),
+  supplierName: `Supplier ${i % SUPPLIERS}`,
+  status: "Offloaded",
+  importDate: "2026-12-01",
+  offloadDate: "2026-12-03",
+  itemsTotal: "10000.00",
+  chargesTotal: "500.25",
+  grandTotal: "10500.25",
+  offloadingCharges: String(200 + (i % 4) * 12.5),
+  chargeBreakdown: {
+    duties: "100",
+    officeCharges: "50",
+    transportFees: "50",
+    transferCharges: "0",
+    additionalCharges: "0",
+  },
+  totalContainerCost: String(10700.25 + (i % 4) * 12.5),
+  companyId: 1,
+  companyName: "Main",
+}));
+const total = (key: "grandTotal" | "offloadingCharges" | "totalContainerCost", rows = containers) =>
+  rows.reduce((s, c) => s + parseFloat(c[key]), 0);
+const usd = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const mountedContainers = () => document.body.textContent!.match(/CNT-\d{3}/g)?.length ?? 0;
+
+beforeEach(() => vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObserver));
+afterEach(() => vi.unstubAllGlobals());
+
+async function openContainerReport() {
+  const page = renderPage(<Analytics />, {
+    route: "/analytics",
+    api: (api) =>
+      api.get("/api/reports/containers", {
+        containers,
+        summary: {
+          totalContainers: N,
+          totalItemsTotal: N * 10000,
+          totalChargesTotal: total("grandTotal") - N * 10000,
+          totalGrandTotal: total("grandTotal"),
+          totalOffloadingCharges: total("offloadingCharges"),
+          totalContainerCost: total("totalContainerCost"),
+        },
+      }),
+  });
+  await page.user.click(await screen.findByTestId("tab-containers"));
+  await screen.findByText(`TOTALS (${N} containers)`);
+  return page;
+}
+
+describe("Analytics container report with 300 containers", () => {
+  it("mounts nearby table rows only and keeps every subtotal and total", async () => {
+    const page = await openContainerReport();
+    expect(mountedContainers()).toBeLessThanOrEqual(40);
+    expect(screen.getAllByText("CNT-001")).toHaveLength(1);
+
+    const totals = screen.getByText(`TOTALS (${N} containers)`).closest("tr")!;
+    expect(totals).toHaveTextContent(usd(total("grandTotal")));
+    expect(totals).toHaveTextContent(usd(total("offloadingCharges")));
+    expect(totals).toHaveTextContent(usd(total("totalContainerCost")));
+    expect(screen.getByTestId("container-report-cost-summary")).toHaveTextContent(`Total Container Cost (${N})`);
+
+    await page.user.click(screen.getByRole("button", { name: `Show all ${N + SUPPLIERS} rows` }));
+    expect(mountedContainers()).toBe(N);
+    const lastRow = screen.getByText(`CNT-${N}`).closest("tr")!;
+    expect(within(lastRow).getByText("Supplier 5")).toBeInTheDocument();
+    const supplier5 = containers.filter((c) => c.supplierId === SUPPLIERS);
+    const subtotal = screen.getByText(`Supplier 5 — ${supplier5.length} containers`).closest("tr")!;
+    expect(subtotal).toHaveTextContent(usd(total("totalContainerCost", supplier5)));
+    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+  }, 60_000);
+
+  it("mounts only the phone cards on a phone", async () => {
+    emulateViewport(390);
+    const page = await openContainerReport();
+    expect(document.querySelector("table [data-rendered]")).toBeNull();
+    expect(mountedContainers()).toBeLessThanOrEqual(40);
+    await page.user.click(screen.getByRole("button", { name: `Show all ${N + 2 * SUPPLIERS} rows` }));
+    expect(mountedContainers()).toBe(N);
+    await page.user.click(screen.getByRole("button", { name: "Show nearby rows" }));
+  }, 60_000);
+});

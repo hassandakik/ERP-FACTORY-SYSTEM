@@ -1,0 +1,1424 @@
+{
+  "schema_version": 1,
+  "captured_at": "2026-12-04T18:14:40Z",
+  "window_utc": {
+    "start": "2026-12-04T09:00:00Z",
+    "end": "2026-12-04T18:00:00Z"
+  },
+  "sources": {
+    "provider": "Render",
+    "workspace_id": "tea-d42ik0c9c44c73878jsg",
+    "service_id": "srv-d6kibgtactks739u7vl0",
+    "database_id": "dpg-d75mfh0ule4c73ctksfg-a",
+    "branch": "main",
+    "latest_live_commit": "dcb6cd53f448364e3df8e1045af9fabfba0cfc7c",
+    "latest_live_at": "2026-12-04T15:46:26.551159Z",
+    "performance_branch": "feature/system-wide-performance-optimization",
+    "performance_branch_commit": "b5cfdc17e21d63c5b4035820786e685aa19cb1f6"
+  },
+  "method": {
+    "requests": "Render request logs, matching exact endpoint after removal of query string, 200 and 304 responses, 09:00 inclusive through 18:00 exclusive UTC. Fixed windows split recursively until each response reports hasMore=false; deduplicated by timestamp and filtered to the outer time bounds. Request values, users, client addresses, request IDs and cookies excluded.",
+    "latency": "responseTimeMS. Percentiles use nearest rank ceil(p*n), with every observation equally weighted.",
+    "history_filter": "GET requests with endDate earlier than 2026-12-04 and no search or scopeDate=1. lite=1 identifies summary responses.",
+    "sql": "Read-only queries in production-baseline.sql. n_live_tup and n_dead_tup are PostgreSQL estimates; counters are cumulative; statement stats reset 2026-03-31.",
+    "warning_sample": "183 http.slow_request warnings collected separately with pagination. This selected sample is used for query-count attribution only.",
+    "limits": [
+      "Natural traffic differs in filters, payload size, cache state, company, dates, data and deploy version.",
+      "Request latencies cover HTTP response timing. Browser render and scroll measurements are recorded separately.",
+      "Low-sample endpoint p95 values equal the observed maximum when n < 20.",
+      "GET 304 responses are included and counted explicitly.",
+      "The performance branch has not been deployed. This captures the current production baseline."
+    ]
+  },
+  "database": {
+    "snapshot": {
+      "blks_hit": 47449399441,
+      "blks_read": 3445229,
+      "captured_at": "2026-12-04T18:05:23.095746Z",
+      "database_bytes": 2851567295,
+      "deadlocks": 53,
+      "has_statement_stats": true,
+      "numbackends": 6,
+      "postgres_version": "18.3 (Debian 18.3-1.pgdg12+1)",
+      "read_only": "on",
+      "stats_reset": null,
+      "temp_bytes": 35624416018,
+      "temp_files": 19149,
+      "xact_commit": 326068034,
+      "xact_rollback": 196638
+    },
+    "statement_stats": {
+      "dealloc": 616,
+      "stats_reset": "2026-03-31T12:29:30.201253Z"
+    },
+    "table_estimates": [
+      {
+        "idx_scan": 1475307,
+        "n_dead_tup": 769,
+        "n_live_tup": 125646,
+        "relname": "canonical_stock_movements",
+        "seq_scan": 398
+      },
+      {
+        "idx_scan": 356,
+        "n_dead_tup": 769,
+        "n_live_tup": 115022,
+        "relname": "canonical_stock_movement_audit",
+        "seq_scan": 1209
+      },
+      {
+        "idx_scan": 118452,
+        "n_dead_tup": 21,
+        "n_live_tup": 115022,
+        "relname": "canonical_stock_movement_requests",
+        "seq_scan": 3
+      },
+      {
+        "idx_scan": 1279276007,
+        "n_dead_tup": 242,
+        "n_live_tup": 52167,
+        "relname": "factory_bales",
+        "seq_scan": 1827089
+      },
+      {
+        "idx_scan": 1457829727,
+        "n_dead_tup": 1217,
+        "n_live_tup": 44046,
+        "relname": "voucher_entries",
+        "seq_scan": 2797493
+      },
+      {
+        "idx_scan": 2044984,
+        "n_dead_tup": 505,
+        "n_live_tup": 27485,
+        "relname": "factory_bale_production_attributions",
+        "seq_scan": 246
+      },
+      {
+        "idx_scan": 22233,
+        "n_dead_tup": 2650,
+        "n_live_tup": 23455,
+        "relname": "supplier_container_loaded_items",
+        "seq_scan": 32
+      },
+      {
+        "idx_scan": 599899804,
+        "n_dead_tup": 1487,
+        "n_live_tup": 14941,
+        "relname": "vouchers",
+        "seq_scan": 431574
+      },
+      {
+        "idx_scan": 27390,
+        "n_dead_tup": 100,
+        "n_live_tup": 3678,
+        "relname": "supplier_proforma_lines",
+        "seq_scan": 87
+      },
+      {
+        "idx_scan": 4266,
+        "n_dead_tup": 227,
+        "n_live_tup": 2130,
+        "relname": "operational_voucher_requests",
+        "seq_scan": 3
+      },
+      {
+        "idx_scan": 4446,
+        "n_dead_tup": 71,
+        "n_live_tup": 1549,
+        "relname": "voucher_path_request_guards",
+        "seq_scan": 8
+      },
+      {
+        "idx_scan": 135562214,
+        "n_dead_tup": 41,
+        "n_live_tup": 1232,
+        "relname": "ledger_accounts",
+        "seq_scan": 57158
+      },
+      {
+        "idx_scan": 912160629,
+        "n_dead_tup": 126,
+        "n_live_tup": 970,
+        "relname": "factory_bale_products",
+        "seq_scan": 1228689
+      },
+      {
+        "idx_scan": 1972402,
+        "n_dead_tup": 5,
+        "n_live_tup": 843,
+        "relname": "factory_payrolls",
+        "seq_scan": 116228
+      },
+      {
+        "idx_scan": 474180,
+        "n_dead_tup": 74,
+        "n_live_tup": 680,
+        "relname": "stock_transfer_vouchers",
+        "seq_scan": 143608
+      },
+      {
+        "idx_scan": 540,
+        "n_dead_tup": 0,
+        "n_live_tup": 540,
+        "relname": "factory_bale_order_status_repairs",
+        "seq_scan": 4
+      },
+      {
+        "idx_scan": 0,
+        "n_dead_tup": 63,
+        "n_live_tup": 431,
+        "relname": "erp_payroll_run_items",
+        "seq_scan": 13172
+      },
+      {
+        "idx_scan": 1091607,
+        "n_dead_tup": 47,
+        "n_live_tup": 417,
+        "relname": "property_monthly_ledger",
+        "seq_scan": 16407
+      },
+      {
+        "idx_scan": 129605,
+        "n_dead_tup": 26,
+        "n_live_tup": 216,
+        "relname": "stock_adjustment_vouchers",
+        "seq_scan": 65175
+      },
+      {
+        "idx_scan": 19446,
+        "n_dead_tup": 0,
+        "n_live_tup": 166,
+        "relname": "supplier_profit_po_overrides",
+        "seq_scan": 78
+      },
+      {
+        "idx_scan": 270,
+        "n_dead_tup": 2,
+        "n_live_tup": 95,
+        "relname": "factory_bale_waste_dispatches",
+        "seq_scan": 21631
+      },
+      {
+        "idx_scan": 337,
+        "n_dead_tup": 53,
+        "n_live_tup": 61,
+        "relname": "retail_stock_movements",
+        "seq_scan": 13
+      }
+    ],
+    "top_cumulative_statement_fingerprints": [
+      {
+        "calls": 15533,
+        "fingerprint": "4504910852899779728",
+        "first_matched_relation": "factory_bales",
+        "max_ms": 5797.88,
+        "mean_ms": 740.19,
+        "shared_blks_read": 701,
+        "temp_blks_written": 0,
+        "total_ms": 11497393.3
+      },
+      {
+        "calls": 13766,
+        "fingerprint": "-666737346910967775",
+        "first_matched_relation": "voucher_entries",
+        "max_ms": 6795.75,
+        "mean_ms": 476.28,
+        "shared_blks_read": 0,
+        "temp_blks_written": 0,
+        "total_ms": 6556420.6
+      },
+      {
+        "calls": 2239,
+        "fingerprint": "-8117159955340886500",
+        "first_matched_relation": "voucher_entries",
+        "max_ms": 13006.21,
+        "mean_ms": 2527.64,
+        "shared_blks_read": 0,
+        "temp_blks_written": 0,
+        "total_ms": 5659395.6
+      },
+      {
+        "calls": 10923,
+        "fingerprint": "-3390467704154748009",
+        "first_matched_relation": "voucher_entries",
+        "max_ms": 4102.93,
+        "mean_ms": 497.56,
+        "shared_blks_read": 8,
+        "temp_blks_written": 0,
+        "total_ms": 5434795.6
+      },
+      {
+        "calls": 5589,
+        "fingerprint": "8443106892807963832",
+        "first_matched_relation": "voucher_entries",
+        "max_ms": 5296.93,
+        "mean_ms": 845.9,
+        "shared_blks_read": 0,
+        "temp_blks_written": 0,
+        "total_ms": 4727734.8
+      },
+      {
+        "calls": 24370,
+        "fingerprint": "-474179544361746447",
+        "first_matched_relation": "voucher_entries",
+        "max_ms": 2201.59,
+        "mean_ms": 189.77,
+        "shared_blks_read": 2,
+        "temp_blks_written": 0,
+        "total_ms": 4624679.3
+      },
+      {
+        "calls": 429702,
+        "fingerprint": "2244259526281779904",
+        "first_matched_relation": "factory_bales",
+        "max_ms": 600.06,
+        "mean_ms": 10.75,
+        "shared_blks_read": 0,
+        "temp_blks_written": 0,
+        "total_ms": 4620383.1
+      },
+      {
+        "calls": 163709,
+        "fingerprint": "-8078701376323177453",
+        "first_matched_relation": "factory_bales",
+        "max_ms": 1170.3,
+        "mean_ms": 23.99,
+        "shared_blks_read": 0,
+        "temp_blks_written": 0,
+        "total_ms": 3928081.4
+      },
+      {
+        "calls": 34178,
+        "fingerprint": "7421215917951955224",
+        "first_matched_relation": "voucher_entries",
+        "max_ms": 4986.76,
+        "mean_ms": 106.08,
+        "shared_blks_read": 15,
+        "temp_blks_written": 0,
+        "total_ms": 3625690.9
+      },
+      {
+        "calls": 73812,
+        "fingerprint": "7295034006488923810",
+        "first_matched_relation": "factory_bales",
+        "max_ms": 2293.17,
+        "mean_ms": 45.7,
+        "shared_blks_read": 0,
+        "temp_blks_written": 0,
+        "total_ms": 3372898.9
+      },
+      {
+        "calls": 61347,
+        "fingerprint": "408911871161170677",
+        "first_matched_relation": "factory_bales",
+        "max_ms": 1087.29,
+        "mean_ms": 54.9,
+        "shared_blks_read": 54,
+        "temp_blks_written": 0,
+        "total_ms": 3367752.7
+      },
+      {
+        "calls": 45310,
+        "fingerprint": "2709644096487543747",
+        "first_matched_relation": "voucher_entries",
+        "max_ms": 146300.71,
+        "mean_ms": 72.8,
+        "shared_blks_read": 66,
+        "temp_blks_written": 357687,
+        "total_ms": 3298389.3
+      }
+    ],
+    "stock_history_statement_fingerprints": [
+      {
+        "calls": 14139,
+        "fingerprint": "-5907211022125213009",
+        "max_ms": 999.86,
+        "mean_ms": 22.93,
+        "shape": "other grouped history shape",
+        "stats_since": "2026-09-23T10:52:53.19851Z",
+        "temp_blks_written": 0
+      },
+      {
+        "calls": 22241,
+        "fingerprint": "4269764827208474617",
+        "max_ms": 443.95,
+        "mean_ms": 10.32,
+        "shape": "other grouped history shape",
+        "stats_since": "2026-08-10T17:13:47.809515Z",
+        "temp_blks_written": 0
+      },
+      {
+        "calls": 1991,
+        "fingerprint": "6026239590808768769",
+        "max_ms": 679.07,
+        "mean_ms": 32.3,
+        "shape": "other grouped history shape",
+        "stats_since": "2026-11-27T06:33:54.040277Z",
+        "temp_blks_written": 2323
+      },
+      {
+        "calls": 87,
+        "fingerprint": "6351678335240187021",
+        "max_ms": 4356.6,
+        "mean_ms": 523.69,
+        "shape": "other grouped history shape",
+        "stats_since": "2026-12-01T06:16:49.974921Z",
+        "temp_blks_written": 65819
+      },
+      {
+        "calls": 289,
+        "fingerprint": "8790720231666887266",
+        "max_ms": 688.74,
+        "mean_ms": 97.46,
+        "shape": "other grouped history shape",
+        "stats_since": "2026-10-06T07:45:57.47767Z",
+        "temp_blks_written": 868
+      },
+      {
+        "calls": 306,
+        "fingerprint": "8169629866097657661",
+        "max_ms": 300.26,
+        "mean_ms": 31.97,
+        "shape": "other grouped history shape",
+        "stats_since": "2026-10-13T07:38:38.368264Z",
+        "temp_blks_written": 0
+      },
+      {
+        "calls": 37,
+        "fingerprint": "4075447094884054885",
+        "max_ms": 487.95,
+        "mean_ms": 166.68,
+        "shape": "deferred page detail",
+        "stats_since": "2026-12-04T12:42:44.507906Z",
+        "temp_blks_written": 9345
+      },
+      {
+        "calls": 42,
+        "fingerprint": "-8683751093762648726",
+        "max_ms": 877.86,
+        "mean_ms": 105.4,
+        "shape": "other grouped history shape",
+        "stats_since": "2026-11-27T07:57:44.87176Z",
+        "temp_blks_written": 122
+      },
+      {
+        "calls": 29,
+        "fingerprint": "-1257483742212498589",
+        "max_ms": 1233.94,
+        "mean_ms": 104.86,
+        "shape": "other grouped history shape",
+        "stats_since": "2026-10-29T06:26:08.729513Z",
+        "temp_blks_written": 3230
+      },
+      {
+        "calls": 56,
+        "fingerprint": "611278586507570507",
+        "max_ms": 474.99,
+        "mean_ms": 47.47,
+        "shape": "deferred page detail",
+        "stats_since": "2026-12-04T12:43:50.527364Z",
+        "temp_blks_written": 2344
+      }
+    ]
+  },
+  "resource_metrics": {
+    "service": {
+      "resourceId": "srv-d6kibgtactks739u7vl0",
+      "timeRange": {
+        "start": "2026-12-04T09:00:00Z",
+        "end": "2026-12-04T18:00:00Z"
+      },
+      "metrics": [
+        {
+          "type": "cpu_usage",
+          "data": [
+            {
+              "labels": [
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-x9klv"
+                },
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T17:00:00Z",
+                  "value": 0.008442903
+                },
+                {
+                  "timestamp": "2026-12-04T18:00:00Z",
+                  "value": 0.004328809
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-6wdc9"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T14:00:00Z",
+                  "value": 0.02407299
+                },
+                {
+                  "timestamp": "2026-12-04T15:00:00Z",
+                  "value": 0.015979055
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-jxff8"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T09:00:00Z",
+                  "value": 0.0310529
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "cpu_limit",
+          "data": [
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-r4s6l"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T10:00:00Z",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-jxff8"
+                },
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T09:00:00Z",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-wth4q"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T12:00:00Z",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-x9klv"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T16:00:00Z",
+                  "value": 1
+                },
+                {
+                  "timestamp": "2026-12-04T17:00:00Z",
+                  "value": 1
+                },
+                {
+                  "timestamp": "2026-12-04T18:00:00Z",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-2hhzs"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T11:00:00Z",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-6wdc9"
+                },
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T13:00:00Z",
+                  "value": 1
+                },
+                {
+                  "timestamp": "2026-12-04T14:00:00Z",
+                  "value": 1
+                },
+                {
+                  "timestamp": "2026-12-04T15:00:00Z",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "memory_usage",
+          "data": [
+            {
+              "labels": [
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-r4s6l"
+                },
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T10:00:00Z",
+                  "value": 503812100
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-6wdc9"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T13:00:00Z",
+                  "value": 434786300
+                },
+                {
+                  "timestamp": "2026-12-04T14:00:00Z",
+                  "value": 434884600
+                },
+                {
+                  "timestamp": "2026-12-04T15:00:00Z",
+                  "value": 479821820
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-x9klv"
+                },
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T16:00:00Z",
+                  "value": 364306430
+                },
+                {
+                  "timestamp": "2026-12-04T17:00:00Z",
+                  "value": 393826300
+                },
+                {
+                  "timestamp": "2026-12-04T18:00:00Z",
+                  "value": 395505660
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-wth4q"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T12:00:00Z",
+                  "value": 515739650
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-2hhzs"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T11:00:00Z",
+                  "value": 376586240
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-jxff8"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T09:00:00Z",
+                  "value": 616521700
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "memory_limit",
+          "data": [
+            {
+              "labels": [
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-r4s6l"
+                },
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T10:00:00Z",
+                  "value": 2147483600
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-jxff8"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T09:00:00Z",
+                  "value": 2147483600
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-wth4q"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T12:00:00Z",
+                  "value": 2147483600
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-x9klv"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T16:00:00Z",
+                  "value": 2147483600
+                },
+                {
+                  "timestamp": "2026-12-04T17:00:00Z",
+                  "value": 2147483600
+                },
+                {
+                  "timestamp": "2026-12-04T18:00:00Z",
+                  "value": 2147483600
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-2hhzs"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T11:00:00Z",
+                  "value": 2147483600
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "instance",
+                  "value": "srv-d6kibgtactks739u7vl0-6wdc9"
+                },
+                {
+                  "field": "service",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                },
+                {
+                  "field": "resource",
+                  "value": "srv-d6kibgtactks739u7vl0"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T13:00:00Z",
+                  "value": 2147483600
+                },
+                {
+                  "timestamp": "2026-12-04T14:00:00Z",
+                  "value": 2147483600
+                },
+                {
+                  "timestamp": "2026-12-04T15:00:00Z",
+                  "value": 2147483600
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "database": {
+      "resourceId": "dpg-d75mfh0ule4c73ctksfg-a",
+      "timeRange": {
+        "start": "2026-12-04T09:00:00Z",
+        "end": "2026-12-04T18:00:00Z"
+      },
+      "metrics": [
+        {
+          "type": "active_connections",
+          "data": [
+            {
+              "labels": [
+                {
+                  "field": "resource",
+                  "value": "dpg-d75mfh0ule4c73ctksfg-a"
+                }
+              ],
+              "unit": "unitless",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T09:00:00Z",
+                  "value": 14
+                },
+                {
+                  "timestamp": "2026-12-04T10:00:00Z",
+                  "value": 10
+                },
+                {
+                  "timestamp": "2026-12-04T11:00:00Z",
+                  "value": 7
+                },
+                {
+                  "timestamp": "2026-12-04T12:00:00Z",
+                  "value": 9
+                },
+                {
+                  "timestamp": "2026-12-04T13:00:00Z",
+                  "value": 9
+                },
+                {
+                  "timestamp": "2026-12-04T14:00:00Z",
+                  "value": 17
+                },
+                {
+                  "timestamp": "2026-12-04T15:00:00Z",
+                  "value": 4
+                },
+                {
+                  "timestamp": "2026-12-04T16:00:00Z",
+                  "value": 4
+                },
+                {
+                  "timestamp": "2026-12-04T17:00:00Z",
+                  "value": 4
+                },
+                {
+                  "timestamp": "2026-12-04T18:00:00Z",
+                  "value": 8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "cpu_usage",
+          "data": [
+            {
+              "labels": [
+                {
+                  "field": "resource",
+                  "value": "dpg-d75mfh0ule4c73ctksfg-a"
+                }
+              ],
+              "unit": "cpu",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T09:00:00Z",
+                  "value": 0.043358147
+                },
+                {
+                  "timestamp": "2026-12-04T10:00:00Z",
+                  "value": 0.051084332
+                },
+                {
+                  "timestamp": "2026-12-04T11:00:00Z",
+                  "value": 0.032654144
+                },
+                {
+                  "timestamp": "2026-12-04T12:00:00Z",
+                  "value": 0.025939673
+                },
+                {
+                  "timestamp": "2026-12-04T13:00:00Z",
+                  "value": 0.044142578
+                },
+                {
+                  "timestamp": "2026-12-04T14:00:00Z",
+                  "value": 0.033007775
+                },
+                {
+                  "timestamp": "2026-12-04T15:00:00Z",
+                  "value": 0.02158347
+                },
+                {
+                  "timestamp": "2026-12-04T16:00:00Z",
+                  "value": 0.013314165
+                },
+                {
+                  "timestamp": "2026-12-04T17:00:00Z",
+                  "value": 0.014209676
+                },
+                {
+                  "timestamp": "2026-12-04T18:00:00Z",
+                  "value": 0.01243527
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "memory_usage",
+          "data": [
+            {
+              "labels": [
+                {
+                  "field": "resource",
+                  "value": "dpg-d75mfh0ule4c73ctksfg-a"
+                }
+              ],
+              "unit": "bytes",
+              "values": [
+                {
+                  "timestamp": "2026-12-04T09:00:00Z",
+                  "value": 785469440
+                },
+                {
+                  "timestamp": "2026-12-04T10:00:00Z",
+                  "value": 924520450
+                },
+                {
+                  "timestamp": "2026-12-04T11:00:00Z",
+                  "value": 799760400
+                },
+                {
+                  "timestamp": "2026-12-04T12:00:00Z",
+                  "value": 839524350
+                },
+                {
+                  "timestamp": "2026-12-04T13:00:00Z",
+                  "value": 818876400
+                },
+                {
+                  "timestamp": "2026-12-04T14:00:00Z",
+                  "value": 858234900
+                },
+                {
+                  "timestamp": "2026-12-04T15:00:00Z",
+                  "value": 792010750
+                },
+                {
+                  "timestamp": "2026-12-04T16:00:00Z",
+                  "value": 797712400
+                },
+                {
+                  "timestamp": "2026-12-04T17:00:00Z",
+                  "value": 796442600
+                },
+                {
+                  "timestamp": "2026-12-04T18:00:00Z",
+                  "value": 805277700
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "resolution_seconds": 3600
+  },
+  "routes": [
+    {
+      "path": "/api/factory/bales/stock-entry-history",
+      "method": "GET",
+      "responses": {
+        "200": 265
+      },
+      "count": 265,
+      "p50_ms": 34,
+      "p95_ms": 898,
+      "max_ms": 4875,
+      "warning_count": 13,
+      "max_observed_query_count": 6,
+      "slowest_warning": {
+        "duration_ms": 3540,
+        "cumulative_database_ms": 3540,
+        "queries": 4
+      }
+    },
+    {
+      "path": "/api/factory/accounts/list",
+      "method": "GET",
+      "responses": {
+        "200": 78
+      },
+      "count": 78,
+      "p50_ms": 1462,
+      "p95_ms": 2762,
+      "max_ms": 3352,
+      "warning_count": 78,
+      "max_observed_query_count": 23,
+      "slowest_warning": {
+        "duration_ms": 3350,
+        "cumulative_database_ms": 3560,
+        "queries": 23
+      }
+    },
+    {
+      "path": "/api/factory/daybook",
+      "method": "GET",
+      "responses": {
+        "200": 50
+      },
+      "count": 50,
+      "p50_ms": 1406,
+      "p95_ms": 2266,
+      "max_ms": 2973,
+      "warning_count": 35,
+      "max_observed_query_count": 5,
+      "slowest_warning": {
+        "duration_ms": 2970,
+        "cumulative_database_ms": 2960,
+        "queries": 5
+      }
+    },
+    {
+      "path": "/api/factory/customers",
+      "method": "GET",
+      "responses": {
+        "200": 24,
+        "304": 133
+      },
+      "count": 157,
+      "p50_ms": 769,
+      "p95_ms": 1196,
+      "max_ms": 2237,
+      "warning_count": 15,
+      "max_observed_query_count": 10,
+      "slowest_warning": {
+        "duration_ms": 2210,
+        "cumulative_database_ms": 3000,
+        "queries": 9
+      }
+    },
+    {
+      "path": "/api/factory/net-position",
+      "method": "GET",
+      "responses": {
+        "200": 3
+      },
+      "count": 3,
+      "p50_ms": 1513,
+      "p95_ms": 1591,
+      "max_ms": 1591,
+      "warning_count": 3,
+      "max_observed_query_count": 103,
+      "slowest_warning": {
+        "duration_ms": 1590,
+        "cumulative_database_ms": 1430,
+        "queries": 103
+      }
+    },
+    {
+      "path": "/api/stats/net-profit",
+      "method": "GET",
+      "responses": {
+        "200": 7
+      },
+      "count": 7,
+      "p50_ms": 329,
+      "p95_ms": 4839,
+      "max_ms": 4839,
+      "warning_count": 1,
+      "max_observed_query_count": 35,
+      "slowest_warning": {
+        "duration_ms": 4840,
+        "cumulative_database_ms": 8650,
+        "queries": 35
+      }
+    },
+    {
+      "path": "/api/factory/payrolls/mark-paid-bulk",
+      "method": "POST",
+      "responses": {
+        "200": 3
+      },
+      "count": 3,
+      "p50_ms": 1124,
+      "p95_ms": 6243,
+      "max_ms": 6243,
+      "warning_count": 2,
+      "max_observed_query_count": 584,
+      "slowest_warning": {
+        "duration_ms": 6240,
+        "cumulative_database_ms": 677,
+        "queries": 584
+      }
+    },
+    {
+      "path": "/api/accounts/all",
+      "method": "GET",
+      "responses": {
+        "200": 16
+      },
+      "count": 16,
+      "p50_ms": 262,
+      "p95_ms": 4691,
+      "max_ms": 4691,
+      "warning_count": 5,
+      "max_observed_query_count": 27,
+      "slowest_warning": {
+        "duration_ms": 4690,
+        "cumulative_database_ms": 4390,
+        "queries": 27
+      }
+    },
+    {
+      "path": "/api/factory/suppliers",
+      "method": "GET",
+      "responses": {
+        "200": 7,
+        "304": 14
+      },
+      "count": 21,
+      "p50_ms": 28,
+      "p95_ms": 121,
+      "max_ms": 259,
+      "warning_count": 0,
+      "max_observed_query_count": null,
+      "slowest_warning": null
+    }
+  ],
+  "stock_history_deployment_cohorts": [
+    {
+      "label": "before_backdate_fix",
+      "start": "2026-12-04T09:00:00Z",
+      "end": "2026-12-04T12:42:12.886054Z",
+      "all_requests": {
+        "count": 166,
+        "p50_ms": 36,
+        "p95_ms": 1934,
+        "max_ms": 4875
+      },
+      "historical_requests": {
+        "count": 44,
+        "p50_ms": 36,
+        "p95_ms": 3485,
+        "max_ms": 4875
+      },
+      "historical_detail": {
+        "count": 23,
+        "p50_ms": 432,
+        "p95_ms": 3545,
+        "max_ms": 4875
+      },
+      "historical_summary": {
+        "count": 21,
+        "p50_ms": 27,
+        "p95_ms": 203,
+        "max_ms": 634
+      }
+    },
+    {
+      "label": "backdate_fix_before_scroll_fix",
+      "start": "2026-12-04T12:42:12.886054Z",
+      "end": "2026-12-04T12:50:21.599843Z",
+      "all_requests": {
+        "count": 20,
+        "p50_ms": 33,
+        "p95_ms": 506,
+        "max_ms": 507
+      },
+      "historical_requests": {
+        "count": 2,
+        "p50_ms": 29,
+        "p95_ms": 31,
+        "max_ms": 31
+      },
+      "historical_detail": {
+        "count": 0,
+        "p50_ms": null,
+        "p95_ms": null,
+        "max_ms": null
+      },
+      "historical_summary": {
+        "count": 2,
+        "p50_ms": 29,
+        "p95_ms": 31,
+        "max_ms": 31
+      }
+    },
+    {
+      "label": "after_both_fixes",
+      "start": "2026-12-04T12:50:21.599843Z",
+      "end": "2026-12-04T18:00:00Z",
+      "all_requests": {
+        "count": 79,
+        "p50_ms": 33,
+        "p95_ms": 461,
+        "max_ms": 1217
+      },
+      "historical_requests": {
+        "count": 22,
+        "p50_ms": 33,
+        "p95_ms": 183,
+        "max_ms": 208
+      },
+      "historical_detail": {
+        "count": 14,
+        "p50_ms": 37,
+        "p95_ms": 208,
+        "max_ms": 208
+      },
+      "historical_summary": {
+        "count": 8,
+        "p50_ms": 28,
+        "p95_ms": 39,
+        "max_ms": 39
+      }
+    }
+  ]
+}

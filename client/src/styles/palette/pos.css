@@ -1,0 +1,69 @@
+/*
+ * Colour palette for the Retail POS stylesheets (pos-*.css).
+ *
+ * POS shares the ERP blue design: brand, surface, border and focus colours come from the theme
+ * tokens (erp-unified-theme.css scopes the POS shell), never from here. What is left are the
+ * fixed colours with a business or seasonal meaning: status tones (green applied/received, amber
+ * pending/in transit, teal stock transfer), neutral shadows and the Christmas Mode art.
+ *
+ * Those stylesheets take every fixed colour from here instead of writing hex or rgb() literals
+ * inline (client/src/styles/palette/palette.test.ts enforces it). Names are
+ * --pos-<rrggbb>, plus -a<alpha in thousandths> for translucent shades (-a080 is 0.08), so a
+ * shade used in several places is one token.
+ * Literals inside color-mix() stay inline, because build/cssColorMixRewrite.ts needs them to
+ * compute the mix at build time.
+ */
+:root {
+  --pos-000000: #000;
+  --pos-000000-a080: rgb(0 0 0 / 0.08);
+  --pos-000000-a130: rgb(0 0 0 / 0.13);
+  --pos-000000-a230: rgb(0 0 0 / 0.23);
+  --pos-0f766e: #0f766e;
+  --pos-128754: #128754;
+  --pos-14945f: #14945f;
+  --pos-14b8a6-a150: rgb(20 184 166 / 0.15);
+  --pos-14b8a6-a400: rgb(20 184 166 / 0.4);
+  --pos-157047-a200: rgb(21 112 71 / 0.2);
+  --pos-173c32: #173c32;
+  --pos-17754b: #17754b;
+  --pos-18355b-a055: rgb(24 53 91 / 0.055);
+  --pos-18355b-a075: rgb(24 53 91 / 0.075);
+  --pos-1f664e: #1f664e;
+  --pos-206ee2: #206ee2;
+  --pos-24805d: #24805d;
+  --pos-2d9678: #2d9678;
+  --pos-34976a-a250: rgb(52 151 106 / 0.25);
+  --pos-3ebe80-a150: rgb(62 190 128 / 0.15);
+  --pos-412c22: #412c22;
+  --pos-4d6ea9-a160: rgb(77 110 169 / 0.16);
+  --pos-4d91f9-a150: rgb(77 145 249 / 0.15);
+  --pos-598552-a200: rgb(89 133 82 / 0.2);
+  --pos-59b384-a320: rgb(89 179 132 / 0.32);
+  --pos-5eead4: #5eead4;
+  --pos-6ce8ae: #6ce8ae;
+  --pos-76502e: #76502e;
+  --pos-79caa9: #79caa9;
+  --pos-7aadd1: #7aadd1;
+  --pos-8db5db-a250: rgb(141 181 219 / 0.25);
+  --pos-8df0ba: #8df0ba;
+  --pos-9de3ba: #9de3ba;
+  --pos-a4ccff: #a4ccff;
+  --pos-a76308: #a76308;
+  --pos-b7ebce: #b7ebce;
+  --pos-ba3e57: #ba3e57;
+  --pos-bcd7f8-a140: rgb(188 215 248 / 0.14);
+  --pos-bdd5f6: #bdd5f6;
+  --pos-d96909: #d96909;
+  --pos-d98449: #d98449;
+  --pos-dd6619: #dd6619;
+  --pos-e6f6ee: #e6f6ee;
+  --pos-e8f8f1: #e8f8f1;
+  --pos-f0ba62: #f0ba62;
+  --pos-f59836-a160: rgb(245 152 54 / 0.16);
+  --pos-f7c269: #f7c269;
+  --pos-f9d6bc: #f9d6bc;
+  --pos-ffb978: #ffb978;
+  --pos-ffc18b: #ffc18b;
+  --pos-fff3e9: #fff3e9;
+  --pos-ffffff: #fff;
+}

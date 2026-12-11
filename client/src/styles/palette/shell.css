@@ -1,0 +1,76 @@
+/*
+ * Colour palette for the shell and mode stylesheets (premium-shell-navigation,
+ * erp-unified-theme, properties-unified-pages).
+ *
+ * Those stylesheets take every fixed colour from here instead of writing hex or rgb() literals
+ * inline (client/src/styles/palette/palette.test.ts enforces it). Names are
+ * --shell-<rrggbb>, plus -a<alpha in thousandths> for translucent shades (-a080 is 0.08), so a
+ * shade used in several places is one token. The values are fixed on purpose: they do not follow
+ * the light/dark theme tokens.
+ * Literals inside color-mix() stay inline, because build/cssColorMixRewrite.ts needs them to
+ * compute the mix at build time.
+ */
+:root {
+  --shell-0c0b2c-a100: rgba(12, 11, 44, 0.1);
+  --shell-0c1529: #0c1529;
+  --shell-0e0f2a-a150: rgba(14, 15, 42, 0.15);
+  --shell-0e1729: #0e1729;
+  --shell-0f1629: #0f1629;
+  --shell-101a2e: #101a2e;
+  --shell-101c32: #101c32;
+  --shell-10284b: #10284b;
+  --shell-111d31: #111d31;
+  --shell-152e59: #152e59;
+  --shell-15468e: #15468e;
+  --shell-162443: #162443;
+  --shell-162541: #162541;
+  --shell-164787: #164787;
+  --shell-164f9f: #164f9f;
+  --shell-174b92: #174b92;
+  --shell-19152d: #19152d;
+  --shell-192139: #192139;
+  --shell-19213b: #19213b;
+  --shell-1d3355: #1d3355;
+  --shell-1d57b0: #1d57b0;
+  --shell-1e60aa: #1e60aa;
+  --shell-2466bd: #2466bd;
+  --shell-16253e: #16253e;
+  --shell-281b55-a060: rgba(40, 27, 85, 0.06);
+  --shell-203557: #203557;
+  --shell-367fe0: #367fe0;
+  --shell-254881: #254881;
+  --shell-59627d: #59627d;
+  --shell-2b60b5: #2b60b5;
+  --shell-3563ae: #3563ae;
+  --shell-506fa2-a200: rgba(80, 111, 162, 0.2);
+  --shell-4982de-a120: rgba(73, 130, 222, 0.12);
+  --shell-407ee1-a370: rgba(64, 126, 225, 0.37);
+  --shell-5086dd: #5086dd;
+  --shell-5086dd-a080: rgba(80, 134, 221, 0.08);
+  --shell-508ae8-a320: rgba(80, 138, 232, 0.32);
+  --shell-3a7de9-a580: rgba(58, 125, 233, 0.58);
+  --shell-397be5-a500: rgba(57, 123, 229, 0.5);
+  --shell-5c9afe-a150: rgba(92, 154, 254, 0.15);
+  --shell-669ef9-a400: rgba(102, 158, 249, 0.4);
+  --shell-69a0f8-a200: rgba(105, 160, 248, 0.2);
+  --shell-6aa3ff: #6aa3ff;
+  --shell-6ea6ff-a280: rgba(110, 166, 255, 0.28);
+  --shell-6ca4fe-a025: rgba(108, 164, 254, 0.025);
+  --shell-6ca4fe-a035: rgba(108, 164, 254, 0.035);
+  --shell-6ca4fe-a280: rgba(108, 164, 254, 0.28);
+  --shell-91b1e5-a200: rgba(145, 177, 229, 0.2);
+  --shell-b8d7ff: #b8d7ff;
+  --shell-bdc4d6: #bdc4d6;
+  --shell-bdd6ff: #bdd6ff;
+  --shell-e0efff: #e0efff;
+  --shell-e1efff: #e1efff;
+  --shell-e3eeff: #e3eeff;
+  --shell-eef5ff: #eef5ff;
+  --shell-f4f4ff: #f4f4ff;
+  --shell-f7f5ff: #f7f5ff;
+  --shell-f7f6fd: #f7f6fd;
+  --shell-f6f9ff: #f6f9ff;
+  --shell-ffffff: #fff;
+  --shell-ffffff-a080: rgba(255, 255, 255, 0.08);
+  --shell-ffffff-a300: rgba(255, 255, 255, 0.3);
+}

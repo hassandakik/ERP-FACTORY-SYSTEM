@@ -1,0 +1,283 @@
+/* Extracted from ./propertiesLedger.css */
+@media (max-width: 1180px) {
+  .account-ledger-modern .account-ledger-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .account-ledger-modern {
+    padding: 12px;
+    border-radius: 16px;
+  }
+  .account-ledger-modern .account-ledger-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .account-ledger-modern [data-testid="account-statement-phone-header"] > div:first-child {
+    background: rgba(30, 34, 60, 0.84);
+    border-color: rgba(137, 120, 212, 0.36);
+    border-radius: 14px;
+  }
+  .account-ledger-modern [data-testid="account-statement-cards"] > div {
+    border-color: rgba(139, 116, 211, 0.35);
+  }
+}
+@media (max-width: 420px) {
+  .account-ledger-modern .account-ledger-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media screen {
+  /*
+ * Light theme for account statements in every company mode. The app toggles `.dark` on <html>,
+ * so this tracks the existing theme control without a second switch.
+ * Dark-mode rules above remain unchanged; ERP and Factory stay unaffected.
+ */
+  html:not(.dark) .account-ledger-modern {
+    --ledger-ink: #17223b;
+    --ledger-muted: #66758d;
+    --ledger-border: #dde4f1;
+    border-color: #dce3f1;
+    background:
+      radial-gradient(ellipse 58% 260px at 74% -30px, rgba(124, 167, 235, 0.13), transparent 70%),
+      linear-gradient(135deg, #ffffff 0%, #f9fbff 65%, #f8f7ff 100%);
+    color: var(--ledger-ink);
+    box-shadow: 0 10px 32px rgba(30, 47, 83, 0.06);
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-breadcrumb {
+    color: #64748b;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-breadcrumb svg {
+    color: #8894aa;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-breadcrumb strong {
+    color: #25314a;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-heading-title h3 {
+    color: #17213a;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-subtitle {
+    color: #7065a5;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-account-bar {
+    border-color: var(--ledger-border);
+    background: rgba(255, 255, 255, 0.89);
+    color: #28354f;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-account-bar .text-muted-foreground {
+    color: var(--ledger-muted);
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-account-bar button:hover {
+    background: #eef0fc;
+    color: #433b8e;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-heading-row button,
+  html:not(.dark) .account-ledger-modern .account-ledger-heading-row [role="combobox"] {
+    border-color: #dce3ef;
+    background: #fff;
+    color: #27334f;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-heading-row button:hover,
+  html:not(.dark) .account-ledger-modern .account-ledger-heading-row [role="combobox"]:hover {
+    background: #f0f2fb;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-heading-row button:focus-visible,
+  html:not(.dark) .account-ledger-modern .account-ledger-heading-row [role="combobox"]:focus-visible,
+  html:not(.dark) .account-ledger-modern .account-ledger-account-bar button:focus-visible {
+    outline: 2px solid #6858bd;
+    outline-offset: 2px;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat {
+    border-color: #d8e3f8;
+    background: linear-gradient(115deg, #edf4ff, #f7faff);
+    box-shadow:
+      inset 0 1px rgba(255, 255, 255, 0.92),
+      0 7px 18px rgba(42, 67, 118, 0.045);
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(2) {
+    border-color: #ebdac1;
+    background: linear-gradient(120deg, #fff5e8, #fffaf2);
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(3) {
+    border-color: #d6e3f8;
+    background: linear-gradient(120deg, #ebf2fd, #f5f8fe);
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(4) {
+    border-color: #cce8e4;
+    background: linear-gradient(120deg, #e8f7f5, #f5fcfb);
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(5) {
+    border-color: #bfd4f5;
+    background: linear-gradient(120deg, #e5eefc, #f0f6ff);
+    box-shadow:
+      inset 0 1px rgba(255, 255, 255, 0.9),
+      0 8px 20px rgba(71, 106, 161, 0.08);
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat > svg {
+    color: #3556b5;
+    background: #dbe7ff;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(2) > svg {
+    color: #9c641f;
+    background: #fbe8c7;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(3) > svg {
+    color: #507cc4;
+    background: #d9e6fb;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(4) > svg {
+    color: #167e82;
+    background: #d5f0ed;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat:nth-child(5) > svg {
+    color: #4a77c0;
+    background: #d7e3f7;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat p:first-child {
+    color: #52627d;
+  }
+  html:not(.dark) .account-ledger-modern .account-ledger-stat p:nth-child(2) {
+    color: #19243d;
+  }
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] {
+    border-color: #dbe1ee;
+    background: #ffffff;
+    box-shadow: 0 10px 26px rgba(40, 55, 88, 0.065);
+    scrollbar-color: #b7c0d5 #eef2fa;
+  }
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] thead tr {
+    background: linear-gradient(100deg, #ecf1fa, #f0f4fb 65%, #f0edfa) !important;
+  }
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] thead th {
+    color: #46516d;
+    border-bottom-color: #dedaf1;
+  }
+  html:not(.dark)
+    .account-ledger-modern
+    [data-testid="account-statement-scroll-region"]
+    tbody
+    tr[data-testid^="row-voucher-"],
+  html:not(.dark)
+    .account-ledger-modern
+    [data-testid="account-statement-scroll-region"]
+    tbody
+    tr[data-testid^="row-historical-reference-"] {
+    background: #ffffff;
+    border-color: #e7ecf5;
+  }
+  html:not(.dark)
+    .account-ledger-modern
+    [data-testid="account-statement-scroll-region"]
+    tbody
+    tr[data-testid^="row-voucher-"]:nth-child(odd),
+  html:not(.dark)
+    .account-ledger-modern
+    [data-testid="account-statement-scroll-region"]
+    tbody
+    tr[data-testid^="row-historical-reference-"]:nth-child(odd) {
+    background: #f7f9fd;
+  }
+  html:not(.dark)
+    .account-ledger-modern
+    [data-testid="account-statement-scroll-region"]
+    tbody
+    tr[data-testid^="row-voucher-"]:hover {
+    background: #edf0fd;
+  }
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td {
+    border-color: #e6eaf3;
+  }
+  html:not(.dark)
+    .account-ledger-modern
+    [data-testid="account-statement-scroll-region"]
+    tbody
+    tr[data-testid="row-opening-balance"] {
+    background: linear-gradient(95deg, #f0f6ff, #f0f5ff);
+    border-bottom-color: #c9daf5;
+  }
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td .text-foreground,
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody td.font-semibold {
+    color: #1b2942;
+  }
+  html:not(.dark)
+    .account-ledger-modern
+    [data-testid="account-statement-scroll-region"]
+    tbody
+    td
+    .text-muted-foreground,
+  html:not(.dark)
+    .account-ledger-modern
+    [data-testid="account-statement-scroll-region"]
+    tbody
+    td.text-muted-foreground {
+    color: #687790;
+  }
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:not([data-testid]) {
+    background: #f1f4fa;
+    color: #34405b;
+    border-color: #e3e7f0;
+  }
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child {
+    background: linear-gradient(90deg, #e2eaf8, #ebf1fb) !important;
+    color: #292046;
+  }
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child td {
+    border-top-color: #ccdbf2;
+  }
+  html:not(.dark) .account-ledger-modern [data-testid="account-statement-scroll-region"] [role="checkbox"] {
+    border-color: #7867bd;
+  }
+  html:not(.dark)
+    .account-ledger-modern
+    [data-testid="account-statement-scroll-region"]
+    [role="checkbox"]:focus-visible {
+    outline-color: #6858bd;
+  }
+  @media (max-width: 767px) {
+    html:not(.dark) .account-ledger-modern [data-testid="account-statement-phone-header"] > div:first-child {
+      background: #fff;
+      border-color: #dce3f1;
+    }
+    html:not(.dark) .account-ledger-modern [data-testid="account-statement-cards"] > div {
+      border-color: #dce3f1;
+    }
+  }
+}
+
+@media print {
+  .account-ledger-modern {
+    background: white !important;
+    color: black !important;
+    border: 0;
+    padding: 0;
+  }
+  .account-ledger-modern .account-ledger-breadcrumb,
+  .account-ledger-modern .account-ledger-account-bar {
+    display: none !important;
+  }
+  .account-ledger-modern [data-testid="row-opening-balance"] {
+    display: table-row;
+  }
+  .account-ledger-modern [data-testid="account-statement-scroll-region"] {
+    box-shadow: none;
+    border-color: #999;
+  }
+  .account-ledger-modern [data-testid="account-statement-scroll-region"] thead tr,
+  .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr {
+    background: white !important;
+    color: black !important;
+  }
+  .account-ledger-modern [data-testid="account-statement-scroll-region"] td,
+  .account-ledger-modern [data-testid="account-statement-scroll-region"] th {
+    color: black !important;
+  }
+  .account-ledger-modern .account-ledger-heading-title h3,
+  .account-ledger-modern .account-ledger-stat p:first-child,
+  .account-ledger-modern .account-ledger-stat p:nth-child(2) {
+    color: black !important;
+  }
+  .account-ledger-modern [data-testid="account-statement-scroll-region"] tbody tr:last-child {
+    background: white !important;
+    color: black !important;
+  }
+}

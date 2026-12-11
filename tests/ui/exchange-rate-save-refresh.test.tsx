@@ -1,0 +1,119 @@
+/**
+ * A company rate is saved through one endpoint from both entry points, and
+ * both refresh the same rate-dependent reads after the save is acknowledged:
+ *  - the daily popup saves today's company business date as a daily rate;
+ *  - Settings saves the chosen effective date;
+ *  - the shared refresh drops cached response bodies and refetches only the
+ *    saved company's rate-dependent queries, leaving other reads alone.
+ */
+import React from "react";
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  apiRequest: vi.fn(),
+  refresh: vi.fn(async () => undefined),
+  dropBodies: vi.fn(),
+}));
+vi.mock("@/lib/queryClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/queryClient")>()),
+  apiRequest: mocks.apiRequest,
+}));
+vi.mock("@/lib/invalidateExchangeRateReadModels", () => ({ invalidateExchangeRateReadModels: mocks.refresh }));
+vi.mock("@/lib/bandwidthInvalidationPolicy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/bandwidthInvalidationPolicy")>()),
+  invalidateBandwidthReadCaches: mocks.dropBodies,
+}));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/contexts/CompanyContext", () => ({
+  useCompany: () => ({ selectedCompany: { id: 7, role: "Admin" } }),
+  useOptionalCompany: () => ({ selectedCompany: { id: 7, role: "Admin" } }),
+}));
+
+import { DailyRateModal } from "@/components/DailyRateModal";
+import { useExchangeRateSettingsData } from "@/components/useExchangeRateSettingsData";
+import { DateFormatProvider } from "@/contexts/DateFormatContext";
+
+const TODAY = "2026-11-30";
+
+beforeEach(() => {
+  window.localStorage.clear();
+  mocks.apiRequest.mockReset().mockResolvedValue({ ok: true, json: async () => ({ id: 1, fxRevaluation: null }) });
+  mocks.refresh.mockClear();
+  mocks.dropBodies.mockClear();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok: true, json: async () => ({ hasRate: false, today: TODAY, latestRate: null }) }))
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function seededClient() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
+  });
+  client.setQueryData(["/api/auth/me"], { id: "u1", username: "admin", role: "Admin" });
+  client.setQueryData(["/api/companies/7"], { id: 7, baseCurrency: "USD", displayCurrency: "ZMW" });
+  return client;
+}
+
+describe("saving a company exchange rate", () => {
+  it("saves today's business-date rate from the daily popup, then refreshes the shared reads", async () => {
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={seededClient()}>
+        <DailyRateModal companyId={7} />
+      </QueryClientProvider>
+    );
+    await user.type(await screen.findByTestId("input-daily-rate"), "21.5");
+    await user.click(screen.getByTestId("button-save-daily-rate"));
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith(7));
+    expect(mocks.apiRequest).toHaveBeenCalledWith("POST", "/api/exchange-rates", {
+      fromCurrency: "USD",
+      toCurrency: "ZMW",
+      rate: "21.5",
+      effectiveDate: TODAY,
+      daily: true,
+    });
+  });
+
+  it("saves the chosen effective date from Settings, then refreshes the same reads", async () => {
+    const client = seededClient();
+    client.setQueryData(["/api/exchange-rates/check-today", 7], { today: TODAY, hasRate: true });
+    const { result } = renderHook(() => useExchangeRateSettingsData(), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <DateFormatProvider>{children}</DateFormatProvider>
+        </QueryClientProvider>
+      ),
+    });
+    act(() => result.current.createRateMutation.mutate({ rate: "22", effectiveDate: "2026-11-02" }));
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledWith(7));
+    expect(mocks.apiRequest).toHaveBeenCalledWith("POST", "/api/exchange-rates", {
+      fromCurrency: "USD",
+      toCurrency: "ZMW",
+      rate: "22",
+      effectiveDate: "2026-11-02",
+    });
+  });
+
+  it("refreshes the saved company's rate-dependent queries and drops cached response bodies", async () => {
+    const { invalidateExchangeRateReadModels } = await vi.importActual<
+      typeof import("@/lib/invalidateExchangeRateReadModels")
+    >("@/lib/invalidateExchangeRateReadModels");
+    const client = new QueryClient();
+    client.setQueryData(["/api/exchange-rates", 7], []);
+    client.setQueryData(["/api/exchange-rates", 8], []);
+    client.setQueryData(["/api/vouchers", 7], []);
+    await invalidateExchangeRateReadModels(7, client);
+    expect(mocks.dropBodies).toHaveBeenCalledWith("all");
+    expect(client.getQueryState(["/api/exchange-rates", 7])?.isInvalidated).toBe(true);
+    expect(client.getQueryState(["/api/exchange-rates", 8])?.isInvalidated).toBe(false);
+    expect(client.getQueryState(["/api/vouchers", 7])?.isInvalidated).toBe(false);
+  });
+});

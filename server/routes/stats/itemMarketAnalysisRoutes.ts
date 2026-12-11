@@ -1,0 +1,1 @@
+export { registerItemMarketAnalysisRoutes } from "./registerItemMarketAnalysisRoutes";

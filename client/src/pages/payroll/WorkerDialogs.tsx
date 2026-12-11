@@ -1,0 +1,242 @@
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { EditWorkerDialog } from "./EditWorkerDialog";
+import type { WorkerDialogsProps } from "./WorkerDialogsTypes";
+import { WorkerDialogsContent } from "./WorkerDialogsContent";
+export type { WorkerDialogsProps } from "./WorkerDialogsTypes";
+
+export function WorkerDialogs({ records, groups, allWorkerGroups, allWorkers }: WorkerDialogsProps) {
+  const {
+    newWorkerDialogOpen,
+    setNewWorkerDialogOpen,
+    newWorkerForm,
+    createWorkerMutation,
+    editWorkerDialogOpen,
+    setEditWorkerDialogOpen,
+    selectedWorkerForEdit,
+    editWorkerForm,
+    updateWorkerMutation,
+    deleteWorkerConflict,
+    setDeleteWorkerConflict,
+    handleForceDeleteWorker,
+  } = records;
+  const {
+    createWorkerGroupDialogOpen,
+    setCreateWorkerGroupDialogOpen,
+    workerGroupName,
+    setWorkerGroupName,
+    workerGroupDescription,
+    setWorkerGroupDescription,
+    createWorkerGroupMutation,
+    workerGroupMembersDialogOpen,
+    setWorkerGroupMembersDialogOpen,
+    selectedWorkerGroupForMembers,
+    addWorkerToWorkerGroupMutation,
+    removeWorkerFromWorkerGroupMutation,
+  } = groups;
+  const { formatAmount } = useCurrencyContext();
+  const recordChanges = useExistingRecordChangeAccess();
+  const canCreateWorkerGroup = recordChanges.canCreate("POST", "/api/worker-groups");
+
+  return (
+    <>
+      {/* New Worker Dialog */}
+      <WorkerDialogsContent
+        createWorkerMutation={createWorkerMutation}
+        newWorkerDialogOpen={newWorkerDialogOpen}
+        newWorkerForm={newWorkerForm}
+        setNewWorkerDialogOpen={setNewWorkerDialogOpen}
+      />
+
+      {/* Edit Worker Dialog */}
+      <EditWorkerDialog
+        recordChanges={recordChanges}
+        editWorkerDialogOpen={editWorkerDialogOpen}
+        setEditWorkerDialogOpen={setEditWorkerDialogOpen}
+        selectedWorkerForEdit={selectedWorkerForEdit}
+        editWorkerForm={editWorkerForm}
+        updateWorkerMutation={updateWorkerMutation}
+      />
+
+      {/* Create Worker Group Dialog */}
+      <Dialog open={createWorkerGroupDialogOpen} onOpenChange={setCreateWorkerGroupDialogOpen}>
+        <DialogContent data-testid="dialog-create-worker-group">
+          <DialogHeader>
+            <DialogTitle>Create Group</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="worker-group-name">
+                Group Name
+              </label>
+              <Input
+                id="worker-group-name"
+                value={workerGroupName}
+                onChange={(event) => setWorkerGroupName(event.target.value)}
+                placeholder="e.g. Lubumbashi Workers"
+                data-testid="input-worker-group-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="worker-group-description">
+                Description (Optional)
+              </label>
+              <Input
+                id="worker-group-description"
+                value={workerGroupDescription}
+                onChange={(event) => setWorkerGroupDescription(event.target.value)}
+                placeholder="Brief description of the group"
+                data-testid="input-worker-group-description"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreateWorkerGroupDialogOpen(false)}
+                data-testid="button-cancel-worker-group"
+              >
+                Cancel
+              </Button>
+              {canCreateWorkerGroup && (
+                <Button
+                  type="button"
+                  onClick={() => createWorkerGroupMutation.mutate()}
+                  disabled={!workerGroupName.trim() || createWorkerGroupMutation.isPending}
+                  data-testid="button-submit-worker-group"
+                >
+                  Create Group
+                </Button>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manage Group Members Dialog */}
+      <Dialog open={workerGroupMembersDialogOpen} onOpenChange={setWorkerGroupMembersDialogOpen}>
+        <DialogContent className="max-w-lg" data-testid="dialog-worker-group-members">
+          <DialogHeader>
+            <DialogTitle>Manage Group: {selectedWorkerGroupForMembers?.name}</DialogTitle>
+            <DialogDescription>Toggle workers in or out of this group.</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-80 overflow-auto border rounded-md">
+            <Table mobileLayout="cards">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">In Group</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Department</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {allWorkers.map((worker) => {
+                  const liveGroup = allWorkerGroups.find((g) => g.id === selectedWorkerGroupForMembers?.id);
+                  const isMember = liveGroup?.members?.some((m: { id: number }) => m.id === worker.id);
+                  return (
+                    <TableRow key={worker.id}>
+                      <TableCell>
+                        <Checkbox
+                          checked={!!isMember}
+                          disabled={!recordChanges.allowed}
+                          title={recordChanges.reason ?? undefined}
+                          onCheckedChange={(checked) => {
+                            if (!selectedWorkerGroupForMembers || !recordChanges.allowed) return;
+                            if (checked) {
+                              addWorkerToWorkerGroupMutation.mutate({
+                                groupId: selectedWorkerGroupForMembers.id,
+                                workerId: worker.id,
+                              });
+                            } else {
+                              removeWorkerFromWorkerGroupMutation.mutate({
+                                groupId: selectedWorkerGroupForMembers.id,
+                                workerId: worker.id,
+                              });
+                            }
+                          }}
+                          data-testid={`checkbox-group-member-${worker.id}`}
+                        />
+                      </TableCell>
+                      <TableCell>{[worker.firstName, worker.lastName].filter(Boolean).join(" ")}</TableCell>
+                      <TableCell className="text-muted-foreground">{worker.department || "—"}</TableCell>
+                    </TableRow>
+                  );
+                })}
+                {allWorkers.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-center text-muted-foreground py-6">
+                      No workers found
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="flex justify-end pt-2">
+            <Button onClick={() => setWorkerGroupMembersDialogOpen(false)} data-testid="button-close-group-members">
+              Done
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Worker Balance Conflict Alert */}
+      <AlertDialog open={!!deleteWorkerConflict} onOpenChange={(open) => !open && setDeleteWorkerConflict(null)}>
+        <AlertDialogContent data-testid="dialog-delete-worker-conflict">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Worker Has Non-Zero Balance</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteWorkerConflict && (
+                <>
+                  <span className="font-semibold">
+                    {deleteWorkerConflict.employee.firstName} {deleteWorkerConflict.employee.lastName}
+                  </span>{" "}
+                  has a non-zero balance:
+                  <div className="mt-2 space-y-1 font-mono text-sm">
+                    <div>Employee Balance: {formatAmount(deleteWorkerConflict.employeeBalance)}</div>
+                    <div>Ledger Balance: {formatAmount(deleteWorkerConflict.ledgerBalance)}</div>
+                  </div>
+                  <p className="mt-3">
+                    Deleting this worker will also delete their linked ledger account. This action cannot be undone.
+                  </p>
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              onClick={() => setDeleteWorkerConflict(null)}
+              data-testid="button-cancel-force-delete-worker"
+            >
+              Cancel
+            </AlertDialogCancel>
+            {recordChanges.allowed && (
+              <AlertDialogAction
+                onClick={handleForceDeleteWorker}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                data-testid="button-confirm-force-delete-worker"
+              >
+                Delete Anyway
+              </AlertDialogAction>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

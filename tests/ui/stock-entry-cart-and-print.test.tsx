@@ -1,0 +1,117 @@
+/**
+ * Factory Stock Entry, exercised on the real tab: an entry holds at most two
+ * product lines but any number of bales, an existing line keeps increasing
+ * once two lines are present, and confirming opens the A4 and sticker print
+ * windows and posts the entry without locking the screen while those print
+ * tabs stay open.
+ */
+import React from "react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "./helpers";
+import { stubFetchRoutes } from "./pageMocks";
+
+vi.mock("wouter", async () => (await import("./pageMocks")).wouterMock);
+vi.mock("@/contexts/AppModeContext", async () => (await import("./pageMocks")).appModeMock);
+vi.mock("@/contexts/CompanyContext", async () => (await import("./pageMocks")).companyMock);
+vi.mock("@/contexts/CurrencyContext", async () => (await import("./pageMocks")).currencyMock);
+vi.mock("@/contexts/DateFormatContext", async () => (await import("./pageMocks")).dateFormatMock);
+vi.mock("@/contexts/ConnectivityContext", async () => (await import("./pageMocks")).connectivityMock);
+vi.mock("@/contexts/LocationContext", async () => (await import("./pageMocks")).locationContextMock);
+vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks")).cursorNavMock);
+vi.mock("@/components/MobileBarcodeScanner", () => ({ MobileBarcodeScanner: () => null }));
+
+import { StockEntryTab } from "@/pages/factory/bale-stock-entry/StockEntryTab";
+
+const products = [1, 2, 3].map((id) => ({
+  id,
+  name: `PRODUCT ${id}`,
+  code: `P${id}`,
+  articleCode: `ART${id}`,
+  weightPerBaleKg: "25",
+  active: true,
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+async function mount() {
+  const fetchMock = stubFetchRoutes({
+    "/api/factory/bale-products": products,
+    "/api/locations": [{ id: 9, name: "Main Store", active: true, isFactoryStore: true }],
+  });
+  renderWithProviders(<StockEntryTab />);
+  await screen.findByTestId("input-scan-product");
+  return fetchMock;
+}
+
+async function add(code: string) {
+  const input = screen.getByTestId("input-scan-product");
+  fireEvent.change(input, { target: { value: code } });
+  await act(async () => {
+    fireEvent.keyDown(input, { key: "Enter" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+const lines = () =>
+  [...document.querySelectorAll('[data-testid^="row-cart-"]')].map((row) => row.getAttribute("data-testid"));
+
+describe("Factory stock entry", () => {
+  it("allows two product lines with any number of bales, and grows an existing line", async () => {
+    await mount();
+    await waitFor(async () => {
+      await add("P1");
+      expect(lines()).toEqual(["row-cart-1"]);
+    });
+    await add("P2");
+    await add("P3");
+    expect(lines()).toEqual(["row-cart-1", "row-cart-2"]);
+
+    // An existing line keeps increasing with two lines present, past any bale cap.
+    for (let index = 0; index < 30; index += 1) await add("P1");
+    expect(screen.getByTestId("input-qty-1")).toHaveValue("31");
+    for (let index = 0; index < 5; index += 1) fireEvent.click(screen.getByTestId("button-qty-plus-2"));
+    expect(screen.getByTestId("input-qty-2")).toHaveValue("6");
+  });
+
+  it("opens the two print windows and posts without locking the screen", async () => {
+    const fetchMock = await mount();
+    const open = vi.spyOn(window, "open").mockImplementation(
+      () =>
+        ({
+          closed: false,
+          close: vi.fn(),
+          focus: vi.fn(),
+          print: vi.fn(),
+          location: { replace: vi.fn(), href: "" },
+          document: { open: vi.fn(), write: vi.fn(), close: vi.fn() },
+        }) as never
+    );
+    await waitFor(async () => {
+      await add("P1");
+      expect(lines()).toEqual(["row-cart-1"]);
+    });
+    fireEvent.click(screen.getByTestId("button-confirm-stock-entry"));
+    const design = screen.queryByTestId("button-design-none");
+    if (design) fireEvent.click(design);
+    fireEvent.click(await screen.findByTestId("button-dialog-confirm-entry"));
+
+    expect(open.mock.calls.slice(0, 2)).toEqual([
+      ["", "_blank"],
+      ["", "_blank"],
+    ]);
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([, init]) => String((init as RequestInit | undefined)?.method).toUpperCase() === "POST"
+        )
+      ).toBe(true)
+    );
+    // The scanner stays usable while the print tabs are open.
+    expect(screen.getByTestId("input-scan-product")).toBeEnabled();
+    expect(screen.queryByText(/Close both print tabs/)).not.toBeInTheDocument();
+  });
+});

@@ -1,0 +1,259 @@
+/* Extracted from ./christmas-decorations.css */
+
+html.dark .seasonal-atmosphere-flurry {
+  color: var(--christmas-d1ebfa);
+}
+
+@media (max-width: 767px) {
+  .seasonal-atmosphere-sprig {
+    top: max(64px, calc(env(safe-area-inset-top) + 48px));
+    width: 40px;
+    height: 40px;
+    opacity: 0.58;
+  }
+  .seasonal-atmosphere-sprig-left {
+    inset-inline-start: 2px;
+  }
+  .seasonal-atmosphere-sprig-right {
+    inset-inline-end: 2px;
+  }
+  .seasonal-atmosphere-tree,
+  .seasonal-atmosphere-gift {
+    width: 21px;
+    height: 21px;
+  }
+  .seasonal-atmosphere-star {
+    width: 11px;
+    height: 11px;
+  }
+  .seasonal-atmosphere-flurry {
+    display: none;
+  }
+}
+
+@media print {
+  .seasonal-atmosphere {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
+  .seasonal-atmosphere * {
+    animation: none !important;
+  }
+}
+
+html[data-seasonal-camera-active="true"] .seasonal-atmosphere * {
+  animation: none !important;
+}
+
+/* Christmas 2.0: visual toggles and professional winter trim. */
+html[data-christmas-mode="on"][data-christmas-garlands="off"] [data-slot="app-top-bar"]::before,
+html[data-christmas-mode="on"][data-christmas-garlands="off"] [data-slot="app-top-bar"]::after,
+html[data-christmas-mode="on"][data-christmas-garlands="off"] [data-slot="pos-top-bar"]::before,
+html[data-christmas-mode="on"][data-christmas-garlands="off"] [data-slot="pos-top-bar"]::after,
+html[data-christmas-mode="on"][data-christmas-garlands="off"] [data-seasonal-brand-accent] {
+  display: none !important;
+}
+/* Frost along the top edge only: no covered labels or expanded layout heights. */
+html[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-slot="app-top-bar"],
+html[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-slot="pos-top-bar"] {
+  box-shadow: inset 0 3px 0 var(--christmas-e4f2fd-a720);
+}
+html.dark[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-slot="app-top-bar"],
+html.dark[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-slot="pos-top-bar"] {
+  box-shadow: inset 0 3px 0 var(--christmas-cbe6f6-a360);
+}
+html[data-christmas-mode="on"][data-christmas-snowcaps="on"] .premium-nav-brand {
+  box-shadow:
+    inset 0 3px 0 var(--christmas-e4f2fd-a750),
+    inset 0 -2px 0 var(--christmas-469065-a200);
+}
+html[data-christmas-mode="on"][data-christmas-snowcaps="on"] [data-testid="page-header"] {
+  border-top: 2px solid var(--christmas-e2f4ff-a670);
+}
+.seasonal-garland-band {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 13px;
+  pointer-events: none !important;
+  background:
+    radial-gradient(ellipse 13px 6px at 10px 0, var(--christmas-22704a-a950) 20%, transparent 90%) 0 0 / 27px 11px
+      repeat-x,
+    radial-gradient(ellipse 13px 6px at 18px 0, var(--christmas-318e5d-a780) 20%, transparent 90%) 0 0 / 32px 11px
+      repeat-x,
+    repeating-linear-gradient(
+      to right,
+      transparent 0 19px,
+      var(--christmas-e8c778-a650) 19px 21px,
+      transparent 21px 43px
+    );
+  filter: drop-shadow(0 1px 3px var(--christmas-1c4430-a250));
+  opacity: 0.92;
+}
+.seasonal-garland-bow {
+  position: absolute;
+  left: 19%;
+  top: 2px;
+  width: 12px;
+  height: 9px;
+  border-radius: 3px 8px 3px 8px;
+  background: linear-gradient(130deg, var(--christmas-ee4a59), var(--christmas-a92b4b));
+  transform: rotate(-32deg);
+  box-shadow:
+    8px 4px 0 -1px var(--christmas-bf2545),
+    5px 3px 1px 0 var(--christmas-f4bf92);
+}
+.seasonal-garland-ornament {
+  position: absolute;
+  top: 11px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--christmas-ffe7ac-a780);
+  border-radius: 50%;
+  box-shadow:
+    0 1px 4px var(--christmas-1c1d33-a250),
+    inset 1px 1px 2px var(--christmas-ffffff-a540);
+}
+.seasonal-garland-ornament::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  bottom: 7px;
+  width: 1px;
+  height: 6px;
+  background: var(--christmas-fce2a3-a700);
+}
+.seasonal-ornament-red {
+  left: 29%;
+  background: var(--christmas-da5767);
+}
+.seasonal-ornament-gold {
+  left: 54%;
+  background: var(--christmas-e0b865);
+}
+.seasonal-ornament-green {
+  left: 81%;
+  background: var(--christmas-50b286);
+}
+html[data-christmas-intensity="subtle"] .seasonal-atmosphere,
+html[data-christmas-intensity="subtle"] [data-seasonal-brand-accent] {
+  opacity: 0.62;
+}
+html[data-christmas-intensity="full"] .seasonal-atmosphere {
+  opacity: 1;
+}
+@media (max-width: 767px) {
+  .seasonal-garland-band {
+    height: 9px;
+    opacity: 0.7;
+  }
+  .seasonal-garland-ornament {
+    top: 9px;
+    transform: scale(0.7);
+  }
+  .seasonal-garland-bow {
+    transform: scale(0.7) rotate(-32deg);
+  }
+}
+@media print {
+  .seasonal-garland-band {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
+  .seasonal-garland-band * {
+    animation: none !important;
+  }
+}
+
+/* Polished seasonal corner ornaments: compact enamel-style badges instead of
+   large, low-contrast wire icons. Decorations remain pointer-transparent. */
+html[data-christmas-mode="on"] .seasonal-atmosphere-sprig {
+  top: 82px;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--christmas-edc980-a600);
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 24% 18%, var(--christmas-ffffff-a950), transparent 64%),
+    linear-gradient(140deg, var(--christmas-f2fff8), var(--christmas-dbeee7));
+  box-shadow:
+    0 6px 15px var(--christmas-2d5a48-a120),
+    inset 0 1px 0 var(--christmas-ffffff);
+  opacity: 0.95;
+  filter: none;
+}
+html[data-christmas-mode="on"] .seasonal-atmosphere-sprig-left {
+  inset-inline-start: 10px;
+}
+html[data-christmas-mode="on"] .seasonal-atmosphere-sprig-right {
+  inset-inline-end: 10px;
+  background:
+    radial-gradient(circle at 24% 18%, var(--christmas-ffffff-a960), transparent 62%),
+    linear-gradient(140deg, var(--christmas-fff6ec), var(--christmas-ffe2d4));
+  box-shadow:
+    0 6px 15px var(--christmas-8e4838-a120),
+    inset 0 1px 0 var(--christmas-ffffff);
+}
+html[data-christmas-mode="on"] .seasonal-atmosphere-tree,
+html[data-christmas-mode="on"] .seasonal-atmosphere-gift {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.8;
+}
+html[data-christmas-mode="on"] .seasonal-atmosphere-tree {
+  color: var(--christmas-18714d);
+  fill: var(--christmas-34a66d-a190);
+  filter: drop-shadow(0 2px 1px var(--christmas-1a6547-a120));
+}
+html[data-christmas-mode="on"] .seasonal-atmosphere-gift {
+  color: var(--christmas-b5415c);
+  fill: var(--christmas-ee7875-a260);
+  filter: drop-shadow(0 2px 1px var(--christmas-984154-a120));
+}
+html[data-christmas-mode="on"] .seasonal-atmosphere-star {
+  top: -5px;
+  inset-inline-end: -5px;
+  width: 14px;
+  height: 14px;
+  color: var(--christmas-d59f3a);
+  fill: var(--christmas-ffe6a0);
+  filter: drop-shadow(0 1px 3px var(--christmas-cc9631-a300));
+}
+html[data-christmas-mode="on"] .seasonal-atmosphere-berry {
+  bottom: 5px;
+  inset-inline-start: 6px;
+  width: 6px;
+  height: 6px;
+}
+html.dark[data-christmas-mode="on"] .seasonal-atmosphere-sprig {
+  border-color: var(--christmas-e0bb72-a370);
+  background: linear-gradient(140deg, var(--christmas-315544), var(--christmas-213e35));
+  box-shadow: 0 5px 15px var(--christmas-000000-a210);
+}
+html.dark[data-christmas-mode="on"] .seasonal-atmosphere-sprig-right {
+  background: linear-gradient(140deg, var(--christmas-613448), var(--christmas-42283a));
+}
+html.dark[data-christmas-mode="on"] .seasonal-atmosphere-tree {
+  color: var(--christmas-97e5b8);
+  fill: var(--christmas-4bbc78-a280);
+}
+html.dark[data-christmas-mode="on"] .seasonal-atmosphere-gift {
+  color: var(--christmas-ffc0b3);
+  fill: var(--christmas-f36e86-a250);
+}
+@media (max-width: 767px) {
+  html[data-christmas-mode="on"] .seasonal-atmosphere-sprig {
+    top: max(72px, calc(env(safe-area-inset-top) + 56px));
+    width: 35px;
+    height: 35px;
+    border-radius: 12px;
+  }
+  html[data-christmas-mode="on"] .seasonal-atmosphere-tree,
+  html[data-christmas-mode="on"] .seasonal-atmosphere-gift {
+    width: 20px;
+    height: 20px;
+  }
+}

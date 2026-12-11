@@ -1,0 +1,81 @@
+/*
+ * ERP mobile-operation rules.
+ *
+ * The ERP shell keeps tablet/desktop layouts intact at 768px and above, while short-height
+ * coarse-pointer landscape phones (for example 844x390) continue to receive the phone
+ * interaction model. Every rule names the ERP route or shell, so it out-ranks utility classes by
+ * specificity and the stylesheet needs no `!important`. Components declare their own phone and
+ * touch behaviour with the `max-sm:`, `touch:` and `phone-land:` variants.
+ */
+
+/*
+ * Cascade layer: Tailwind v4 emits its utilities inside `@layer utilities`, and unlayered CSS beats
+ * any layered rule whatever its specificity. This file joins the same layer so, as before the
+ * upgrade, specificity and source order decide between these rules and utility classes. The
+ * layer order is restated first because a document orders layers by first mention, and this
+ * file may load before index.css.
+ */
+@layer theme, base, components, utilities;
+
+@layer utilities {
+  .erp-mobile-scroll-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .erp-mobile-scroll-tabs > * {
+    min-width: max-content;
+  }
+
+  /* Edge fades for strips that can scroll live in mobile-browser-compat.css (data-scroll-overflow). */
+
+  @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+    .erp-mobile-touch-target {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    /* Button min-width lives in mobile-touch-controls.css (every shell). */
+  }
+
+  /* Checkbox, radio and switch touch sizing lives in mobile-touch-controls.css (every shell). */
+
+  /* The single-column col-span-2 fix lives in mobile-touch-controls.css (every shell). */
+
+  /*
+   * Settings follows the same one-row pill design as every other module.
+   * Long labels stay intact; the existing horizontal scroll strip and its
+   * overflow fade indicate additional tabs on small or landscape phones.
+   */
+
+  /* Page forms: the closing button-only row with a submit action spans the width on phones. */
+  @media (max-width: 639px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+    #main-content form > div:last-child:has(> button[type="submit"]):not(:has(> :not(button, a))) {
+      display: grid;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      gap: 0.5rem;
+    }
+  }
+
+  /* The Arabic 12px floor lives in mobile-touch-controls.css (every shell). */
+
+  /* Shared page-header navigation and actions are screen controls, not report content. */
+  @media print {
+    [data-testid="page-header"] > nav,
+    [data-testid="page-header-actions"] {
+      display: none;
+    }
+  }
+
+  /* Voucher forms pin their Save bar to the bottom of the workspace on phones. Focus and
+   scroll-into-view (tapping an entry, the keyboard's Next) keep the target above the bar. */
+  @media (max-width: 639px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+    #main-content:has([data-voucher-sticky-actions]) {
+      scroll-padding-bottom: 10rem;
+    }
+  }
+}

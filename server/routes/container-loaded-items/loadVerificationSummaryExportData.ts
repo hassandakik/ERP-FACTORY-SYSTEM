@@ -1,0 +1,130 @@
+// Extracted from ./summary.ts
+import type { Request, Response } from "express";
+import { eq, and, sql } from "drizzle-orm";
+import { db } from "../../db";
+import { parseId, parseOptionalId } from "../../lib/parseId";
+import { buildAliasMap } from "../helpers/proformaBarcodeHelpers";
+import {
+  containers,
+  suppliers,
+  supplierProformaLines,
+  supplierProformas,
+} from "@shared/schema";
+import { verifyContainerOwnership } from "./_helpers";
+import { readVerificationLoadedItems } from "../../services/containers/containerItemsSource";
+import { compareProformaToLoaded } from "./verificationComparison";
+import { apiError } from "@shared/i18n/serverMessages";
+
+const EXPORT_STATUS = {
+  LOADED_NOT_IN_PROFORMA: "NOT REQUESTED",
+  MISSING_FROM_LOADED: "MISSING",
+  OVER_LOADED: "OVERLOADED",
+  UNDER_LOADED: "SHORT",
+  MATCH: "OK",
+} as const;
+
+export async function loadVerificationSummaryExportData(req: Request, res: Response) {
+  const companyId = req.session.currentCompanyId;
+  if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
+  const supplierId = parseId(req.params.supplierId);
+  if (supplierId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
+  const containerId = parseId(req.params.containerId);
+  if (containerId === null) return { done: true as const, value: res.status(400).json({ message: "Invalid id" }) };
+  const proformaId = parseOptionalId(req.query.proformaId);
+  if (!proformaId) return { done: true as const, value: res.status(400).json({ message: "proformaId required" }) };
+
+  if (!(await verifyContainerOwnership(containerId, companyId)))
+    return { done: true as const, value: res.status(403).json({ message: "Access denied" }) };
+
+  const [proforma] = await db
+    .select()
+    .from(supplierProformas)
+    .where(
+      and(
+        eq(supplierProformas.id, proformaId),
+        sql`(${supplierProformas.companyId} = ${companyId} OR (${supplierProformas.destinationCompanyId} = ${companyId} AND EXISTS (SELECT 1 FROM companies child WHERE child.id = ${companyId} AND child.parent_company_id = ${supplierProformas.companyId})))`
+      )
+    );
+  if (!proforma) return { done: true as const, value: res.status(404).json(apiError("PROFORMA_NOT_FOUND")) };
+
+  const [container] = await db.select().from(containers).where(eq(containers.id, containerId));
+  const [supplier] = await db.select().from(suppliers).where(eq(suppliers.id, supplierId));
+
+  const proformaLinesList = await db
+    .select()
+    .from(supplierProformaLines)
+    .where(eq(supplierProformaLines.proformaId, proformaId));
+  const loadedItemsList = await readVerificationLoadedItems(containerId, companyId);
+
+  const { map: aliasMap, names: stockItemNames } = await buildAliasMap(companyId);
+
+  const comparison = compareProformaToLoaded({
+    proformaLines: proformaLinesList,
+    loadedItems: loadedItemsList,
+    aliasMap,
+    stockItemNames,
+  });
+
+  const overloaded = [];
+  const lessLoaded = [];
+  const notRequested = [];
+  const priceDiffs = [];
+  const fullComparison = [];
+
+  for (const row of comparison) {
+    const { barcode, itemName, expectedQty, loadedQty, expectedWeightTotal, loadedWeightTotal } = row;
+    const expPrice = row.expectedPricePerBale;
+    const loadPrice = row.loadedPricePerBale;
+    const expWeight = row.expectedWeightPerBale;
+    const loadWeight = row.loadedWeightPerBale || expWeight;
+    const loadedValueTotal = row.loadedTotalValue;
+    const expectedValueTotal = row.expectedTotalValue;
+    const qtyDiff = loadedQty - expectedQty;
+
+    const status = EXPORT_STATUS[row.statusQty];
+
+    fullComparison.push({
+      barcode,
+      itemName,
+      expectedQty,
+      loadedQty,
+      qtyDiff,
+      expPrice,
+      loadPrice,
+      priceDiff: row.priceDiffPerBale,
+      expWeight,
+      loadWeight,
+      expectedWeightTotal,
+      loadedWeightTotal,
+      expectedValueTotal,
+      loadedValueTotal,
+      status,
+    });
+
+    if (expectedQty === 0 && loadedQty > 0) {
+      notRequested.push({ itemName, qty: loadedQty });
+    } else if (loadedQty > expectedQty) {
+      overloaded.push({ itemName, qty: loadedQty });
+    } else if (loadedQty < expectedQty) {
+      lessLoaded.push({ itemName, qty: -(expectedQty - loadedQty) });
+    }
+    if (row.priceStatus === "PRICE_DIFF") {
+      const kgDiff =
+        expWeight && loadWeight && Math.abs(loadWeight - expWeight) >= 0.001 ? loadWeight - expWeight : null;
+      priceDiffs.push({ itemName, kgDiff, itemPriceDiff: row.priceDiffPerBale });
+    }
+  }
+  return {
+    done: false as const,
+    supplierId,
+    containerId,
+    proforma,
+    container,
+    supplier,
+    overloaded,
+    lessLoaded,
+    notRequested,
+    priceDiffs,
+    fullComparison,
+  };
+}

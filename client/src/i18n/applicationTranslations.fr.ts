@@ -276,7 +276,8 @@ export const applicationFrenchTranslations = {
   "offline.legacy.markReentered": "Marquer comme ressaisi",
   "offline.legacy.notRecorded":
     "Votre choix n'a pas pu être enregistré. Rien n'a changé ; réessayez une fois connecté.",
-  "offline.coldStart.banner": "Les données enregistrées sont en lecture seule. Reconnectez-vous pour les modifier.",
+  "offline.coldStart.banner":
+    "Hors ligne : les saisies possibles hors ligne sont enregistrées sur cet ordinateur et envoyées au retour de la connexion",
   "offline.coldStart.until": "Les données en cache restent consultables jusqu'au",
   "export.download.empty": "Le serveur a renvoyé un export vide (0 octet). Veuillez réessayer ou contacter le support.",
   "export.download.invalidPdf": "Le serveur n’a pas retourné de fichier PDF. Veuillez réessayer.",

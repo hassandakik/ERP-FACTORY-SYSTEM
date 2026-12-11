@@ -1,0 +1,1 @@
+export { InlineRoleEditor } from "./InlineRoleEditorView";

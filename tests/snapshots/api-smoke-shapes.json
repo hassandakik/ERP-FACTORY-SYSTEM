@@ -1,0 +1,2698 @@
+{
+  "description": "Status and response structure for every swept GET endpoint, with values removed. The sweep proves a handler still answers; this proves it still answers with the same contract - a dropped field or a route that starts refusing permission is invisible to a non-5xx check. Scalar leaves are collapsed and empty arrays match populated ones, so only structural change fails.",
+  "regenerate": "UPDATE_API_SMOKE_SHAPES=1 npm run test:smoke-sweep",
+  "unstable": [
+    "/api/erp/rental/linked-rent-control",
+    "/api/reports/net-position-monthly-excel",
+    "/api/reports/net-profit-excel",
+    "/api/stats/group-net-position-excel",
+    "/api/stats/net-position-excel"
+  ],
+  "skippedFailing": [],
+  "routes": {
+    "/api/accounting/account-types/normalization": {
+      "status": 200,
+      "shape": "{fixable:[],unknown:[]}"
+    },
+    "/api/accounting/cash-bank/accounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/cash-bank/statements": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/consolidation/companies": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/consolidation/report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/consolidation/transfers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/erp-inventory/audit": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/erp-inventory/readiness": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/factory-production/audit": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/fiscal-review/audit": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/fiscal-review/equity-accounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/fiscal-review/history": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/fiscal-review/policy": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/fiscal-review/readiness": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/history/erp-stock": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/history/report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/integrity": {
+      "status": 200,
+      "shape": "{checks:[{amount:scalar,count:scalar,explanation:scalar,key:scalar,samples:[],status:scalar}],companyId:scalar,generatedAt:scalar,status:scalar,trialBalance:{balanced:scalar,differenceComponents:{openingBalances:scalar,otherUnbalancedVouchers:scalar,singleSidedStockVouchers:scalar},unexplainedDifference:scalar}}"
+    },
+    "/api/accounting/legacy-equity-plug/plan": {
+      "status": 200,
+      "shape": "{blockers:[scalar],companyId:scalar,liveImportCycleDifference:scalar,planHash:scalar,settingKey:scalar,stored:scalar,storedValue:scalar}"
+    },
+    "/api/accounting/monetary-fx/cash-bank": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/monetary-fx/manual-revaluation/preflight": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/monetary-fx/manual-revaluation/verify": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/monetary-fx/rate": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/monetary-fx/rates": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/monetary-fx/realized": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/monetary-fx/sales-net-position/reconciliation": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/open-items": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/open-items/rentals": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/perpetual-inventory/opening-plan": {
+      "status": 200,
+      "shape": "{alreadyApplied:scalar,companyId:scalar,effectiveFrom:scalar,erpStock:{otherValues:scalar,shortageValue:scalar,stockInHand:scalar,subLedgerTotal:scalar},factoryGoodsInTransit:[],goodsInTransitPurchaseOrderIds:[],journalDate:scalar,lines:[{accountCode:scalar,amount:scalar,basis:scalar,ledgerBalance:scalar,target:scalar}],postingReady:scalar,soldNotInvoiced:{bales:scalar,cost:scalar},supplierPartner:scalar,total:scalar,unvalued:[]}"
+    },
+    "/api/accounting/perpetual-inventory/readiness": {
+      "status": 200,
+      "shape": "{anomalousValues:{rows:scalar,value:scalar},blockers:[{code:scalar,count:scalar,message:scalar,value:scalar}],companyId:scalar,cutover:scalar,documentsOnOrAfterCutover:{factoryReceipts:scalar,offloads:scalar,stockMovements:scalar,vouchers:scalar},effectiveFrom:scalar,generatedAt:scalar,importedAtSpreadsheetCost:{bales:scalar,rawStock:scalar,rows:[],value:scalar},legacyFxLines:{repairable:scalar,unrepaired:scalar,withoutDatedRate:scalar},noMixCataloguePricedBales:{baleIds:[],cost:scalar,count:scalar},openMixesWithoutUsdRate:scalar,openingPlan:{lines:scalar,total:scalar,unvalued:scalar},orphanedStock:{locations:scalar,rows:scalar,value:scalar},postingReady:scalar,ready:scalar,reconciliation:scalar,retailInventory:scalar,supplierPartner:scalar,unpostedFactoryInvoices:scalar,unvaluedFactoryRows:{bales:scalar,mixes:scalar,rawStock:scalar}}"
+    },
+    "/api/accounting/perpetual-inventory/readiness-resolution": {
+      "status": 200,
+      "shape": "{anomalies:[],companyId:scalar,date:scalar,orphanedLocations:[],perpetual:scalar,planHash:scalar,totals:{anomalousRows:scalar,anomalousValue:scalar,orphanedLocations:scalar,orphanedRows:scalar,orphanedValue:scalar}}"
+    },
+    "/api/accounting/perpetual-inventory/reconciliation": {
+      "status": 200,
+      "shape": "{asOf:scalar,companyId:scalar,cutover:scalar,lines:[{accountCode:scalar,asOfBasis:scalar,basis:scalar,difference:scalar,ledger:scalar,subLedger:scalar}],reconciled:scalar,supplierPartner:scalar,unpostedFactoryInvoices:[]}"
+    },
+    "/api/accounting/perpetual-inventory/unposted-factory-invoices": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/accounting/rentals/contracts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/rollout/policy": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/rollout/readiness": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/statements/professional": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/stock-adjustment-inventory-mirror-reversal/plan": {
+      "status": 200,
+      "shape": "{alreadyReversed:[],blockers:[scalar],companyId:scalar,offsetAccount:{action:scalar,code:scalar,id:scalar},override:{allowNonSupplierPartner:scalar,reason:scalar},planHash:scalar,skipped:[],supplierPartner:scalar,total:{inventoryCredit:scalar,inventoryDebit:scalar,lines:scalar,vouchers:scalar},voucherDate:scalar,vouchers:[]}"
+    },
+    "/api/accounting/stock-adjustment-inventory-side/plan": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounting/system-accounts": {
+      "status": 200,
+      "shape": "{definitions:[{accountType:scalar,code:scalar,name:scalar,purpose:scalar,required:scalar}],statuses:[{code:scalar,state:scalar}]}"
+    },
+    "/api/accounting/trial-balance": {
+      "status": 200,
+      "shape": "{asOf:scalar,balanced:scalar,companyId:scalar,differenceComponents:{openingBalances:scalar,otherUnbalancedVouchers:scalar,singleSidedStockVouchers:scalar},openingSidesAssumed:scalar,rows:[],totals:{closingCredit:scalar,closingDebit:scalar,openingCredit:scalar,openingDebit:scalar,periodCredit:scalar,periodDebit:scalar},unexplainedDifference:scalar}"
+    },
+    "/api/accounting/unified-dashboard": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounts/all": {
+      "status": 200,
+      "shape": "{accounts:[{accountId:scalar,accountType:scalar,active:scalar,balance:scalar,balanceSide:scalar,code:scalar,currencyRevalued:scalar,currentTranslatedUsd:scalar,historicalBalanceUsd:scalar,id:scalar,name:scalar,nativeBalancesByCurrency:{…},openingBalance:scalar,openingBalanceSide:scalar,parentId:scalar,subType:scalar,type:scalar}],allPosted:scalar,asOfDate:scalar}"
+    },
+    "/api/accounts/all-ledger": {
+      "status": 200,
+      "shape": "[{accountId:scalar,balance:scalar,code:scalar,id:scalar,name:scalar}]"
+    },
+    "/api/accounts/display-layout": {
+      "status": 200,
+      "shape": "{nodes:[{key:scalar,name:scalar,order:scalar,parentKey:scalar,type:scalar}]}"
+    },
+    "/api/accounts/multi-currency/cash-bank-revaluation": {
+      "status": 200,
+      "shape": "{accounts:[{accountKind:scalar,accountType:scalar,code:scalar,currentCfaPerUsd:scalar,currentRateMissing:scalar,currentTranslatedBaseBalance:scalar,currentZmwPerUsd:scalar,historicalBaseBalance:scalar,id:scalar,linkedLedgerId:scalar,name:scalar,nativeBalancesByCurrency:{…},openingBalanceCurrencyUnresolved:scalar,totalsProvisional:scalar,translationDifference:scalar,unresolvedLegacyEntryCount:scalar,unresolvedLegacyNetRaw:scalar,unresolvedOpeningBalanceRaw:scalar,unresolvedTranslationCurrencies:[]}],currentCfaPerUsd:scalar,currentZmwPerUsd:scalar,unresolvedAccountCount:scalar}"
+    },
+    "/api/accounts/multi-currency/fx-activity": {
+      "status": 200,
+      "shape": "{companyId:scalar,entries:[],mode:scalar,notes:[scalar],truncated:scalar}"
+    },
+    "/api/accounts/multi-currency/monetary-valuation": {
+      "status": 200,
+      "shape": "{accounts:[{accountKey:scalar,accountKind:scalar,bookClosingUsd:scalar,category:scalar,code:scalar,currentTranslatedUsd:scalar,deleted:scalar,eligibility:scalar,historicalBaseUsd:scalar,id:scalar,linkedLedgerId:scalar,name:scalar,nativeBalancesByCurrency:{…},openingBookMismatch:scalar,provisional:scalar,translationDifferenceUsd:scalar,unresolvedCurrencies:[],unresolvedEntryCount:scalar,unresolvedOpening:scalar}],baseCurrency:scalar,bookBalancesModified:scalar,businessDate:scalar,companyId:scalar,eligibleAccountCount:scalar,excludedLedgerAndPartyCounts:{customerLinkedLedgerMasters:scalar,excludedMasters:scalar},fxVouchersPosted:scalar,needsReviewCount:scalar,rateErrorsByCurrency:{},rates:[],unresolvedAccountCount:scalar,valuationMode:scalar}"
+    },
+    "/api/accounts/multi-currency/rates-as-of": {
+      "status": 400,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/accounts/multi-currency/readiness": {
+      "status": 200,
+      "shape": "{asOfDate:scalar,legacyCompatibilityMode:scalar,ready:scalar,sampleVoucherIds:[],unresolvedBankOpeningCount:scalar,unresolvedCustomerOpeningCount:scalar,unresolvedEmployeeOpeningCount:scalar,unresolvedEntryCount:scalar,unresolvedFixedAssetCount:scalar,unresolvedLedgerOpeningCount:scalar,unresolvedSupplierOpeningCount:scalar,unresolvedVoucherCount:scalar}"
+    },
+    "/api/accounts/multi-currency/unresolved-openings": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/accounts/payables": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/accounts/voucher-sidebar": {
+      "status": 200,
+      "shape": "[{balance:scalar,code:scalar,id:scalar,name:scalar,type:scalar}]"
+    },
+    "/api/admin/containers-for-diagnostics": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/admin/convergence-reconciliation": {
+      "status": 200,
+      "shape": "{accountingSnapshots:scalar,clean:scalar,companyId:scalar,discrepancies:[],stockSnapshots:scalar}"
+    },
+    "/api/admin/deployment-diagnostics": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/admin/legacy-employee-accounts": {
+      "status": 200,
+      "shape": "{accounts:[],activeCount:scalar,totalCount:scalar,withEntriesCount:scalar}"
+    },
+    "/api/admin/operational-monitoring": {
+      "status": 200,
+      "shape": "{alerts:[],buildVersion:scalar,events:{byCode:[],counts:{bandwidth:scalar,error:scalar,integrity:scalar},recent:[],severityCounts:{critical:scalar,info:scalar,warning:scalar}},generatedAt:scalar,metrics:{bandwidth:{apiEndpointCount:scalar,budgets:{…},endpointCount:scalar,generatedAt:scalar,ranked:[],staticAssetCount:scalar,staticAssets:[],totalApiResponseBytes:scalar,totalStaticAssetResponseBytes:scalar,violations:[],windowMs:scalar},databasePool:{active:scalar,idle:scalar,max:scalar,total:scalar,utilizationPercent:scalar,waiting:scalar},operationalEvents:{byCode:[],counts:{…},recent:[],severityCounts:{…}},process:{memoryMb:{…},nodeEnv:scalar,startedAt:scalar,uptimeSeconds:scalar},requests:{active:scalar,averageDurationMs:scalar,clientAbort:scalar,clientAbortPercent:scalar,clientError:scalar,completed:scalar,database:{…},durationBuckets:{…},expectedClientResponse:scalar,maxDurationMs:scalar,measuredCompleted:scalar,serverError:scalar,serverErrorPercent:scalar,slow:scalar,slowPercent:scalar,slowRequestThresholdMs:scalar,slowRequestThresholdsMs:{…},streamClosed:scalar,success:scalar,total:scalar},status:scalar,timestamp:scalar},readMicrocache:{blanketInvalidations:scalar,bytes:scalar,coalesced:scalar,entries:scalar,evictions:scalar,hits:scalar,invalidatedEntries:scalar,invalidations:scalar,misses:scalar,revalidated:scalar,stores:scalar,targetedInvalidations:scalar},status:scalar,summary:{activeRequests:scalar,databasePoolUtilizationPercent:scalar,databasePoolWaiting:scalar,heapUsedMb:scalar,recentCriticalEvents:scalar,serverErrorPercent:scalar,slowRequestPercent:scalar,uptimeSeconds:scalar},thresholds:{databasePoolWaitingWarning:scalar,heapUsedMbCritical:scalar,heapUsedMbWarning:scalar,recentCriticalEventsWarning:scalar,serverErrorPercentCritical:scalar,serverErrorPercentWarning:scalar,slowRequestPercentCritical:scalar,slowRequestPercentWarning:scalar}}"
+    },
+    "/api/admin/orphaned-pos-sales": {
+      "status": 200,
+      "shape": "{count:scalar,explanation:scalar,totalImpact:scalar,vouchers:[]}"
+    },
+    "/api/admin/schema-check": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/admin/security-anomalies": {
+      "status": 200,
+      "shape": "{anomalies:[],companyId:scalar,eventCount:scalar,generatedAt:scalar,windowMs:scalar}"
+    },
+    "/api/admin/security-permissions/catalog": {
+      "status": 200,
+      "shape": "{permissions:[scalar]}"
+    },
+    "/api/agent-accounts": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/ai-agent/tasks": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/ai-import/corrections": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/approvals": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/approvals/my": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/audit-log": {
+      "status": 200,
+      "shape": "{knownModules:[],logs:[],total:scalar,totalPages:scalar}"
+    },
+    "/api/audit-log/overview": {
+      "status": 200,
+      "shape": "{actions:[],activeUsers:scalar,companyId:scalar,diagnostics:{alerts:{cooldownMs:scalar,enabled:scalar,minimumSeverity:scalar,timeoutMs:scalar,webhookConfigured:scalar},logger:{format:scalar,level:scalar,redactionEnabled:scalar,renderDetected:scalar},operationalEvents:{byCode:[],counts:{…},recent:[],severityCounts:{…}}},latest:[],modules:[],total:scalar,users:[],windowDays:scalar}"
+    },
+    "/api/auth/me": {
+      "status": 200,
+      "shape": "{assignedLocationId:scalar,canAccessCustomers:scalar,canDeleteRecords:scalar,canSellNegativeStock:scalar,cashAccountId:scalar,currentCompanyId:scalar,currentLocationId:scalar,currentPOSStation:scalar,currentRole:scalar,daybookEditDays:scalar,id:scalar,posStation:scalar,posViewOnly:scalar,role:scalar,username:scalar}"
+    },
+    "/api/auth/passkey/list": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/auth/session-company": {
+      "status": 200,
+      "shape": "{companyId:scalar,companyRevision:scalar}"
+    },
+    "/api/bale-product-categories": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/bale-products": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/bale-transfers": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/bales": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/bank-accounts": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/bank-accounts/revaluation": {
+      "status": 200,
+      "shape": "{accounts:[{accountKind:scalar,accountType:scalar,code:scalar,currentCfaPerUsd:scalar,currentRateMissing:scalar,currentTranslatedBaseBalance:scalar,currentZmwPerUsd:scalar,historicalBaseBalance:scalar,id:scalar,linkedLedgerId:scalar,name:scalar,nativeBalancesByCurrency:{…},openingBalanceCurrencyUnresolved:scalar,totalsProvisional:scalar,translationDifference:scalar,unresolvedLegacyEntryCount:scalar,unresolvedLegacyNetRaw:scalar,unresolvedOpeningBalanceRaw:scalar,unresolvedTranslationCurrencies:[]}],currentCfaPerUsd:scalar,currentZmwPerUsd:scalar,unresolvedAccountCount:scalar}"
+    },
+    "/api/business-alerts": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/business-alerts/summary": {
+      "status": 200,
+      "shape": "{critical:scalar,info:scalar,warning:scalar}"
+    },
+    "/api/chat/unread-count": {
+      "status": 200,
+      "shape": "{count:scalar}"
+    },
+    "/api/chat/users": {
+      "status": 200,
+      "shape": "[{active:scalar,hasMessages:scalar,id:scalar,isOnline:scalar,lastSeen:scalar,unreadCount:scalar,username:scalar}]"
+    },
+    "/api/chatbot/alerts": {
+      "status": 200,
+      "shape": "{lowStock:[],openPOs:[],overdueCustomers:[],pendingPayrolls:[],receivablesNotInLedger:scalar}"
+    },
+    "/api/chatbot/all-history": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/chatbot/github-settings": {
+      "status": 200,
+      "shape": "{configured:scalar,hasToken:scalar,repoUrl:scalar}"
+    },
+    "/api/chatbot/last-transaction": {
+      "status": 200,
+      "shape": "{found:scalar}"
+    },
+    "/api/chatbot/my-sessions": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/chatbot/patch-history": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/chatbot/search": {
+      "status": 200,
+      "shape": "{results:[]}"
+    },
+    "/api/chatbot/status": {
+      "status": 200,
+      "shape": "{enabled:scalar,hasApiKey:scalar,isAdminOrOwner:scalar,providerName:scalar,selectedProvider:scalar}"
+    },
+    "/api/companies": {
+      "status": 200,
+      "shape": "[{active:scalar,baseCurrency:scalar,code:scalar,companyType:scalar,createdAt:scalar,displayCurrency:scalar,id:scalar,name:scalar,parentCompanyId:scalar,rentalBillingDefault:scalar,transferWaGroupChatId:scalar}]"
+    },
+    "/api/company-settings": {
+      "status": 200,
+      "shape": "{companyId:scalar}"
+    },
+    "/api/container-sales": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/container-tracking/bulk-progress": {
+      "status": 200,
+      "shape": "{completedAt:scalar,current:scalar,processed:scalar,running:scalar,startedAt:scalar,total:scalar}"
+    },
+    "/api/container-tracking/status": {
+      "status": 200,
+      "shape": "{cmaPublicEnabled:scalar,configured:scalar,directProviders:[scalar],fallbackProvider:scalar,httpScraperAvailable:scalar,maerskConfigured:scalar,maerskPublicEnabled:scalar,parcelsAppConfigured:scalar,parcelsAppMonthlyLimit:scalar,parcelsAppNextResetDate:scalar,parcelsAppQuotaExhausted:scalar,parcelsAppRemaining:scalar,parcelsAppUsageThisMonth:scalar,publicProvidersEnabled:scalar,schedulerDailyBudget:scalar,schedulerPerRunBudget:scalar,schedulerRemainingDays:scalar,scraperAvailable:scalar,scraperStatus:scalar,seventeenTrackConfigured:scalar,seventeenTrackMonthlyLimit:scalar,seventeenTrackQuotaExhausted:scalar,seventeenTrackRemaining:scalar,seventeenTrackUsageThisMonth:scalar}"
+    },
+    "/api/containers": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/containers/active": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/containers/eta-tracking-summary": {
+      "status": 200,
+      "shape": "{byStatus:{},configured:scalar,eligibleContainers:scalar,refreshWindowHours:scalar,supportedCarriers:[scalar]}"
+    },
+    "/api/containers/otw-items": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/containers/sold": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/cost-centers": {
+      "status": 200,
+      "shape": "{costCenters:[]}"
+    },
+    "/api/cost-centers/automation/accounts": {
+      "status": 200,
+      "shape": "{accounts:[]}"
+    },
+    "/api/cost-centers/automation/failures": {
+      "status": 200,
+      "shape": "{failures:[]}"
+    },
+    "/api/cost-centers/automation/rules": {
+      "status": 200,
+      "shape": "{rules:[]}"
+    },
+    "/api/cost-centers/budgets": {
+      "status": 200,
+      "shape": "{budgets:[]}"
+    },
+    "/api/cost-centers/historical/batches": {
+      "status": 200,
+      "shape": "{batches:[]}"
+    },
+    "/api/cost-centers/historical/reconciliation": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/cost-centers/release-readiness": {
+      "status": 200,
+      "shape": "{companyId:scalar,migrationTagsInRequiredOrder:[scalar],missingFunctions:[],missingTriggers:[],structuralReady:scalar,tables:[{exists:scalar,forceRls:scalar,name:scalar,rlsEnabled:scalar}],warning:scalar}"
+    },
+    "/api/cost-centers/reports/activity": {
+      "status": 200,
+      "shape": "{activity:[],limit:scalar,offset:scalar}"
+    },
+    "/api/cost-centers/reports/consolidated": {
+      "status": 200,
+      "shape": "{accounts:[],centers:[],companyIds:[scalar],currency:scalar,departments:[],months:[],period:{budgetBasis:scalar,from:scalar,to:scalar},scope:scalar,totals:{budget:scalar,entries:scalar,expense:scalar,inventoryCost:scalar,recognizedExpense:scalar,unallocated:scalar,unallocatedApplicable:scalar,variance:scalar}}"
+    },
+    "/api/cost-centers/reports/consolidated/activity": {
+      "status": 200,
+      "shape": "{activity:[],limit:scalar,offset:scalar}"
+    },
+    "/api/cost-centers/reports/summary": {
+      "status": 200,
+      "shape": "{accounts:[],centers:[],companyIds:[scalar],currency:scalar,departments:[],months:[],period:{budgetBasis:scalar,from:scalar,to:scalar},scope:scalar,totals:{budget:scalar,entries:scalar,expense:scalar,inventoryCost:scalar,recognizedExpense:scalar,unallocated:scalar,unallocatedApplicable:scalar,variance:scalar}}"
+    },
+    "/api/customers": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/customers/for-pos": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/customers/stats": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/dashboard-cash-accounts": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/dashboard-payable-accounts": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/dashboard/container-tracking": {
+      "status": 200,
+      "shape": "{byAgent:{},byLocation:{},byRoute:{},byTransporter:{},containers:[],totals:{amount:scalar,count:scalar,totalItems:scalar}}"
+    },
+    "/api/dashboard/sales-report-all": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/dashboard/sales-report-all/summary": {
+      "status": 200,
+      "shape": "{companies:[{code:scalar,name:scalar}],groups:[],totals:{configuredProfit:scalar,costProfit:scalar,itemCount:scalar,totalConfiguredCost:scalar,totalCost:scalar,totalQty:scalar,totalSales:scalar}}"
+    },
+    "/api/dashboard/sales-report-comparison": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/daybook": {
+      "status": 200,
+      "shape": "{hasNextPage:scalar,hasPreviousPage:scalar,items:[],limit:scalar,page:scalar,routineViewFiltered:scalar,summary:{active:scalar,optional:scalar,total:scalar,totalAmount:scalar},total:scalar,totalPages:scalar}"
+    },
+    "/api/deleted-items": {
+      "status": 200,
+      "shape": "{bankAccounts:[],customerOrders:[],customerProformas:[],customers:[],employees:[],factoryBaleProducts:[],factoryBales:[],factoryCategories:[],factoryContainers:[],factoryMixBatches:[],factoryRawMaterialAdjustments:[],factoryRawStock:[],ledgerAccounts:[],locations:[],orphanedPosSales:[],stockGroups:[],stockItems:[],suppliers:[],totalCount:scalar,vouchers:[]}"
+    },
+    "/api/employee-groups": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/employees": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/erp/rental/admin/legacy-prepaid-recognition/plan": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/erp/rental/auto-transfer-config": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/erp/rental/cash-accounts": {
+      "status": 200,
+      "shape": "[{accountType:scalar,active:scalar,code:scalar,companyId:scalar,createdAt:scalar,deletedAt:scalar,id:scalar,isHidden:scalar,name:scalar,openingBalance:scalar,openingBalanceBaseAmount:scalar,openingBalanceCurrency:scalar,openingBalanceHistoricalRate:scalar,openingBalanceNativeAmount:scalar,openingBalanceSide:scalar,parentId:scalar,subType:scalar}]"
+    },
+    "/api/erp/rental/payments": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/erp/rental/payments/scheduled": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/erp/rental/reconciliation": {
+      "status": 200,
+      "shape": "{balances:{landlordRentReceivable:scalar,netOutstanding:scalar,prepaidRentAllocated:scalar,tenantRentPayable:scalar,totalAccrualPayablePosted:scalar,totalAppliedAgainstDueAsOf:scalar,totalExpectedAsOf:scalar,totalPostedPaid:scalar,totalScheduledPending:scalar},counts:{A_paidAmountDrift:scalar,B_futurePosted:scalar,C_flagDrift:scalar,D_orphanAccrual:scalar,E_prematureAccrual:scalar,F_scheduledDue:scalar,G_missingPostedVoucher:scalar,H_unsettledAccrualPayment:scalar,total:scalar},mismatches:[],totalChecked:{contracts:scalar,ledgerRows:scalar,payments:scalar}}"
+    },
+    "/api/erp/rental/units": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/erp/supplier-returns/history": {
+      "status": 200,
+      "shape": "{rows:[]}"
+    },
+    "/api/erp/supplier-returns/suppliers": {
+      "status": 200,
+      "shape": "{rows:[]}"
+    },
+    "/api/exchange-rates": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/exchange-rates/check-today": {
+      "status": 200,
+      "shape": "{hasRate:scalar,latestRate:scalar,today:scalar}"
+    },
+    "/api/exchange-rates/latest": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/factory/account-display-layout": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/accounts/list": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/admin/other-charges-currency-preview": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/advance-repayments": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/advances": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/advances/reconcile/preview": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/advances/repayment-audit": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/advances/unvouchered": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/agents/accounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/agents/pinned": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/ais/health": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/alerts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/analytics/accounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/analytics/container-sales-report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/analytics/customer-order-items": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/analytics/customer-orders": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/analytics/direct-expenses": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/analytics/indirect-expenses": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/analytics/pos-summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/analytics/sales-by-customer": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/analytics/stock-summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/attendance": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/attendance/pdf": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/attendance/range": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/automatic-priority-mode": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-cost/historical-sold-audit": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-cost/recost-preview": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-import-batches": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-ledger": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-ledger/details": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-lookup": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-product-images": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-products": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-products/arabic-import/capabilities/import": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-products/generate-code": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-products/merge-stats": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-search": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-stock-count": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bale-stock-list": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bales": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bales/daily-summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bales/lookup/stock-actions/options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bales/relabel/sessions": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bales/stock-entry-history": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bales/unlinked": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/bilingual-snapshots/diagnose": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cash-accounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cashflow": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/categories": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/contacts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/container-doc-types": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/containers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/containers/account-options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/containers/eta-tracking-summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/containers/freight-status": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/automation/accounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/automation/failures": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/automation/rules": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/budgets": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/historical/batches": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/historical/reconciliation": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/release-readiness": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/reports/activity": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/reports/consolidated": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/reports/consolidated/activity": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/cost-centers/reports/summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/customer-loading/history": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/customer-loading/products": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/customer-orders": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/customer-orders/loading-list/priority-allocation-history": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/customer-orders/loading-list/priority-scan-configs": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/customer-orders/loading-list/priority-scan-route": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/customer-proformas": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/customers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/customers/deleted": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/daily-bale-scans": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/daily-bale-scans/dates": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/daily-bale-scans/produced": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/daily-report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/dashboard": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/dashboard-kpis": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/daybook": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/daybook/loading-amounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/dispatch-batches": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/dispatch-reports/summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/employee-advance-repayments": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/employee-advances": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/employee-attendance": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/employee-bonuses": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/employee-payroll-preview": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/employees": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/finalized-sale-returns/customers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/finalized-sale-returns/history": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/finalized-sale-returns/orders": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/financial-snapshot": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/french-catalog": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/fx-agent-wallets": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/fx-rates": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/ground-scan-items": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/invoice-container-tracking": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/kpis/daily": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/kpis/mixes": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/kpis/workers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/label-banners": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/label-design-colors": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/loading-agents": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/location-inventory/ref-sacs/report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/master-bales": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/master-bales/options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/mhd-view": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/mix-batches": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/mix-batches-by-date": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/mix-batches/cost-sources": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/monthly-production-matrix": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/monthly-production-matrix/bales": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/monthly-production-matrix/workers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/monthly-salary-summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/my-access": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/net-position": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/net-position/fx-activity": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/net-position/payroll-breakdown": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/non-bale-priority-items": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/payroll": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/payrolls": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pos/account-options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pos/ref-sacs/lookup": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pos/sales": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pressing-batches": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pressing-machines/corrections": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pressing-machines/me": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pressing-machines/report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pressing-machines/report/hourly-targets": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pressing-machines/report/options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pressing-machines/report/views": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/pressing-machines/report/worker-totals": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-positions": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/category-evidence": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/category-preview": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/category-rates": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/category-reviews": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/checkout": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/checkout/manual-payments": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/preview": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/settings": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/weekly-method": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/weekly-payments": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/weekly-preview": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/weekly-reconciliation": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-target-bonuses/weekly-reviews": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/production-value-report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/profitability/bales": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/profitability/containers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/raw-stock": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/raw-stock/adjustments": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/raw-stock/available-containers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/raw-stock/by-container": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/raw-stock/diagnostics/costing-integrity": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/raw-stock/diagnostics/locked-rates": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/raw-stock/fixed-production-planner": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/raw-stock/post-offload/readiness": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/raw-stock/supplier-rate/recompute-audit": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/ref-stock-transfers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/ref-stock-transfers/lost": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/ref-stock-transfers/options": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/rental/admin/legacy-prepaid-recognition/plan": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/rental/auto-transfer-config": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/rental/cash-accounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/rental/payments": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/rental/payments/scheduled": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/rental/reconciliation": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/rental/units": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/scheduled-containers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/settings": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/sheets": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/sheets-sacks": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/sheets-sacks/log": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/shipping-availability": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/shipping-container-rows": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/shipping-container-rows/available-invoices": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/staff-tracking": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/staff-tracking/production-bonuses": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/staff-tracking/production-bonuses/payment-accounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/staff-tracking/production-bonuses/payments": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/staff-tracking/production-target-defaults": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/staff-tracking/production-worker-links": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/status-builder/log": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/status-builder/sheets": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/stock-allocation": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/stock-allocation/loading-mode": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/stock-entry/in-stock": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/stock-entry/in-stock-locations": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/stock-entry/production-session": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/stock-query-report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/stock-query-report/ref-sacs": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/supplier-categories": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/supplier-fx-transfers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/supplier-payments": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/suppliers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/suppliers/fx-diagnostic": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/suppliers/score": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/suppliers/with-balances": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/transporter-accounts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/transporters": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/users": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v2/stock-allocation": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v2/stock-allocation/loading-mode": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v3/loads": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v3/proformas": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v3/stock-overview": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v5/container-plans": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v5/location-summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v5/recently-cancelled-containers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v5/stock-allocation": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v5/stock-allocation/summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/v5/unlinked-loading-orders": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/waste": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/waste-dispatch/bales": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/waste-dispatch/history": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/waste-dispatch/history-summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/waste-dispatch/scan": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/waste-dispatch/select-all": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/waste-dispatch/summary": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/weekly-report-wa-settings": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/worker-bonuses": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/worker-categories": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/worker-deductions": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/workers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/workers/amount-due": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/workers/attendance-report": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/workers/document-counts": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/workers/nationalities": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/factory/workers/with-balances": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/file-folders": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/files": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/financial/sales": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/fiscal-period/closures": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/fixed-assets": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/freight-accounts": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/git/agent-duty-summary": {
+      "status": 200,
+      "shape": "{agents:[],asOf:scalar,companyId:scalar,companyName:scalar,mode:scalar}"
+    },
+    "/api/git/agent-duty-wa-settings": {
+      "status": 200,
+      "shape": "{groups:{},hasCredentials:scalar,waEnabled:scalar}"
+    },
+    "/api/git/at-port": {
+      "status": 200,
+      "shape": "{asOf:scalar,companyId:scalar,companyName:scalar,containers:[],facets:{agents:[],companies:[],containerNumbers:[],etaDates:[],hasContainersWithNoEta:scalar,locations:[],suppliers:[],transporters:[],trucks:[]},hasMore:scalar,mode:scalar,page:scalar,pageSize:scalar,summary:{arrived:scalar,atPort:scalar,atSea:scalar,delayed:scalar,inTransit:scalar,leftDar:scalar,overdue:scalar,total:scalar,totalCost:scalar,totalTransportDuty:scalar},total:scalar,totalPages:scalar}"
+    },
+    "/api/git/containers": {
+      "status": 200,
+      "shape": "{asOf:scalar,companyId:scalar,companyName:scalar,containers:[],facets:{agents:[],companies:[],containerNumbers:[],etaDates:[],hasContainersWithNoEta:scalar,locations:[],suppliers:[],transporters:[],trucks:[]},hasMore:scalar,mode:scalar,page:scalar,pageSize:scalar,summary:{arrived:scalar,atPort:scalar,atSea:scalar,delayed:scalar,inTransit:scalar,leftDar:scalar,overdue:scalar,total:scalar,totalCost:scalar,totalTransportDuty:scalar},total:scalar,totalPages:scalar}"
+    },
+    "/api/git/containers-wa-settings": {
+      "status": 200,
+      "shape": "{groupChatId:scalar,hasCredentials:scalar,lastSentAt:scalar,scheduleEnabled:scalar,scheduleHour:scalar,waEnabled:scalar}"
+    },
+    "/api/git/summary": {
+      "status": 200,
+      "shape": "{asOf:scalar,companyId:scalar,companyName:scalar,mode:scalar,summary:{byStatus:{},delayed:scalar,docsReadyNotSent:scalar,overdue:scalar,total:scalar,withTruck:scalar,withoutTruck:scalar}}"
+    },
+    "/api/git/transfer-wa-settings": {
+      "status": 200,
+      "shape": "{companies:[{companyId:scalar,companyName:scalar,groupChatId:scalar}],hasCredentials:scalar,waEnabled:scalar}"
+    },
+    "/api/git/truck-location": {
+      "status": 200,
+      "shape": "{asOf:scalar,companyId:scalar,companyName:scalar,containers:[],facets:{agents:[],companies:[],containerNumbers:[],etaDates:[],hasContainersWithNoEta:scalar,locations:[],suppliers:[],transporters:[],trucks:[]},hasMore:scalar,mode:scalar,page:scalar,pageSize:scalar,summary:{arrived:scalar,atPort:scalar,atSea:scalar,delayed:scalar,inTransit:scalar,leftDar:scalar,overdue:scalar,total:scalar,totalCost:scalar,totalTransportDuty:scalar},total:scalar,totalPages:scalar}"
+    },
+    "/api/global/transactions": {
+      "status": 200,
+      "shape": "{companies:[{id:scalar,name:scalar}],page:scalar,summary:[],total:scalar,totalPages:scalar,vouchers:[]}"
+    },
+    "/api/global/transactions/voucher-types": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/golden-coast/accounting/phase1/accounts": {
+      "status": 400,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/health": {
+      "status": 200,
+      "shape": "{ok:scalar,ts:scalar}"
+    },
+    "/api/insurance/admin/journal-direction/plan": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/insurance/members": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/inter-company-transfers": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/intercompany-container-trading/daybook-linked-vouchers": {
+      "status": 422,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/intercompany-container-trading/existing-po-review": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/intercompany-container-trading/lifecycle": {
+      "status": 200,
+      "shape": "{inventoryAccounts:[],locations:[{id:scalar,name:scalar}],trades:[]}"
+    },
+    "/api/intercompany-container-trading/linked-trades": {
+      "status": 200,
+      "shape": "{trades:[]}"
+    },
+    "/api/intercompany-container-trading/payments/relationships": {
+      "status": 200,
+      "shape": "{relationships:[]}"
+    },
+    "/api/intercompany-container-trading/setup": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/intercompany-container-trading/supplier-history": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/intercompany-container-trading/supplier-parent-review": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/intercompany-container-trading/trades": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/intercompany-links": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/intercompany-pos-config": {
+      "status": 200,
+      "shape": "scalar"
+    },
+    "/api/intercompany-pos-config/dest-accounts": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/intercompany-requests": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/intercompany-requests/pending-count": {
+      "status": 200,
+      "shape": "{count:scalar}"
+    },
+    "/api/inventory": {
+      "status": 200,
+      "shape": "{data:[{averageRate:scalar,categoryId:scalar,categoryName:scalar,inventoryId:scalar,lastUpdated:scalar,locationCode:scalar,locationId:scalar,locationName:scalar,quantity:scalar,stockGroupCode:scalar,stockGroupId:scalar,stockGroupName:scalar,stockItemCode:scalar,stockItemId:scalar,stockItemName:scalar,stockItemUom:scalar,totalValue:scalar}],page:scalar,pageSize:scalar,total:scalar,totalPages:scalar}"
+    },
+    "/api/inventory/movement": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/inventory/movement/drill": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/inventory/negative": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/inventory/reconcile": {
+      "status": 200,
+      "shape": "{issues:[],summary:{criticalIssues:scalar,errorIssues:scalar,infoIssues:scalar,issueCount:scalar,totalInventoryValue:scalar,totalLocations:scalar,totalRecords:scalar,totalStockItems:scalar,warningIssues:scalar}}"
+    },
+    "/api/language-preference": {
+      "status": 200,
+      "shape": "{preferredLanguage:scalar}"
+    },
+    "/api/ledger-accounts": {
+      "status": 200,
+      "shape": "[{accountType:scalar,active:scalar,code:scalar,companyId:scalar,createdAt:scalar,deletedAt:scalar,id:scalar,isHidden:scalar,name:scalar,openingBalance:scalar,openingBalanceBaseAmount:scalar,openingBalanceCurrency:scalar,openingBalanceHistoricalRate:scalar,openingBalanceNativeAmount:scalar,openingBalanceSide:scalar,parentId:scalar,subType:scalar}]"
+    },
+    "/api/ledger-accounts/empty": {
+      "status": 200,
+      "shape": "[{accountType:scalar,active:scalar,code:scalar,companyId:scalar,createdAt:scalar,deletedAt:scalar,id:scalar,isHidden:scalar,name:scalar,openingBalance:scalar,openingBalanceBaseAmount:scalar,openingBalanceCurrency:scalar,openingBalanceHistoricalRate:scalar,openingBalanceNativeAmount:scalar,openingBalanceSide:scalar,parentId:scalar,subType:scalar}]"
+    },
+    "/api/ledger-accounts/parent-groups": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/live-spreadsheets": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/location-inventory/whatsapp/capability": {
+      "status": 200,
+      "shape": "{canManage:scalar}"
+    },
+    "/api/location-inventory/whatsapp/cost-capability": {
+      "status": 200,
+      "shape": "{canSendWithCost:scalar}"
+    },
+    "/api/location-inventory/whatsapp/groups": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/location-price-groups": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/location-summary": {
+      "status": 200,
+      "shape": "{asOfDate:scalar,grandTotals:{},stockGroups:[]}"
+    },
+    "/api/locations": {
+      "status": 200,
+      "shape": "[{active:scalar,city:scalar,code:scalar,companyId:scalar,country:scalar,createdAt:scalar,deletedAt:scalar,id:scalar,name:scalar,state:scalar,supplierPartnerPayableDeductionPerQty:scalar,transferWaGroupChatId:scalar,whatsappGroupChatId:scalar,whatsappGroupName:scalar,whatsappStockReportsEnabled:scalar}]"
+    },
+    "/api/login-history": {
+      "status": 200,
+      "shape": "[{city:scalar,companyId:scalar,companyName:scalar,country:scalar,id:scalar,ipAddress:scalar,loginAt:scalar,userAgent:scalar,userId:scalar,username:scalar}]"
+    },
+    "/api/mix-batches": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/my-erp-pages": {
+      "status": 200,
+      "shape": "{fullAccess:scalar,hiddenErpCostFields:[],pageKeys:[scalar]}"
+    },
+    "/api/my-locations": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/my-permissions": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/notification-rules": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/notification-users": {
+      "status": 200,
+      "shape": "[{id:scalar,username:scalar}]"
+    },
+    "/api/notifications": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/notifications/push/config": {
+      "status": 200,
+      "shape": "{enabled:scalar,publicKey:scalar}"
+    },
+    "/api/notifications/push/devices": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/notifications/push/preferences": {
+      "status": 200,
+      "shape": "{muteAll:scalar,muteErp:scalar,muteFactory:scalar}"
+    },
+    "/api/notifications/unread-count": {
+      "status": 200,
+      "shape": "{count:scalar}"
+    },
+    "/api/offline/pc-sync/changes": {
+      "status": 404,
+      "shape": "{code:scalar}"
+    },
+    "/api/offline/pc-sync/negative-stock-flags": {
+      "status": 404,
+      "shape": "{code:scalar}"
+    },
+    "/api/offline/pc-sync/snapshot": {
+      "status": 404,
+      "shape": "{code:scalar}"
+    },
+    "/api/offline/pc-sync/snapshot/start": {
+      "status": 404,
+      "shape": "{code:scalar}"
+    },
+    "/api/offload-item-search": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/offloads": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/orphaned-records": {
+      "status": 200,
+      "shape": "{orphanedVouchers:[],unbalancedVouchers:[]}"
+    },
+    "/api/payroll/bonus-locations": {
+      "status": 200,
+      "shape": "{locations:[{companyId:scalar,companyName:scalar,hasSales:scalar,id:scalar,name:scalar}]}"
+    },
+    "/api/payroll/employees-with-balances": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/payroll/runs": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/payroll/runs/diagnostic": {
+      "status": 200,
+      "shape": "{companyId:scalar,paidRuns:scalar,runs:[],salaryExpenseAccount:scalar,totalRuns:scalar}"
+    },
+    "/api/payroll/sales-summary": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/payroll/worker-deductions": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/payroll/worker-payments-summary": {
+      "status": 200,
+      "shape": "{grandTotal:scalar,workerPayments:[]}"
+    },
+    "/api/pending-barcodes": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/permissions-v2/activation": {
+      "status": 200,
+      "shape": "{activationAuthorized:scalar,available:scalar,companyId:scalar,enforced:scalar,enforcementEnabled:scalar,mode:scalar,revision:scalar}"
+    },
+    "/api/permissions-v2/audit": {
+      "status": 200,
+      "shape": "{companyId:scalar,records:[]}"
+    },
+    "/api/permissions-v2/catalog": {
+      "status": 200,
+      "shape": "{actions:[scalar],companyId:scalar,createOnlyAssignable:scalar,editableRoles:[scalar],enforced:scalar,mode:scalar,resources:[scalar]}"
+    },
+    "/api/permissions-v2/me": {
+      "status": 200,
+      "shape": "{companyId:scalar,decisions:{erp.accounts:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.analytics:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.containers:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.customers:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.inventory:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.payroll:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.purchase_orders:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.sales:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.stock_items:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.stock_transfers:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.suppliers:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},erp.vouchers:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.accounting:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.analytics:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.bales:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.containers:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.customer_orders:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.employees:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.mix_batches:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.payroll:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.production:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},factory.raw_stock:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},properties.analytics:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},properties.contracts:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},properties.payments:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},properties.units:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},retail.pos:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},retail.stock_imports:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},retail.stock_items:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},retail.transfers:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},system.maintenance:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},system.settings:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}},system.users:{approve:{…},create:{…},delete:{…},edit:{…},export:{…},finalize:{…},import:{…},manage_settings:{…},manage_users:{…},repair:{…},reverse:{…},view:{…},void:{…}}},enforced:scalar,legacyBasis:scalar,mode:scalar,revision:scalar,role:scalar,summary:{allowed:scalar,denied:scalar,divergent:scalar},userId:scalar,v2Available:scalar}"
+    },
+    "/api/permissions-v2/monitoring": {
+      "status": 200,
+      "shape": "{companyId:scalar,configuration:{alertDestinationConfigured:scalar,escalatedKinds:[scalar],repeatedForbiddenMutation:{attempts:scalar,windowMinutes:scalar}},counts:{business_integrity_discrepancy:scalar,cross_company_attempt:scalar,permission_denied:scalar,permission_service_error:scalar,policy_change:scalar,policy_revision_conflict:scalar,repeated_forbidden_mutation:scalar,role_assignment_failed:scalar,unexpected_forbidden:scalar,v2_enforcement_denied:scalar},operationalIntegrityEvents:scalar,policy:{available:scalar,mode:scalar,revision:scalar},since:scalar}"
+    },
+    "/api/permissions-v2/preview": {
+      "status": 400,
+      "shape": "{code:scalar,issues:[{code:scalar,message:scalar,path:[…],values:[…]}],message:scalar}"
+    },
+    "/api/permissions-v2/roles": {
+      "status": 200,
+      "shape": "{companyId:scalar,editableRoles:[scalar],enforced:scalar,impactCounts:{Admin:scalar},mode:scalar,revision:scalar,rules:[],templates:[]}"
+    },
+    "/api/permissions-v2/users": {
+      "status": 200,
+      "shape": "{companyId:scalar,enforced:scalar,mode:scalar,users:[{role:scalar,userId:scalar}]}"
+    },
+    "/api/pos-transfer-approval/queue": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos-transfer-detail": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/containers-otw": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/pos/customers": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/pos/daybook-edit-status": {
+      "status": 200,
+      "shape": "{businessDate:scalar,daybookEditDays:scalar,posViewOnly:scalar,role:scalar}"
+    },
+    "/api/pos/drafts": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/pos/item-replacements/candidates": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/item-replacements/last-sold-price": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/last-sold-prices": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/price-list": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/price-list-by-masters": {
+      "status": 200,
+      "shape": "{items:[{baseSellingPrice:scalar,code:scalar,costPrice:scalar,masterPrices:{…},name:scalar,offloadingCost:scalar,stockGroupName:scalar,stockItemId:scalar,totalQuantity:scalar}],masters:[]}"
+    },
+    "/api/pos/retail/customers": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/items": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/movements": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/payment-accounts": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/promotions/active": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/sales": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/sales/search": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/settings": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/shift-ledger-balance": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/stock-counts": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/stock-counts/report": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/retail/transfers/workflow": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/shifts/current": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/pos/shifts/history": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/pressing-batches": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/production-bales": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/production-bales/next-barcode": {
+      "status": 200,
+      "shape": "{barcode:scalar}"
+    },
+    "/api/production-bales/pending": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/production-raw-stock": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/production-raw-stock/available-containers": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/properties/rental/admin/deferred-rent-reclassification/plan": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/properties/rental/auto-transfer-config": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/properties/rental/cash-accounts": {
+      "status": 200,
+      "shape": "[{accountType:scalar,active:scalar,code:scalar,companyId:scalar,createdAt:scalar,deletedAt:scalar,id:scalar,isHidden:scalar,name:scalar,openingBalance:scalar,openingBalanceBaseAmount:scalar,openingBalanceCurrency:scalar,openingBalanceHistoricalRate:scalar,openingBalanceNativeAmount:scalar,openingBalanceSide:scalar,parentId:scalar,subType:scalar}]"
+    },
+    "/api/properties/rental/payments": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/properties/rental/payments/scheduled": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/properties/rental/reconciliation": {
+      "status": 200,
+      "shape": "{balances:{landlordRentReceivable:scalar,netOutstanding:scalar,prepaidRentAllocated:scalar,tenantRentPayable:scalar,totalAccrualPayablePosted:scalar,totalAppliedAgainstDueAsOf:scalar,totalExpectedAsOf:scalar,totalPostedPaid:scalar,totalScheduledPending:scalar},counts:{A_paidAmountDrift:scalar,B_futurePosted:scalar,C_flagDrift:scalar,D_orphanAccrual:scalar,E_prematureAccrual:scalar,F_scheduledDue:scalar,G_missingPostedVoucher:scalar,H_unsettledAccrualPayment:scalar,total:scalar},mismatches:[],totalChecked:{contracts:scalar,ledgerRows:scalar,payments:scalar}}"
+    },
+    "/api/properties/rental/units": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/purchase-orders/next-po-number": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/purchase-orders/parent-freight-accounts": {
+      "status": 200,
+      "shape": "[{accountType:scalar,code:scalar,id:scalar,name:scalar}]"
+    },
+    "/api/recurring-journals": {
+      "status": 200,
+      "shape": "{recurringJournals:[]}"
+    },
+    "/api/reports/aging": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/reports/balance-sheet": {
+      "status": 200,
+      "shape": "{asOfDate:scalar,assets:{lines:[],total:scalar},balanced:scalar,currencyRevaluation:{appliedAccountKeys:[],bookBalancesModified:scalar,currentMonetaryTranslationApplied:scalar,fxVouchersPosted:scalar,needsReviewCount:scalar,rateErrorsByCurrency:{},skippedAccountKeys:[{…}],translationDifferenceUsd:scalar,unresolvedAccountCount:scalar,valuationMode:scalar},difference:scalar,equity:{currentEarnings:scalar,lines:[],total:scalar},liabilities:{lines:[],total:scalar},unclassified:{lines:[],total:scalar}}"
+    },
+    "/api/reports/closing-stock-summary": {
+      "status": 200,
+      "shape": "{grandTotal:{quantity:scalar,rate:scalar,value:scalar},stockGroups:[{closing:{…},code:scalar,id:scalar,itemCount:scalar,name:scalar}]}"
+    },
+    "/api/reports/containers": {
+      "status": 200,
+      "shape": "{containers:[],filters:{endDate:scalar,startDate:scalar,status:scalar,supplierId:scalar},summary:{totalChargesTotal:scalar,totalContainerCost:scalar,totalContainers:scalar,totalGrandTotal:scalar,totalItemsTotal:scalar,totalOffloadingCharges:scalar}}"
+    },
+    "/api/reports/item-market-analysis": {
+      "status": 200,
+      "shape": "{companySummaries:[{companyCode:scalar,companyId:scalar,companyName:scalar,importedQty:scalar,itemCount:scalar,marginPct:scalar,profit:scalar,revenue:scalar,soldQty:scalar}],generatedAt:scalar,rows:[],salesReportTotals:{profit:scalar,revenue:scalar,soldQty:scalar},stockGroups:[scalar],summary:{importedQty:scalar,itemCount:scalar,marginPct:scalar,profit:scalar,revenue:scalar,soldQty:scalar}}"
+    },
+    "/api/reports/item-market-analysis/sale-prices": {
+      "status": 400,
+      "shape": "{errors:{fieldErrors:{companyId:[…],stockItemId:[…]},formErrors:[]},message:scalar}"
+    },
+    "/api/reports/net-profit-statement/direct-expenses": {
+      "status": 200,
+      "shape": "{accounts:[],total:scalar}"
+    },
+    "/api/reports/net-profit-statement/direct-incomes": {
+      "status": 200,
+      "shape": "{accounts:[],total:scalar}"
+    },
+    "/api/reports/net-profit-statement/indirect-expenses": {
+      "status": 200,
+      "shape": "{accounts:[],total:scalar}"
+    },
+    "/api/reports/net-profit-statement/purchase-accounts": {
+      "status": 200,
+      "shape": "{accounts:[],total:scalar}"
+    },
+    "/api/reports/opening-stock-summary": {
+      "status": 200,
+      "shape": "{filters:{locationId:scalar},grandTotal:{closing:{quantity:scalar,value:scalar},opening:{quantity:scalar,value:scalar}},notes:{closing:scalar,opening:scalar},stockGroups:[{closing:{…},code:scalar,id:scalar,itemCount:scalar,name:scalar,opening:{…}}]}"
+    },
+    "/api/reports/profit-loss": {
+      "status": 200,
+      "shape": "{endDate:scalar,expenseItems:[],incomeItems:[],netProfit:scalar,startDate:scalar,totalExpenses:scalar,totalIncome:scalar}"
+    },
+    "/api/reports/ratios": {
+      "status": 200,
+      "shape": "{filters:{endDate:scalar,startDate:scalar},ratios:{currentRatio:scalar,debtToEquity:scalar,grossProfitMargin:scalar,netProfitMargin:scalar},underlying:{grossProfit:scalar,netProfit:scalar,totalAssets:scalar,totalCost:scalar,totalEquity:scalar,totalExpenses:scalar,totalIncome:scalar,totalLiabilities:scalar,totalSales:scalar}}"
+    },
+    "/api/reports/sales": {
+      "status": 200,
+      "shape": "{filters:{endDate:scalar,locationId:scalar,startDate:scalar,stockGroupId:scalar},items:[],summary:{grossProfitMargin:scalar,totalCost:scalar,totalProfit:scalar,totalQuantity:scalar,totalSales:scalar}}"
+    },
+    "/api/reports/stock-in-sales": {
+      "status": 200,
+      "shape": "{filters:{grouping:scalar,locationIds:[scalar],profitFilter:scalar,stockGroupIds:[]},generatedAt:scalar,reconciliation:{actualStockQty:scalar,actualStockValue:scalar,asOfDate:scalar,differenceQty:scalar,differenceValue:scalar,expectedClosingQty:scalar,expectedClosingValue:scalar,matches:scalar},rowCount:scalar,rows:[],summary:{avgProfitPerBale:scalar,closingStockQty:scalar,closingStockValue:scalar,costOfSales:scalar,costProfit:scalar,netSalesQty:scalar,openingStockQty:scalar,openingStockValue:scalar,otherStockOutQty:scalar,otherStockOutValue:scalar,salesOutQty:scalar,salesOutValue:scalar,stockAdjustmentQty:scalar,stockAdjustmentValue:scalar,stockInAvgRate:scalar,stockInQty:scalar,stockInValue:scalar,stockOutQty:scalar,stockOutValue:scalar,totalAvailableQty:scalar,totalSales:scalar,transferOutQty:scalar,transferOutValue:scalar}}"
+    },
+    "/api/reports/stock-in-sales/comparison": {
+      "status": 400,
+      "shape": "{errors:{fieldErrors:{sideALocationId:[…],sideBLocationId:[…]},formErrors:[]},message:scalar}"
+    },
+    "/api/reports/stock-in-sales/detail": {
+      "status": 400,
+      "shape": "{errors:{fieldErrors:{endDate:[…],startDate:[…]},formErrors:[]},message:scalar}"
+    },
+    "/api/reports/stock-in-sales/movements": {
+      "status": 400,
+      "shape": "{errors:{fieldErrors:{endDate:[…],startDate:[…]},formErrors:[]},message:scalar}"
+    },
+    "/api/reports/stock-movement": {
+      "status": 200,
+      "shape": "{filters:{endDate:scalar,locationId:scalar,startDate:scalar,stockGroupId:scalar},items:[{locations:[…],stockItemCode:scalar,stockItemId:scalar,stockItemName:scalar,totalQuantity:scalar,totalValue:scalar}],summary:{grandTotalQuantity:scalar,grandTotalValue:scalar,totalItems:scalar}}"
+    },
+    "/api/retail/brands": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/catalog-facets": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/catalog-navigation": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/financial/accounts": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/financial/cash-reasons": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/financial/inventory-opening/preview": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/retail/financial/inventory-reconciliation": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/financial/reconciliation": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/financial/settings": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/products": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/products-page": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/promotions": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/reporting/audit": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/reporting/dashboard": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/reporting/readiness": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/reporting/stock": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/reporting/variant-sales": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-intake": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-intake/factory-candidates": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-intake/reservations": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-location-inventory": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-location-inventory/options": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-offload/preview": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/sack-profitability": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/stock/lookup": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/styles": {
+      "status": 409,
+      "shape": "{message:scalar}"
+    },
+    "/api/retail/supplier-import/history": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/salary-advance-deductions": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/salary-advances": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/sales-report": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/sales-report/cogs-reconciliation": {
+      "status": 200,
+      "shape": "{accountingBasis:scalar,adjustedCostProfit:scalar,closingStock:scalar,formula:scalar,inventoryBridgeIsJournalReconciliation:scalar,noteInventoryNet:scalar,openingStock:scalar,reconciledCogs:scalar,reconciliation:scalar,reconciliationInterpretation:scalar,stockAdjustmentNet:scalar,stockReceived:scalar,storedCogs:scalar,storedCostProfit:scalar,totalSales:scalar}"
+    },
+    "/api/sales-report/summary": {
+      "status": 200,
+      "shape": "{companies:[],groups:[],totals:{configuredProfit:scalar,costProfit:scalar,itemCount:scalar,totalConfiguredCost:scalar,totalCost:scalar,totalQty:scalar,totalSales:scalar}}"
+    },
+    "/api/screen-feed/admin/audit-queue-health": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/screen-feed/admin/rollout": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/screen-feed/admin/runtime": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/screen-feed/being-watched": {
+      "status": 200,
+      "shape": "{fast:scalar,lastWatcherPollAgeMs:scalar,tabId:scalar,userId:scalar,watched:scalar}"
+    },
+    "/api/screen-feed/capabilities": {
+      "status": 200,
+      "shape": "{flags:{fastScreenFeed:scalar,keyboardControl:scalar,remoteControl:scalar,screenFeedEnabled:scalar}}"
+    },
+    "/api/screen-feed/control/audit": {
+      "status": 200,
+      "shape": "{knownModules:[scalar],logs:[],page:scalar,pageSize:scalar,total:scalar,totalPages:scalar}"
+    },
+    "/api/screen-feed/control/commands": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/screen-feed/control/keyboard-commands": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/screen-feed/control/sessions/controller-active": {
+      "status": 200,
+      "shape": "{sessions:[]}"
+    },
+    "/api/screen-feed/control/status": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/screen-feed/live/status": {
+      "status": 200,
+      "shape": "{fast:scalar,tabId:scalar,watched:scalar}"
+    },
+    "/api/seasonal/christmas-mode": {
+      "status": 200,
+      "shape": "{available:scalar,enabled:scalar,preferenceEnabled:scalar,visuals:scalar}"
+    },
+    "/api/seasonal/christmas-mode/config": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/sessions": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/settings/pos-transfer-approval": {
+      "status": 200,
+      "shape": "{groupId:scalar,groups:[],userId:scalar,users:[]}"
+    },
+    "/api/settings/pos-transfer-approval/delivery-health": {
+      "status": 200,
+      "shape": "{delegateConfigured:scalar,groupConfigured:scalar,groupName:scalar,groupVisible:scalar,note:scalar,ready:scalar,whatsappState:scalar}"
+    },
+    "/api/settings/role-permissions": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/simple-company-transfers": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/sp/admin/supplier-voucher-links/plan": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/aliases": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/audit-events": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/containers": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/equity-sales-cash-settlement/readiness": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/phase10/sales-cash-settlement/readiness": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/phase11/profit-splits/monthly-close/readiness": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/phase3/status": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/phase6/pos-sale/readiness": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/phase7/sales-cash-pay-fresh-start/readiness": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/phase7/sales-cash-transfer/readiness": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/phase8/container-offload/readiness": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/phase9/hassan-savings-withdrawal/readiness": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/golden-coast/profit-correction": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/opening-stock": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/parent-agents": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/permissions": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/prepaid": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/production/closure-status": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/profit-splits": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/reconciliation/charges": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/reconciliation/full": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/reconciliation/offloads": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/report/payable": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/report/profit": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/report/sales-detail": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/report/stock": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/sales": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/setup/golden-coast/status": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/setup/status": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/stock": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/sp/stock/all": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/spreadsheets": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stats/country-activity": {
+      "status": 200,
+      "shape": "{companies:[{code:scalar,days:[…],id:scalar,name:scalar,totalOffloads:scalar,totalPurchases:scalar}],dateSeries:[scalar],days:scalar,endDate:scalar,startDate:scalar}"
+    },
+    "/api/stats/expense-breakdown": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stats/group-net-position": {
+      "status": 200,
+      "shape": "{asOfDate:scalar,companies:[{companyCode:scalar,companyId:scalar,companyName:scalar,companyType:scalar,forUsLines:[…],forUsTotal:scalar,netAdjustment:scalar,netPosition:scalar,netPositionLabel:scalar,onUsLines:[],onUsTotal:scalar,sideNetPosition:scalar}],companyCount:scalar,excludedCompanyTypes:[scalar],intercompany:{additionalElimination:scalar,differences:[],mode:scalar,note:scalar,pairs:[]},totals:{forUsTotal:scalar,netAdjustments:scalar,netPosition:scalar,onUsTotal:scalar,sideNetPosition:scalar}}"
+    },
+    "/api/stats/import-cycle-balance": {
+      "status": 200,
+      "shape": "{componentBasis:{apTransactionBalance:scalar,assetBalance:scalar,bankBalance:scalar,cashBalance:scalar,cogsBalance:scalar,consumptionBalance:scalar,directExpenseBalance:scalar,dutyAgentBalance:scalar,equityTransactionBalance:scalar,generalExpenseBalance:scalar,governmentTaxesBalance:scalar,incomeBalance:scalar,indirectExpenseBalance:scalar,liabilityBalance:scalar,loansBalance:scalar,openingBalanceEquity:scalar,openingStockValue:scalar,payrollExpenseBalance:scalar,payrollLiabilitiesBalance:scalar,productionBalance:scalar,profitBalance:scalar,salaryAdvancesBalance:scalar,stockOnFloorValue:scalar,stockOtwValue:scalar,supplierBalance:scalar,transporterAgentBalance:scalar},components:{apTransactionBalance:scalar,assetBalance:scalar,bankBalance:scalar,cashBalance:scalar,cogsBalance:scalar,consumptionBalance:scalar,directExpenseBalance:scalar,dutyAgentBalance:scalar,equityTransactionBalance:scalar,generalExpenseBalance:scalar,governmentTaxesBalance:scalar,incomeBalance:scalar,indirectExpenseBalance:scalar,liabilityBalance:scalar,loansBalance:scalar,openingBalanceEquity:scalar,openingStockValue:scalar,payrollExpenseBalance:scalar,payrollLiabilitiesBalance:scalar,productionBalance:scalar,profitBalance:scalar,salaryAdvancesBalance:scalar,stockOnFloorValue:scalar,stockOtwValue:scalar,supplierBalance:scalar,transporterAgentBalance:scalar},netImportCycleBalance:scalar,precisionTrace:{adjustedBalance:scalar,calculation:{assetTotal:{…},expenseTotal:{…},liabilityTotal:{…}},discrepancyExplanation:scalar,finalRoundedBalance:scalar,formula:scalar,rawNetBalance:scalar,storedEquityAdjustment:scalar}}"
+    },
+    "/api/stats/import-cycle-diagnostics": {
+      "status": 200,
+      "shape": "{issues:[],summary:{criticalCount:scalar,totalImpact:scalar,totalIssues:scalar,warningCount:scalar}}"
+    },
+    "/api/stats/monthly-data": {
+      "status": 200,
+      "shape": "[{month:scalar,profit:scalar,sales:scalar,yearMonth:scalar}]"
+    },
+    "/api/stats/net-position/gc-lshi-movement": {
+      "status": 403,
+      "shape": "{message:scalar}"
+    },
+    "/api/stats/net-profit": {
+      "status": 200,
+      "shape": "{currency:{currentCashBankTranslationApplied:scalar,currentMonetaryTranslationApplied:scalar,historicalBaseCreditTotal:scalar,historicalBaseDebitTotal:scalar,historicalValuesLocked:scalar,nativeCreditByCurrency:{},nativeDebitByCurrency:{},provisionalReason:scalar,rateConvention:scalar,totalsProvisional:scalar,unresolvedLegacyEntryCount:scalar,unresolvedLegacyRawNet:scalar},currencyRevaluation:{appliedAccountKeys:[],appliedToCurrentSnapshotOnly:scalar,currentCashBankTranslationDifference:scalar,currentCfaPerUsd:scalar,currentMonetaryTranslationApplied:scalar,currentMonetaryTranslationDifferenceUsd:scalar,currentTranslatedBankAccountIds:[],currentTranslatedLedgerAccountIds:[],currentZmwPerUsd:scalar,needsReviewCount:scalar,rateErrorsByCurrency:{},reportTotalsProvisional:scalar,skippedAccountKeys:[{…}],unresolvedAccountCount:scalar,unresolvedAccounts:[],valuationMode:scalar},equity:{accounts:[],includedInNetPosition:scalar,total:scalar},expenses:{accounts:[],breakdown:[],total:scalar},expensesTotal:scalar,forUs:{accounts:[{…}],breakdown:[{…}],total:scalar},forUsTotal:scalar,income:{accounts:[],breakdown:[],total:scalar},incomeTotal:scalar,netPosition:scalar,netPositionBreakdown:{assets:{breakdown:[…],total:scalar},equity:{accounts:[],includedInNetPosition:scalar,total:scalar},expenses:{breakdown:[],total:scalar},income:{breakdown:[],total:scalar},liabilities:{breakdown:[],total:scalar},netPosition:scalar},netPositionLabel:scalar,netProfit:scalar,netWorth:scalar,notInLedger:{label:scalar,lines:[],total:scalar},onUs:{accounts:[],breakdown:[],total:scalar},onUsTotal:scalar,ownersCapital:scalar,spPosProfit:scalar,totalExpenses:scalar,totalIncome:scalar}"
+    },
+    "/api/stats/stock-summary": {
+      "status": 200,
+      "shape": "{criticalCount:scalar,lowStockCount:scalar,lowStockItems:[],totalStockItems:scalar}"
+    },
+    "/api/stock-adjustments": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/stock-categories": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stock-grades": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stock-group-archives": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stock-groups": {
+      "status": 200,
+      "shape": "[{active:scalar,code:scalar,companyId:scalar,createdAt:scalar,deletedAt:scalar,id:scalar,name:scalar,parentId:scalar}]"
+    },
+    "/api/stock-item-location-prices/all": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stock-items": {
+      "status": 200,
+      "shape": "[{active:scalar,categoryId:scalar,code:scalar,companyId:scalar,createdAt:scalar,deletedAt:scalar,gradeId:scalar,id:scalar,name:scalar,openingQty:scalar,openingRate:scalar,openingValue:scalar,reorderLevel:scalar,sellingPrice:scalar,stockGroupId:scalar,uom:scalar}]"
+    },
+    "/api/stock-items/all-code-aliases": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stock-items/cost-dubai": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stock-items/light": {
+      "status": 200,
+      "shape": "[{active:scalar,categoryId:scalar,code:scalar,gradeId:scalar,id:scalar,name:scalar,stockGroupId:scalar,uom:scalar}]"
+    },
+    "/api/stock-items/merge-logs": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/stock-items/merge-logs/historical": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stock-query": {
+      "status": 200,
+      "shape": "[{active:scalar,code:scalar,currentQty:scalar,currentValue:scalar,id:scalar,name:scalar,openingQty:scalar,openingRate:scalar,openingValue:scalar,sellingPrice:scalar,stockGroupCode:scalar,stockGroupId:scalar,stockGroupName:scalar,uom:scalar}]"
+    },
+    "/api/stock-transfer-order/wa-approval/eligible": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/stock-transfer-order/wa-approval/legacy": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/stock-transfer-order/wa-approval/recent": {
+      "status": 200,
+      "shape": "{batches:[]}"
+    },
+    "/api/stock-transfer-order/wa-approval/settings": {
+      "status": 200,
+      "shape": "{canConfigure:scalar,connected:scalar,deliveryEnabled:scalar,destinations:[{chatId:scalar,enabled:scalar,id:scalar,name:scalar}],executionEnabled:scalar,groups:[],settings:{approvalGroupChatId:scalar,authorizedPhoneE164:scalar,enabled:scalar},webhookConfigured:scalar}"
+    },
+    "/api/stock-transfer-order/wa-approval/webhook-readiness": {
+      "status": 200,
+      "shape": "{mainConfigured:scalar,message:scalar,providerChecked:scalar,ready:scalar}"
+    },
+    "/api/stock-transfer-order/whatsapp-groups": {
+      "status": 200,
+      "shape": "{connected:scalar,groups:[]}"
+    },
+    "/api/stock-transfers": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/stock-transfers/list": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/stock-transfers/smart-feedback/summary": {
+      "status": 200,
+      "shape": "{adoption:{approvalRatePct:scalar,importRatePct:scalar},counts:{approvals:scalar,finalizedPerformanceSamples:scalar,imports:scalar,previews:scalar},editing:{addedQuantity:scalar,editedImportPct:scalar,itemKeptPct:scalar,lineKeptPct:scalar,quantityKeptPct:scalar,removedQuantity:scalar,sourceChangedQuantity:scalar,sourceKeptPct:scalar},feedbackVersion:scalar,lastUpdatedAt:scalar,learningMode:scalar,performance:{caveat:scalar,forecastAccuracyPct:scalar,forecastBiasPct:scalar,observedSalesToTransferPct:scalar,overForecastRatePct:scalar,sampleSize:scalar,underForecastRatePct:scalar},periodDays:scalar,recommendations:[scalar],resetAt:scalar,since:scalar}"
+    },
+    "/api/supplier-profit-check/location-groups": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/supplier-profit-check/otw-containers": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/supplier-profit-check/po-overrides": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/supplier-profit-reconciliation/options": {
+      "status": 200,
+      "shape": "{groups:[{id:scalar,name:scalar}],suppliers:[]}"
+    },
+    "/api/supplier-profit-reconciliation/report": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/suppliers": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/suppliers/stats": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/system/parent-company": {
+      "status": 403,
+      "shape": "{code:scalar,message:scalar}"
+    },
+    "/api/tickets": {
+      "status": 200,
+      "shape": "{hasMore:scalar,page:scalar,tickets:[]}"
+    },
+    "/api/tickets/dashboard": {
+      "status": 200,
+      "shape": "{byCategory:[],byCreatedDay:[],byEmployee:[],byStatus:[],filters:{},generatedAt:scalar,overdueCases:[],summary:{avg_resolution_hours:scalar,finalized:scalar,open:scalar,overdue:scalar,reopened:scalar,resolved_within_24_hours:scalar,seen:scalar,total:scalar,urgent:scalar,working:scalar}}"
+    },
+    "/api/tickets/dashboard-access": {
+      "status": 200,
+      "shape": "{canExport:scalar,canViewDashboard:scalar}"
+    },
+    "/api/tickets/notification-settings": {
+      "status": 200,
+      "shape": "{email:scalar,emailEnabled:scalar,whatsappEnabled:scalar,whatsappNumber:scalar}"
+    },
+    "/api/tickets/users": {
+      "status": 200,
+      "shape": "{users:[{id:scalar,username:scalar}]}"
+    },
+    "/api/tickets/voucher-search": {
+      "status": 200,
+      "shape": "{records:[]}"
+    },
+    "/api/tracking-defaults/suppliers": {
+      "status": 200,
+      "shape": "{agentOptions:[],locations:[{code:scalar,id:scalar,name:scalar}],suppliers:[]}"
+    },
+    "/api/training/media": {
+      "status": 200,
+      "shape": "{provider:scalar,topics:{}}"
+    },
+    "/api/transporter-statement/transporters": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/user-preferences": {
+      "status": 200,
+      "shape": "{dateFormat:scalar}"
+    },
+    "/api/user-presence": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/user/companies": {
+      "status": 200,
+      "shape": "[{assignedLocationId:scalar,canAccessCustomers:scalar,canDeleteRecords:scalar,canSellNegativeStock:scalar,cashAccountId:scalar,companyActive:scalar,companyCode:scalar,companyId:scalar,companyName:scalar,companyType:scalar,createdAt:scalar,daybookEditDays:scalar,id:scalar,posStation:scalar,posViewOnly:scalar,role:scalar,userId:scalar}]"
+    },
+    "/api/user/notes": {
+      "status": 200,
+      "shape": "{content:scalar,updatedAt:scalar}"
+    },
+    "/api/users": {
+      "status": 200,
+      "shape": "[{active:scalar,chatbotEnabled:scalar,createdAt:scalar,hiddenErpCostFields:[],id:scalar,username:scalar}]"
+    },
+    "/api/users/chatbot-status": {
+      "status": 200,
+      "shape": "[{active:scalar,chatbotEnabled:scalar,id:scalar,username:scalar}]"
+    },
+    "/api/vouchers": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/vouchers/optional": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/vouchers/search": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/waste-dispatches": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/whatsapp/chats": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/whatsapp/chats/pos": {
+      "status": 400,
+      "shape": "{message:scalar}"
+    },
+    "/api/whatsapp/instance-state/main": {
+      "status": 200,
+      "shape": "{state:scalar}"
+    },
+    "/api/whatsapp/instance-state/pos": {
+      "status": 200,
+      "shape": "{state:scalar}"
+    },
+    "/api/whatsapp/message-schedules": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/whatsapp/message-schedules/history": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/whatsapp/np-settings": {
+      "status": 200,
+      "shape": "{autoSend:scalar,enabled:scalar,frequency:scalar,lastSentAt:scalar,recipientId:scalar,recipientName:scalar,sendDayOfWeek:scalar,sendHour:scalar}"
+    },
+    "/api/whatsapp/recipients": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/whatsapp/settings": {
+      "status": 200,
+      "shape": "{apiToken:scalar,apiTokenSet:scalar,dailyAutoSend:scalar,dailyRecipientId:scalar,dailyRecipientName:scalar,enabled:scalar,hasCredentials:scalar,instanceId:scalar,monthlyAutoSend:scalar}"
+    },
+    "/api/whatsapp/settings/pos": {
+      "status": 200,
+      "shape": "{apiToken:scalar,apiTokenSet:scalar,enabled:scalar,hasCredentials:scalar,instanceId:scalar}"
+    },
+    "/api/whatsapp/stock-settings": {
+      "status": 200,
+      "shape": "{autoSend:scalar,companyId:scalar,enabled:scalar,frequency:scalar,lastSentAt:scalar,recipientId:scalar,sendDayOfWeek:scalar,sendHour:scalar}"
+    },
+    "/api/worker-groups": {
+      "status": 200,
+      "shape": "[]"
+    },
+    "/api/worker-groups/with-members": {
+      "status": 200,
+      "shape": "[]"
+    }
+  }
+}

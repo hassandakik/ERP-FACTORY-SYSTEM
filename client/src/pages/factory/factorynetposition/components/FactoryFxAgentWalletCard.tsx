@@ -1,0 +1,1 @@
+export { FactoryFxAgentWalletCard } from "./FactoryFxAgentWalletCardView";

@@ -1,0 +1,42 @@
+/**
+ * Shared state and helpers for the factoryDispatchBatchRoutes routes.
+ *
+ * Extracted verbatim from the former single-file factoryDispatchBatchRoutes.ts.
+ */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { db } from "../../../db";
+import type { Request } from "express";
+import { sql } from "drizzle-orm";
+import { firstRow } from "../../../lib/queryResult";
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+
+export function getCompanyId(req: Request): number | null {
+  return req.session.factoryCompanyId || req.session.currentCompanyId || null;
+}
+
+export function getUsername(req: Request): string {
+  // `session.user` carries only `role` and is never assigned anywhere in the
+  // server, so the old `session.user?.username` fallback could never produce a
+  // name; `session.username` is the value login actually stores.
+  return req.session.username || "unknown";
+}
+
+export async function isAdmin(req: Request, companyId: number): Promise<boolean> {
+  try {
+    const userId = req.session.userId;
+    if (!userId) return false;
+    const rows = await db.execute(
+      sql`SELECT role FROM user_company_roles WHERE company_id = ${companyId} AND user_id = ${String(userId)} LIMIT 1`
+    );
+    const row = firstRow(rows);
+    return hasRolePermission(row?.role, "company.admin");
+  } catch {
+    return false;
+  }
+}
+
+// Recalculate and update the batch totals — not needed for batches themselves
+// but we do need to update batch status to LOADING when first ride is created
+
+// ── route registration ────────────────────────────────────────────────────────

@@ -1,0 +1,139 @@
+/*
+ * Shipping Overview visual refresh. All selectors are scoped to the shipping
+ * tab so the rest of Factory retains its existing layout. No data or business
+ * logic is changed here. Colors follow the app's .dark theme switch.
+ */
+.shipping-overview-shell {
+  --shipping-outline: hsl(var(--factory-hue) 43% 89%);
+  --shipping-surface: #ffffff;
+  --shipping-surface-alt: hsl(var(--factory-hue) 82% 98%);
+  --shipping-header: hsl(var(--factory-hue) 62% 95%);
+  --shipping-text: hsl(var(--factory-hue) 45% 16%);
+  --shipping-muted: #61708b;
+  --shipping-input: hsl(var(--factory-hue) 100% 99%);
+  --shipping-row-hover: hsl(var(--factory-hue) 100% 96%);
+  --shipping-shadow: 0 12px 32px -22px hsl(var(--factory-hue) 62% 25% / 0.3);
+}
+
+.dark .shipping-overview-shell {
+  --shipping-outline: hsl(var(--factory-hue) 31% 28%);
+  --shipping-surface: hsl(var(--factory-hue) 39% 11%);
+  --shipping-surface-alt: hsl(var(--factory-hue) 38% 16%);
+  --shipping-header: hsl(var(--factory-hue) 36% 21%);
+  --shipping-text: hsl(var(--factory-hue) 100% 97%);
+  --shipping-muted: hsl(var(--factory-hue) 28% 74%);
+  --shipping-input: hsl(var(--factory-hue) 39% 17%);
+  --shipping-row-hover: hsl(var(--factory-hue) 38% 24%);
+  --shipping-shadow: 0 18px 45px -24px rgba(0, 0, 0, 0.9);
+}
+
+.shipping-overview-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-bottom: 1px solid var(--shipping-outline);
+  background: linear-gradient(
+    110deg,
+    hsl(var(--factory-hue) 100% 99%) 0%,
+    hsl(var(--factory-hue) 89% 96%) 62%,
+    hsl(var(--factory-hue) 100% 95%) 100%
+  );
+}
+
+.dark .shipping-overview-header {
+  background: linear-gradient(
+    110deg,
+    hsl(var(--factory-hue) 38% 10%) 0%,
+    hsl(var(--factory-hue) 44% 13%) 62%,
+    hsl(var(--factory-hue) 56% 20%) 100%
+  );
+}
+
+.shipping-overview-header::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 55%;
+  height: 150%;
+  right: -8%;
+  top: 20%;
+  border: 1px solid hsl(var(--factory-hue) 91% 60% / 0.28);
+  border-radius: 48%;
+  transform: rotate(-17deg);
+  background: linear-gradient(135deg, hsl(var(--factory-hue) 91% 60% / 0.11), transparent 67%);
+  pointer-events: none;
+}
+
+.shipping-overview-header [data-testid="page-header"] {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border: 0;
+}
+
+.shipping-overview-header [data-testid="page-header"] > div:last-child > div:first-child {
+  border-left-color: hsl(var(--factory-hue) 100% 60%);
+}
+
+.shipping-overview-icon {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid hsl(var(--factory-hue) 100% 81%);
+  border-radius: 13px;
+  background: linear-gradient(145deg, hsl(var(--factory-hue) 100% 95%), hsl(var(--factory-hue) 100% 89%));
+  color: hsl(var(--factory-hue) 93% 37%);
+  box-shadow: 0 6px 20px hsl(var(--factory-hue) 85% 55% / 0.12);
+}
+
+.dark .shipping-overview-icon {
+  border-color: hsl(var(--factory-hue) 71% 41%);
+  background: linear-gradient(145deg, hsl(var(--factory-hue) 67% 39%), hsl(var(--factory-hue) 79% 21%));
+  color: hsl(var(--factory-hue) 100% 98%);
+  box-shadow: 0 6px 23px hsl(var(--factory-hue) 87% 40% / 0.25);
+}
+
+.shipping-modern {
+  min-width: 0;
+  color: var(--shipping-text);
+}
+
+.shipping-modern .shipping-workspace {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--shipping-outline);
+  border-radius: 20px;
+  background: var(--shipping-surface);
+  box-shadow: var(--shipping-shadow);
+}
+
+.shipping-modern .shipping-search {
+  height: 43px;
+  border: 1px solid var(--shipping-outline);
+  border-radius: 11px;
+  background: var(--shipping-input);
+  color: var(--shipping-text);
+  box-shadow: 0 1px 2px hsl(var(--factory-hue) 56% 35% / 0.05);
+}
+
+.shipping-modern .shipping-search:focus-visible {
+  border-color: hsl(var(--factory-hue) 91% 60%);
+  box-shadow: 0 0 0 3px hsl(var(--factory-hue) 91% 60% / 0.18);
+}
+
+.shipping-modern .shipping-action {
+  height: 42px;
+  gap: 6px;
+  border: 1px solid var(--shipping-outline);
+  border-radius: 10px;
+  background: var(--shipping-input);
+  color: var(--shipping-text);
+  font-weight: 600;
+  box-shadow: 0 2px 6px hsl(var(--factory-hue) 62% 24% / 0.05);
+}
+
+.shipping-modern .shipping-action:hover {
+  border-color: hsl(var(--factory-hue) 94% 68%);
+  background: var(--shipping-row-hover);
+}

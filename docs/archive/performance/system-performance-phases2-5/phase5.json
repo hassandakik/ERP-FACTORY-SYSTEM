@@ -1,0 +1,931 @@
+{
+  "phase": 5,
+  "status": "verified",
+  "scope": "Factory Payroll & Benefits and Factory Daybook",
+  "implementation_commit": "1da57f8a17273af23ff1254680360c4d7a99724f",
+  "baseline_commit": "1f1c6e9d5dd648977006b3bc53d4e30f6ea77764",
+  "reviewed_branch_head": "93acd35bfa4fa15f59296f6f3ab28d04bddc6ccd",
+  "date_utc": "2026-12-04",
+  "baseline_checkout_clean": true,
+  "additional_application_changes": [
+    "Read current payroll bonuses, deductions, advances, overtime pay/hours and net salary with the allocation totals in a single company-scoped batched SQL statement after draft refresh. This fixes stale first responses when an already-approved orphan allocation attaches, including when a concurrent reader has already claimed the candidate allocations or a supported payroll PATCH has changed salary operands.",
+    "Use the same coherent financial snapshot in the workers-hub list, legacy payroll list, single-payroll summary and worker history read. Retain the draft-only refresh, scoped locks, response fields, monetary text/null representation and signed bonus aggregate semantics.",
+    "Use the locked batched refresh helper for the single-payroll summary and a small pure response formatter; handler length does not grow."
+  ],
+  "correctness_review": [
+    "Worker amount-due and preview summaries reuse one company/date-scoped pay-input projection. Per-worker rounding, pay frequency, attendance, advances, deductions, paid leave and unpaid periods preserve the established calculation rules.",
+    "Payroll, worker, employee and insurance tabs mount optional reads on demand; summary preview avoids downloading full worker detail for the overview.",
+    "Daybook pagination preserves all rows, source identity, effective dates, filters, own-only restrictions and full filtered exports. The complete client list is reused within the active company/date cache scope.",
+    "Chunked expanded rows keep complete day/currency totals and provide Show all, print rendering and reachable row actions.",
+    "Detailed workbook exports fetch duplicate voucher references once with bounded concurrency while preserving output cells, numeric/date formats, merges and currency values."
+  ],
+  "verification": {
+    "distinct_files": 25,
+    "distinct_passed": 184,
+    "failed": 0,
+    "skipped": 0,
+    "coverage_accounting": "98 frontend tests plus 86 distinct backend tests. The initial 72-test backend run is supplemented by ten new first-response/overlap cases and four service tests. The final 28-test focused run repeats existing coverage and is not added twice.",
+    "suite_runs": [
+      {
+        "kind": "Frontend payroll, Daybook and workbook regressions",
+        "files": 10,
+        "passed": 98,
+        "command": "node node_modules/vitest/vitest.mjs run --config vitest.config.frontend.ts --maxWorkers=1 tests/ui/factory-payroll-hub-reads.test.tsx tests/ui/factory-payroll-overview-behavior.test.tsx tests/ui/factory-daybook-amount-access.test.tsx tests/ui/factory-daybook-complete-reads.test.tsx tests/ui/daybook-pagination-client.test.ts tests/ui/excel-helper-behavior.test.ts tests/ui/universal-excel-appearance-client.test.ts tests/ui/universal-excel-financial-adapters.test.ts tests/ui/ui-unification-access-states.test.tsx tests/ui/compact-list-profiles-behavior.test.tsx"
+      },
+      {
+        "kind": "PostgreSQL backend, amount/date/currency and tenancy regressions",
+        "files": 14,
+        "passed": 72,
+        "command": "/tmp/phase4-pg-run factory env NODE_ENV=test ENABLE_SCHEDULERS=false node node_modules/vitest/vitest.mjs run tests/factory-payroll-read-aggregation.test.ts tests/factory-payroll-preview-route-behavior.test.ts tests/factory-payroll-production-bonus-decision-coverage.test.ts tests/factory-payroll-concurrency.test.ts tests/factory-payroll-tenant-scope.test.ts tests/factory-daybook-filter-options.database.test.ts tests/factory-daybook-source-integrity.test.ts tests/factory-daybook-live-voucher-exact.test.ts tests/factory-daybook-pagination-route.test.ts tests/daybook-amount-usd-exact.test.ts tests/payroll-payment-currency.test.ts tests/payroll-run-amounts-exact.test.ts tests/factory-paid-leave-payroll.test.ts tests/factory-payroll-generation-policy.test.ts"
+      },
+      {
+        "kind": "Final coherent-snapshot, overlap, real concurrent-lock and service regression suite",
+        "files": 5,
+        "passed": 28,
+        "command": "/tmp/phase4-pg-run check node node_modules/vitest/vitest.mjs run tests/factory-payroll-production-bonus-decision-coverage.test.ts tests/factory-payroll-read-aggregation.test.ts tests/factory-payroll-concurrency.test.ts tests/factory-payroll-tenant-scope.test.ts tests/production-bonus-payroll-service.test.ts"
+      }
+    ],
+    "database_test_environment": "Migrated disposable loopback PostgreSQL 18.7 fixtures. The initial 14-file backend suite used the factory runner with explicit NODE_ENV=test and ENABLE_SCHEDULERS=false. The focused final suite used the check runner with no additional NODE_ENV, TZ or ENABLE_SCHEDULERS flags; Vitest sets NODE_ENV=test internally. Both use their normal rollback/cleanup harnesses; no explicit timezone flag was supplied.",
+    "new_regression_test_sha256": "4c8a249a4ee2601540fd4952a8a7cf964b5a60465b71736aab89b798ae60f4d4",
+    "new_regression_cases": {
+      "first_response": {
+        "cases": 3,
+        "before_failed": 3,
+        "after_passed": 3,
+        "surfaces": [
+          "GET /api/factory/payrolls",
+          "GET /api/factory/payroll",
+          "GET /api/factory/payroll/:id/summary"
+        ],
+        "fixture": "A draft with bonuses 5 / net 105 plus approved orphan allocations totaling 16 must return bonuses 21 / net 121 / production 16 / other 5 on the first response and the identical second read."
+      },
+      "overlapping_reads": {
+        "cases": 3,
+        "before_failed": 3,
+        "after_passed": 3,
+        "method": "The PostgreSQL query hook retains B\u2019s initial 5/105 payroll SELECT result, executes A\u2019s complete endpoint so it attaches the approved 16, then releases B to perform its no-candidate lookup. Both responses must be 21/121 with production 16 / other 5. This is a deterministic statement-order reproduction inside the rollback fixture; the separate multi-client concurrency suite covers actual scoped transaction locks."
+      },
+      "supported_edit_overlap": {
+        "cases": 4,
+        "before_failed": 4,
+        "after_passed": 4,
+        "surfaces": [
+          "GET /api/factory/payrolls",
+          "GET /api/factory/payroll",
+          "GET /api/factory/payroll/:id/summary",
+          "GET /api/factory/workers/:id/payrolls"
+        ],
+        "method": "Pause after the initial real payroll SELECT, send an actual PATCH setting deductions 20, advances 10, overtimePay 7.50 and overtimeHours 1.25 against base 100 / bonus 5 / net 105, then resume GET. The PATCH and each GET must return those same editable operands with net 82.50, and the returned salary components must reconcile. All four cases failed with the prior two-field overlay and pass with the expanded single-statement snapshot."
+      },
+      "independent_review": "The final helper was independently checked for company isolation, all-status coverage, signed sums/counts, decimal text/null parity for every editable monetary field, empty-ID behavior and one-statement batching. No remaining material finding."
+    },
+    "payroll_postgresql_comparison": {
+      "measured_at_utc": "2026-12-04T18:56:54.232Z",
+      "profile_measured_at_utc": {
+        "workers-due": "2026-12-04T18:56:54.232Z",
+        "payroll-list": "2026-12-04T19:10:33.096Z",
+        "projection": "2026-12-04T18:56:54.232Z",
+        "full-preview": "2026-12-04T18:56:54.232Z"
+      },
+      "samples_per_version_per_profile": 20,
+      "warmups_per_version_per_profile": 3,
+      "quantiles": "Nearest-rank p50 and p95; 20 measured paired samples. Saved payroll samples are sorted ascending.",
+      "fixture": {
+        "workers": 192,
+        "payrolls": 3843,
+        "drafts": 192,
+        "attendance": 62868,
+        "advances": 3456,
+        "deductions": 1536
+      },
+      "active_workers": 180,
+      "company_code": "P5PAY",
+      "period": {
+        "start": "2026-11-01",
+        "end": "2026-11-30"
+      },
+      "client_date": "2026-12-04",
+      "method": "Register the actual payroll read/preview route handlers from the clean pre-Phase5 checkout and current working tree. Call identical requests against the same unmocked database, alternating source order for every pair. Time handler execution plus JSON serialization; request-performance metrics count application database queries. HTTP and authentication middleware are not timed.",
+      "profiles": {
+        "workers-due": {
+          "before": {
+            "p50_ms": 89.84,
+            "p95_ms": 117.32,
+            "queries": [
+              5
+            ],
+            "samples_ms_sorted": [
+              79.06,
+              83.89,
+              84.75,
+              84.76,
+              84.91,
+              85.52,
+              86.05,
+              88.0,
+              88.57,
+              89.84,
+              91.51,
+              91.65,
+              96.69,
+              97.28,
+              98.5,
+              99.76,
+              100.19,
+              102.8,
+              117.32,
+              118.32
+            ]
+          },
+          "after": {
+            "p50_ms": 29.43,
+            "p95_ms": 31.89,
+            "queries": [
+              1
+            ],
+            "samples_ms_sorted": [
+              26.83,
+              27.81,
+              28.46,
+              28.56,
+              28.65,
+              28.66,
+              29.02,
+              29.08,
+              29.26,
+              29.43,
+              29.45,
+              29.45,
+              29.78,
+              30.1,
+              30.26,
+              30.49,
+              30.67,
+              31.08,
+              31.89,
+              32.51
+            ]
+          },
+          "rows": 180,
+          "before_bytes": 43993,
+          "after_bytes": 43993,
+          "result_sha256": "6178034fce9442d6d3b4514371b0df61b2fe970d9074887564c1f11384bb6323",
+          "parity": "Exact serialized JSON equality on every pair"
+        },
+        "payroll-list": {
+          "before": {
+            "p50_ms": 471.96,
+            "p95_ms": 609.05,
+            "queries": [
+              774
+            ],
+            "samples_ms_sorted": [
+              396.67,
+              396.93,
+              404.3,
+              414.47,
+              430.14,
+              431.97,
+              433.13,
+              444.8,
+              457.98,
+              471.96,
+              481.99,
+              482.39,
+              504.09,
+              507.11,
+              515.71,
+              519.71,
+              566.45,
+              571.73,
+              609.05,
+              670.8
+            ]
+          },
+          "after": {
+            "p50_ms": 131.59,
+            "p95_ms": 158.6,
+            "queries": [
+              7
+            ],
+            "samples_ms_sorted": [
+              111.33,
+              113.01,
+              115.36,
+              116.43,
+              122.53,
+              125.56,
+              127.03,
+              128.76,
+              130.15,
+              131.59,
+              136.26,
+              138.26,
+              140.41,
+              144.07,
+              145.01,
+              145.56,
+              155.85,
+              156.58,
+              158.6,
+              166.77
+            ]
+          },
+          "rows": 3843,
+          "before_bytes": 3477012,
+          "after_bytes": 3477012,
+          "result_sha256": "165bfbfc6c5e0e4547ee3395e39c2afed65f45d9f602990fd1d5479c8085df25",
+          "parity": "Exact serialized JSON equality on every pair"
+        },
+        "projection": {
+          "before": {
+            "p50_ms": 49.31,
+            "p95_ms": 68.29,
+            "queries": [
+              4
+            ],
+            "samples_ms_sorted": [
+              42.35,
+              43.54,
+              44.74,
+              45.4,
+              46.03,
+              46.57,
+              46.63,
+              47.04,
+              48.07,
+              49.31,
+              51.63,
+              52.52,
+              52.71,
+              55.42,
+              55.49,
+              55.78,
+              62.91,
+              64.23,
+              68.29,
+              128.89
+            ]
+          },
+          "after": {
+            "p50_ms": 27.35,
+            "p95_ms": 62.18,
+            "queries": [
+              1
+            ],
+            "samples_ms_sorted": [
+              25.22,
+              25.51,
+              25.54,
+              25.78,
+              26.35,
+              26.39,
+              26.51,
+              27.03,
+              27.29,
+              27.35,
+              27.86,
+              27.99,
+              28.02,
+              28.62,
+              29.08,
+              29.31,
+              30.42,
+              30.48,
+              62.18,
+              98.9
+            ]
+          },
+          "rows": 180,
+          "before_bytes": 618142,
+          "after_bytes": 16,
+          "result_sha256": "049735802d1fa82254da23289a7bf7b21848cfd40cf9bcd37825ed29e06d8d56",
+          "parity": "Summary net equals the sum of the full preview per-worker net values in cents on every pair"
+        },
+        "full-preview": {
+          "before": {
+            "p50_ms": 45.88,
+            "p95_ms": 62.87,
+            "queries": [
+              4
+            ],
+            "samples_ms_sorted": [
+              42.55,
+              42.82,
+              43.07,
+              43.85,
+              44.0,
+              44.04,
+              44.13,
+              44.61,
+              45.84,
+              45.88,
+              45.99,
+              46.24,
+              46.82,
+              48.38,
+              48.66,
+              49.3,
+              55.03,
+              60.88,
+              62.87,
+              67.44
+            ]
+          },
+          "after": {
+            "p50_ms": 48.32,
+            "p95_ms": 56.5,
+            "queries": [
+              4
+            ],
+            "samples_ms_sorted": [
+              39.29,
+              39.48,
+              40.96,
+              43.91,
+              44.69,
+              44.93,
+              44.96,
+              47.65,
+              47.95,
+              48.32,
+              48.45,
+              49.09,
+              49.55,
+              49.78,
+              51.77,
+              51.86,
+              52.34,
+              53.64,
+              56.5,
+              67.21
+            ]
+          },
+          "rows": 180,
+          "before_bytes": 618142,
+          "after_bytes": 618142,
+          "result_sha256": "c84ed83d5f085b6d4bd855f2a98a10dd49779b8cb9508c02c32120843c72575f",
+          "parity": "Exact serialized JSON equality on every pair"
+        }
+      },
+      "fixture_unchanged_before_after": true,
+      "fixture_row_counts_and_md5": {
+        "factory_workers": {
+          "rows": 192,
+          "hash": "26b88922df2e6193212145c110dc6d97"
+        },
+        "factory_payrolls": {
+          "rows": 3843,
+          "hash": "d779d860a8a17a11d9cd3f46fb64a434"
+        },
+        "factory_attendance": {
+          "rows": 62868,
+          "hash": "8da19ab5dcd0d9d42c78641ee01d7e8e"
+        },
+        "factory_worker_advances": {
+          "rows": 3456,
+          "hash": "5b74c1acb8361f475c90c582d77b4b26"
+        },
+        "factory_worker_deductions": {
+          "rows": 1536,
+          "hash": "2b45f680258802e998e666209f774e56"
+        },
+        "factory_production_bonus_allocations": {
+          "rows": 0,
+          "hash": "d41d8cd98f00b204e9800998ecf8427e"
+        },
+        "factory_production_bonus_runs": {
+          "rows": 0,
+          "hash": "d41d8cd98f00b204e9800998ecf8427e"
+        },
+        "vouchers": {
+          "rows": 0,
+          "hash": "d41d8cd98f00b204e9800998ecf8427e"
+        },
+        "voucher_entries": {
+          "rows": 0,
+          "hash": "d41d8cd98f00b204e9800998ecf8427e"
+        }
+      },
+      "rerun_note": "After extending the snapshot to all editable salary operands, the payroll-list profile alone was rerun with 20 measured pairs and 3 warmups. The other payroll profiles do not use that snapshot helper and retain their earlier measurements.",
+      "state_note": "This steady-state fixture has 192 draft payrolls but no saved production plans or bonus allocations. Attaching/deciding real bonus allocations is covered by the correctness suite, not this timing profile. The baseline list executes no-op attachment UPDATE statements, so this local payroll comparison permits writes; nine company-scoped table hashes and row counts are identical before and after all pairs."
+    },
+    "daybook_postgresql_comparison": {
+      "samples_per_version": {
+        "range": 12,
+        "optionsRange": 12,
+        "allExport": 4
+      },
+      "warmups_per_version": {
+        "range": 3,
+        "optionsRange": 3,
+        "allExport": 2
+      },
+      "quantiles": "Nearest-rank p50 and p95. With either 12 or 4 measured samples, p95 is the largest measured value.",
+      "fixture": {
+        "company_codes": [
+          "P5DAY",
+          "P5OTHER"
+        ],
+        "vouchers_primary_company": 3000,
+        "manual_entries_primary_company": 2200,
+        "bales_primary_company": 3600,
+        "currencies": [
+          "USD",
+          "EUR"
+        ],
+        "range_start": "2026-11-01",
+        "range_end": "2026-11-24",
+        "page_size": 250,
+        "export_rows": 8030
+      },
+      "method": "Call the actual Daybook route handlers from both source revisions with identical company, role, user, date and pagination inputs against unmocked PostgreSQL. Alternate before/after order per pair. Check exact JSON and response headers every time. Count application pg.Client.query calls, excluding session set_config. Handler timing excludes HTTP/authentication middleware.",
+      "profiles": {
+        "range": {
+          "before": {
+            "p50_ms": 3961.72,
+            "p95_ms": 4051.49,
+            "queries": [
+              2
+            ],
+            "samples_ms": [
+              3961.72,
+              3855.43,
+              4017.66,
+              3811.25,
+              3917.64,
+              3957.1,
+              3959.75,
+              4051.49,
+              4016.04,
+              4003.77,
+              3971.69,
+              3982.53
+            ]
+          },
+          "after": {
+            "p50_ms": 134.76,
+            "p95_ms": 146.14,
+            "queries": [
+              2
+            ],
+            "samples_ms": [
+              133.59,
+              146.14,
+              135,
+              138.98,
+              139.37,
+              130.66,
+              133.49,
+              135.1,
+              132.53,
+              134.76,
+              124.65,
+              140.17
+            ]
+          },
+          "total": 8030,
+          "returned_rows": 250,
+          "response_bytes": 138787,
+          "result_sha256": "48d1260cd5ed6d69f413324587c86f3fef2a1555d10464e1a1c8f3b722a7f0f8",
+          "exact_json_and_header_parity": true
+        },
+        "optionsRange": {
+          "before": {
+            "p50_ms": 3914.48,
+            "p95_ms": 4000.33,
+            "queries": [
+              2
+            ],
+            "samples_ms": [
+              3993.35,
+              3885.31,
+              3948.72,
+              3824.11,
+              3877.69,
+              3923.64,
+              3914.48,
+              4000.33,
+              3938.28,
+              3829.06,
+              3922.32,
+              3911.48
+            ]
+          },
+          "after": {
+            "p50_ms": 18.38,
+            "p95_ms": 65.17,
+            "queries": [
+              2
+            ],
+            "samples_ms": [
+              14.88,
+              21.14,
+              16.66,
+              23.85,
+              16.88,
+              19.19,
+              15.62,
+              18.38,
+              13.72,
+              36.38,
+              65.17,
+              20.21
+            ]
+          },
+          "total": 6,
+          "returned_rows": 6,
+          "response_bytes": 91,
+          "result_sha256": "7f7ecfb0b0d9cd12bd988a8f4f956c92accab3e636cfe1a568cbd3e53b5c721c",
+          "exact_json_and_header_parity": true
+        },
+        "allExport": {
+          "before": {
+            "p50_ms": 4203.81,
+            "p95_ms": 4389.03,
+            "queries": [
+              2
+            ],
+            "samples_ms": [
+              4389.03,
+              4183.87,
+              4306.14,
+              4203.81
+            ]
+          },
+          "after": {
+            "p50_ms": 396.24,
+            "p95_ms": 487.6,
+            "queries": [
+              2
+            ],
+            "samples_ms": [
+              396.24,
+              369.19,
+              487.6,
+              399
+            ]
+          },
+          "total": 8030,
+          "returned_rows": 8030,
+          "response_bytes": 4110092,
+          "result_sha256": "ba03f8f5cb7cb6f43b6e6175b989f28c8c2e81d847de9badfcbecf63867dd405",
+          "exact_json_and_header_parity": true
+        }
+      },
+      "complete_stream": {
+        "streamTimings": {
+          "base": [],
+          "new": [
+            {
+              "handlerMs": 4873.69,
+              "harnessEndToEndMs": 4930.91,
+              "queries": 66
+            }
+          ]
+        },
+        "fullStream": {
+          "rows": 8030,
+          "pageCount": 33,
+          "bytes": 4110092,
+          "sha256": "ba03f8f5cb7cb6f43b6e6175b989f28c8c2e81d847de9badfcbecf63867dd405",
+          "exactSlicesAcrossVersions": true,
+          "uniqueIds": true,
+          "totalsAndPageHeaders": true
+        },
+        "details": {
+          "base": {
+            "p50": 6.920615999999427,
+            "p95": 19.038118000000395,
+            "queries": [
+              2
+            ]
+          },
+          "new": {
+            "p50": 6.355389000000287,
+            "p95": 8.375439999999799,
+            "queries": [
+              2
+            ]
+          }
+        },
+        "extraCaseParity": [
+          "workerOpts",
+          "ownOpts",
+          "typed",
+          "bales",
+          "filteredOptions",
+          "emptyPage",
+          "ordinary"
+        ]
+      },
+      "stream_method": "Compare the complete exports from both revisions exactly, then traverse all 33 current 250-row pages against successive slices of that baseline export. Verify every page total/header, full order, unique IDs and complete row coverage. This does not time a repeated baseline page traversal.",
+      "safety": "The fixture was seeded only in the disposable loopback factory database. Measured Daybook connections force default_transaction_read_only=on and statement_timeout=60000, and each revision\u2019s pool was explicitly checked with SHOW transaction_read_only before requests.",
+      "setup_note": "The first Daybook invocation stopped before measurement because P5DAY/P5OTHER were absent from the assigned factory database. Those synthetic fixtures and two balanced voucher detail lines were then freshly seeded from the prior fixture SQL; all recorded Daybook values come from the successful rerun. After 12 successful pairs for the range and type-option profiles, the export timing was shortened to four measured pairs in a separate invocation; incomplete export samples from the interrupted invocation were discarded."
+    },
+    "daybook_chromium_comparison": {
+      "measured_at_utc": "2026-12-04T19:01:39.079Z",
+      "rows": 1200,
+      "amount_per_row_usd": 1.5,
+      "full_day_total_usd": 1800,
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "warm_samples_per_version": 20,
+      "method": "Compile the real pre-Phase5 and current FactoryDaybook React components with production defines using esbuild. Serve each fixture with the same current production CSS and mocked 250-row API pages. Seed the company/auth/query contexts, measure two animation frames after mount or expansion, and reuse the query cache across 20 remounts. Baseline runs first, then current; cold values are one observation each.",
+      "profiles": {
+        "phase5-baseline": {
+          "cold": 316,
+          "coldReads": {
+            "page": 5,
+            "types": 1
+          },
+          "cached": {
+            "p50": 48,
+            "p95": 52,
+            "n": 20,
+            "samplesMs": [
+              48.1,
+              47.1,
+              37.9,
+              48.4,
+              50.5,
+              47.5,
+              45.1,
+              48.5,
+              48.1,
+              48,
+              54.1,
+              48.5,
+              46.9,
+              36.2,
+              46.9,
+              47.2,
+              52.2,
+              47.7,
+              48,
+              48.2
+            ]
+          },
+          "warmReads": {
+            "page": 100,
+            "types": 0
+          },
+          "expand": {
+            "p50": 490,
+            "p95": 745,
+            "n": 20,
+            "samplesMs": [
+              897.2,
+              665.5,
+              730.6,
+              680.2,
+              745.4,
+              407.6,
+              443.1,
+              481.7,
+              578.4,
+              427,
+              464.2,
+              458.1,
+              530.9,
+              700.7,
+              526.2,
+              461.7,
+              490.1,
+              499.8,
+              406.7,
+              392
+            ]
+          },
+          "initialDetailRows": 1200
+        },
+        "erp": {
+          "cold": 326,
+          "coldReads": {
+            "page": 5,
+            "types": 0
+          },
+          "cached": {
+            "p50": 48,
+            "p95": 48,
+            "n": 20,
+            "samplesMs": [
+              48.3,
+              47.6,
+              47.8,
+              47.8,
+              47.9,
+              46.9,
+              47.9,
+              47.9,
+              46.4,
+              48.6,
+              47.3,
+              46.8,
+              48.1,
+              48.4,
+              48.3,
+              48.2,
+              48.2,
+              47.8,
+              48.4,
+              46.9
+            ]
+          },
+          "warmReads": {
+            "page": 0,
+            "types": 0
+          },
+          "expand": {
+            "p50": 48,
+            "p95": 66,
+            "n": 20,
+            "samplesMs": [
+              49.7,
+              179.5,
+              47.9,
+              48.2,
+              49.8,
+              48.5,
+              47.9,
+              66,
+              37.1,
+              48.4,
+              47.1,
+              48.2,
+              46.5,
+              39.8,
+              43.4,
+              48.2,
+              48.1,
+              48.4,
+              48.3,
+              47.8
+            ]
+          },
+          "initialDetailRows": 40
+        }
+      },
+      "mobile": {
+        "width": {
+          "viewport": 390,
+          "window": 390
+        },
+        "nearby": 40,
+        "showAll": 1200,
+        "lastRowAccessible": true
+      },
+      "behavior_checks_passed": [
+        "All five pages load and the condensed day total is 1800.00.",
+        "Current cached remounts issue zero page and type requests.",
+        "Expanded groups initially mount bounded nearby rows.",
+        "Show all renders 1200 rows in descending identity order and restores bounded rendering.",
+        "beforeprint mounts every row; afterprint restores bounded rendering.",
+        "At 390 by 844 pixels, keyboard Enter expands the group without horizontal overflow, Show all exposes every row, and the last row opens its dialog."
+      ],
+      "limits": "This fixture exercises real page/components with mocked network data and seeded contexts. It does not measure full application startup, authentication, network latency or production database time. Cold startup includes one-off JavaScript initialization;browser profiles are sequential rather than interleaved."
+    },
+    "workbook_parity": {
+      "summary": {
+        "dataRows": 5,
+        "sheets": [
+          {
+            "name": "Factory Daybook",
+            "cells": 80,
+            "merges": 4
+          }
+        ]
+      },
+      "detailed": {
+        "dataRows": 8,
+        "sheets": [
+          {
+            "name": "Duty",
+            "cells": 64,
+            "merges": 4
+          },
+          {
+            "name": "Payment",
+            "cells": 86,
+            "merges": 4
+          },
+          {
+            "name": "Receipt",
+            "cells": 68,
+            "merges": 4
+          }
+        ]
+      },
+      "journalReads": [
+        [
+          "401",
+          "401",
+          "402"
+        ],
+        [
+          "401",
+          "402"
+        ]
+      ],
+      "exactCellParity": true,
+      "currencies": [
+        "USD",
+        "EUR",
+        "GBP",
+        "ZMW"
+      ],
+      "compared_cells": 298,
+      "method": "Bundle and execute the real summary/detailed export functions from both revisions, intercept the generated XLSX, then compare every cell value, number format and merged range using ExcelJS. Fixture contains repeated voucher references, raw and wrapped detail responses, non-voucher rows and an effective date crossing a month boundary.",
+      "extra_currency_case": {
+        "currency": "ZMW",
+        "amount": 2500.75,
+        "exchange_rate": 0.05,
+        "amount_usd": 125.0375,
+        "transaction_date": "2026-02-28",
+        "effective_date": "2026-03-01"
+      }
+    },
+    "timing_environment": "Paired local measurements used TZ=UTC. The timing slot was coordinated so other project builds,tests and benchmarks were paused. Results describe these synthetic fixtures; they are not production latency guarantees.",
+    "harness_sha256": {
+      "payroll-bench.mjs": "7927345290ead7c01f691bd6641746a78c1b4237bb706050b0011f4ac67f149b",
+      "daybook-bench.mjs": "47586513e192ac6f40e56b1c5c70f184e59d754f7ac018a7308e1e627bf15cc1",
+      "daybook-stream.mjs": "396f9339a0aa265a91a7431d31e37da62ab85a10111eb98373890121dfe76635",
+      "browser/build.mjs": "794c8d48a4896cd0fc13835550a7a9f6b06eed5c9d2d77c3f551f3191a7cfe78",
+      "browser/entry.tsx": "bdd5f822cebba9252d4c425bc9eeb50abd4977a9810e69bd4c38fbe5246bbd5f",
+      "browser/browser.mjs": "af4bc0d0f457c026efbd9053a87630178869d87dbff83363a0436dd51baad11e",
+      "browser/mobile.mjs": "392480947c6f3d5dc89372f481c6edd17ddc8b2dbfb75cd5def87124bd7580fe",
+      "xlsx/compare.cjs": "56889d129c890ffa1f79b0d1c27a3852a4f2201edfac0f9b47299612bbca1a24",
+      "payroll_seed_sql": "63a307d43a900eab6108907024e1e3c0e645bfda08c8ae635d4939754ee92e86",
+      "daybook_seed_sql": "8397b3dd208a4a33317e5d816a2f42e6451546cb5d0320a1ca249f8b25909254",
+      "daybook_voucher_details_sql": "2acc5d511de4c863dab8c1c687f1547f2eb46f9c728fc56168d06eca6782c71f",
+      "browser_current_bundle": "e2a1365485afdebf4f56df703be381cce837f1113bc5abbb7a8524d1ddd2b74f",
+      "browser_baseline_bundle": "63d7db161b9ed9841d4400b378559739900b3ee73cc05bc776ffa81cd56f0405",
+      "browser_css": "203d1e15046e70a6db8ec18295feffca6f583fd043fc44cd346e0f6e299d1f9a"
+    }
+  },
+  "source_sha256": {
+    "client/src/components/DirectoryChunks.tsx": "be71a49702d50a7878abb4a2a0632245bb60d24f33e9db081badb0f8a67f326e",
+    "client/src/lib/daybookPaginationClientHelpers.ts": "c51151fde403060eec5a922c80cc10dfa6be1564ee8052d4409e1601bfff1fe8",
+    "client/src/lib/excelHelper.ts": "819d70821f237dd47962b604668d63b74aaeeebe3a8e518e6aa521bf652eaff5",
+    "client/src/lib/universalExcelExport.ts": "e6c6b969a31b451c7171b2830dd2025f8594b5df0a245499ed76078986b43848",
+    "client/src/pages/accounts/AccountTable.tsx": "bbca3ee8120b9553da08ecd241456b5916c783638fde4681470d4790767f503d",
+    "client/src/pages/accountslegacy/AccountSearchResults.tsx": "203660f9e18c324f48c307b576845f889887023e91c347c7cb165617d6b52245",
+    "client/src/pages/factory/daybook/FactoryDaybook.tsx": "13870866bf79e0797a1ed4fbe69dfd17d83319fd9399f9100cb139e39f31c09e",
+    "client/src/pages/factory/payroll-hub/FactoryEmployeesHub.tsx": "4c3d8b837c60395c1875511bc220b8156dda718cdd19f8b842bb788121625ba1",
+    "client/src/pages/factory/payroll-hub/FactoryInsuranceCardSection.tsx": "52109b78505b67f361072ef8ca5f5eda619cd76b4054da862a35c732b64b7647",
+    "client/src/pages/factory/payroll-hub/FactoryPayrollHub.tsx": "3bc578a0ef778be729b821f0bc1af18832babb38e8fb3c34c308cbb5d09641e6",
+    "client/src/pages/factory/workers-hub/FactoryWorkersHub.tsx": "8643e1c6724f020797614d287fb12d892dc776fae61a79636cf2f06bde046f68",
+    "client/src/pages/factory/daybook/DaybookEntryReferenceDialog.tsx": "576fbeacf733cacd44d21c80bf6af40dcfd3cec9c404c7a5552e86de1db87388",
+    "client/src/pages/factory/daybook/FactoryDaybookDialogs.tsx": "74921f32d2aec1f2e96a8637d5f4702ba410152e1d671d9c83fca14489da9bdd",
+    "client/src/pages/factory/daybook/FactoryDaybookEntryRow.tsx": "303cec52293132697a0db29ef4d49b8b63f913a4edaddf359f8ad1891cff8589",
+    "client/src/pages/factory/daybook/FactoryDaybookFilters.tsx": "eb282985608d0b731b7b92aea0357ab80ae16947aa6266a1aa9ea289a9b57e47",
+    "client/src/pages/factory/daybook/FactoryDaybookTable.tsx": "ca01a70fe59d1db874b2fb66a8a18b1582fb486b683debaf45392104ea96388b",
+    "client/src/pages/factory/daybook/factoryDaybookEntryFilters.ts": "bd36d910bc2b77a0af94e019391cd4aae212ecfc6ffbb78dd20693878d8f0ea7",
+    "client/src/pages/factory/daybook/factoryDaybookExportActions.ts": "e75dc25455e072c097649dcb90389b478a185d2df9e465c4d0328e62bef9502e",
+    "client/src/pages/factory/daybook/factoryDaybookExports.ts": "961c686cb4e3fecb5b501dff98c67649bf327cc4b31c9599f390d7e26adfd5ec",
+    "client/src/pages/factory/daybook/loadDaybookVoucherLines.ts": "42986c3d89a97899985658bec51edbb6c2f1fbb534c4a301776d507b3a0e2fda",
+    "client/src/pages/factory/daybook/useDaybookAmountAccess.ts": "f57a24b00c86069f48c363817d69c81811b403ab1340eed21d9ed6359fd2add3",
+    "client/src/pages/factory/daybook/useDaybookTransactionTypes.ts": "b9ab35b080cf609b7a71c7aeb1541e294c801d0564b7c8aeea8708230666e074",
+    "client/src/pages/factory/daybook/useFactoryDaybookActions.ts": "5d0b70f6b6f2fecade0f25e8131762e7944e012e092c3ea243c14be55b1ac04b",
+    "client/src/pages/factory/daybook/useFactoryDaybookFilterState.ts": "4654f7f55ccf617c7a03f424f2e6a9cdb5e98432df8ddf6e240aedecf4405ee0",
+    "client/src/pages/factory/daybook/useFactoryDaybookFiltersModel.ts": "b8e76c3a063a9c65e84c638081f113c5f0b2cce3ad3a714bbe00af0b08b24410",
+    "client/src/pages/factory/daybook/useFactoryDaybookModel.ts": "6484c230c071096c7ff2b102af81830d04230bddaf8781e74cf47d2e553e6ee1",
+    "client/src/pages/factory/factoryinsurance/components/MemberStatementDrawer.tsx": "e3d466a945972f924936743716d31e258cb87fabe0198823b27fd98538d635d0",
+    "client/src/pages/factory/factorypayrolltab/components/BatchPayrollAmounts.tsx": "1fd7eb60697980964694d5e46ed6d9665ec7d35810eb6eacfc018c1a3028104f",
+    "client/src/pages/factory/factorypayrolltab/components/BatchRow.tsx": "c7eb1570ea56d3aab6e79a342e3c2bd3d12133ff1f3ac0d2a09c1f035205829c",
+    "client/src/pages/factory/factorypayrolltab/components/PayrollOverview.tsx": "5cc80ebf4e26bd03593836171e2defe44b66f45fc6a6b47cf3a9330a899889b4",
+    "client/src/pages/factory/factorypayrolltab/components/PayrollRunDialogs.tsx": "f7f272ab1f73a3f5c0ec837ca0328ae99aab95300d3cb1158231f6585e3d5b98",
+    "client/src/pages/factory/factorypayrolltab/useFactoryPayroll.tsx": "63192a2e26d59ed8130004ff820476f743c47feae99b0eeac1df937061fab993",
+    "client/src/pages/factory/factorypayrolltab/useFactoryPayrollDataModel.ts": "5d8307956c576e7460d60009d69500ab5cc2d71af925e2120f0c2f388fd8264e",
+    "client/src/pages/factory/factorypayrolltab/useFactoryPayrollState.ts": "023448ae656e018499738e2361751b5054184535cab0c1666bcd1aca0ab35146",
+    "client/src/pages/factory/factorypayrolltab/utils.tsx": "eee4d448cb2ea7417dbe7042e31aabed7562de99483c5da8c64c7bd01e7e2352",
+    "client/src/pages/factory/factoryworkers/FactoryWorkersRosterPanel.tsx": "1276c092d6c45cb692e867c0e35ff2b454ef1c8f36d4def8e0af60ea424fbf20",
+    "client/src/pages/factory/factoryworkers/FactoryWorkersRosterPanelTableBodySection.tsx": "913180ea1ae231347448ffea745c86d17218cf0cee8cd2aad8a2342031f25f75",
+    "client/src/pages/factory/factoryworkers/FactoryWorkersView.tsx": "4a78d0ea86018fe4e98dcb7bea001ca6dfc3f7de87f86f1cb47b684079e385d3",
+    "client/src/pages/factory/factoryworkers/useFactoryWorkersHandlers.ts": "45f7f7d525d904d2076ad9ce58fd2a4152546e782c15f7a9de19527972bae6c6",
+    "client/src/pages/factory/factoryworkers/useFactoryWorkersModel.tsx": "9dae257dfdadf3657a8778d7e2bbc306c3d8f81da601e88e88cb435b1c004037",
+    "client/src/pages/factory/factoryworkers/useFactoryWorkersRosterState.ts": "f38f38cb1a0c378cf5d1689d0bee36b5e820f247ddd5a460ed66e173dbb4f6b5",
+    "client/src/pages/factory/factoryworkers/useWorkerRosterMode.ts": "2dab76b6d618d879b5f32efab535f5060d92bb3d7f8a31fb847474594195fecd",
+    "client/src/pages/factory/payroll-hub/useFactoryInsuranceState.tsx": "9cf5906c2440d235c1ab97d3f36b932922e91d162d9564685048c56bf3d74f5d",
+    "client/src/pages/settings/renderAuditLogFilters.tsx": "8c50f695bce46bf907b701761d8b9c5a4fbcad86162896a3c2f46ab64421d45d",
+    "server/routes/factory-payroll/reads.ts": "e42f048ca39caa0829e784f1d54e380e86cea08720cabd082359888b6fd77b10",
+    "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts": "44ae5429343cf0b064bc1bcbfa12c2408e01a7bd66f420c72d814d48d57dafd5",
+    "server/routes/factory/pagination/factoryDaybookResultSql.ts": "8912bd3f7152bd66e1b69f2c73126385fd2a3f62b36d58a04bce8bec6a3f085d",
+    "server/routes/factory/pagination/factoryProductionDaybookProjection.ts": "7a88d21434474e36320df44d6434cd0f36886b86c60cc9b4c957a8563202665e",
+    "server/routes/factory/pagination/linkedProductionBalesSql.ts": "ab0483ffeb99f415a9b63842b89901a6275c50e8d22412b8f246a3636b823a09",
+    "server/routes/payroll/core/loadWorkerPayInputs.ts": "4d4021a743d2a61e9479e5f21d379cee129b5210b3e4dbde514f9fbc6cbf1e44",
+    "server/routes/payroll/core/payrollCoreSchemas.ts": "0322f7618b92acbd3218dd72af7f6c5ce1f7092fa8a1a82e526622dce634f93f",
+    "server/routes/payroll/core/preview.ts": "aa0124a855f7767ee4ebc5f13bee0c88e7c56b505d160ed768458fdcbab5980c",
+    "server/routes/payroll/core/reads.ts": "df62d0e506ec95a1a32c74f61c0c3e3c2ccd46288c5df7b7c6b8bc9aed987c06",
+    "server/routes/payroll/core/registerWorkerAmountDueRoutes.ts": "03096bc659fc1125e23f18d5ab4a19ba9087e2d3f31b48747ef3b11421d8fd61",
+    "server/routes/payroll/core/summarizePayrollPreview.ts": "b3f9554f23132f3e244e21d5c8c4cecb854df9165579d095e3a8551da668fcfa",
+    "server/routes/payroll/core/workerPayAmounts.ts": "cfd0ac8f6272dc67ac3d434245de10bdc1751cf77dcc686782c8a2d5cd535882",
+    "server/services/payroll/productionBonusPayrollServiceHelpers.ts": "3c306b75b0ea3e20b336119ad3a91c9e0f4550a91a6360f6cf20d3b747d6846d",
+    "server/services/payroll/refreshDraftPayrollBonuses.ts": "725fb767a59e328df103abf8db65d4cacf74a5a73973cdca05fbcdd9b94249b4"
+  },
+  "production_baseline_reference": "../system-performance-phase1/production-baseline.json",
+  "production_release_state": "Performance branch pending release",
+  "open_phase_findings": []
+}

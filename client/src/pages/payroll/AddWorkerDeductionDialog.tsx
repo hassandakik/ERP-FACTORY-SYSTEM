@@ -1,0 +1,95 @@
+import type { UseFormReturn } from "react-hook-form";
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { z } from "zod";
+import type { Employee } from "@shared/schema";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import {
+  FormNumberField,
+  FormSelectField,
+  FormTextareaField,
+  FormTextField,
+} from "@/components/form-dialog/FormDialogFields";
+import { numberText, optionalText, requiredChoice, requiredText } from "@/components/form-dialog/formSchemas";
+
+export const workerDeductionSchema = z.object({
+  workerId: requiredChoice(),
+  amount: numberText({ positive: true }),
+  reason: optionalText(),
+  deductionDate: requiredText(),
+});
+
+export type WorkerDeductionFormData = z.infer<typeof workerDeductionSchema>;
+
+export function emptyWorkerDeduction(): WorkerDeductionFormData {
+  return { workerId: "", amount: "", reason: "", deductionDate: toIsoLocalDate(new Date()) };
+}
+
+interface AddWorkerDeductionDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  form: UseFormReturn<WorkerDeductionFormData>;
+  workerStaff: Employee[];
+  isPending: boolean;
+  onSubmit: (data: WorkerDeductionFormData) => unknown;
+}
+
+export function AddWorkerDeductionDialog({
+  open,
+  onOpenChange,
+  form,
+  workerStaff,
+  isPending,
+  onSubmit,
+}: AddWorkerDeductionDialogProps) {
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      title="Add Worker Deduction"
+      description="Record a deduction from a worker's salary."
+      resetValues={emptyWorkerDeduction}
+      onSubmit={onSubmit}
+      pending={isPending}
+      submitLabel="Save Deduction"
+      otherErrors="caller"
+      contentClassName="max-w-md"
+      submitTestId="button-save-deduction"
+      cancelTestId="button-cancel-deduction"
+    >
+      <FormSelectField
+        control={form.control}
+        name="workerId"
+        label="Worker"
+        required
+        testId="select-deduction-worker"
+        placeholder="Select worker"
+        options={workerStaff.map((w) => ({ value: String(w.id), label: `${w.firstName} ${w.lastName}` }))}
+      />
+      <FormNumberField
+        control={form.control}
+        name="amount"
+        label="Amount"
+        required
+        testId="input-deduction-amount"
+        inputProps={{ step: "0.01", min: "0.01", placeholder: "0.00" }}
+      />
+      <FormTextField
+        control={form.control}
+        name="deductionDate"
+        label="Date"
+        required
+        testId="input-deduction-date"
+        inputProps={{ type: "date" }}
+      />
+      <FormTextareaField
+        control={form.control}
+        name="reason"
+        label="Reason (Optional)"
+        testId="textarea-deduction-reason"
+        textareaProps={{ placeholder: "e.g. Damage, absence, etc." }}
+      />
+    </FormDialog>
+  );
+}

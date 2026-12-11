@@ -1,0 +1,230 @@
+import { Button } from "@/components/ui/button";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { Truck, Loader2, MessageCircle, SlidersHorizontal, RotateCcw, Warehouse } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { SearchField } from "@/components/ui/search-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { truckHeaderFields } from "./gitTruckHeaders";
+import { useTabTruckLocationModel } from "./TabTruckLocationModel";
+import { TabTruckLocationPrintReport } from "./TabTruckLocationPrintReport";
+import { TruckLocationCards } from "./TruckLocationCards";
+import { TruckLocationTable } from "./TruckLocationTable";
+
+export function TabTruckLocation() {
+  const m = useTabTruckLocationModel();
+
+  const containerError = m.isError && (
+    <ErrorState
+      title="Failed to load container data"
+      description={m.hasData ? "Showing the last loaded container data." : m.error?.message}
+      actionLabel="Retry"
+      onAction={() => void m.refetch()}
+      actionPending={m.isFetching}
+    />
+  );
+
+  if (m.isPending || (m.isError && !m.hasData)) {
+    return (
+      <div className="space-y-4">
+        {m.modeSelector}
+        {m.isPending ? <LoadingState title="Loading container tracking…" /> : containerError}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 pb-5">
+      {containerError}
+      <div className="grid gap-3 lg:grid-cols-3 xl:grid-cols-[minmax(280px,1fr)_repeat(3,minmax(0,190px))]">
+        <div className="flex min-w-0 items-center rounded-xl border border-border/70 bg-card/70 px-3 py-2.5 shadow-sm lg:col-span-3 xl:col-span-1">
+          {m.modeSelector}
+        </div>
+        <button
+          type="button"
+          aria-pressed={m.truckView === "with"}
+          onClick={() => m.setTruckView("with")}
+          data-testid="git-trucks-view-with"
+          className={cn(
+            "flex items-center gap-3 rounded-xl border p-3 text-start shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            m.truckView === "with"
+              ? "border-violet-400/60 bg-violet-50 dark:border-violet-500/50 dark:bg-violet-500/15"
+              : "border-border/70 bg-card hover:bg-muted/50"
+          )}
+        >
+          <span className="rounded-lg bg-violet-500/10 p-2 text-violet-600 dark:text-violet-300">
+            <Truck className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[11px] text-muted-foreground">With Truck</span>
+            <strong className="block text-xl leading-tight tabular-nums">{m.withTruck.length}</strong>
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={m.truckView === "without"}
+          onClick={() => m.setTruckView("without")}
+          data-testid="git-trucks-view-without"
+          className={cn(
+            "flex items-center gap-3 rounded-xl border p-3 text-start shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            m.truckView === "without"
+              ? "border-sky-400/60 bg-sky-50 dark:border-sky-500/50 dark:bg-sky-500/15"
+              : "border-border/70 bg-card hover:bg-muted/50"
+          )}
+        >
+          <span className="rounded-lg bg-sky-500/10 p-2 text-sky-600 dark:text-sky-300">
+            <Truck className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[11px] text-muted-foreground">No Truck</span>
+            <strong className="block text-xl leading-tight tabular-nums">{m.noTruck.length}</strong>
+          </span>
+        </button>
+        <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-card p-3 shadow-sm">
+          <span className="rounded-lg bg-success-soft p-2 text-success-soft-foreground">
+            <Warehouse className="h-5 w-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[11px] text-muted-foreground">Shops</span>
+            <strong className="block text-xl leading-tight tabular-nums">{m.shops.length}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-card p-2.5 shadow-sm">
+        <SearchField
+          value={m.searchQuery}
+          onValueChange={m.setSearchQuery}
+          placeholder="Search container, plate, supplier, location..."
+          aria-label="Search tracking containers"
+          data-testid="git-trucks-search"
+          wrapperClassName="min-w-[210px] flex-1"
+          className="h-9 rounded-lg"
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-expanded={m.showFilters}
+          onClick={() => m.setShowFilters(!m.showFilters)}
+          className="h-9 rounded-lg"
+          data-testid="git-trucks-filters-toggle"
+        >
+          <SlidersHorizontal className="me-1.5 h-4 w-4" />
+          Filters{m.activeFilterCount > 0 ? " (" + m.activeFilterCount + ")" : ""}
+        </Button>
+        {!m.restrictedViewer && (
+          <Button
+            size="sm"
+            onClick={m.sendToWhatsApp}
+            disabled={m.waSending || !m.hasData || m.withTruck.length === 0}
+            data-testid="button-send-wa-truck-location"
+            className="h-9 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          >
+            {m.waSending ? (
+              <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
+            ) : (
+              <MessageCircle className="me-1.5 h-4 w-4" />
+            )}
+            {m.waSending ? "Sending…" : "Send full truck report to WhatsApp"}
+          </Button>
+        )}
+      </div>
+
+      {m.showFilters && (
+        <div
+          className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-muted/20 p-3"
+          data-testid="git-trucks-filters"
+        >
+          <label className="min-w-[160px] flex-1 space-y-1 text-xs font-medium text-muted-foreground">
+            Status
+            <Select value={m.statusFilter} onValueChange={m.setStatusFilter}>
+              <SelectTrigger aria-label="Filter by status" className="h-9 w-full rounded-lg text-sm text-foreground">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {m.statusOptions.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {status}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          <label className="min-w-[160px] flex-1 space-y-1 text-xs font-medium text-muted-foreground">
+            Shop
+            <Select value={m.shopFilter} onValueChange={m.setShopFilter}>
+              <SelectTrigger aria-label="Filter by shop" className="h-9 w-full rounded-lg text-sm text-foreground">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All shops</SelectItem>
+                {m.shopOptions.map((shop) => (
+                  <SelectItem key={shop} value={shop}>
+                    {shop}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-9 rounded-lg"
+            onClick={() => m.setTruckView("all")}
+          >
+            All Containers
+          </Button>
+          <Button type="button" size="sm" variant="ghost" className="h-9 rounded-lg" onClick={m.resetFilters}>
+            <RotateCcw className="me-1.5 h-3.5 w-3.5" /> Reset
+          </Button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-muted-foreground">
+        <span>
+          Showing <strong className="font-semibold text-foreground">{m.visibleRows.length}</strong> of{" "}
+          {m.allContainers.length} containers
+        </span>
+        {m.truckView === "all" && <span>All containers · With and without trucks</span>}
+      </div>
+
+      {m.hasData && (m.isPhone || m.columnMenus.active) && (
+        <div className="flex flex-wrap items-center gap-1 print:hidden" aria-label="Truck report column controls">
+          {m.isPhone &&
+            truckHeaderFields.map((field) => <span key={field}>{m.columnMenus.render(field, "mobile")}</span>)}
+          {m.columnMenus.active && (
+            <>
+              <Button type="button" size="sm" variant="ghost" onClick={m.columnMenus.clear}>
+                Clear column filters
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                Column sorting stays within each shop and supplier group.
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
+      {!m.isError && m.visibleRows.length === 0 && (
+        <EmptyState
+          title={
+            m.allContainers.length === 0
+              ? "No active containers found."
+              : "No containers match the selected view or filters."
+          }
+        />
+      )}
+
+      {/* Phones retain the concise cards, with the same live search, scope and filters. */}
+      {m.isPhone && m.visibleRows.length > 0 && <TruckLocationCards m={m} />}
+
+      {/* Center the shop names in full-width branded bars; keep the counts off to the right. */}
+      {!m.isPhone && m.hasData && (m.visibleRows.length > 0 || m.columnMenus.active) && <TruckLocationTable m={m} />}
+
+      {/* Hidden Full-HD print template for WhatsApp image capture */}
+      <TabTruckLocationPrintReport m={m} />
+    </div>
+  );
+}

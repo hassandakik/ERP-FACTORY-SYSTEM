@@ -1,0 +1,2017 @@
+[
+  {
+    "en": "${row.name} (${row.account_type})",
+    "ar": "{0} ({1})",
+    "fr": "{0} ({1})"
+  },
+  {
+    "en": "Access denied to this company",
+    "ar": "تم رفض الوصول إلى هذه الشركة",
+    "fr": "Accès refusé à cette société"
+  },
+  {
+    "en": "Account Breakdown",
+    "ar": "تفصيل الحسابات",
+    "fr": "Détail des comptes"
+  },
+  {
+    "en": "All Accessible Companies",
+    "ar": "جميع الشركات المتاحة",
+    "fr": "Toutes les sociétés accessibles"
+  },
+  {
+    "en": "Already Expired",
+    "ar": "منتهي الصلاحية بالفعل",
+    "fr": "Déjà expiré"
+  },
+  {
+    "en": "Avg Efficiency",
+    "ar": "متوسط الكفاءة",
+    "fr": "Efficacité moyenne"
+  },
+  {
+    "en": "Bale Production Summary",
+    "ar": "ملخص إنتاج البالات",
+    "fr": "Résumé de la production de balles"
+  },
+  {
+    "en": "Bales This Period",
+    "ar": "البالات خلال هذه الفترة",
+    "fr": "Balles sur cette période"
+  },
+  {
+    "en": "Bank Account Balances",
+    "ar": "أرصدة الحسابات البنكية",
+    "fr": "Soldes des comptes bancaires"
+  },
+  {
+    "en": "Bank Accounts",
+    "ar": "الحسابات البنكية",
+    "fr": "Comptes bancaires"
+  },
+  {
+    "en": "Bank/Cash Transactions",
+    "ar": "معاملات البنك/النقد",
+    "fr": "Transactions banque/caisse"
+  },
+  {
+    "en": "Base Salary",
+    "ar": "الراتب الأساسي",
+    "fr": "Salaire de base"
+  },
+  {
+    "en": "Batches",
+    "ar": "الدفعات",
+    "fr": "Lots"
+  },
+  {
+    "en": "Best Location",
+    "ar": "أفضل موقع",
+    "fr": "Meilleur emplacement"
+  },
+  {
+    "en": "BORDER DT.",
+    "ar": "تاريخ الحدود",
+    "fr": "DATE FRONTIÈRE"
+  },
+  {
+    "en": "By Type",
+    "ar": "حسب النوع",
+    "fr": "Par type"
+  },
+  {
+    "en": "Cannot connect to QZ Tray. Make sure QZ Tray is installed and running on this computer.",
+    "ar": "تعذر الاتصال بـ QZ Tray. تأكد من تثبيت QZ Tray وتشغيله على هذا الكمبيوتر.",
+    "fr": "Impossible de se connecter à QZ Tray. Vérifiez que QZ Tray est installé et en cours d’exécution sur cet ordinateur."
+  },
+  {
+    "en": "Cash & Bank Positions",
+    "ar": "أوضاع النقد والبنوك",
+    "fr": "Positions de trésorerie et bancaires"
+  },
+  {
+    "en": "Cash Flow Summary",
+    "ar": "ملخص التدفق النقدي",
+    "fr": "Résumé des flux de trésorerie"
+  },
+  {
+    "en": "chatId is required",
+    "ar": "معرّف المحادثة مطلوب",
+    "fr": "L’identifiant de discussion est requis"
+  },
+  {
+    "en": "Closing Stock",
+    "ar": "المخزون الختامي",
+    "fr": "Stock de clôture"
+  },
+  {
+    "en": "Company ID required",
+    "ar": "معرّف الشركة مطلوب",
+    "fr": "L’identifiant de la société est requis"
+  },
+  {
+    "en": "Company not found",
+    "ar": "لم يتم العثور على الشركة",
+    "fr": "Société introuvable"
+  },
+  {
+    "en": "companyId is required",
+    "ar": "معرّف الشركة مطلوب",
+    "fr": "L’identifiant de la société est requis"
+  },
+  {
+    "en": "Consumption Value",
+    "ar": "قيمة الاستهلاك",
+    "fr": "Valeur de consommation"
+  },
+  {
+    "en": "Container #",
+    "ar": "رقم الحاوية",
+    "fr": "N° de conteneur"
+  },
+  {
+    "en": "CONTAINER #",
+    "ar": "رقم الحاوية",
+    "fr": "N° DE CONTENEUR"
+  },
+  {
+    "en": "Container Cost Breakdown",
+    "ar": "تفصيل تكلفة الحاوية",
+    "fr": "Détail du coût du conteneur"
+  },
+  {
+    "en": "Container Items",
+    "ar": "أصناف الحاوية",
+    "fr": "Articles du conteneur"
+  },
+  {
+    "en": "Container Offload Details",
+    "ar": "تفاصيل تفريغ الحاوية",
+    "fr": "Détails du déchargement du conteneur"
+  },
+  {
+    "en": "Container Profitability",
+    "ar": "ربحية الحاوية",
+    "fr": "Rentabilité du conteneur"
+  },
+  {
+    "en": "Container Status",
+    "ar": "حالة الحاوية",
+    "fr": "Statut du conteneur"
+  },
+  {
+    "en": "Container: ${container.containerNumber}",
+    "ar": "الحاوية: {0}",
+    "fr": "Conteneur : {0}"
+  },
+  {
+    "en": "Container: ${num}",
+    "ar": "الحاوية: {0}",
+    "fr": "Conteneur : {0}"
+  },
+  {
+    "en": "Containers from: ${supplier7}",
+    "ar": "حاويات من: {0}",
+    "fr": "Conteneurs de : {0}"
+  },
+  {
+    "en": "Containers Pending Offload",
+    "ar": "حاويات بانتظار التفريغ",
+    "fr": "Conteneurs en attente de déchargement"
+  },
+  {
+    "en": "Cost Breakdown: ${cc.container_number}",
+    "ar": "تفصيل التكلفة: {0}",
+    "fr": "Détail des coûts : {0}"
+  },
+  {
+    "en": "Cost of Goods Sold",
+    "ar": "تكلفة البضاعة المباعة",
+    "fr": "Coût des marchandises vendues"
+  },
+  {
+    "en": "Credit Notes",
+    "ar": "إشعارات دائنة",
+    "fr": "Notes de crédit"
+  },
+  {
+    "en": "Current Company",
+    "ar": "الشركة الحالية",
+    "fr": "Société actuelle"
+  },
+  {
+    "en": "Custom Range",
+    "ar": "نطاق مخصص",
+    "fr": "Période personnalisée"
+  },
+  {
+    "en": "Customer Receivables Aging",
+    "ar": "أعمار ذمم العملاء",
+    "fr": "Ancienneté des créances clients"
+  },
+  {
+    "en": "Customer Statement",
+    "ar": "كشف حساب العميل",
+    "fr": "Relevé client"
+  },
+  {
+    "en": "Customer: ${name}",
+    "ar": "العميل: {0}",
+    "fr": "Client : {0}"
+  },
+  {
+    "en": "Daily Report: ${reportDate}",
+    "ar": "التقرير اليومي: {0}",
+    "fr": "Rapport quotidien : {0}"
+  },
+  {
+    "en": "Daily WhatsApp GIT Report",
+    "ar": "تقرير GIT اليومي عبر واتساب",
+    "fr": "Rapport GIT WhatsApp quotidien"
+  },
+  {
+    "en": "DailyExport/Email",
+    "ar": "التصدير اليومي/البريد الإلكتروني",
+    "fr": "Export quotidien/E-mail"
+  },
+  {
+    "en": "DailyExport/WhatsApp",
+    "ar": "التصدير اليومي/واتساب",
+    "fr": "Export quotidien/WhatsApp"
+  },
+  {
+    "en": "Debit Notes",
+    "ar": "إشعارات مدينة",
+    "fr": "Notes de débit"
+  },
+  {
+    "en": "Debit Notes Issued",
+    "ar": "الإشعارات المدينة الصادرة",
+    "fr": "Notes de débit émises"
+  },
+  {
+    "en": "Decoded image buffer is empty.",
+    "ar": "مخزن الصورة بعد فك الترميز فارغ.",
+    "fr": "Le tampon de l’image décodée est vide."
+  },
+  {
+    "en": "Deleted",
+    "ar": "تم الحذف",
+    "fr": "Supprimé"
+  },
+  {
+    "en": "Department",
+    "ar": "القسم",
+    "fr": "Département"
+  },
+  {
+    "en": "Direct Expenses",
+    "ar": "المصروفات المباشرة",
+    "fr": "Dépenses directes"
+  },
+  {
+    "en": "Direct Incomes",
+    "ar": "الإيرادات المباشرة",
+    "fr": "Revenus directs"
+  },
+  {
+    "en": "DOCS RCVD",
+    "ar": "المستندات المستلمة",
+    "fr": "DOCS REÇUS"
+  },
+  {
+    "en": "Duplicate chat report implementation for ${queryType}: ${existing.name} and ${shard.name}",
+    "ar": "تنفيذ مكرر لتقرير المحادثة لـ {0}: {1} و{2}",
+    "fr": "Implémentation de rapport de discussion en double pour {0} : {1} et {2}"
+  },
+  {
+    "en": "Email already exists",
+    "ar": "البريد الإلكتروني موجود بالفعل",
+    "fr": "L’adresse e-mail existe déjà"
+  },
+  {
+    "en": "Expense Breakdown",
+    "ar": "تفصيل المصروفات",
+    "fr": "Détail des dépenses"
+  },
+  {
+    "en": "Expenses",
+    "ar": "المصروفات",
+    "fr": "Dépenses"
+  },
+  {
+    "en": "Export archive has expired or was already downloaded",
+    "ar": "انتهت صلاحية أرشيف التصدير أو تم تنزيله بالفعل",
+    "fr": "L’archive d’exportation a expiré ou a déjà été téléchargée"
+  },
+  {
+    "en": "Export archive is unavailable",
+    "ar": "أرشيف التصدير غير متاح",
+    "fr": "L’archive d’exportation est indisponible"
+  },
+  {
+    "en": "Negative only",
+    "ar": "السالب فقط",
+    "fr": "Valeurs négatives uniquement"
+  },
+  {
+    "en": "Allow pop-ups to open the receipt PDF.",
+    "ar": "اسمح بالنوافذ المنبثقة لفتح إيصال PDF.",
+    "fr": "Autorisez les fenêtres contextuelles pour ouvrir le reçu PDF."
+  },
+  {
+    "en": "The complete filtered sales history was downloaded.",
+    "ar": "تم تنزيل سجل المبيعات الكامل وفقًا للفلاتر المحددة.",
+    "fr": "L’historique complet des ventes filtrées a été téléchargé."
+  },
+  {
+    "en": "Invalid retail sale export date range",
+    "ar": "نطاق تاريخ تصدير مبيعات التجزئة غير صالح",
+    "fr": "Période de dates invalide pour l’export des ventes de détail"
+  },
+  {
+    "en": "Invalid receipt number",
+    "ar": "رقم الإيصال غير صالح",
+    "fr": "Numéro de reçu invalide"
+  },
+  {
+    "en": "More than 10,000 sales match. Narrow the dates or filters before exporting; no partial file was created.",
+    "ar": "يوجد أكثر من 10,000 عملية بيع مطابقة. قلّص نطاق التواريخ أو الفلاتر قبل التصدير؛ لم يتم إنشاء ملف جزئي.",
+    "fr": "Plus de 10 000 ventes correspondent. Réduisez la période ou les filtres avant l’export ; aucun fichier partiel n’a été créé."
+  },
+  {
+    "en": "Date (UTC)",
+    "ar": "التاريخ (UTC)",
+    "fr": "Date (UTC)"
+  },
+  {
+    "en": "Location ID",
+    "ar": "معرّف الموقع",
+    "fr": "Identifiant de l’emplacement"
+  },
+  {
+    "en": "List subtotal",
+    "ar": "المجموع الفرعي قبل الخصومات",
+    "fr": "Sous-total avant remises"
+  },
+  {
+    "en": "Total paid",
+    "ar": "إجمالي المبلغ المدفوع",
+    "fr": "Total payé"
+  },
+  {
+    "en": "Export archive was not written correctly",
+    "ar": "لم تتم كتابة أرشيف التصدير بشكل صحيح",
+    "fr": "L’archive d’exportation n’a pas été écrite correctement"
+  },
+  {
+    "en": "Export attachment file is unavailable or empty",
+    "ar": "ملف مرفق التصدير غير متاح أو فارغ",
+    "fr": "Le fichier joint à l’exportation est indisponible ou vide"
+  },
+  {
+    "en": "Export attachment is empty",
+    "ar": "مرفق التصدير فارغ",
+    "fr": "La pièce jointe d’exportation est vide"
+  },
+  {
+    "en": "Export attachment size changed unexpectedly (${file.sizeBytes} expected, ${stat.size} found)",
+    "ar": "تغير حجم مرفق التصدير بشكل غير متوقع (المتوقع {0}، الموجود {1})",
+    "fr": "La taille de la pièce jointe a changé de manière inattendue ({0} attendu, {1} trouvé)"
+  },
+  {
+    "en": "Export capacity reached (${state.active} active, ${state.queue.length} queued). Try again after the current export finishes.",
+    "ar": "تم بلوغ سعة التصدير ({0} نشط، {1} في الانتظار). حاول مجددًا بعد انتهاء التصدير الحالي.",
+    "fr": "Capacité d’exportation atteinte ({0} actif(s), {1} en file). Réessayez après la fin de l’exportation en cours."
+  },
+  {
+    "en": "Export client disconnected before generation started",
+    "ar": "انقطع اتصال عميل التصدير قبل بدء الإنشاء",
+    "fr": "Le client d’exportation s’est déconnecté avant le début de la génération"
+  },
+  {
+    "en": "Export client disconnected during generation",
+    "ar": "انقطع اتصال عميل التصدير أثناء الإنشاء",
+    "fr": "Le client d’exportation s’est déconnecté pendant la génération"
+  },
+  {
+    "en": "Export destination closed before completion",
+    "ar": "أُغلقت وجهة التصدير قبل الاكتمال",
+    "fr": "La destination d’exportation a été fermée avant la fin"
+  },
+  {
+    "en": "Factory Daily KPIs",
+    "ar": "مؤشرات الأداء اليومية للمصنع",
+    "fr": "Indicateurs quotidiens de l’usine"
+  },
+  {
+    "en": "Factory Payroll Summary",
+    "ar": "ملخص رواتب المصنع",
+    "fr": "Résumé de la paie de l’usine"
+  },
+  {
+    "en": "Factory Waste Analysis",
+    "ar": "تحليل هدر المصنع",
+    "fr": "Analyse des déchets de l’usine"
+  },
+  {
+    "en": "Factory Worker Profile",
+    "ar": "ملف عامل المصنع",
+    "fr": "Profil de l’ouvrier d’usine"
+  },
+  {
+    "en": "Failed to load container data",
+    "ar": "فشل تحميل بيانات الحاوية",
+    "fr": "Échec du chargement des données du conteneur"
+  },
+  {
+    "en": "Failed to load QZ Tray script",
+    "ar": "فشل تحميل برنامج QZ Tray",
+    "fr": "Échec du chargement du script QZ Tray"
+  },
+  {
+    "en": "Failed to load report. Please try again.",
+    "ar": "فشل تحميل التقرير. يرجى المحاولة مرة أخرى.",
+    "fr": "Échec du chargement du rapport. Veuillez réessayer."
+  },
+  {
+    "en": "Grand Total Revenue",
+    "ar": "إجمالي الإيرادات الكلي",
+    "fr": "Chiffre d’affaires total général"
+  },
+  {
+    "en": "Green API ${response.status}: ${body}",
+    "ar": "Green API {0}: {1}",
+    "fr": "Green API {0} : {1}"
+  },
+  {
+    "en": "Green API getChats error ${response.status}: ${body}",
+    "ar": "خطأ Green API getChats {0}: {1}",
+    "fr": "Erreur Green API getChats {0} : {1}"
+  },
+  {
+    "en": "Group",
+    "ar": "المجموعة",
+    "fr": "Groupe"
+  },
+  {
+    "en": "Image payload is empty.",
+    "ar": "بيانات الصورة فارغة.",
+    "fr": "La charge utile de l’image est vide."
+  },
+  {
+    "en": "imageBase64 and agentName are required.",
+    "ar": "imageBase64 وagentName مطلوبان.",
+    "fr": "imageBase64 et agentName sont requis."
+  },
+  {
+    "en": "Include optional sections:",
+    "ar": "تضمين الأقسام الاختيارية:",
+    "fr": "Inclure les sections facultatives :"
+  },
+  {
+    "en": "Income",
+    "ar": "الإيرادات",
+    "fr": "Revenus"
+  },
+  {
+    "en": "Income Breakdown by Account",
+    "ar": "تفصيل الإيرادات حسب الحساب",
+    "fr": "Détail des revenus par compte"
+  },
+  {
+    "en": "Indirect Expenses",
+    "ar": "المصروفات غير المباشرة",
+    "fr": "Dépenses indirectes"
+  },
+  {
+    "en": "Indirect Incomes",
+    "ar": "الإيرادات غير المباشرة",
+    "fr": "Revenus indirects"
+  },
+  {
+    "en": "Inter-Company Transfers",
+    "ar": "التحويلات بين الشركات",
+    "fr": "Transferts intersociétés"
+  },
+  {
+    "en": "Internal server error",
+    "ar": "خطأ داخلي في الخادم",
+    "fr": "Erreur interne du serveur"
+  },
+  {
+    "en": "Invalid companyId",
+    "ar": "معرّف الشركة غير صالح",
+    "fr": "Identifiant de société invalide"
+  },
+  {
+    "en": "Invalid image payload. Only JPEG and PNG data URLs are accepted.",
+    "ar": "بيانات الصورة غير صالحة. تُقبل فقط روابط بيانات JPEG وPNG.",
+    "fr": "Charge utile d’image invalide. Seules les URL de données JPEG et PNG sont acceptées."
+  },
+  {
+    "en": "Item: ${si6.name}",
+    "ar": "الصنف: {0}",
+    "fr": "Article : {0}"
+  },
+  {
+    "en": "Items Below Reorder Level",
+    "ar": "أصناف دون مستوى إعادة الطلب",
+    "fr": "Articles sous le seuil de réapprovisionnement"
+  },
+  {
+    "en": "Items in Container: ${hdr?.container_number || cn6}",
+    "ar": "الأصناف في الحاوية: {0}",
+    "fr": "Articles dans le conteneur : {0}"
+  },
+  {
+    "en": "Job not found",
+    "ar": "لم يتم العثور على المهمة",
+    "fr": "Tâche introuvable"
+  },
+  {
+    "en": "Kg This Period",
+    "ar": "الكيلوغرامات خلال هذه الفترة",
+    "fr": "Kg sur cette période"
+  },
+  {
+    "en": "Last Location",
+    "ar": "آخر موقع",
+    "fr": "Dernier emplacement"
+  },
+  {
+    "en": "Last Update",
+    "ar": "آخر تحديث",
+    "fr": "Dernière mise à jour"
+  },
+  {
+    "en": "Ledger Account Balance",
+    "ar": "رصيد حساب دفتر الأستاذ",
+    "fr": "Solde du compte de grand livre"
+  },
+  {
+    "en": "Ledger: ${la5.name}",
+    "ar": "دفتر الأستاذ: {0}",
+    "fr": "Grand livre : {0}"
+  },
+  {
+    "en": "Locations",
+    "ar": "المواقع",
+    "fr": "Emplacements"
+  },
+  {
+    "en": "ManualEmail",
+    "ar": "بريد إلكتروني يدوي",
+    "fr": "E-mail manuel"
+  },
+  {
+    "en": "MAX OFFLOAD",
+    "ar": "الحد الأقصى للتفريغ",
+    "fr": "DÉCHARGEMENT MAX"
+  },
+  {
+    "en": "mode must be 'download' or 'email'",
+    "ar": "يجب أن يكون الوضع 'download' أو 'email'",
+    "fr": "Le mode doit être 'download' ou 'email'"
+  },
+  {
+    "en": "Month-over-Month Comparison",
+    "ar": "مقارنة شهر بشهر",
+    "fr": "Comparaison mensuelle"
+  },
+  {
+    "en": "Monthly",
+    "ar": "شهري",
+    "fr": "Mensuel"
+  },
+  {
+    "en": "My Company",
+    "ar": "شركتي",
+    "fr": "Ma société"
+  },
+  {
+    "en": "Net Balance",
+    "ar": "الرصيد الصافي",
+    "fr": "Solde net"
+  },
+  {
+    "en": "Net Profit / (Loss)",
+    "ar": "صافي الربح / (الخسارة)",
+    "fr": "Bénéfice net / (Perte)"
+  },
+  {
+    "en": "No accounts with transactions in this category.",
+    "ar": "لا توجد حسابات بها معاملات في هذه الفئة.",
+    "fr": "Aucun compte avec des transactions dans cette catégorie."
+  },
+  {
+    "en": "No active containers found",
+    "ar": "لم يتم العثور على حاويات نشطة",
+    "fr": "Aucun conteneur actif trouvé"
+  },
+  {
+    "en": "No active containers found.",
+    "ar": "لم يتم العثور على حاويات نشطة.",
+    "fr": "Aucun conteneur actif trouvé."
+  },
+  {
+    "en": "No companies found",
+    "ar": "لم يتم العثور على شركات",
+    "fr": "Aucune société trouvée"
+  },
+  {
+    "en": "No containers",
+    "ar": "لا توجد حاويات",
+    "fr": "Aucun conteneur"
+  },
+  {
+    "en": "No Data",
+    "ar": "لا توجد بيانات",
+    "fr": "Aucune donnée"
+  },
+  {
+    "en": "No months in range",
+    "ar": "لا توجد أشهر ضمن النطاق",
+    "fr": "Aucun mois dans la période"
+  },
+  {
+    "en": "No WhatsApp group configured for agent \"${agentName}\". Configure it in Settings → Agent Duty WA.",
+    "ar": "لم يتم إعداد مجموعة واتساب للوكيل \"{0}\". قم بإعدادها من الإعدادات ← واتساب مهام الوكيل.",
+    "fr": "Aucun groupe WhatsApp configuré pour l’agent « {0} ». Configurez-le dans Paramètres → WhatsApp des tâches de l’agent."
+  },
+  {
+    "en": "No WhatsApp group configured. Go to Settings → Containers WhatsApp to configure it.",
+    "ar": "لم يتم إعداد مجموعة واتساب. انتقل إلى الإعدادات ← واتساب الحاويات لإعدادها.",
+    "fr": "Aucun groupe WhatsApp configuré. Accédez à Paramètres → WhatsApp des conteneurs pour le configurer."
+  },
+  {
+    "en": "No Zebra printer selected. Go to Print Settings and select your label printer.",
+    "ar": "لم يتم اختيار طابعة Zebra. انتقل إلى إعدادات الطباعة واختر طابعة الملصقات.",
+    "fr": "Aucune imprimante Zebra sélectionnée. Accédez aux paramètres d’impression et sélectionnez votre imprimante d’étiquettes."
+  },
+  {
+    "en": "Offload Date",
+    "ar": "تاريخ التفريغ",
+    "fr": "Date de déchargement"
+  },
+  {
+    "en": "Offload Details: ${cn}",
+    "ar": "تفاصيل التفريغ: {0}",
+    "fr": "Détails du déchargement : {0}"
+  },
+  {
+    "en": "Operating Expenses",
+    "ar": "مصروفات التشغيل",
+    "fr": "Dépenses d’exploitation"
+  },
+  {
+    "en": "Outstanding Receivables",
+    "ar": "الذمم المدينة المستحقة",
+    "fr": "Créances impayées"
+  },
+  {
+    "en": "Outstanding Supplier Balances",
+    "ar": "أرصدة الموردين المستحقة",
+    "fr": "Soldes fournisseurs impayés"
+  },
+  {
+    "en": "Overall Margin",
+    "ar": "الهامش الإجمالي",
+    "fr": "Marge globale"
+  },
+  {
+    "en": "Pending Container Sales",
+    "ar": "مبيعات الحاويات المعلقة",
+    "fr": "Ventes de conteneurs en attente"
+  },
+  {
+    "en": "Pending Sales",
+    "ar": "المبيعات المعلقة",
+    "fr": "Ventes en attente"
+  },
+  {
+    "en": "Per Bale Rate",
+    "ar": "المعدل لكل بالة",
+    "fr": "Tarif par balle"
+  },
+  {
+    "en": "PO Detail: ${po5.po_number}",
+    "ar": "تفاصيل أمر الشراء: {0}",
+    "fr": "Détail du bon de commande : {0}"
+  },
+  {
+    "en": "POS WhatsApp credentials not configured",
+    "ar": "بيانات اعتماد واتساب لنقطة البيع غير مُعدّة",
+    "fr": "Identifiants WhatsApp du POS non configurés"
+  },
+  {
+    "en": "Position",
+    "ar": "المنصب",
+    "fr": "Poste"
+  },
+  {
+    "en": "Prior Month",
+    "ar": "الشهر السابق",
+    "fr": "Mois précédent"
+  },
+  {
+    "en": "Production Value",
+    "ar": "قيمة الإنتاج",
+    "fr": "Valeur de production"
+  },
+  {
+    "en": "Profit by Location",
+    "ar": "الربح حسب الموقع",
+    "fr": "Bénéfice par emplacement"
+  },
+  {
+    "en": "Purchase Order Detail",
+    "ar": "تفاصيل أمر الشراء",
+    "fr": "Détail du bon de commande"
+  },
+  {
+    "en": "Quarterly Comparison — ${yearStr}",
+    "ar": "المقارنة ربع السنوية — {0}",
+    "fr": "Comparaison trimestrielle — {0}"
+  },
+  {
+    "en": "QZ Tray library failed to load",
+    "ar": "فشل تحميل مكتبة QZ Tray",
+    "fr": "Échec du chargement de la bibliothèque QZ Tray"
+  },
+  {
+    "en": "Rate/Kg",
+    "ar": "المعدل/كغ",
+    "fr": "Tarif/kg"
+  },
+  {
+    "en": "read: no data provided",
+    "ar": "قراءة: لم يتم توفير بيانات",
+    "fr": "lecture : aucune donnée fournie"
+  },
+  {
+    "en": "Recipient not found",
+    "ar": "لم يتم العثور على المستلم",
+    "fr": "Destinataire introuvable"
+  },
+  {
+    "en": "Recipient not found or inactive",
+    "ar": "لم يتم العثور على المستلم أو أنه غير نشط",
+    "fr": "Destinataire introuvable ou inactif"
+  },
+  {
+    "en": "recipientId is required",
+    "ar": "معرّف المستلم مطلوب",
+    "fr": "L’identifiant du destinataire est requis"
+  },
+  {
+    "en": "Remaining Kg",
+    "ar": "الكيلوغرامات المتبقية",
+    "fr": "Kg restants"
+  },
+  {
+    "en": "Rental Summary",
+    "ar": "ملخص الإيجارات",
+    "fr": "Résumé des locations"
+  },
+  {
+    "en": "Reorder Level",
+    "ar": "مستوى إعادة الطلب",
+    "fr": "Seuil de réapprovisionnement"
+  },
+  {
+    "en": "Revenue",
+    "ar": "الإيرادات",
+    "fr": "Chiffre d’affaires"
+  },
+  {
+    "en": "Salary Type",
+    "ar": "نوع الراتب",
+    "fr": "Type de salaire"
+  },
+  {
+    "en": "Sales (Revenue)",
+    "ar": "المبيعات (الإيرادات)",
+    "fr": "Ventes (Chiffre d’affaires)"
+  },
+  {
+    "en": "Saved",
+    "ar": "تم الحفظ",
+    "fr": "Enregistré"
+  },
+  {
+    "en": "Selling Price",
+    "ar": "سعر البيع",
+    "fr": "Prix de vente"
+  },
+  {
+    "en": "Sent to ${result.sent} recipient(s)",
+    "ar": "تم الإرسال إلى {0} مستلم(ين)",
+    "fr": "Envoyé à {0} destinataire(s)"
+  },
+  {
+    "en": "Sent to WhatsApp group for ${agentName}.",
+    "ar": "تم الإرسال إلى مجموعة واتساب الخاصة بـ {0}.",
+    "fr": "Envoyé au groupe WhatsApp de {0}."
+  },
+  {
+    "en": "Sent to WhatsApp group.",
+    "ar": "تم الإرسال إلى مجموعة واتساب.",
+    "fr": "Envoyé au groupe WhatsApp."
+  },
+  {
+    "en": "startDate is required",
+    "ar": "تاريخ البدء مطلوب",
+    "fr": "La date de début est requise"
+  },
+  {
+    "en": "Statement: ${acct.name}",
+    "ar": "الكشف: {0}",
+    "fr": "Relevé : {0}"
+  },
+  {
+    "en": "Stock Item Detail",
+    "ar": "تفاصيل صنف المخزون",
+    "fr": "Détail de l’article en stock"
+  },
+  {
+    "en": "Stock Movement",
+    "ar": "حركة المخزون",
+    "fr": "Mouvement de stock"
+  },
+  {
+    "en": "Stock Movement: ${itemName}",
+    "ar": "حركة المخزون: {0}",
+    "fr": "Mouvement de stock : {0}"
+  },
+  {
+    "en": "Stock PDF + Net Position Excel sent to ${chatId}",
+    "ar": "تم إرسال PDF المخزون وExcel صافي المركز إلى {0}",
+    "fr": "PDF du stock et Excel de la position nette envoyés à {0}"
+  },
+  {
+    "en": "Stock Valuation by Group",
+    "ar": "تقييم المخزون حسب المجموعة",
+    "fr": "Valorisation du stock par groupe"
+  },
+  {
+    "en": "Supplier Container History",
+    "ar": "سجل حاويات المورد",
+    "fr": "Historique des conteneurs du fournisseur"
+  },
+  {
+    "en": "Supplier Payables Aging",
+    "ar": "أعمار ذمم الموردين",
+    "fr": "Ancienneté des dettes fournisseurs"
+  },
+  {
+    "en": "Supplier: ${acct.name}",
+    "ar": "المورد: {0}",
+    "fr": "Fournisseur : {0}"
+  },
+  {
+    "en": "Supplier: ${name}",
+    "ar": "المورد: {0}",
+    "fr": "Fournisseur : {0}"
+  },
+  {
+    "en": "Text preview only. Copy and send manually to the WhatsApp group — no automated sending.",
+    "ar": "معاينة نصية فقط. انسخها وأرسلها يدويًا إلى مجموعة واتساب — لا يوجد إرسال تلقائي.",
+    "fr": "Aperçu texte uniquement. Copiez-le et envoyez-le manuellement au groupe WhatsApp — aucun envoi automatique."
+  },
+  {
+    "en": "Text preview — no PDF / image",
+    "ar": "معاينة نصية — بلا PDF أو صورة",
+    "fr": "Aperçu texte — sans PDF ni image"
+  },
+  {
+    "en": "Timed out waiting for export capacity after ${Math.round(waitTimeoutMs() / 60000)} minutes.",
+    "ar": "انتهت مهلة انتظار سعة التصدير بعد {0} دقيقة.",
+    "fr": "Délai d’attente de la capacité d’exportation dépassé après {0} minute(s)."
+  },
+  {
+    "en": "To:",
+    "ar": "إلى:",
+    "fr": "À :"
+  },
+  {
+    "en": "Top ${tableRows.length} Customers by Revenue",
+    "ar": "أعلى {0} عملاء حسب الإيرادات",
+    "fr": "Top {0} des clients par chiffre d’affaires"
+  },
+  {
+    "en": "Top Selling Items",
+    "ar": "الأصناف الأكثر مبيعًا",
+    "fr": "Articles les plus vendus"
+  },
+  {
+    "en": "Total Accounts",
+    "ar": "إجمالي الحسابات",
+    "fr": "Total des comptes"
+  },
+  {
+    "en": "Total Amount",
+    "ar": "إجمالي المبلغ",
+    "fr": "Montant total"
+  },
+  {
+    "en": "Total Assets",
+    "ar": "إجمالي الأصول",
+    "fr": "Total des actifs"
+  },
+  {
+    "en": "Total Bale Earnings",
+    "ar": "إجمالي أرباح البالات",
+    "fr": "Total des gains sur les balles"
+  },
+  {
+    "en": "Total Bales",
+    "ar": "إجمالي البالات",
+    "fr": "Total des balles"
+  },
+  {
+    "en": "Total Base Salary",
+    "ar": "إجمالي الراتب الأساسي",
+    "fr": "Total du salaire de base"
+  },
+  {
+    "en": "TOTAL CASH & BANK",
+    "ar": "إجمالي النقد والبنوك",
+    "fr": "TOTAL CAISSE ET BANQUE"
+  },
+  {
+    "en": "Total Cash In",
+    "ar": "إجمالي التدفقات النقدية الداخلة",
+    "fr": "Total des entrées de trésorerie"
+  },
+  {
+    "en": "Total Cash Out",
+    "ar": "إجمالي التدفقات النقدية الخارجة",
+    "fr": "Total des sorties de trésorerie"
+  },
+  {
+    "en": "Total Collected",
+    "ar": "إجمالي المحصل",
+    "fr": "Total encaissé"
+  },
+  {
+    "en": "Total Containers",
+    "ar": "إجمالي الحاويات",
+    "fr": "Total des conteneurs"
+  },
+  {
+    "en": "Total Cost:",
+    "ar": "إجمالي التكلفة:",
+    "fr": "Coût total :"
+  },
+  {
+    "en": "Total Credit",
+    "ar": "إجمالي الدائن",
+    "fr": "Total crédit"
+  },
+  {
+    "en": "Total Credits",
+    "ar": "إجمالي الدائن",
+    "fr": "Total des crédits"
+  },
+  {
+    "en": "Total Customers",
+    "ar": "إجمالي العملاء",
+    "fr": "Total des clients"
+  },
+  {
+    "en": "Total Debit",
+    "ar": "إجمالي المدين",
+    "fr": "Total débit"
+  },
+  {
+    "en": "Total Debits",
+    "ar": "إجمالي المدين",
+    "fr": "Total des débits"
+  },
+  {
+    "en": "Total Deductions",
+    "ar": "إجمالي الاستقطاعات",
+    "fr": "Total des retenues"
+  },
+  {
+    "en": "Total Distinct Items",
+    "ar": "إجمالي الأصناف المختلفة",
+    "fr": "Total des articles distincts"
+  },
+  {
+    "en": "Total Employees",
+    "ar": "إجمالي الموظفين",
+    "fr": "Total des employés"
+  },
+  {
+    "en": "Total Entries",
+    "ar": "إجمالي القيود",
+    "fr": "Total des écritures"
+  },
+  {
+    "en": "Total Events",
+    "ar": "إجمالي الأحداث",
+    "fr": "Total des événements"
+  },
+  {
+    "en": "Total Expected",
+    "ar": "إجمالي المتوقع",
+    "fr": "Total attendu"
+  },
+  {
+    "en": "Total Expenses",
+    "ar": "إجمالي المصروفات",
+    "fr": "Total des dépenses"
+  },
+  {
+    "en": "Total Inventory Value",
+    "ar": "إجمالي قيمة المخزون",
+    "fr": "Valeur totale du stock"
+  },
+  {
+    "en": "Total Kg",
+    "ar": "إجمالي الكيلوغرامات",
+    "fr": "Total kg"
+  },
+  {
+    "en": "Total Kg In",
+    "ar": "إجمالي الكيلوغرامات الداخلة",
+    "fr": "Total kg entrants"
+  },
+  {
+    "en": "Total Kg Pressed",
+    "ar": "إجمالي الكيلوغرامات المكبوسة",
+    "fr": "Total kg pressés"
+  },
+  {
+    "en": "Total Locations",
+    "ar": "إجمالي المواقع",
+    "fr": "Total des emplacements"
+  },
+  {
+    "en": "Total Monthly Salary",
+    "ar": "إجمالي الراتب الشهري",
+    "fr": "Salaire mensuel total"
+  },
+  {
+    "en": "Total Net Payroll",
+    "ar": "إجمالي صافي الرواتب",
+    "fr": "Total net de la paie"
+  },
+  {
+    "en": "Total Outstanding",
+    "ar": "إجمالي المستحق",
+    "fr": "Total impayé"
+  },
+  {
+    "en": "Total Outstanding (Dr)",
+    "ar": "إجمالي المستحق (مدين)",
+    "fr": "Total impayé (Débit)"
+  },
+  {
+    "en": "Total Outstanding Balance",
+    "ar": "إجمالي الرصيد المستحق",
+    "fr": "Solde impayé total"
+  },
+  {
+    "en": "Total Payments",
+    "ar": "إجمالي المدفوعات",
+    "fr": "Total des paiements"
+  },
+  {
+    "en": "Total POs",
+    "ar": "إجمالي أوامر الشراء",
+    "fr": "Total des bons de commande"
+  },
+  {
+    "en": "Total Profit",
+    "ar": "إجمالي الربح",
+    "fr": "Bénéfice total"
+  },
+  {
+    "en": "Total Purchase Value",
+    "ar": "إجمالي قيمة المشتريات",
+    "fr": "Valeur totale des achats"
+  },
+  {
+    "en": "Total Receipts",
+    "ar": "إجمالي المقبوضات",
+    "fr": "Total des encaissements"
+  },
+  {
+    "en": "Total Stock",
+    "ar": "إجمالي المخزون",
+    "fr": "Stock total"
+  },
+  {
+    "en": "Total Stock Groups",
+    "ar": "إجمالي مجموعات المخزون",
+    "fr": "Total des groupes de stock"
+  },
+  {
+    "en": "Total Stock Items",
+    "ar": "إجمالي أصناف المخزون",
+    "fr": "Total des articles en stock"
+  },
+  {
+    "en": "Total Transactions",
+    "ar": "إجمالي المعاملات",
+    "fr": "Total des transactions"
+  },
+  {
+    "en": "Total Value",
+    "ar": "القيمة الإجمالية",
+    "fr": "Valeur totale"
+  },
+  {
+    "en": "Total Vouchers",
+    "ar": "إجمالي السندات",
+    "fr": "Total des pièces"
+  },
+  {
+    "en": "Total Waste Entries",
+    "ar": "إجمالي قيود الهدر",
+    "fr": "Total des écritures de déchets"
+  },
+  {
+    "en": "Total Waste Kg",
+    "ar": "إجمالي كيلوغرامات الهدر",
+    "fr": "Total des kg de déchets"
+  },
+  {
+    "en": "Total Weight Kg",
+    "ar": "إجمالي الوزن بالكيلوغرام",
+    "fr": "Poids total en kg"
+  },
+  {
+    "en": "Total Workers",
+    "ar": "إجمالي العمال",
+    "fr": "Total des ouvriers"
+  },
+  {
+    "en": "Total:",
+    "ar": "الإجمالي:",
+    "fr": "Total :"
+  },
+  {
+    "en": "Tracking Status",
+    "ar": "حالة التتبع",
+    "fr": "Statut de suivi"
+  },
+  {
+    "en": "Tracking: ${ctr7.container_number}",
+    "ar": "التتبع: {0}",
+    "fr": "Suivi : {0}"
+  },
+  {
+    "en": "Transactions: ${acct3.name}",
+    "ar": "المعاملات: {0}",
+    "fr": "Transactions : {0}"
+  },
+  {
+    "en": "Transporter",
+    "ar": "الناقل",
+    "fr": "Transporteur"
+  },
+  {
+    "en": "TRUCK #",
+    "ar": "رقم الشاحنة",
+    "fr": "N° CAMION"
+  },
+  {
+    "en": "Upcoming Container Arrivals",
+    "ar": "وصول الحاويات القادم",
+    "fr": "Prochaines arrivées de conteneurs"
+  },
+  {
+    "en": "Used Kg",
+    "ar": "الكيلوغرامات المستخدمة",
+    "fr": "Kg utilisés"
+  },
+  {
+    "en": "Valid email required",
+    "ar": "بريد إلكتروني صالح مطلوب",
+    "fr": "Une adresse e-mail valide est requise"
+  },
+  {
+    "en": "Viewing:",
+    "ar": "عرض:",
+    "fr": "Affichage :"
+  },
+  {
+    "en": "Voucher Summary by Type",
+    "ar": "ملخص السندات حسب النوع",
+    "fr": "Résumé des pièces par type"
+  },
+  {
+    "en": "Warehouse / Location List",
+    "ar": "قائمة المستودعات / المواقع",
+    "fr": "Liste des entrepôts / emplacements"
+  },
+  {
+    "en": "Weekly Sales Breakdown",
+    "ar": "تفصيل المبيعات الأسبوعية",
+    "fr": "Détail hebdomadaire des ventes"
+  },
+  {
+    "en": "WhatsApp credentials not configured",
+    "ar": "بيانات اعتماد واتساب غير مُعدّة",
+    "fr": "Identifiants WhatsApp non configurés"
+  },
+  {
+    "en": "WhatsApp credentials not configured.",
+    "ar": "بيانات اعتماد واتساب غير مُعدّة.",
+    "fr": "Identifiants WhatsApp non configurés."
+  },
+  {
+    "en": "WhatsApp export started. Check Backup Status below for the result.",
+    "ar": "بدأ تصدير واتساب. تحقق من حالة النسخ الاحتياطي أدناه لمعرفة النتيجة.",
+    "fr": "L’exportation WhatsApp a démarré. Consultez l’état de la sauvegarde ci-dessous pour le résultat."
+  },
+  {
+    "en": "WhatsApp image is too large. Maximum allowed decoded image size is 2 MB.",
+    "ar": "صورة واتساب كبيرة جدًا. الحد الأقصى المسموح به بعد فك الترميز هو 2 ميغابايت.",
+    "fr": "L’image WhatsApp est trop volumineuse. La taille décodée maximale autorisée est de 2 Mo."
+  },
+  {
+    "en": "WhatsApp not configured.",
+    "ar": "واتساب غير مُعدّ.",
+    "fr": "WhatsApp n’est pas configuré."
+  },
+  {
+    "en": "WhatsApp sending is disabled",
+    "ar": "إرسال واتساب معطل",
+    "fr": "L’envoi WhatsApp est désactivé"
+  },
+  {
+    "en": "WhatsApp sending is disabled.",
+    "ar": "إرسال واتساب معطل.",
+    "fr": "L’envoi WhatsApp est désactivé."
+  },
+  {
+    "en": "Window",
+    "ar": "الفترة",
+    "fr": "Fenêtre"
+  },
+  {
+    "en": "Worker Attendance",
+    "ar": "حضور العمال",
+    "fr": "Présence des ouvriers"
+  },
+  {
+    "en": "Worker Document Expiry Alert",
+    "ar": "تنبيه انتهاء مستندات العمال",
+    "fr": "Alerte d’expiration des documents des ouvriers"
+  },
+  {
+    "en": "Worker Productivity Ranking",
+    "ar": "ترتيب إنتاجية العمال",
+    "fr": "Classement de productivité des ouvriers"
+  },
+  {
+    "en": "Worker Profile: ${w7.full_name}",
+    "ar": "ملف العامل: {0}",
+    "fr": "Profil de l’ouvrier : {0}"
+  },
+  {
+    "en": "Workers With Expiring Docs",
+    "ar": "عمال لديهم مستندات قاربت على الانتهاء",
+    "fr": "Ouvriers avec des documents arrivant à expiration"
+  },
+  {
+    "en": "Year",
+    "ar": "السنة",
+    "fr": "Année"
+  },
+  {
+    "en": "ZIP not ready",
+    "ar": "ملف ZIP غير جاهز",
+    "fr": "Le fichier ZIP n’est pas prêt"
+  },
+  {
+    "en": "Expected an in-memory export attachment",
+    "ar": "كان من المتوقع مرفق تصدير في الذاكرة",
+    "fr": "Une pièce jointe d’export en mémoire était attendue"
+  },
+  {
+    "en": "Invalid container ID",
+    "ar": "معرف الحاوية غير صالح",
+    "fr": "Identifiant de conteneur invalide"
+  },
+  {
+    "en": "Container not found",
+    "ar": "الحاوية غير موجودة",
+    "fr": "Conteneur introuvable"
+  },
+  {
+    "en": "Could not parse CSV: ${parsed.errors[0].message}",
+    "ar": "تعذر تحليل ملف CSV: {0}",
+    "fr": "Impossible d’analyser le fichier CSV : {0}"
+  },
+  {
+    "en": "CSV file is empty",
+    "ar": "ملف CSV فارغ",
+    "fr": "Le fichier CSV est vide"
+  },
+  {
+    "en": "read: unsupported data type",
+    "ar": "القراءة: نوع بيانات غير مدعوم",
+    "fr": "Lecture : type de données non pris en charge"
+  },
+  {
+    "en": "Schema compatibility override references unknown report query type: ${queryType}",
+    "ar": "تجاوز توافق المخطط يشير إلى نوع استعلام تقرير غير معروف: {0}",
+    "fr": "Le remplacement de compatibilité du schéma référence un type de requête de rapport inconnu : {0}"
+  },
+  {
+    "en": "Workers / Payroll Rows",
+    "ar": "العمال / صفوف الرواتب",
+    "fr": "Travailleurs / lignes de paie"
+  },
+  {
+    "en": "Net Payroll",
+    "ar": "صافي الرواتب",
+    "fr": "Paie nette"
+  },
+  {
+    "en": "Cost Breakdown: ${container.container_number}",
+    "ar": "تفصيل التكلفة: {0}",
+    "fr": "Détail des coûts : {0}"
+  },
+  {
+    "en": "Item: ${item.name}",
+    "ar": "الصنف: {0}",
+    "fr": "Article : {0}"
+  },
+  {
+    "en": "Supplier Containers: ${rows.rows[0]?.supplier || supplierName}",
+    "ar": "حاويات المورد: {0}",
+    "fr": "Conteneurs du fournisseur : {0}"
+  },
+  {
+    "en": "Status Mix",
+    "ar": "مزيج الحالات",
+    "fr": "Répartition des statuts"
+  },
+  {
+    "en": "Schema compatibility report received unsupported query type: ${String(params.queryType)}",
+    "ar": "تقرير توافق المخطط تلقى نوع استعلام غير مدعوم: {0}",
+    "fr": "Le rapport de compatibilité du schéma a reçu un type de requête non pris en charge : {0}"
+  },
+  {
+    "en": "Stock Adjustments",
+    "ar": "تعديلات المخزون",
+    "fr": "Ajustements de stock"
+  },
+  {
+    "en": "Stock Adjustments Net Qty",
+    "ar": "صافي كمية تعديلات المخزون",
+    "fr": "Quantité nette des ajustements de stock"
+  },
+  {
+    "en": "Date",
+    "ar": "التاريخ",
+    "fr": "Date"
+  },
+  {
+    "en": "Voucher",
+    "ar": "سند",
+    "fr": "Pièce"
+  },
+  {
+    "en": "Type",
+    "ar": "النوع",
+    "fr": "Type"
+  },
+  {
+    "en": "Direction",
+    "ar": "الاتجاه",
+    "fr": "Sens"
+  },
+  {
+    "en": "Location",
+    "ar": "الموقع",
+    "fr": "Emplacement"
+  },
+  {
+    "en": "Item",
+    "ar": "الصنف",
+    "fr": "Article"
+  },
+  {
+    "en": "Qty",
+    "ar": "الكمية",
+    "fr": "Qté"
+  },
+  {
+    "en": "Rate",
+    "ar": "السعر",
+    "fr": "Taux"
+  },
+  {
+    "en": "Value",
+    "ar": "القيمة",
+    "fr": "Valeur"
+  },
+  {
+    "en": "Stock In",
+    "ar": "إدخال مخزون",
+    "fr": "Entrée de stock"
+  },
+  {
+    "en": "Stock Out",
+    "ar": "إخراج مخزون",
+    "fr": "Sortie de stock"
+  },
+  {
+    "en": "No stock adjustments found.",
+    "ar": "لم يتم العثور على تعديلات مخزون.",
+    "fr": "Aucun ajustement de stock trouvé."
+  },
+  {
+    "en": "lines · In",
+    "ar": "أسطر · وارد",
+    "fr": "lignes · Entrées"
+  },
+  {
+    "en": "· Out",
+    "ar": "· صادر",
+    "fr": "· Sorties"
+  },
+  {
+    "en": "Scheduled Messages",
+    "ar": "الرسائل المجدولة",
+    "fr": "Messages programmés"
+  },
+  {
+    "en": "Search group name or chat ID...",
+    "ar": "ابحث باسم المجموعة أو معرّف المحادثة...",
+    "fr": "Rechercher par nom de groupe ou ID de discussion..."
+  },
+  {
+    "en": "e.g. Factory Staff",
+    "ar": "مثال: موظفو المصنع",
+    "fr": "ex. Personnel de l’usine"
+  },
+  {
+    "en": "Search WhatsApp groups",
+    "ar": "البحث في مجموعات واتساب",
+    "fr": "Rechercher des groupes WhatsApp"
+  },
+  {
+    "en": "Groups from your connected WhatsApp",
+    "ar": "المجموعات من واتساب المتصل",
+    "fr": "Groupes de votre WhatsApp connecté"
+  },
+  {
+    "en": "Add group manually",
+    "ar": "إضافة مجموعة يدويًا",
+    "fr": "Ajouter un groupe manuellement"
+  },
+  {
+    "en": "Group name",
+    "ar": "اسم المجموعة",
+    "fr": "Nom du groupe"
+  },
+  {
+    "en": "Group chat ID",
+    "ar": "معرّف محادثة المجموعة",
+    "fr": "ID de discussion du groupe"
+  },
+  {
+    "en": "Group added and selected",
+    "ar": "تمت إضافة المجموعة وتحديدها",
+    "fr": "Groupe ajouté et sélectionné"
+  },
+  {
+    "en": "Could not add WhatsApp group",
+    "ar": "تعذرت إضافة مجموعة واتساب",
+    "fr": "Impossible d’ajouter le groupe WhatsApp"
+  },
+  {
+    "en": "Enter a group name",
+    "ar": "أدخل اسم المجموعة",
+    "fr": "Saisissez un nom de groupe"
+  },
+  {
+    "en": "Invalid group chat ID",
+    "ar": "معرّف محادثة المجموعة غير صالح",
+    "fr": "ID de discussion du groupe invalide"
+  },
+  {
+    "en": "Use the WhatsApp group ID, for example 120363012345678901@g.us.",
+    "ar": "استخدم معرّف مجموعة واتساب، مثل 120363012345678901@g.us.",
+    "fr": "Utilisez l’ID du groupe WhatsApp, par exemple 120363012345678901@g.us."
+  },
+  {
+    "en": "Existing group selected",
+    "ar": "تم تحديد مجموعة موجودة",
+    "fr": "Groupe existant sélectionné"
+  },
+  {
+    "en": "Check your Green API connection.",
+    "ar": "تحقق من اتصال Green API.",
+    "fr": "Vérifiez votre connexion Green API."
+  },
+  {
+    "en": "Daily staff reminder",
+    "ar": "تذكير يومي للموظفين",
+    "fr": "Rappel quotidien au personnel"
+  },
+  {
+    "en": "Type the message exactly as the groups should receive it...",
+    "ar": "اكتب الرسالة تمامًا كما يجب أن تستلمها المجموعات...",
+    "fr": "Saisissez le message exactement tel que les groupes doivent le recevoir..."
+  },
+  {
+    "en": "Scheduled WhatsApp Messages",
+    "ar": "رسائل واتساب المجدولة",
+    "fr": "Messages WhatsApp programmés"
+  },
+  {
+    "en": "Schedule name",
+    "ar": "اسم الجدولة",
+    "fr": "Nom de la programmation"
+  },
+  {
+    "en": "WhatsApp message",
+    "ar": "رسالة واتساب",
+    "fr": "Message WhatsApp"
+  },
+  {
+    "en": "Days and send times",
+    "ar": "الأيام وأوقات الإرسال",
+    "fr": "Jours et heures d’envoi"
+  },
+  {
+    "en": "Start date (optional)",
+    "ar": "تاريخ البدء (اختياري)",
+    "fr": "Date de début (facultative)"
+  },
+  {
+    "en": "Send to WhatsApp groups",
+    "ar": "إرسال إلى مجموعات واتساب",
+    "fr": "Envoyer aux groupes WhatsApp"
+  },
+  {
+    "en": "Automatic sending enabled",
+    "ar": "الإرسال التلقائي مفعّل",
+    "fr": "Envoi automatique activé"
+  },
+  {
+    "en": "Switch off to pause this entire message schedule.",
+    "ar": "أوقف التشغيل لإيقاف جدولة هذه الرسالة بالكامل مؤقتًا.",
+    "fr": "Désactivez pour suspendre toute cette programmation de message."
+  },
+  {
+    "en": "Your scheduled messages",
+    "ar": "رسائلك المجدولة",
+    "fr": "Vos messages programmés"
+  },
+  {
+    "en": "Separate messages can have separate days, times, and group selections.",
+    "ar": "يمكن أن تكون لكل رسالة أيام وأوقات ومجموعات مختلفة.",
+    "fr": "Chaque message peut avoir ses propres jours, heures et groupes."
+  },
+  {
+    "en": "Loading schedules...",
+    "ar": "جارٍ تحميل الجدولات...",
+    "fr": "Chargement des programmations..."
+  },
+  {
+    "en": "No scheduled messages yet.",
+    "ar": "لا توجد رسائل مجدولة بعد.",
+    "fr": "Aucun message programmé pour le moment."
+  },
+  {
+    "en": "Send history",
+    "ar": "سجل الإرسال",
+    "fr": "Historique d’envoi"
+  },
+  {
+    "en": "Latest 100 delivery attempts. A separate result is recorded for each group.",
+    "ar": "آخر 100 محاولة إرسال. تُسجَّل نتيجة منفصلة لكل مجموعة.",
+    "fr": "Les 100 dernières tentatives d’envoi. Un résultat distinct est enregistré pour chaque groupe."
+  },
+  {
+    "en": "No messages have been sent yet.",
+    "ar": "لم يتم إرسال أي رسائل بعد.",
+    "fr": "Aucun message n’a encore été envoyé."
+  },
+  {
+    "en": "Messages and changes are saved on the server. No group receives anything until its scheduled time.",
+    "ar": "تُحفظ الرسائل والتغييرات على الخادم. لا تستلم أي مجموعة شيئًا قبل موعدها المجدول.",
+    "fr": "Les messages et modifications sont enregistrés sur le serveur. Aucun groupe ne reçoit rien avant l’heure programmée."
+  },
+  {
+    "en": "Switch a day off to skip it. Each active day can have its own time.",
+    "ar": "أوقف يومًا لتخطيه. يمكن أن يكون لكل يوم مفعّل وقته الخاص.",
+    "fr": "Désactivez un jour pour l’ignorer. Chaque jour actif peut avoir sa propre heure."
+  },
+  {
+    "en": "WhatsApp message schedule saved",
+    "ar": "تم حفظ جدولة رسالة واتساب",
+    "fr": "Programmation du message WhatsApp enregistrée"
+  },
+  {
+    "en": "Unable to save",
+    "ar": "تعذر الحفظ",
+    "fr": "Enregistrement impossible"
+  },
+  {
+    "en": "Schedule deleted",
+    "ar": "تم حذف الجدولة",
+    "fr": "Programmation supprimée"
+  },
+  {
+    "en": "Unable to delete",
+    "ar": "تعذر الحذف",
+    "fr": "Suppression impossible"
+  },
+  {
+    "en": "Enter a title and message",
+    "ar": "أدخل عنوانًا ورسالة",
+    "fr": "Saisissez un titre et un message"
+  },
+  {
+    "en": "Choose a WhatsApp group",
+    "ar": "اختر مجموعة واتساب",
+    "fr": "Choisissez un groupe WhatsApp"
+  },
+  {
+    "en": "Group label (editable)",
+    "ar": "تسمية المجموعة (قابلة للتعديل)",
+    "fr": "Libellé du groupe (modifiable)"
+  },
+  {
+    "en": "Loading groups…",
+    "ar": "جارٍ تحميل المجموعات…",
+    "fr": "Chargement des groupes…"
+  },
+  {
+    "en": "Unable to load groups. Check the connection.",
+    "ar": "تعذر تحميل المجموعات. تحقق من الاتصال.",
+    "fr": "Impossible de charger les groupes. Vérifiez la connexion."
+  },
+  {
+    "en": "No groups linked yet.",
+    "ar": "لا توجد مجموعات مرتبطة بعد.",
+    "fr": "Aucun groupe lié pour le moment."
+  },
+  {
+    "en": "Add a WhatsApp group",
+    "ar": "إضافة مجموعة واتساب",
+    "fr": "Ajouter un groupe WhatsApp"
+  },
+  {
+    "en": "Could not load WhatsApp groups. Check your Green API connection.",
+    "ar": "تعذر تحميل مجموعات واتساب. تحقق من اتصال Green API.",
+    "fr": "Impossible de charger les groupes WhatsApp. Vérifiez votre connexion Green API."
+  },
+  {
+    "en": "WhatsApp group saved",
+    "ar": "تم حفظ مجموعة واتساب",
+    "fr": "Groupe WhatsApp enregistré"
+  },
+  {
+    "en": "Could not save group",
+    "ar": "تعذر حفظ المجموعة",
+    "fr": "Impossible d’enregistrer le groupe"
+  },
+  {
+    "en": "WhatsApp group removed",
+    "ar": "تمت إزالة مجموعة واتساب",
+    "fr": "Groupe WhatsApp supprimé"
+  },
+  {
+    "en": "Could not remove group",
+    "ar": "تعذرت إزالة المجموعة",
+    "fr": "Impossible de supprimer le groupe"
+  },
+  {
+    "en": "without cost",
+    "ar": "بدون تكلفة",
+    "fr": "sans coût"
+  },
+  {
+    "en": "The main WhatsApp instance is not connected and enabled.",
+    "ar": "حساب واتساب الرئيسي غير متصل أو غير مفعّل.",
+    "fr": "L’instance WhatsApp principale n’est pas connectée et activée."
+  },
+  {
+    "en": "Loading saved groups…",
+    "ar": "جارٍ تحميل المجموعات المحفوظة…",
+    "fr": "Chargement des groupes enregistrés…"
+  },
+  {
+    "en": "Unable to load saved WhatsApp groups.",
+    "ar": "تعذر تحميل مجموعات واتساب المحفوظة.",
+    "fr": "Impossible de charger les groupes WhatsApp enregistrés."
+  },
+  {
+    "en": "WhatsApp group",
+    "ar": "مجموعة واتساب",
+    "fr": "Groupe WhatsApp"
+  },
+  {
+    "en": "Sent to",
+    "ar": "أُرسلت إلى",
+    "fr": "Envoyé à"
+  },
+  {
+    "en": "Choose a destination first.",
+    "ar": "اختر الوجهة أولًا.",
+    "fr": "Choisissez d’abord une destination."
+  },
+  {
+    "en": "Send to WhatsApp (without Cost)",
+    "ar": "إرسال إلى واتساب (بدون تكلفة)",
+    "fr": "Envoyer sur WhatsApp (sans coût)"
+  },
+  {
+    "en": "Manual FX rate must be a positive number.",
+    "ar": "يجب أن يكون سعر الصرف اليدوي رقمًا موجبًا.",
+    "fr": "Le taux de change manuel doit être un nombre positif."
+  },
+  {
+    "en": "Goods import - container ${updated.containerNumber}",
+    "ar": "استيراد بضائع - الحاوية {0}",
+    "fr": "Importation de marchandises - conteneur {0}"
+  },
+  {
+    "en": "Only Admin, Owner or Developer can manage scheduled WhatsApp messages",
+    "ar": "يمكن فقط للمسؤول أو المالك أو المطوّر إدارة رسائل واتساب المجدولة",
+    "fr": "Seuls l’administrateur, le propriétaire ou le développeur peuvent gérer les messages WhatsApp programmés"
+  },
+  {
+    "en": "Choose a company first",
+    "ar": "اختر شركة أولًا",
+    "fr": "Choisissez d’abord une société"
+  },
+  {
+    "en": "One or more selected groups are not active in this company",
+    "ar": "مجموعة أو أكثر من المجموعات المحددة غير نشطة في هذه الشركة",
+    "fr": "Un ou plusieurs groupes sélectionnés ne sont pas actifs dans cette société"
+  },
+  {
+    "en": "Schedule not found for this company",
+    "ar": "لم يتم العثور على الجدولة لهذه الشركة",
+    "fr": "Programmation introuvable pour cette société"
+  },
+  {
+    "en": "Invalid schedule",
+    "ar": "جدولة غير صالحة",
+    "fr": "Programmation invalide"
+  },
+  {
+    "en": "Schedule not found",
+    "ar": "لم يتم العثور على الجدولة",
+    "fr": "Programmation introuvable"
+  },
+  {
+    "en": "Schedule removed",
+    "ar": "تمت إزالة الجدولة",
+    "fr": "Programmation supprimée"
+  },
+  {
+    "en": "Title is required (maximum 120 characters)",
+    "ar": "العنوان مطلوب (120 حرفًا كحد أقصى)",
+    "fr": "Le titre est obligatoire (120 caractères maximum)"
+  },
+  {
+    "en": "Message must be 1–4000 characters",
+    "ar": "يجب أن تكون الرسالة بين 1 و4000 حرف",
+    "fr": "Le message doit contenir entre 1 et 4000 caractères"
+  },
+  {
+    "en": "Invalid timezone",
+    "ar": "منطقة زمنية غير صالحة",
+    "fr": "Fuseau horaire invalide"
+  },
+  {
+    "en": "Choose a valid timezone (e.g. Asia/Beirut)",
+    "ar": "اختر منطقة زمنية صالحة (مثل Asia/Beirut)",
+    "fr": "Choisissez un fuseau horaire valide (ex. Asia/Beirut)"
+  },
+  {
+    "en": "Invalid start or end date",
+    "ar": "تاريخ البدء أو الانتهاء غير صالح",
+    "fr": "Date de début ou de fin invalide"
+  },
+  {
+    "en": "Enabled must be true or false",
+    "ar": "يجب أن تكون قيمة التفعيل صحيحة أو خاطئة",
+    "fr": "Le champ activé doit valoir vrai ou faux"
+  },
+  {
+    "en": "WhatsApp transfer groups could not be loaded.",
+    "ar": "تعذر تحميل مجموعات واتساب الخاصة بالتحويلات.",
+    "fr": "Impossible de charger les groupes WhatsApp des transferts."
+  },
+  {
+    "en": "A group name and valid WhatsApp group ID are required.",
+    "ar": "اسم المجموعة ومعرّف مجموعة واتساب صالح مطلوبان.",
+    "fr": "Un nom de groupe et un ID de groupe WhatsApp valide sont requis."
+  },
+  {
+    "en": "Maximum 30 groups per company.",
+    "ar": "30 مجموعة كحد أقصى لكل شركة.",
+    "fr": "30 groupes maximum par société."
+  },
+  {
+    "en": "Could not save WhatsApp group.",
+    "ar": "تعذر حفظ مجموعة واتساب.",
+    "fr": "Impossible d’enregistrer le groupe WhatsApp."
+  },
+  {
+    "en": "Invalid group.",
+    "ar": "مجموعة غير صالحة.",
+    "fr": "Groupe invalide."
+  },
+  {
+    "en": "Could not remove WhatsApp group.",
+    "ar": "تعذرت إزالة مجموعة واتساب.",
+    "fr": "Impossible de supprimer le groupe WhatsApp."
+  },
+  {
+    "en": "Choose one or two different WhatsApp groups.",
+    "ar": "اختر مجموعة واتساب واحدة أو مجموعتين مختلفتين.",
+    "fr": "Choisissez un ou deux groupes WhatsApp différents."
+  },
+  {
+    "en": "Invalid transfer order, date or destination.",
+    "ar": "أمر التحويل أو التاريخ أو الوجهة غير صالح.",
+    "fr": "Ordre de transfert, date ou destination invalide."
+  },
+  {
+    "en": "One or more groups are no longer configured for this company.",
+    "ar": "مجموعة أو أكثر لم تعد مُعدّة لهذه الشركة.",
+    "fr": "Un ou plusieurs groupes ne sont plus configurés pour cette société."
+  },
+  {
+    "en": "Connect and enable the main WhatsApp instance in Settings → Export Center.",
+    "ar": "قم بتوصيل حساب واتساب الرئيسي وتفعيله من الإعدادات ← مركز التصدير.",
+    "fr": "Connectez et activez l’instance WhatsApp principale dans Paramètres → Centre d’exportation."
+  },
+  {
+    "en": "Unable to send the transfer export. Please try again after checking WhatsApp connectivity.",
+    "ar": "تعذر إرسال تصدير التحويل. يرجى المحاولة مجددًا بعد التحقق من اتصال واتساب.",
+    "fr": "Impossible d’envoyer l’export du transfert. Réessayez après avoir vérifié la connexion WhatsApp."
+  },
+  {
+    "en": "Choose at least one day and time",
+    "ar": "اختر يومًا ووقتًا واحدًا على الأقل",
+    "fr": "Choisissez au moins un jour et une heure"
+  },
+  {
+    "en": "Each enabled day must have a valid 24-hour send time",
+    "ar": "يجب أن يكون لكل يوم مفعّل وقت إرسال صالح بنظام 24 ساعة",
+    "fr": "Chaque jour activé doit avoir une heure d’envoi valide au format 24 h"
+  },
+  {
+    "en": "Stock transfer narration requires source and destination locations",
+    "ar": "يتطلب بيان تحويل المخزون موقعي المصدر والوجهة",
+    "fr": "Le libellé du transfert de stock nécessite les emplacements source et destination"
+  },
+  {
+    "en": "Stock transfer requires a source location",
+    "ar": "يتطلب تحويل المخزون موقع مصدر",
+    "fr": "Le transfert de stock nécessite un emplacement source"
+  },
+  {
+    "en": "Stock transfer narration location was not found in this company",
+    "ar": "لم يتم العثور على موقع بيان تحويل المخزون في هذه الشركة",
+    "fr": "L’emplacement du libellé du transfert de stock est introuvable dans cette société"
+  },
+  {
+    "en": "STOCK_TRANSFER_POST_IDENTITY_INVALID",
+    "ar": "STOCK_TRANSFER_POST_IDENTITY_INVALID: معرّف ترحيل تحويل المخزون غير صالح",
+    "fr": "STOCK_TRANSFER_POST_IDENTITY_INVALID : identifiant de comptabilisation du transfert de stock invalide"
+  },
+  {
+    "en": "STOCK_TRANSFER_ALREADY_APPLIED_CANONICAL: stock already moved; inspect the transfer applied flag before posting",
+    "ar": "STOCK_TRANSFER_ALREADY_APPLIED_CANONICAL: تم نقل المخزون مسبقًا؛ افحص علامة تطبيق التحويل قبل الترحيل",
+    "fr": "STOCK_TRANSFER_ALREADY_APPLIED_CANONICAL : le stock a déjà été déplacé ; vérifiez l’indicateur d’application du transfert avant de comptabiliser"
+  },
+  {
+    "en": "STOCK_TRANSFER_CANONICAL_EVIDENCE_UNVERIFIED: cannot verify whether this transfer already moved stock",
+    "ar": "STOCK_TRANSFER_CANONICAL_EVIDENCE_UNVERIFIED: يتعذر التحقق مما إذا كان هذا التحويل قد نقل المخزون مسبقًا",
+    "fr": "STOCK_TRANSFER_CANONICAL_EVIDENCE_UNVERIFIED : impossible de vérifier si ce transfert a déjà déplacé du stock"
+  },
+  {
+    "en": "Restored to Stock",
+    "ar": "أُعيدت إلى المخزون",
+    "fr": "Remis en stock"
+  },
+  {
+    "en": "Deleted bale restored. Existing ERP stock quantity was preserved without a duplicate receipt.",
+    "ar": "تمت استعادة البالة المحذوفة. تم الحفاظ على كمية مخزون ERP الحالية دون إدخال مكرر.",
+    "fr": "Balle supprimée restaurée. La quantité de stock ERP existante a été conservée sans réception en double."
+  },
+  {
+    "en": "User is not assigned to this company",
+    "ar": "المستخدم غير معيّن لهذه الشركة",
+    "fr": "L’utilisateur n’est pas affecté à cette société"
+  },
+  {
+    "en": "pageKeys must be a unique list of recognized ERP features",
+    "ar": "يجب أن تكون pageKeys قائمة فريدة من ميزات ERP المعترف بها",
+    "fr": "pageKeys doit être une liste unique de fonctionnalités ERP reconnues"
+  },
+  {
+    "en": "hiddenCostFields must contain unique recognized ERP restrictions",
+    "ar": "يجب أن يحتوي hiddenCostFields على قيود ERP فريدة ومعترف بها",
+    "fr": "hiddenCostFields doit contenir des restrictions ERP uniques et reconnues"
+  },
+  {
+    "en": "The rental database schema is out of date. Please deploy the rental schema repair.",
+    "ar": "مخطط قاعدة بيانات الإيجارات غير محدّث. يرجى نشر إصلاح مخطط الإيجارات.",
+    "fr": "Le schéma de la base de données des locations n’est pas à jour. Veuillez déployer la réparation du schéma des locations."
+  },
+  {
+    "en": "Could not create the shop. The server logged the database error; please contact an administrator.",
+    "ar": "تعذّر إنشاء المحل. سجّل الخادم خطأ قاعدة البيانات؛ يرجى التواصل مع المسؤول.",
+    "fr": "Impossible de créer la boutique. Le serveur a consigné l’erreur de base de données ; veuillez contacter un administrateur."
+  },
+  {
+    "en": "RENTAL_PROPERTY_UNITS_TABLE_MISSING: apply the base rental migration",
+    "ar": "RENTAL_PROPERTY_UNITS_TABLE_MISSING: طبّق ترحيل الإيجارات الأساسي",
+    "fr": "RENTAL_PROPERTY_UNITS_TABLE_MISSING : appliquez la migration de base des locations"
+  },
+  {
+    "en": "Enable at least one weekday",
+    "ar": "فعّل يومًا واحدًا على الأقل من أيام الأسبوع",
+    "fr": "Activez au moins un jour de la semaine"
+  },
+  {
+    "en": "Invalid numeric Excel export value",
+    "ar": "قيمة رقمية غير صالحة لتصدير Excel",
+    "fr": "Valeur numérique non valide pour l’export Excel"
+  },
+  {
+    "en": "Invalid agent statement amount",
+    "ar": "مبلغ غير صالح في كشف حساب الوكيل",
+    "fr": "Montant non valide dans le relevé de l’agent"
+  },
+  {
+    "en": "Unsupported Excel number-format kind",
+    "ar": "نوع تنسيق أرقام Excel غير مدعوم",
+    "fr": "Type de format numérique Excel non pris en charge"
+  },
+  {
+    "en": "Excel currency code is only valid for money or unit-price",
+    "ar": "رمز عملة Excel صالح فقط للمبالغ النقدية أو سعر الوحدة",
+    "fr": "Le code devise Excel ne s’applique qu’aux montants ou aux prix unitaires"
+  },
+  {
+    "en": "Excel money format requires a currency code",
+    "ar": "يتطلب تنسيق المبالغ في Excel رمز عملة",
+    "fr": "Le format monétaire Excel exige un code devise"
+  },
+  {
+    "en": "Invalid Excel currency code",
+    "ar": "رمز عملة Excel غير صالح",
+    "fr": "Code devise Excel non valide"
+  },
+  {
+    "en": "Invalid Excel numeric precision",
+    "ar": "دقة رقمية غير صالحة في Excel",
+    "fr": "Précision numérique Excel non valide"
+  },
+  {
+    "en": "Invalid Excel negative-number style",
+    "ar": "تنسيق الأرقام السالبة في Excel غير صالح",
+    "fr": "Format Excel des nombres négatifs non valide"
+  },
+  {
+    "en": "Excel number format does not match the cell type:",
+    "ar": "تنسيق أرقام Excel لا يطابق نوع الخلية:",
+    "fr": "Le format numérique Excel ne correspond pas au type de cellule :"
+  },
+  {
+    "en": "Excel number format options require a numeric column:",
+    "ar": "تتطلب خيارات تنسيق الأرقام في Excel عمودًا رقميًا:",
+    "fr": "Les options de format numérique Excel exigent une colonne numérique :"
+  },
+  {
+    "en": "Row currency requires a money column:",
+    "ar": "تتطلب عملة الصف عمودًا للمبالغ النقدية:",
+    "fr": "La devise de ligne exige une colonne monétaire :"
+  },
+  {
+    "en": "Cannot combine fixed and row currency:",
+    "ar": "لا يمكن الجمع بين العملة الثابتة وعملة الصف:",
+    "fr": "Impossible de combiner une devise fixe et une devise de ligne :"
+  },
+  {
+    "en": "Invalid row currency configuration:",
+    "ar": "إعداد عملة الصف غير صالح:",
+    "fr": "Configuration de devise de ligne non valide :"
+  },
+  {
+    "en": "Missing Excel row currency for",
+    "ar": "عملة صف Excel مفقودة لـ",
+    "fr": "Devise de ligne Excel manquante pour"
+  }
+]

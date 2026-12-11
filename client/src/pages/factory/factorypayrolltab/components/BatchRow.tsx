@@ -1,0 +1,259 @@
+/**
+ * BatchRow — payroll batch and worker rows.
+ */
+import { useState } from "react";
+import { CalendarDays, ChevronDown, ChevronRight, Trash2, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
+import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { queryClient } from "@/lib/queryClient";
+import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { ProductionBonusDecisionPanel } from "../../factorypayroll/ProductionBonusDecisionPanel";
+import type { BatchRowProps, PayrollRecord } from "../types";
+import { STATUS_CONFIG, fmtDate } from "../utils";
+import { formatUsd } from "@/lib/moneyDisplay";
+import { BatchPayrollAmounts } from "./BatchPayrollAmounts";
+import { BatchRowActions } from "./BatchRowActions";
+import { activationProps } from "@/lib/keyboardActivation";
+
+function pendingProductionBonus(payroll: PayrollRecord): number {
+  const value = Number(payroll.pendingProductionBonus ?? 0);
+  return Number.isFinite(value) ? value : 0;
+}
+
+export function BatchRow({
+  group,
+  expanded,
+  toggleGroup,
+  selectedIds,
+  setSelectedIds,
+  setPayTargetId,
+  setPayCashAccountId,
+  setPayOpen,
+  setFixAcctTargetId,
+  setFixAcctCashId,
+  setFixAcctOpen,
+  setUndoTargetId,
+  setDeleteTargetId,
+  setDeleteBatchGroup,
+  formatDisplayDate,
+  condensed,
+  isDeveloper,
+}: BatchRowProps) {
+  const [bonusPayrollId, setBonusPayrollId] = useState<number | null>(null);
+  // View Only / Create Only roles see payroll history without pay, undo or delete.
+  const recordChanges = useExistingRecordChangeAccess();
+  const isExpanded = expanded.has(group.key);
+  const total = group.records.reduce((sum, payroll) => sum + parseFloat(payroll.netSalary || "0"), 0);
+  const paidCount = group.records.filter((payroll) => payroll.status === "PAID").length;
+  const unpaidCount = group.records.length - paidCount;
+  const groupPayable = group.records.filter(
+    (payroll) => recordChanges.allowed && payroll.status !== "PAID" && pendingProductionBonus(payroll) <= 0
+  );
+  const allGroupSelected = groupPayable.length > 0 && groupPayable.every((payroll) => selectedIds.has(payroll.id));
+  const bonusPayroll = group.records.find((payroll) => payroll.id === bonusPayrollId) ?? null;
+
+  return (
+    <div>
+      <div
+        className={`group flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 ${isExpanded ? "bg-muted/20" : ""}`}
+        {...activationProps(() => toggleGroup(group.key), { role: null })}
+        data-testid={`group-${group.key}`}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-muted-foreground transition-colors group-hover:bg-blue-500/10 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+            {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
+          </span>
+          <div className="min-w-0">
+            <p
+              className={`flex flex-wrap items-center gap-2 font-semibold tracking-tight ${condensed ? "text-xs" : "text-sm"}`}
+            >
+              <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
+              {fmtDate(group.periodStart, formatDisplayDate)} – {fmtDate(group.periodEnd, formatDisplayDate)}
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+              <Users className="h-3.5 w-3.5" />
+              {group.records.length} worker{group.records.length !== 1 ? "s" : ""}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="text-end">
+            <p className={`font-mono font-bold tabular-nums ${condensed ? "text-xs" : "text-sm"}`}>
+              {formatUsd(total, 2)}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {paidCount > 0 && (
+                <span className="font-medium text-success-soft-foreground">{paidCount} paid</span>
+              )}
+              {paidCount > 0 && unpaidCount > 0 && " · "}
+              {unpaidCount > 0 && (
+                <span className="font-medium text-warning-soft-foreground">{unpaidCount} pending</span>
+              )}
+            </p>
+          </div>
+          {groupPayable.length > 0 && (
+            <Checkbox
+              checked={allGroupSelected}
+              onCheckedChange={(checked) => {
+                setSelectedIds((previous) => {
+                  const next = new Set(previous);
+                  groupPayable.forEach((payroll) => (checked ? next.add(payroll.id) : next.delete(payroll.id)));
+                  return next;
+                });
+              }}
+              onClick={(event) => event.stopPropagation()}
+              data-testid={`checkbox-group-${group.key}`}
+              aria-label="Select all payable workers in batch"
+            />
+          )}
+          {recordChanges.allowed && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-9 w-9 rounded-lg text-muted-foreground hover:text-destructive"
+              onClick={(event) => {
+                event.stopPropagation();
+                setDeleteBatchGroup(group);
+              }}
+              data-testid={`button-delete-batch-${group.key}`}
+              title="Delete batch — reverses all payments and accounting entries"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {isExpanded && (
+        <div className="overflow-x-auto border-t border-border/60 bg-background/50">
+          <Table
+            mobileLayout="cards"
+            data-mobile-card-density="compact"
+            minimumWidth="76rem"
+            scrollLabel="Payroll batch workers"
+          >
+            <TableHeader>
+              <TableRow className="bg-muted/30 hover:bg-muted/30 dark:bg-white/[0.04] dark:hover:bg-white/[0.04]">
+                <TableHead className="h-9 w-10 ps-8 text-xs font-semibold" />
+                <TableHead className="h-9 text-xs font-semibold">Worker</TableHead>
+                <TableHead className="h-9 text-center text-xs font-semibold">Present</TableHead>
+                <TableHead className="h-9 text-center text-xs font-semibold">Absent</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Production Bonus</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Other Bonus</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Deductions</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Advances</TableHead>
+                <TableHead className="h-9 text-end text-xs font-semibold">Net</TableHead>
+                <TableHead className="h-9 text-xs font-semibold">Status</TableHead>
+                <TableHead className="h-9 text-xs font-semibold">Paid On</TableHead>
+                <TableHead className="h-9 text-xs" />
+              </TableRow>
+            </TableHeader>
+            <DirectoryChunks
+              table
+              columns={12}
+              count={group.records.length}
+              render={(start, end) =>
+                group.records.slice(start, end).map((payroll) => {
+                  const cfg = STATUS_CONFIG[payroll.status] || STATUS_CONFIG.DRAFT;
+                  const pendingBonus = pendingProductionBonus(payroll);
+                  const canPay = recordChanges.allowed && payroll.status !== "PAID" && pendingBonus <= 0;
+                  const hasProductionBonusActivity =
+                    Number(payroll.suggestedProductionBonus || 0) > 0 ||
+                    Number(payroll.productionBonus || 0) > 0 ||
+                    pendingBonus > 0 ||
+                    Number(payroll.rejectedProductionBonus || 0) > 0;
+                  return (
+                    <TableRow
+                      key={payroll.id}
+                      className="transition-colors hover:bg-muted/30"
+                      data-testid={`row-payroll-${payroll.id}`}
+                    >
+                      <TableCell className="ps-8">
+                        {canPay && (
+                          <Checkbox
+                            checked={selectedIds.has(payroll.id)}
+                            onCheckedChange={() =>
+                              setSelectedIds((previous) => {
+                                const next = new Set(previous);
+                                if (next.has(payroll.id)) next.delete(payroll.id);
+                                else next.add(payroll.id);
+                                return next;
+                              })
+                            }
+                            data-testid={`checkbox-payroll-${payroll.id}`}
+                          />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="text-sm font-medium">
+                            {payroll.worker?.fullName || `Worker #${payroll.workerId}`}
+                          </p>
+                          {payroll.worker?.position && (
+                            <p className="text-xs text-muted-foreground">{payroll.worker.position}</p>
+                          )}
+                        </div>
+                      </TableCell>
+                      <BatchPayrollAmounts
+                        payroll={payroll}
+                        pendingBonus={pendingBonus}
+                        setBonusPayrollId={setBonusPayrollId}
+                      />
+                      <TableCell>
+                        <Badge variant="secondary" className={`no-default-active-elevate text-xs ${cfg.className}`}>
+                          {cfg.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {payroll.paidAt ? fmtDate(payroll.paidAt, formatDisplayDate) : "—"}
+                      </TableCell>
+                      <BatchRowActions
+                        hasProductionBonusActivity={hasProductionBonusActivity}
+                        payroll={payroll}
+                        setBonusPayrollId={setBonusPayrollId}
+                        pendingBonus={pendingBonus}
+                        canPay={canPay}
+                        setPayTargetId={setPayTargetId}
+                        setPayCashAccountId={setPayCashAccountId}
+                        setPayOpen={setPayOpen}
+                        isDeveloper={isDeveloper}
+                        recordChanges={recordChanges}
+                        setFixAcctTargetId={setFixAcctTargetId}
+                        setFixAcctCashId={setFixAcctCashId}
+                        setFixAcctOpen={setFixAcctOpen}
+                        setUndoTargetId={setUndoTargetId}
+                        setDeleteTargetId={setDeleteTargetId}
+                      />
+                    </TableRow>
+                  );
+                })
+              }
+            />
+          </Table>
+        </div>
+      )}
+
+      <Dialog open={bonusPayrollId !== null} onOpenChange={(open) => !open && setBonusPayrollId(null)}>
+        <DialogContent
+          className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+          data-testid="dialog-production-bonus-review"
+        >
+          <DialogHeader>
+            <DialogTitle>Production Bonus Review</DialogTitle>
+          </DialogHeader>
+          {bonusPayroll && (
+            <ProductionBonusDecisionPanel
+              payrollId={bonusPayroll.id}
+              payrollStatus={bonusPayroll.status}
+              onChanged={() => queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] })}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

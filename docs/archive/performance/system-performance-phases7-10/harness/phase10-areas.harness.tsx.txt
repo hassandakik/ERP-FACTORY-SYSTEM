@@ -1,0 +1,179 @@
+/**
+ * Phase 10 measurement harness, remaining areas (temporary; archived under
+ * docs/archive/performance/system-performance-phases7-10/harness/).
+ * Each page gets large populated data; mount time and per-keystroke time in
+ * its search field (where it has one) are recorded.
+ */
+import React from "react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { vi } from "vitest";
+import { renderPage } from "./pageHarness";
+import FactoryPendingLoadings from "@/pages/factory/pendingloadings/FactoryPendingLoadings";
+import FactoryDashboard from "@/pages/factory/dashboard/FactoryDashboard";
+import Analytics from "@/pages/analytics/Analytics";
+import PropertiesRentalPayments from "@/pages/properties/PropertiesRentalPayments";
+import SpReports from "@/pages/sp/SpReports";
+
+/** Only the chunk rendered at mount is on screen, as in a browser on a long page. */
+class OffscreenIntersectionObserver {
+  constructor(private callback: IntersectionObserverCallback) {}
+  observe(target: Element) {
+    this.callback(
+      [
+        {
+          isIntersecting: target.hasAttribute("data-rendered"),
+          target,
+          boundingClientRect: { height: 0 },
+        } as unknown as IntersectionObserverEntry,
+      ],
+      this as unknown as IntersectionObserver
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+beforeEach(() => vi.stubGlobal("IntersectionObserver", OffscreenIntersectionObserver));
+afterEach(() => vi.unstubAllGlobals());
+
+const results: Record<string, unknown> = {};
+const median = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
+afterAll(() => {
+  require("node:fs").writeFileSync(process.env.HARNESS_OUT ?? "/dev/stdout", JSON.stringify(results, null, 1));
+});
+const typeTimed = (input: HTMLElement, text: string) => {
+  const times: number[] = [];
+  let value = "";
+  for (const ch of text) {
+    value += ch;
+    const t0 = performance.now();
+    act(() => {
+      fireEvent.change(input, { target: { value } });
+    });
+    times.push(performance.now() - t0);
+  }
+  return median(times);
+};
+
+const LOADS = 250;
+const loads = Array.from({ length: LOADS }, (_, i) => ({
+  id: 1000 + i,
+  customerId: i % 25,
+  customerName: `Customer ${i % 25}`,
+  orderDate: "2026-11-30",
+  totalQtyBales: 300 + i,
+  totalWeightKg: "15000",
+  proformaIdUsed: null,
+  proformaName: null,
+  locationId: 1,
+  loadingStartedAt: "2026-11-30T08:00:00Z",
+  status: "LOADING",
+  containerNotes: null,
+}));
+
+const PAYMENTS = 2000;
+const payments = Array.from({ length: PAYMENTS }, (_, i) => ({
+  id: 1 + i,
+  paymentDate: `2026-${String((i % 12) + 1).padStart(2, "0")}-05`,
+  amount: String(500 + (i % 7) * 25),
+  forYear: 2026,
+  forMonth: (i % 12) + 1,
+  notes: i % 4 ? null : "late",
+  contractId: 1 + (i % 80),
+  unitId: 1 + (i % 80),
+  currency: "USD",
+  cashAccountId: 3,
+  voucherId: 9000 + i,
+  tenantName: `Tenant ${i % 80}`,
+  unitNumber: `W-${i % 80}`,
+  locationGroup: "North",
+  sourceModule: "ERP",
+}));
+
+const ACCOUNTS = 3000;
+const types = ["Cash", "Bank", "Expense", "Liability", "Accounts Receivable", "Accounts Payable", "Asset"];
+const accounts = Array.from({ length: ACCOUNTS }, (_, i) => ({
+  id: `ledger-${i + 1}`,
+  accountId: i + 1,
+  type: "ledger",
+  code: `${1000 + i}`,
+  name: `Account ${i}`,
+  accountType: types[i % types.length],
+  balance: (i % 13) * 100 - 300,
+  debit: 500,
+  credit: 200,
+  balanceSide: "debit",
+  active: true,
+}));
+
+describe("phase 10 areas harness", () => {
+  it("Pending loadings: mount and search keystrokes", async () => {
+    const t0 = performance.now();
+    renderPage(<FactoryPendingLoadings />, {
+      appMode: "factory",
+      api: (api) => api.get("/api/factory/customer-orders", loads),
+    });
+    await screen.findByTestId(`button-resume-${1000 + LOADS - 1}`, undefined, { timeout: 60000 });
+    results.pendingMountMs = performance.now() - t0;
+    results.pendingCards = document.querySelectorAll('[data-testid^="button-resume-"]').length;
+    results.pendingKeystrokeMedian = typeTimed(screen.getByTestId("input-pending-loadings-search"), "Customer 1");
+  }, 180000);
+
+  it("Rental payments: mount and search keystrokes", async () => {
+    const t0 = performance.now();
+    renderPage(<PropertiesRentalPayments />, {
+      appMode: "properties" as never,
+      route: "/properties/rentals?tab=payments",
+      api: (api) => {
+        api.get("/api/properties/rental/payments", payments);
+      },
+    });
+    await screen.findByTestId("row-payment-1", undefined, { timeout: 60000 });
+    results.paymentsMountMs = performance.now() - t0;
+    results.paymentsRows = document.querySelectorAll('[data-testid^="row-payment-"]').length;
+    const input = document.querySelector('[data-testid$="-payments-search"]') as HTMLElement | null;
+    if (input) results.paymentsKeystrokeMedian = typeTimed(input, "Tenant 7");
+    results.paymentsText = document.body.textContent!.slice(0, 200);
+  }, 180000);
+
+  it("ERP Analytics: mount and section switches", async () => {
+    const t0 = performance.now();
+    renderPage(<Analytics />, {
+      appMode: "erp" as never,
+      route: "/analytics",
+      api: (api) => {
+        api.get("/api/accounts/all", { accounts });
+      },
+    });
+    await screen.findByTestId("tabs-analytics", undefined, { timeout: 60000 });
+    await new Promise((r) => setTimeout(r, 500));
+    results.analyticsMountMs = performance.now() - t0;
+    for (const key of ["cash", "expenses", "liabilities", "receivables", "assets"]) {
+      const tab = screen.queryByTestId(`tab-${key}`);
+      if (!tab) continue;
+      const s0 = performance.now();
+      act(() => {
+        fireEvent.click(tab);
+      });
+      (results.analyticsSwitchMs ??= {} as Record<string, number>);
+      (results.analyticsSwitchMs as Record<string, number>)[key] = performance.now() - s0;
+    }
+    results.analyticsTabs = [...document.querySelectorAll('[data-testid^="tab-"]')].map((e) => e.getAttribute("data-testid"));
+  }, 180000);
+
+  it("Factory dashboard mount", async () => {
+    const t0 = performance.now();
+    renderPage(<FactoryDashboard />, { appMode: "factory", route: "/factory/dashboard" });
+    await screen.findByText("Factory Dashboard");
+    results.dashboardMountMs = performance.now() - t0;
+  }, 60000);
+
+  it("SP reports mount", async () => {
+    const t0 = performance.now();
+    renderPage(<SpReports />, { appMode: "erp" as never, route: "/sp/reports" });
+    await screen.findByText("Profit & Loss Summary");
+    results.spMountMs = performance.now() - t0;
+  }, 60000);
+});

@@ -1,0 +1,209 @@
+// Extracted from ./employeeNetPositionRoutes.ts: dated FX rates and ledger balances for the Factory Net Position.
+import { db } from "../../../db";
+import { sumMoney, toMoney } from "../../../lib/money";
+import { loadFactoryWalletRevaluations } from "../../../services/factory/factoryFxWalletRevaluationEvidence";
+import type { FactoryNetPositionAsOf } from "@shared/factoryNetPositionAsOf";
+import { loadFxWalletHistoryGaps } from "../../../services/factory/netPositionFxWalletCoverage";
+import {
+  fxAgentTablesExist,
+  loadFxAgentWallets,
+  getFxAgentWalletSnapshot,
+} from "../../../services/factory/fxAgentWalletDb";
+import {
+  buildFxWalletReportBasesFromTotals,
+  reconcileFxWalletReport,
+} from "../../../services/factory/fxAgentNetPositionBasis";
+import {
+  loadFactoryLedgerAccounts,
+  loadFactoryLedgerTotals,
+  loadNetPositionCustomers,
+} from "./netPositionLedgerBalancesQueries";
+import { loadHeldChargeSnapshot } from "../customers-core/heldUnfinalizedCustomerCharges";
+import { ledgerCarriesStock } from "../../../services/accounting/perpetualInventory/reportBasis";
+import type {
+  LoadFactoryHistoricalCoverageResult,
+  LoadFactoryNetPositionEmployeesResult,
+  LoadNetPositionConfigFxResult,
+} from "./netPositionLedgerBalancesLoadNetPositionConfigFx";
+export { loadNetPositionConfigFx } from "./netPositionLedgerBalancesLoadNetPositionConfigFx";
+
+export async function loadNetPositionLedgerBalances({
+  companyId,
+  asOfContext,
+  employeeBalances,
+  asOf,
+  historyCoverage,
+  configFxRates,
+  round2,
+}: {
+  companyId: number;
+  asOfContext: FactoryNetPositionAsOf;
+  employeeBalances: LoadFactoryNetPositionEmployeesResult;
+  asOf: string;
+  historyCoverage: LoadFactoryHistoricalCoverageResult | null;
+  configFxRates: LoadNetPositionConfigFxResult["configFxRates"];
+  round2: (n: number) => number;
+}) {
+  // ── 2. ERP ledger account balances for the factory company ──────────
+  const factoryAccounts = await loadFactoryLedgerAccounts(companyId, asOfContext);
+
+  // Ledger lines on legacy EMP-<code> accounts also mutate the employee
+  // cached balance. For historic snapshots their voucher movement belongs
+  // on the employee row exactly once; retain any ledger ACCOUNT OPENING.
+  // Exact match, as netPositionEmployees and employeeBalancePosting map them.
+  const historicalEmployeeCodes = new Set(employeeBalances.map((e) => `EMP-${e.code}`));
+  const employeeLedgerIds = asOfContext.isHistorical
+    ? factoryAccounts.filter((a) => a.code && historicalEmployeeCodes.has(a.code)).map((a) => a.id)
+    : [];
+
+  // ── 2b. Classify accounts using the shared ERP formula ─────────────────
+  // Factory-specific clearing/cost codes must not appear in net position:
+  //   FACTORY_IMPORT_COST   – Dr side of goods-received journal; liability already in supplier balances
+  //   FACTORY_CHARGES_PAYABLE – Dr side of other-charges journal; cost entry, not an asset
+  //   FREIGHT / OC_OTHER_CHARGE – factory cost clearing codes
+  const factoryExcludedCodes = new Set([
+    "FACTORY_IMPORT_COST",
+    "FACTORY_CHARGES_PAYABLE",
+    "FACTORY_OC_EXPENSE",
+    "OC_OTHER_CHARGE",
+    "PRODUCTION_ADJUSTMENT",
+    "CONSUMPTION_EXPENSE",
+    "FREIGHT",
+  ]);
+
+  // Perpetual inventory (wave 8.5): from the cut-over the ledger carries the
+  // factory's stock (raw material, work in progress, finished goods).
+  const ledgerStock = await ledgerCarriesStock(companyId, asOf);
+  // ── 2c. Customer balances — ALL customers, authoritative formula ─────────
+  // Customer ledger accounts can carry premature CHARGE-PRE debits.
+  // The Parties page and this page now share one reconciled projection.
+  // To avoid counting a linked account twice we:
+  //   a) exclude customer-owned ledger accounts from the ledger classification, and
+  //   b) compute every customer's balance via the same formula as the Customers page.
+  const allCustomersForNP = await loadNetPositionCustomers(companyId, asOfContext);
+
+  // The previous code hid pre-finalization customer debits in the statement
+  // while keeping them on Parties AND in the net-position account totals.
+  // Exclude BOTH sides of the same premature voucher from this projected
+  // dashboard (the trial balance remains the unmodified ledger).
+  const heldSnapshot = await loadHeldChargeSnapshot(
+    companyId,
+    allCustomersForNP.map((c) => c.id),
+    asOf,
+    asOfContext.isHistorical ? asOfContext : undefined
+  );
+  const totals = await loadFactoryLedgerTotals(companyId, asOfContext, heldSnapshot.voucherIds, employeeLedgerIds);
+  const projectedAccountBalances = new Map<number, { debit: number; credit: number }>();
+  for (const row of totals) {
+    if (row.ledgerAccountId !== null) {
+      projectedAccountBalances.set(row.ledgerAccountId, {
+        debit: toMoney(row.debit).toNumber(),
+        credit: toMoney(row.credit).toNumber(),
+      });
+    }
+  }
+
+  // Revalue only specifically activated FX-agent ledger accounts for the
+  // current/as-of Net Position display. No voucher/book amount is mutated.
+  // If an account was changed outside the wallet, leave the historic book
+  // balance visible and return a warning rather than invent an FX amount.
+  const fxAgentWallets: Array<{
+    accountId: number;
+    name: string;
+    eur: string;
+    usd: string;
+    currentUsd: string | null;
+    rate: string | null;
+    synchronized: boolean;
+  }> = [];
+  const fxAgentWalletWarnings: string[] = [];
+  // Keep verified wallet native-rate movement outside the posted ledger
+  // row, so it appears in the same net-position FX gain/loss accounts as
+  // supplier and other monetary currency movements.
+  const walletFxDifferences = new Map<
+    number,
+    { name: string; delta: number; bookUsd?: number; currentUsd?: number; native?: string }
+  >();
+  if (await fxAgentTablesExist()) {
+    if (historyCoverage && asOfContext.isHistorical) {
+      historyCoverage.gaps.push(...(await loadFxWalletHistoryGaps(companyId, asOfContext)));
+    }
+    const wallets = await loadFxAgentWallets(companyId, asOf, db, asOfContext.isHistorical ? asOfContext : undefined);
+    const walletLedgerBases = buildFxWalletReportBasesFromTotals(
+      factoryAccounts,
+      new Set(wallets.map((wallet) => wallet.ledgerAccountId)),
+      totals
+    );
+    for (const wallet of wallets) {
+      const account = factoryAccounts.find((a) => a.id === wallet.ledgerAccountId);
+      const basis = walletLedgerBases.get(wallet.ledgerAccountId);
+      if (!account || !basis) continue;
+      const rate = configFxRates.EUR ? String(configFxRates.EUR) : null;
+      const historical = await historicalWalletBasis(wallet, asOf, asOfContext, basis.preciseUsd.toFixed(6));
+      const snapshot = await getFxAgentWalletSnapshot(wallet, asOf, db, rate, historical);
+      const { matching, change } = reconcileFxWalletReport(basis, snapshot);
+      fxAgentWallets.push({
+        accountId: account.id,
+        name: account.name,
+        eur: snapshot.state.eur,
+        usd: snapshot.state.usd,
+        currentUsd: snapshot.currentUsd,
+        rate,
+        synchronized: matching,
+      });
+      if (change === null) {
+        fxAgentWalletWarnings.push(
+          !matching
+            ? account.name + ": FX wallet and posted ledger do not agree; showing historical ledger value"
+            : account.name + ": Set EUR rate in Factory Settings to value this FX balance"
+        );
+        continue;
+      }
+      if (asOfContext.isHistorical) {
+        // Historical snapshots retain their existing dated wallet valuation
+        // and never acquire new FX display rows.
+        const before = projectedAccountBalances.get(account.id) || { debit: 0, credit: 0 };
+        projectedAccountBalances.set(account.id, {
+          debit: before.debit + (change.gt(0) ? change.toNumber() : 0),
+          credit: before.credit + (change.lt(0) ? change.negated().toNumber() : 0),
+        });
+      } else if (!change.isZero()) {
+        walletFxDifferences.set(account.id, {
+          name: account.name,
+          delta: round2(change.toNumber()),
+          bookUsd: round2(basis.postedUsd.toNumber()),
+          currentUsd: round2(basis.postedUsd.plus(change).toNumber()),
+          native: `${snapshot.state.eur} EUR`,
+        });
+      }
+    }
+  }
+
+  return {
+    factoryAccounts,
+    factoryExcludedCodes,
+    ledgerStock,
+    allCustomersForNP,
+    projectedAccountBalances,
+    heldByCustomer: heldSnapshot.byCustomer,
+    fxAgentWallets,
+    fxAgentWalletWarnings,
+    walletFxDifferences,
+  };
+}
+
+/** A historical replay compares the ledger's precise USD book and the revaluation journals posted by then. */
+async function historicalWalletBasis(
+  wallet: Parameters<typeof getFxAgentWalletSnapshot>[0],
+  asOf: string,
+  asOfContext: FactoryNetPositionAsOf,
+  ledgerBookUsd: string
+) {
+  if (!asOfContext.isHistorical) return undefined;
+  const revaluations = await loadFactoryWalletRevaluations(db, wallet, asOf, asOfContext);
+  return {
+    scope: asOfContext,
+    ledgerBookUsd,
+    postedRevaluationUsd: sumMoney(revaluations.map((row) => row.adjustmentUsd)).toFixed(2),
+  };
+}

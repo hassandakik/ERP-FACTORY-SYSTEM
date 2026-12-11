@@ -1,0 +1,1 @@
+export { registerFactoryPressingReportRoutes } from "./registerFactoryPressingReportRoutes";

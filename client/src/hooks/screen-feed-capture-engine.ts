@@ -1,0 +1,250 @@
+import { getRemoteSupportTabId } from "./use-remote-control-session";
+import { hashScreenFeedPixels, shouldUploadScreenFrame } from "./screen-feed-capture-policy";
+import { sendScreenFeedBinaryFrame } from "@/lib/screen-feed-binary-transport";
+import {
+  CLICK_RETAIN_MS,
+  SIGNATURE_WIDTH,
+  buildFallbackCanvas,
+  errorMessage,
+  trace,
+  type CaptureCanvasResult,
+  type ScreenFeedCaptureResult,
+  type ScreenFeedClickEvent,
+  type ScreenFeedCursorEvent,
+} from "./screen-feed-sanitize-clone";
+import { encodeWithFallback, runCaptureAttempt } from "./screen-feed-capture-engine-helpers";
+export type {
+  ScreenFeedCaptureResult,
+  ScreenFeedClickEvent,
+  ScreenFeedCursorEvent,
+  ScreenFeedFailureStage,
+} from "./screen-feed-sanitize-clone";
+const SIGNATURE_HEIGHT = 18;
+// Once an unsupported CSS color is observed, recover future frames directly.
+let captureNeedsColorCompatibility = false;
+
+function isCaptureTimeout(error: unknown): boolean {
+  return error instanceof Error && error.message.startsWith("timeout-");
+}
+
+function isUnsupportedColorFailure(error: unknown): boolean {
+  return /unsupported color function/i.test(errorMessage(error));
+}
+
+async function waitForCaptureReady(): Promise<void> {
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  try {
+    await Promise.race([
+      document.fonts?.ready ?? Promise.resolve(),
+      new Promise<void>((resolve) => setTimeout(resolve, 500)),
+    ]);
+  } catch {
+    // Font readiness must never block capture.
+  }
+}
+
+function buildFrameSignature(canvas: HTMLCanvasElement): string | null {
+  try {
+    const sample = document.createElement("canvas");
+    sample.width = SIGNATURE_WIDTH;
+    sample.height = SIGNATURE_HEIGHT;
+    const ctx = sample.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return `${canvas.width}x${canvas.height}`;
+    ctx.drawImage(canvas, 0, 0, SIGNATURE_WIDTH, SIGNATURE_HEIGHT);
+    return hashScreenFeedPixels(ctx.getImageData(0, 0, SIGNATURE_WIDTH, SIGNATURE_HEIGHT).data);
+  } catch (error) {
+    trace("signature-failed", errorMessage(error));
+    return null;
+  }
+}
+
+async function captureCanvas(scrollElements: Iterable<HTMLElement>, fast: boolean): Promise<CaptureCanvasResult> {
+  trace("capture-start");
+  await waitForCaptureReady();
+  try {
+    const canvas = await runCaptureAttempt(scrollElements, false, captureNeedsColorCompatibility, fast);
+    trace("capture-ok");
+    return { canvas, source: "dom" };
+  } catch (error) {
+    const firstReason = errorMessage(error);
+    trace("capture-fail-p1", firstReason);
+    if (isUnsupportedColorFailure(error)) captureNeedsColorCompatibility = true;
+
+    if (isCaptureTimeout(error)) {
+      trace("capture-fallback-timeout", firstReason);
+      return { canvas: buildFallbackCanvas(firstReason), source: "fallback", failureReason: firstReason };
+    }
+
+    try {
+      const canvas = await runCaptureAttempt(scrollElements, true, captureNeedsColorCompatibility, fast);
+      trace("capture-ok-retry");
+      return { canvas, source: "retry", failureReason: firstReason };
+    } catch (retryError) {
+      const reason = `${firstReason}; retry: ${errorMessage(retryError)}`;
+      trace("capture-fallback", reason);
+      return { canvas: buildFallbackCanvas(reason), source: "fallback", failureReason: reason };
+    }
+  }
+}
+
+function buildViewportMetadata() {
+  const documentElement = document.documentElement;
+  const body = document.body;
+  return {
+    width: Math.max(1, Math.round(window.innerWidth)),
+    height: Math.max(1, Math.round(window.innerHeight)),
+    scrollX: Math.max(0, Math.round(window.scrollX)),
+    scrollY: Math.max(0, Math.round(window.scrollY)),
+    documentWidth: Math.max(documentElement.scrollWidth, body?.scrollWidth ?? 0, window.innerWidth),
+    documentHeight: Math.max(documentElement.scrollHeight, body?.scrollHeight ?? 0, window.innerHeight),
+    devicePixelRatio: Math.max(0.25, window.devicePixelRatio || 1),
+    visualScale: Math.max(0.25, window.visualViewport?.scale ?? 1),
+  };
+}
+
+function cancelledResult(lastUploadedClickTs: number, startedAt = Date.now()): ScreenFeedCaptureResult {
+  return {
+    uploaded: false,
+    unchanged: false,
+    failed: false,
+    cancelled: true,
+    signature: null,
+    latestClickTs: lastUploadedClickTs,
+    durationMs: Math.max(0, Date.now() - startedAt),
+  };
+}
+
+export async function captureAndUploadScreenFrame(input: {
+  fast: boolean;
+  lastSignature: string | null;
+  lastUploadedClickTs: number;
+  cursor: ScreenFeedCursorEvent | null;
+  expectedPath: string;
+  clicks: readonly ScreenFeedClickEvent[];
+  scrollElements: Iterable<HTMLElement>;
+  shouldContinue: () => boolean;
+}): Promise<ScreenFeedCaptureResult> {
+  if (!input.shouldContinue() || document.visibilityState !== "visible") {
+    return cancelledResult(input.lastUploadedClickTs);
+  }
+
+  const startedAt = Date.now();
+  const captured = await captureCanvas(input.scrollElements, input.fast);
+  if (
+    !input.shouldContinue() ||
+    document.visibilityState !== "visible" ||
+    window.location.href !== input.expectedPath
+  ) {
+    trace("capture-discarded");
+    return cancelledResult(input.lastUploadedClickTs, startedAt);
+  }
+
+  const signature = buildFrameSignature(captured.canvas);
+  const cutoff = Date.now() - CLICK_RETAIN_MS;
+  const clicks = input.clicks.filter((click) => click.ts >= cutoff);
+  const latestClickTs = clicks.reduce((latest, click) => Math.max(latest, click.ts), 0);
+
+  if (
+    !shouldUploadScreenFrame({
+      signature: signature ?? "",
+      lastSignature: input.lastSignature,
+      latestClickTs,
+      lastUploadedClickTs: input.lastUploadedClickTs,
+      force: signature === null,
+    })
+  ) {
+    return {
+      uploaded: false,
+      unchanged: true,
+      failed: false,
+      cancelled: false,
+      signature,
+      latestClickTs,
+      durationMs: Math.max(0, Date.now() - startedAt),
+    };
+  }
+
+  const {
+    encoded,
+    source,
+    failureReason: encodeFailureReason,
+  } = await encodeWithFallback(captured.canvas, input.fast, captured.source);
+  const failureReason = encodeFailureReason ?? captured.failureReason;
+
+  if (!encoded) {
+    const reason = failureReason ?? "Screen frame encoding failed.";
+    trace("encode-failed", reason);
+    return {
+      uploaded: false,
+      unchanged: false,
+      failed: true,
+      cancelled: false,
+      signature,
+      latestClickTs,
+      durationMs: Math.max(0, Date.now() - startedAt),
+      failureStage: "encode",
+      failureReason: reason,
+    };
+  }
+
+  if (!input.shouldContinue() || document.visibilityState !== "visible") {
+    return cancelledResult(input.lastUploadedClickTs, startedAt);
+  }
+
+  const completedAt = Date.now();
+  try {
+    const uploaded = await sendScreenFeedBinaryFrame(
+      {
+        type: "screen-feed-frame",
+        version: 1,
+        tabId: getRemoteSupportTabId(),
+        capturedAt: new Date(completedAt).toISOString(),
+        metadata: {
+          clicks,
+          cursor: input.cursor,
+          viewport: buildViewportMetadata(),
+          capture: {
+            width: encoded.canvas.width,
+            height: encoded.canvas.height,
+            source,
+            quality: encoded.quality,
+            encodedBytes: encoded.blob.size,
+            durationMs: completedAt - startedAt,
+            failureReason,
+          },
+        },
+      },
+      encoded.blob
+    );
+    if (!uploaded) trace("upload-rejected", "transport-not-ready");
+    return {
+      uploaded,
+      unchanged: false,
+      failed: !uploaded,
+      cancelled: false,
+      signature,
+      latestClickTs,
+      durationMs: Math.max(0, Date.now() - startedAt),
+      ...(!uploaded
+        ? { failureStage: "upload" as const, failureReason: "Screen-feed WebSocket transport is not ready." }
+        : {}),
+    };
+  } catch (error) {
+    if (!input.shouldContinue() || document.visibilityState !== "visible") {
+      return cancelledResult(input.lastUploadedClickTs, startedAt);
+    }
+    const reason = errorMessage(error) || "Screen frame upload failed.";
+    trace("upload-error", reason);
+    return {
+      uploaded: false,
+      unchanged: false,
+      failed: true,
+      cancelled: false,
+      signature,
+      latestClickTs,
+      durationMs: Math.max(0, Date.now() - startedAt),
+      failureStage: "upload",
+      failureReason: reason,
+    };
+  }
+}

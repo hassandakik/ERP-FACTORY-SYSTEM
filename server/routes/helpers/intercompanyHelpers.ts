@@ -1,0 +1,213 @@
+import { type DbTransaction } from "../../db";
+import { getErrorMessage } from "../../lib/httpHandlers";
+import { logger } from "../../lib/logger";
+import {
+  accountingPostingRequests,
+  intercompanyPosConfigs,
+  ledgerAccounts,
+  vouchers,
+  voucherEntries,
+  type IntercompanyPosConfig,
+} from "@shared/schema";
+import { eq, and, sql, isNull, inArray } from "drizzle-orm";
+import { retireVouchersByNumberTx, retireVouchersTx } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  ZERO,
+  INTERCO_POS_SOURCE_TYPE,
+  INTERCO_POS_DEST_TYPE,
+  money,
+  loadEnabledConfig,
+  runIntercompanyTransaction,
+  isGoldenCoastCompany,
+  postSaleMirrorTx,
+  type IntercompanyPosSale,
+} from "./intercompanyHelpersHelpers";
+export {
+  INTERCO_POS_SOURCE_TYPE,
+  INTERCO_POS_DEST_TYPE,
+  runIntercompanyPosTransfer,
+  type IntercompanyPosSale,
+} from "./intercompanyHelpersHelpers";
+
+// ─── Intercompany POS ─────────────────────────────────────────────────────────
+//
+// Phase 22 (B), D7: a cash POS sale in a source company is mirrored as ONE
+// journal per sale in each company, posted through the central engine:
+//   source:      Dr source interco / Cr cash             (unless skipSourceVoucher)
+//   destination: Dr destination cash / Cr destination interco
+// Each journal's posting identity is the sale (and its cash account), so a
+// replay posts nothing twice; numbers are allocated by the engine. The daily
+// running-total journals (INTERCO-SRC-<company>-<date>, INTERCO-DST-…) that
+// used to be re-written on every sale are no longer posted; a rebuild of a date
+// retires them (and the per-sale journals) and posts one journal per sale.
+//
+// The destination cash account is the CONFIGURED one: the active
+// intercompany_account_links row from the source cash account to the
+// destination company (decided by default, owner can override; it used to be
+// found by name). Without a link the destination side is not posted and the
+// mirror reports it.
+//
+// Every write happens in ONE transaction that holds a per-source-company
+// advisory lock, with both companies authorized in the database scope. That
+// authority comes from the stored intercompany_pos_configs row, which the
+// tenant boundary only lets a user save with membership in both companies.
+
+/** The pre-phase-22 daily running-total numbers, still present on historical dates. */
+function srcVoucherNumber(sourceCompanyId: number, date: string): string {
+  return `INTERCO-SRC-${sourceCompanyId}-${date}`;
+}
+
+function dstVoucherNumber(sourceCompanyId: number, destCompanyId: number, date: string): string {
+  return `INTERCO-DST-${destCompanyId}-${date}-S${sourceCompanyId}`;
+}
+
+/** The pre-fix shared DST number, still present on historical dates. */
+function legacyDstVoucherNumber(destCompanyId: number, date: string): string {
+  return `INTERCO-DST-${destCompanyId}-${date}`;
+}
+
+/** Live per-sale mirror journals of the source's sales dated `date`, in both companies. */
+async function saleMirrorVoucherIdsTx(
+  tx: DbTransaction,
+  config: IntercompanyPosConfig,
+  date: string
+): Promise<{ companyId: number; voucherId: number }[]> {
+  const rows = await tx
+    .select({ companyId: vouchers.companyId, voucherId: vouchers.id })
+    .from(accountingPostingRequests)
+    .innerJoin(vouchers, eq(vouchers.id, accountingPostingRequests.voucherId))
+    .where(
+      and(
+        isNull(vouchers.deletedAt),
+        eq(vouchers.voucherDate, date),
+        sql`(
+          (${accountingPostingRequests.companyId} = ${config.sourceCompanyId}
+             AND ${accountingPostingRequests.sourceType} = ${INTERCO_POS_SOURCE_TYPE})
+          OR (${accountingPostingRequests.companyId} = ${config.destCompanyId}
+             AND ${accountingPostingRequests.sourceType} = ${INTERCO_POS_DEST_TYPE}
+             AND ${accountingPostingRequests.sourceId} LIKE ${`${config.sourceCompanyId}:%`})
+        )`
+      )
+    );
+  return rows.map((row) => ({ companyId: Number(row.companyId), voucherId: Number(row.voucherId) }));
+}
+
+/**
+ * Retires a pre-phase-22 running-total journal (and, on a rebuild, the
+ * per-sale journals): soft delete, audited, number and posting identity
+ * released (wave 16 A).
+ */
+async function deleteVoucherByNumberTx(tx: DbTransaction, companyId: number, voucherNumber: string): Promise<void> {
+  await retireVouchersByNumberTx(tx, {
+    companyId,
+    voucherNumbers: [voucherNumber],
+    reason: "intercompany-pos-mirror-rebuild",
+  });
+}
+
+// ─── Recalculate Intercompany POS for a specific date ─────────────────────────
+// Rebuilds this source company's INTERCO-SRC/DST vouchers for the date from all
+// non-deleted cash Sales vouchers, atomically and under the same lock as live
+// sales. Never throws; resolves false when the rebuild failed and was rolled
+// back (the previous journals are then left untouched).
+export async function recalculateIntercompanyForDate(companyId: number, date: string): Promise<boolean> {
+  try {
+    const config = await loadEnabledConfig(companyId);
+    if (!config) return true;
+
+    await runIntercompanyTransaction(companyId, config, async (tx) => {
+      if (await isGoldenCoastCompany(tx, companyId)) return;
+
+      await deleteVoucherByNumberTx(tx, companyId, srcVoucherNumber(companyId, date));
+      await deleteVoucherByNumberTx(tx, config.destCompanyId, dstVoucherNumber(companyId, config.destCompanyId, date));
+      for (const mirror of await saleMirrorVoucherIdsTx(tx, config, date)) {
+        await retireVouchersTx(tx, {
+          companyId: mirror.companyId,
+          voucherIds: [mirror.voucherId],
+          reason: "intercompany-pos-mirror-rebuild",
+        });
+      }
+
+      // The pre-fix shared DST voucher can only be rebuilt from this source
+      // when no other source feeds the same destination; otherwise it holds
+      // their amounts too and is left as it is.
+      const otherSources = await tx
+        .select({ id: intercompanyPosConfigs.id })
+        .from(intercompanyPosConfigs)
+        .where(
+          and(
+            eq(intercompanyPosConfigs.destCompanyId, config.destCompanyId),
+            sql`${intercompanyPosConfigs.sourceCompanyId} <> ${companyId}`
+          )
+        );
+      if (otherSources.length === 0) {
+        await deleteVoucherByNumberTx(tx, config.destCompanyId, legacyDstVoucherNumber(config.destCompanyId, date));
+      } else {
+        logger.warn("[IntercompanyPOS Recalc] Shared legacy DST voucher left unchanged", {
+          sourceCompanyId: companyId,
+          destCompanyId: config.destCompanyId,
+          date,
+        });
+      }
+
+      const daySales = await tx
+        .select({ id: vouchers.id })
+        .from(vouchers)
+        .where(
+          and(
+            eq(vouchers.companyId, companyId),
+            eq(vouchers.voucherType, "Sales"),
+            eq(vouchers.voucherDate, date),
+            isNull(vouchers.deletedAt)
+          )
+        );
+      if (daySales.length === 0) return;
+
+      const cashDebits = await tx
+        .select({
+          voucherId: voucherEntries.voucherId,
+          ledgerAccountId: voucherEntries.ledgerAccountId,
+          debitAmount: voucherEntries.debitAmount,
+        })
+        .from(voucherEntries)
+        .innerJoin(ledgerAccounts, eq(voucherEntries.ledgerAccountId, ledgerAccounts.id))
+        .where(
+          and(
+            inArray(
+              voucherEntries.voucherId,
+              daySales.map((sale) => sale.id)
+            ),
+            eq(ledgerAccounts.accountType, "Cash"),
+            sql`${voucherEntries.debitAmount}::numeric > 0`
+          )
+        )
+        .orderBy(voucherEntries.id);
+
+      // One mirror per sale and cash account (a sale's cash lines summed).
+      const bySale = new Map<string, IntercompanyPosSale>();
+      for (const entry of cashDebits) {
+        if (!entry.ledgerAccountId) continue;
+        const key = `${entry.voucherId}:${entry.ledgerAccountId}`;
+        const sale = bySale.get(key) ?? {
+          saleVoucherId: entry.voucherId,
+          cashAccountId: entry.ledgerAccountId,
+          amount: ZERO,
+          date,
+        };
+        sale.amount = sale.amount.plus(money(entry.debitAmount));
+        bySale.set(key, sale);
+      }
+      for (const sale of bySale.values()) {
+        if (sale.amount.gt(ZERO)) await postSaleMirrorTx(tx, config, sale);
+      }
+    });
+    return true;
+  } catch (err: unknown) {
+    logger.error("[IntercompanyPOS Recalc] Error; rebuild rolled back.", {
+      companyId,
+      date,
+      error: getErrorMessage(err) ?? err,
+    });
+    return false;
+  }
+}

@@ -1,0 +1,60 @@
+// Extracted from ./AccountStatementView.tsx
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { Account } from "@/pages/accounts/accountTypes";
+
+export function AccountStatementFactorySupplierPanel({
+  selectedAccount,
+  onClose,
+  isBrokerSupplier,
+  factoryStatementLoading,
+  brokerStatementLoading,
+}: {
+  selectedAccount: Account;
+  onClose: () => void;
+  isBrokerSupplier: boolean;
+  factoryStatementLoading: boolean;
+  brokerStatementLoading: boolean;
+}) {
+  return (
+    <div className="account-ledger-modern space-y-4">
+      {/* Account info bar */}
+      <div className="flex items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xs text-muted-foreground shrink-0">Account</span>
+          <span className="font-semibold truncate">{selectedAccount?.name}</span>
+          {selectedAccount?.accountId && (
+            <Badge variant="outline" className="font-mono text-[11px] shrink-0">
+              #{selectedAccount.accountId}
+            </Badge>
+          )}
+        </div>
+        <Button aria-label="Close" size="icon" variant="ghost" onClick={onClose} data-testid="button-close-ledger">
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">
+            {isBrokerSupplier ? "Broker Consolidated Statement" : "Factory Supplier"}: {selectedAccount?.name}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {factoryStatementLoading || (isBrokerSupplier && brokerStatementLoading) ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No statement data available.</p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,370 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1762197527676,
+      "tag": "0000_conscious_william_stryker",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1762249325365,
+      "tag": "0001_parallel_guardian",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1762274055857,
+      "tag": "0002_married_loa",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1784360000000,
+      "tag": "0003_user_security_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1784364000000,
+      "tag": "0004_user_credential_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1784368000000,
+      "tag": "0005_raw_stock_repair_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1784372000000,
+      "tag": "0006_stored_file_download_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1753020000000,
+      "tag": "20260720_002_voucher_entry_currency_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1784544000000,
+      "tag": "0007_factory_historical_replay_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1753108200000,
+      "tag": "20260720_004_bank_account_opening_balance_currency",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1753110000000,
+      "tag": "20260720_005_voucher_entry_currency_normalization_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1753111800000,
+      "tag": "20260720_006_entity_opening_and_asset_currency",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1784993400000,
+      "tag": "20260720_003_ledger_account_opening_balance_currency",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1785120000000,
+      "tag": "0013_tenant_control_integrity_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1785310649000,
+      "tag": "20260729_001_factory_container_jsoncargo_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1785500862000,
+      "tag": "20260731_001_factory_bilingual_catalog_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1786571880000,
+      "tag": "0016_company_scope_rls_readiness",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1789377000000,
+      "tag": "0017_retail_variant_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1789380900000,
+      "tag": "0018_retail_pos_stock_movement",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1789384800000,
+      "tag": "0019_retail_reporting_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1789990664000,
+      "tag": "20260921_001_factory_container_planner_phase2",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1790076664000,
+      "tag": "20260922_001_factory_container_planner_phase4",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1790080264000,
+      "tag": "20260922_002_factory_container_planner_phase5",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1790083864000,
+      "tag": "20260922_003_factory_container_planner_phase6",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1791018840000,
+      "tag": "20261003_001_retail_fashion_variants",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1791105240000,
+      "tag": "20261004_001_retail_fashion_barcodes_labels",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1791191640000,
+      "tag": "20261005_001_retail_financial_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1791537240000,
+      "tag": "20261009_001_voucher_entry_currency_normalization_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1791537300000,
+      "tag": "20261009_002_retail_cash_and_inventory_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1791623700000,
+      "tag": "20261010_001_audit_trail_actor_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1791623760000,
+      "tag": "20261010_002_voucher_numbering_and_reversal_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1792055400000,
+      "tag": "20261015_001_factory_fixed_production_planner",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1792141200000,
+      "tag": "20261016_001_sp_container_invoice_charges",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1792561020000,
+      "tag": "20261021_001_cost_centers_phase1",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1792561560000,
+      "tag": "20261021_002_cost_centers_phase2_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1792564301000,
+      "tag": "20261021_003_cost_centers_phase5_automation",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1792565352000,
+      "tag": "20261021_004_cost_centers_phase6_budgets",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1792567037000,
+      "tag": "20261021_005_cost_centers_phase7_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1792568264000,
+      "tag": "20261021_006_cost_centers_phase8_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1792600000000,
+      "tag": "20261021_007_cost_centers_historical_batch_size",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1792800000000,
+      "tag": "20261023_001_zambia_historical_purchase_cost",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793100000000,
+      "tag": "20261027_001_factory_pressing_machine_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1793101000000,
+      "tag": "20261027_002_factory_pressing_history_report_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1793870000000,
+      "tag": "20261105_001_ticket_management_phase1",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1793870001000,
+      "tag": "20261105_002_ticket_evidence_blobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1793870002000,
+      "tag": "20261105_003_ticket_notification_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1793870003000,
+      "tag": "20261105_001_intercompany_phase1_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1793870004000,
+      "tag": "20261105_002_intercompany_phase2_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1793870400000,
+      "tag": "20261105_003_intercompany_phase3_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1793877300000,
+      "tag": "20261105_004_intercompany_phase4_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1793881000000,
+      "tag": "20261105_005_intercompany_phase5_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1794560400000,
+      "tag": "20261113_001_intercompany_pristine_physical_delete",
+      "breakpoints": true
+    }
+  ]
+}

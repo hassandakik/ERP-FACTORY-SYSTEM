@@ -1,0 +1,298 @@
+import { Input } from "@/components/ui/input";
+import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { confirmAction } from "@/components/ConfirmHost";
+import { formatUsd } from "@/lib/moneyDisplay";
+import { useHistoricalReplayPreview } from "./useHistoricalReplayPreview";
+import { HistoricalReplayGateGrid } from "./HistoricalReplayGateGrid";
+import { formatNumber } from "@/lib/format/numbers";
+
+function money(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "Unavailable";
+  const sign = value < 0 ? "-" : "";
+  return `${sign}${formatUsd(Math.abs(value), 2)}`;
+}
+
+function number(value: number): string {
+  return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+}
+
+export function HistoricalReplaySafetyPanel() {
+  const { basisEvidenceByAdjustment, setBasisEvidenceByAdjustment, previewQuery, classifyMutation } =
+    useHistoricalReplayPreview();
+
+  if (previewQuery.isLoading) {
+    return (
+      <div className="mb-4 rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+        Computing the protected Historical Replay financial preview…
+      </div>
+    );
+  }
+
+  if (previewQuery.isError) {
+    return (
+      <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-destructive-soft-border bg-destructive-soft p-4">
+        <div>
+          <div className="font-medium text-destructive-soft-foreground">Historical Replay preview unavailable</div>
+          <div className="text-xs text-red-700/80 dark:text-red-400/80">
+            {(previewQuery.error as Error)?.message || "The preview could not be calculated."}
+          </div>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => previewQuery.refetch()}>
+          <RefreshCw className="me-2 h-3.5 w-3.5" /> Retry
+        </Button>
+      </div>
+    );
+  }
+
+  const preview = previewQuery.data;
+  const impact = preview?.financialImpact;
+  if (!impact) {
+    return (
+      <div className="mb-4 rounded-lg border border-warning-soft-border bg-warning-soft p-4 text-sm text-warning-soft-foreground">
+        Financial impact is not available. Prepare and Apply must not be used until the preview returns exact values.
+      </div>
+    );
+  }
+
+  const gateEntries: Array<[string, number | boolean]> = [
+    ["Unresolved inventory owners", impact.safetyGateDetails.unresolvedInventorySupplierSources],
+    ["Unclassified valued additions", impact.safetyGateDetails.unclassifiedValuedAdjustments],
+    ["Unresolved FX", impact.safetyGateDetails.unresolvedFx],
+    ["Missing dates", impact.safetyGateDetails.missingDates],
+    ["Quantity mismatches", impact.safetyGateDetails.quantityTimelineMismatches],
+    ["Ambiguous ordering", impact.safetyGateDetails.ambiguousEventOrdering],
+    ["Incomplete mixed-batch scopes", impact.safetyGateDetails.incompleteMixedBatchSupplierScopes],
+    ["Missing supplier timelines", impact.safetyGateDetails.missingSupplierTimelines],
+    ["Blocked batches", impact.safetyGateDetails.blockedBatches],
+    ["Scan coverage error", impact.safetyGateDetails.scanCoverageError],
+  ];
+
+  return (
+    <div className="mb-5 space-y-4 rounded-xl border bg-card p-4 shadow-xs">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 font-semibold">
+            {impact.allSafetyGatesPassed ? (
+              <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
+            ) : (
+              <ShieldAlert className="h-5 w-5 text-warning-soft-foreground" />
+            )}
+            Historical Replay — protected financial preview
+          </div>
+          <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
+            Read-only calculation from current database records. The replay changes cost fields only; liabilities,
+            vouchers, cash/bank, quantities and finalized/sold bale COGS remain outside the write scope.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant={impact.allSafetyGatesPassed ? "default" : "outline"}>
+            {impact.allSafetyGatesPassed ? "All safety gates passed" : "Blocked — resolve issues first"}
+          </Badge>
+          <Button size="sm" variant="outline" onClick={() => previewQuery.refetch()}>
+            <RefreshCw className="me-2 h-3.5 w-3.5" /> Refresh
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {[
+          ["Current raw material", money(impact.currentRawMaterialAsset)],
+          ["Projected raw material", money(impact.projectedRawMaterialAsset)],
+          ["Raw-material change", money(impact.rawMaterialDifference)],
+          ["Current net position", money(impact.currentNetPosition)],
+          ["Projected net position", money(impact.projectedNetPosition)],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-lg border bg-muted/20 p-3">
+            <div className="text-xs text-muted-foreground">{label}</div>
+            <div className="mt-1 text-lg font-bold tabular-nums">{value}</div>
+          </div>
+        ))}
+      </div>
+
+      <HistoricalReplayGateGrid gateEntries={gateEntries} />
+
+      {(preview.missingSupplierTimelineRows?.length ?? 0) > 0 && (
+        <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3">
+          <div className="mb-2 text-sm font-semibold text-destructive-soft-foreground">
+            Suppliers with raw-material evidence but no replay timeline
+          </div>
+          <div className="space-y-1 text-xs">
+            {preview.missingSupplierTimelineRows?.map((row) => (
+              <div
+                key={row.supplierId}
+                className="flex flex-wrap justify-between gap-2 rounded-sm border bg-card px-2 py-1.5"
+              >
+                <span className="font-medium">{row.supplierName}</span>
+                <span className="text-destructive-soft-foreground">
+                  {[
+                    row.hasRawStock ? "raw stock" : null,
+                    row.hasAdjustment ? "adjustment" : null,
+                    row.hasOwnedSource ? "owned source" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(preview.unclassifiedAdjustmentRows?.length ?? 0) > 0 && (
+        <div className="space-y-2 rounded-lg border border-warning-soft-border bg-warning-soft p-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-warning-soft-foreground">
+            <AlertTriangle className="h-4 w-4" />
+            Historical additions requiring explicit valuation classification
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Do not classify from the description alone. Choose Quantity only when the addition used the supplier’s
+            existing rate; Valued transfer when its recorded cost is a real USD value; Opening balance only when it
+            established starting stock.
+          </p>
+          <div className="overflow-x-auto rounded-md border bg-card">
+            <Table mobileLayout="cards" data-mobile-card-density="compact">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Supplier / reference</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-end">Kg</TableHead>
+                  <TableHead className="text-end">Recorded cost/kg</TableHead>
+                  <TableHead className="text-end">Classify</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {preview.unclassifiedAdjustmentRows?.map((row) => (
+                  <TableRow key={row.adjustmentId}>
+                    <TableCell>
+                      <div className="font-medium">{row.supplierName}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {row.reference || row.notes || `Adjustment #${row.adjustmentId}`}
+                      </div>
+                    </TableCell>
+                    <TableCell>{row.date}</TableCell>
+                    <TableCell className="text-end tabular-nums">{number(row.kg)}</TableCell>
+                    <TableCell className="text-end tabular-nums">
+                      {money(row.costPerKg)} {row.currencyCode}
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <div className="flex flex-col items-end gap-2">
+                        <Input
+                          type="text"
+                          className="h-9 w-full min-w-52 text-xs"
+                          value={basisEvidenceByAdjustment[row.adjustmentId] ?? ""}
+                          onChange={(event) =>
+                            setBasisEvidenceByAdjustment((prev) => ({
+                              ...prev,
+                              [row.adjustmentId]: event.target.value,
+                            }))
+                          }
+                          maxLength={1000}
+                          placeholder="Dated document/reference and reason (20+ characters)"
+                          aria-label={`Evidence for adjustment ${row.adjustmentId}`}
+                          data-testid={`input-replay-adjustment-evidence-${row.adjustmentId}`}
+                        />
+                        <div className="flex flex-wrap justify-end gap-1">
+                          {(["QUANTITY_ONLY", "VALUED_TRANSFER", "OPENING_BALANCE"] as const).map((basis) => (
+                            <Button
+                              key={basis}
+                              size="sm"
+                              variant="outline"
+                              disabled={
+                                classifyMutation.isPending ||
+                                (basisEvidenceByAdjustment[row.adjustmentId] ?? "").trim().length < 20
+                              }
+                              onClick={async () => {
+                                const readable = basis.replaceAll("_", " ").toLowerCase();
+                                if (
+                                  !(await confirmAction({
+                                    title: `Classify adjustment #${row.adjustmentId} as ${readable}?`,
+                                  }))
+                                )
+                                  return;
+                                classifyMutation.mutate({
+                                  adjustmentId: row.adjustmentId,
+                                  valuationBasis: basis,
+                                  basisEvidence: (basisEvidenceByAdjustment[row.adjustmentId] ?? "").trim(),
+                                });
+                              }}
+                            >
+                              {basis === "QUANTITY_ONLY"
+                                ? "Quantity only"
+                                : basis === "VALUED_TRANSFER"
+                                  ? "Valued transfer"
+                                  : "Opening balance"}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+
+      {(preview.blockedBatches?.length ?? 0) > 0 && (
+        <div className="rounded-lg border border-destructive-soft-border bg-destructive-soft p-3">
+          <div className="mb-2 text-sm font-semibold text-destructive-soft-foreground">Blocked batches</div>
+          <div className="space-y-1 text-xs">
+            {preview.blockedBatches?.map((batch) => (
+              <div
+                key={batch.batchId}
+                className="flex flex-wrap justify-between gap-2 rounded-sm border bg-card px-2 py-1.5"
+              >
+                <span className="font-mono">{batch.batchCode}</span>
+                <span className="text-destructive-soft-foreground">{batch.reasons.join(", ")}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="overflow-x-auto rounded-lg border">
+        <Table mobileLayout="cards" data-mobile-card-density="compact">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Supplier</TableHead>
+              <TableHead className="text-end">Remaining kg</TableHead>
+              <TableHead className="text-end">Current rate</TableHead>
+              <TableHead className="text-end">Replay rate</TableHead>
+              <TableHead className="text-end">Current value</TableHead>
+              <TableHead className="text-end">Projected value</TableHead>
+              <TableHead className="text-end">Change</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {impact.supplierImpacts.map((row) => (
+              <TableRow key={row.supplierId}>
+                <TableCell className="font-medium">{row.supplierName}</TableCell>
+                <TableCell className="text-end tabular-nums">{number(row.replayRemainingKg)}</TableCell>
+                <TableCell className="text-end font-mono">{formatUsd(row.currentStoredRate, 8)}</TableCell>
+                <TableCell className="text-end font-mono">{formatUsd(row.endingExpectedRate, 8)}</TableCell>
+                <TableCell className="text-end tabular-nums">{money(row.currentValue)}</TableCell>
+                <TableCell className="text-end tabular-nums">{money(row.projectedValue)}</TableCell>
+                <TableCell
+                  className={`text-end font-semibold tabular-nums ${row.valueDifference < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
+                >
+                  {money(row.valueDifference)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="text-xs text-muted-foreground">
+        Completed batches affected: <strong>{impact.completedBatchesAffected}</strong> · Available bales affected:{" "}
+        <strong>{impact.availableBalesAffected}</strong> · Finalized/sold bales excluded:{" "}
+        <strong>{impact.finalizedBalesExcluded}</strong> · Other ledger effect:{" "}
+        <strong>{money(impact.otherLedgerEffect)}</strong>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,410 @@
+name: Security
+
+on:
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: "17 4 * * 1"
+    - cron: "23 4 * * 1"
+    - cron: "31 3 * * 2"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Select the checks to run
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - security
+          - codeql
+          - security-fuzz
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dependency-audit:
+    name: Dependency audit
+    if: |-
+      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
+      || (github.event_name == 'schedule' && (github.event.schedule == '17 4 * * 1'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'security')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+
+      - name: Normalize Replit registry URLs for CI
+        run: sed -i 's#http://package-firewall.replit.local/npm/#https://registry.npmjs.org/#g' package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --bin-links=true
+
+      - name: Capture production dependency audit
+        run: |
+          npm audit --omit=dev --json > production-audit.json || true
+          npm audit --omit=dev --audit-level=high || true
+
+      - name: Block unreviewed high and critical production vulnerabilities
+        run: npm run verify:dependency-audit
+
+      - name: Audit all dependencies on deep scans
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: npm run verify:dependency-audit -- --include-dev
+
+      - name: Upload production dependency audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: production-dependency-audit
+          path: production-audit.json
+          if-no-files-found: error
+          retention-days: 14
+
+  dependency-review:
+    name: Dependency Review
+    needs: dependency-audit
+    if: |-
+      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
+      || (github.event_name == 'schedule' && (github.event.schedule == '17 4 * * 1'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'security')))
+      && (always())
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Preserve dependency-review protection context without duplicate audit
+        env:
+          DEPENDENCY_AUDIT_RESULT: ${{ needs.dependency-audit.result }}
+        run: |
+          set -euo pipefail
+          echo "Canonical dependency audit result: ${DEPENDENCY_AUDIT_RESULT}"
+          if [[ "$DEPENDENCY_AUDIT_RESULT" != "success" ]]; then
+            echo "::error::Dependency Review is blocked because the canonical Dependency audit did not succeed."
+            exit 1
+          fi
+          echo "Dependency Review is satisfied by the canonical reviewed dependency policy gate."
+
+  secret-scan:
+    name: Secret scan
+    if: |-
+      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
+      || (github.event_name == 'schedule' && (github.event.schedule == '17 4 * * 1'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'security')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Reject tracked secret-bearing files
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=0
+          while IFS= read -r -d '' file; do
+            lower_file="${file,,}"
+            case "$lower_file" in
+              deploy/lan/.env.example)
+                # Reviewed template only: secrets must stay as explicit placeholders.
+                if ! grep -Fxq 'EDGE_DB_PASSWORD=REPLACE_WITH_A_LONG_RANDOM_URL_SAFE_PASSWORD' "$file" ||
+                   ! grep -Fxq 'EDGE_SESSION_SECRET=REPLACE_WITH_AN_INDEPENDENT_RANDOM_64_CHAR_SECRET' "$file" ||
+                   ! grep -Fxq 'EDGE_SITE_ID=REPLACE_WITH_NEW_UUID' "$file"; then
+                  echo "::error file=${file}::Factory edge example contains non-placeholder identity or secrets."
+                  failed=1
+                fi
+                continue
+                ;;
+              .env.example|.env.production|client/.env.production|client/.env.capacitor|android/keystore.properties.example)
+                continue
+                ;;
+              .env|.env.*|*/.env|*/.env.*|*.pem|*.key|*.jks|*.keystore|*/keystore.properties)
+                echo "::error file=${file}::Secret-bearing file type must not be tracked in Git."
+                failed=1
+                ;;
+            esac
+          done < <(git ls-files -z)
+          exit "$failed"
+
+      - name: Block verified secrets across reachable history
+        uses: trufflesecurity/trufflehog@ea68ca03c865c5f324e86e849ced20ed3cf9dbbb # v3.99.8
+        with:
+          extra_args: --results=verified
+
+      - name: Report unknown secret candidates
+        continue-on-error: true
+        uses: trufflesecurity/trufflehog@ea68ca03c865c5f324e86e849ced20ed3cf9dbbb # v3.99.8
+        with:
+          extra_args: --results=unknown
+
+  focused-security-readiness:
+    name: Focused security readiness
+    if: |-
+      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
+      || (github.event_name == 'schedule' && (github.event.schedule == '17 4 * * 1'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'security')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: heliumdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/heliumdb
+      PGSSLMODE: disable
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+
+      - name: Normalize Replit registry URLs for CI
+        run: sed -i 's#http://package-firewall.replit.local/npm/#https://registry.npmjs.org/#g' package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Prepare disposable security schema
+        run: MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate
+
+      - name: Run focused security readiness
+        env:
+          PROGRAM6_SKIP_TYPESCRIPT: "1"
+        run: npm run check:security
+
+  analyze:
+    name: Analyze JavaScript / TypeScript
+    # Cost control: CodeQL runs weekly and on demand, not on every PR/push.
+    if: |-
+      ((github.event_name == 'schedule' && (github.event.schedule == '23 4 * * 1'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'codeql')))
+    runs-on: ubuntu-latest
+    # Whole-repository JS/TS analysis outgrew 30 minutes on 2026-11-22: every run
+    # since then was cut off before results, so this required check never
+    # completed. Same queries and scope; only the time limit changed.
+    # On 2026-12-04 query evaluation on the 2-CPU runner still ran past 60
+    # minutes, so test code is excluded below and the limit is 120 minutes.
+    timeout-minutes: 120
+    permissions:
+      # In a private repository the CodeQL action reads its own workflow run;
+      # without this the analysis finished but the step failed with "Resource
+      # not accessible by integration".
+      actions: read
+      contents: read
+      security-events: write
+
+    steps:
+      # The whole-repository database (~11,500 files) and its query evaluation
+      # outgrew the runner's free disk on 2026-12-04: every run stopped with
+      # "No space left on device" partway through the queries. Remove toolchains
+      # this job never uses before CodeQL starts. Same queries and scope.
+      - name: Free runner disk space for CodeQL
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /usr/share/swift /usr/local/share/boost /usr/local/share/powershell /opt/microsoft
+          if command -v docker >/dev/null 2>&1; then sudo docker image prune --all --force >/dev/null; fi
+          df -h /
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          languages: javascript-typescript
+          # Test code does not ship; leaving it out (about a quarter of the
+          # JS/TS files) keeps the database and query evaluation within reach
+          # of a hosted runner. Application, shared and script code stay in.
+          config: |
+            paths-ignore:
+              - tests
+              - "**/*.test.ts"
+              - "**/*.test.tsx"
+              - "**/*.test.mjs"
+              - "**/*.spec.ts"
+              - "**/*.spec.tsx"
+
+      # A private repository on GitHub Free has no code scanning: uploads fail
+      # with "Code scanning is not enabled". Upload only where it exists;
+      # otherwise keep the SARIF as an artifact and gate on it in this job.
+      - name: Check code scanning availability
+        id: code_scanning
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --output "$RUNNER_TEMP/code-scanning.json" --write-out '%{http_code}' \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/code-scanning/alerts?per_page=1")
+          if [ "$status" = "403" ] && grep -qiE 'not enabled|advanced security' "$RUNNER_TEMP/code-scanning.json"; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Code scanning unavailable::Results are kept as a workflow artifact and gated in this job."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          category: "/language:javascript-typescript"
+          output: codeql-results
+          upload: ${{ steps.code_scanning.outputs.available == 'true' && 'always' || 'never' }}
+
+      - name: Upload CodeQL SARIF artifact
+        if: always() && steps.code_scanning.outputs.available == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-sarif
+          path: codeql-results
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Set up Node.js 24.22.2
+        if: steps.code_scanning.outputs.available == 'false'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+
+      - name: Gate on CodeQL results without code scanning
+        if: steps.code_scanning.outputs.available == 'false'
+        run: node scripts/ci-sarif-gate.mjs codeql-results --fail-on-error
+
+  regression-scan:
+    name: Semgrep CE new-findings gate
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: semgrep/semgrep:1.184.0@sha256:cc1b68266f267878b39739373ea9985b9a78e5d64497dd875c8de100b22695ed
+    env:
+      SEMGREP_BASELINE_COMMIT: ${{ github.event.pull_request.base.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate baseline commit
+        shell: sh
+        run: |
+          case "$SEMGREP_BASELINE_COMMIT" in
+            ""|0000000000000000000000000000000000000000)
+              echo "A usable baseline commit is required for the Semgrep regression gate."
+              exit 2
+              ;;
+          esac
+          if ! printf '%s' "$SEMGREP_BASELINE_COMMIT" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "Semgrep baseline is not a 40-character commit SHA."
+            exit 2
+          fi
+          git config --global --add safe.directory "$PWD"
+          git cat-file -e "${SEMGREP_BASELINE_COMMIT}^{commit}"
+          git merge-base "$SEMGREP_BASELINE_COMMIT" HEAD >/dev/null
+
+      - name: Scan for newly introduced findings
+        run: semgrep scan --config auto --baseline-commit "$SEMGREP_BASELINE_COMMIT" --error
+
+  fuzz:
+    name: Fuzz security input boundaries
+    if: |-
+      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
+      || (github.event_name == 'schedule' && (github.event.schedule == '31 3 * * 2'))
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'security-fuzz')))
+    permissions:
+      contents: read
+
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      FUZZ_RUNS: ${{ github.event_name == 'schedule' && '5000' || '1000' }}
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - name: Normalize Replit registry URLs for CI
+        run: sed -i 's#http://package-firewall.replit.local/npm/#https://registry.npmjs.org/#g' package-lock.json
+      - name: Install pinned dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run property-based security fuzz tests
+        run: npm run test:fuzz

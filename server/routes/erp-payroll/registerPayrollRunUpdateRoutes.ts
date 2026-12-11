@@ -1,0 +1,74 @@
+// Extracted from ./runs.ts
+import type { Express, Request, Response } from "express";
+import { getErrorMessage } from "../../lib/httpHandlers";
+import { logger } from "../../lib/logger";
+import { requireAuth, requireNonPOS } from "../../auth";
+import { validateRequest } from "../../lib/validateRequest";
+import { updatePayrollRunInput } from "./payrollWriteSchemas";
+import { triggerAccountWhatsAppStatement } from "../factoryWhatsappRoutes";
+import { sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
+import { ZambiaVoucherRateError } from "../../services/accounting/zambia/zambiaVoucherRatePolicy";
+import {
+  loadErpPayrollRun,
+  payErpPayrollRun,
+  updateErpPayrollRunDraft,
+} from "../../services/payroll/erpPayrollRunUpdate";
+import { PayrollServiceError } from "../../services/payroll/payrollServiceError";
+
+/** WhatsApp auto-statement for the paying account (non-fatal; per-account rule in Accounts → WhatsApp). */
+async function notifyPayrollPayment(companyId: number, paymentAccountId: number, payDate: string) {
+  try {
+    return await triggerAccountWhatsAppStatement({
+      companyId,
+      accountId: paymentAccountId,
+      accountType: "ledger",
+      voucherType: "Payment",
+      voucherDate: payDate,
+    });
+  } catch (waErr: unknown) {
+    logger.error("[payroll-wa] WhatsApp trigger error (non-fatal):", { error: waErr });
+    return { sent: false };
+  }
+}
+
+export function registerPayrollRunUpdateRoutes(app: Express) {
+  // Update a DRAFT run's items / mark as PAID
+  app.patch(
+    "/api/payroll/runs/:id",
+    requireAuth,
+    requireNonPOS,
+    validateRequest(updatePayrollRunInput),
+    async (req: Request, res: Response) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const runId = parseInt(req.params.id);
+        const { action, items, paymentAccountId, date, notes, currency, exchangeRate } = req.body;
+
+        if (action === "pay") {
+          const paid = await payErpPayrollRun({
+            companyId,
+            runId,
+            paymentAccountId,
+            currency,
+            exchangeRate,
+            actor: sessionPostingActor(req, "Payroll run payment"),
+          });
+          const whatsapp = await notifyPayrollPayment(companyId, paid.paymentAccountId, paid.payDate);
+          return res.json({ ...paid.updated, voucher: paid.voucher, whatsapp });
+        }
+
+        if (action === "update" || !action) {
+          return res.json(await updateErpPayrollRunDraft({ companyId, runId, items, date, notes }));
+        }
+
+        await loadErpPayrollRun(companyId, runId);
+        res.status(400).json({ message: "Unknown action" });
+      } catch (e: unknown) {
+        if (e instanceof PayrollServiceError)
+          return res.status(e.statusCode).json({ message: e.message, ...e.details });
+        res.status(e instanceof ZambiaVoucherRateError ? 409 : 500).json({ message: getErrorMessage(e) });
+      }
+    }
+  );
+}

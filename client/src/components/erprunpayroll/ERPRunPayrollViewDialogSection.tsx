@@ -1,0 +1,155 @@
+import Decimal from "decimal.js";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { usePayrollPaymentCurrency, PayrollCurrencyControl } from "@/pages/payroll/PayrollCurrencyControl";
+import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
+// Extracted from ./ERPRunPayrollViewTabsContentSection.tsx
+import { DollarSign, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useERPRunPayrollViewState } from "./ERPRunPayrollViewSection";
+
+export function ERPRunPayrollViewDialogSection({
+  cashAccounts,
+  formatAmount,
+  payAccountId,
+  payDialogRun,
+  payRunMutation,
+  setPayAccountId,
+  setPayDialogRun,
+}: Pick<
+  ReturnType<typeof useERPRunPayrollViewState>,
+  | "cashAccounts"
+  | "formatAmount"
+  | "payAccountId"
+  | "payDialogRun"
+  | "payRunMutation"
+  | "setPayAccountId"
+  | "setPayDialogRun"
+>) {
+  const fx = usePayrollPaymentCurrency(payDialogRun?.date, !!payDialogRun);
+  const { formatTransactionAmount } = useCurrencyContext();
+  const hasNative = payDialogRun?.items.some(item => item.nativeSalaryZmw != null) ?? false;
+  const nativeInput = hasNative && fx.currency === "ZMW" && fx.rate != null;
+  const staleNativeRate = hasNative && (fx.rate == null || payDialogRun!.items.some(item => item.nativeSalaryZmw != null && (item.salaryExchangeRate == null || !new Decimal(item.salaryExchangeRate).eq(fx.rate!))));
+  const nativeTotal = nativeInput ? payDialogRun!.items.reduce((sum, item) => sum.plus(item.nativeNetPayZmw ?? new Decimal(item.netPay).times(fx.rate!).toFixed(2)), new Decimal(0)).toFixed(2) : null;
+  return (
+    <Dialog
+      open={!!payDialogRun}
+      onOpenChange={(open) => {
+        if (!open) setPayDialogRun(null);
+      }}
+    >
+      <DialogContent className="max-w-lg" data-testid="dialog-pay-run">
+        <DialogHeader>
+          <DialogTitle>Pay Payroll Draft</DialogTitle>
+          <DialogDescription>
+            This will create ledger entries and mark the payroll as paid. Net total:{" "}
+            <strong>{payDialogRun ? nativeTotal != null ? formatTransactionAmount(nativeTotal, "ZMW") : formatTransactionAmount(payDialogRun.totalNet, "USD") : ""}</strong>
+          </DialogDescription>
+        </DialogHeader>
+
+        {payDialogRun && (
+          <div className="space-y-4 py-2">
+            <div className="rounded-md bg-muted/40 px-4 py-3 space-y-1">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Date</span>
+                <span className="font-medium">{payDialogRun.date}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Workers</span>
+                <span className="font-medium">{payDialogRun.itemCount}</span>
+              </div>
+              {payDialogRun.notes && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Notes</span>
+                  <span className="font-medium">{payDialogRun.notes}</span>
+                </div>
+              )}
+            </div>
+
+            <PayrollCurrencyControl fx={fx} amount={nativeTotal ?? payDialogRun.totalNet} input={nativeInput ? "native" : "usd"} />
+            {staleNativeRate && <p className="text-sm text-destructive">The approved rate changed or is unavailable. Regenerate this draft before paying.</p>}
+            <div className="space-y-2">
+              <Label>Payment Account (Cash)</Label>
+              <UnifiedAccountPicker
+                options={cashAccounts.map((a) => ({ value: String(a.id), name: a.name }))}
+                value={payAccountId}
+                onChange={setPayAccountId}
+                placeholder={"Select cash account"}
+                testId={"select-pay-account"}
+              />
+            </div>
+
+            {/* Worker breakdown */}
+            <div className="border rounded-md overflow-hidden max-h-56 overflow-y-auto">
+              <Table mobileLayout="cards">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs">Worker</TableHead>
+                    <TableHead className="text-end text-xs">Base</TableHead>
+                    <TableHead className="text-end text-xs">Advance Deduction</TableHead>
+                    <TableHead className="text-end text-xs">Payroll Deduction</TableHead>
+                    <TableHead className="text-end text-xs">Net Pay</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {(payDialogRun.items || []).map((it, idx) => (
+                    <TableRow key={idx}>
+                      <TableCell className="text-sm py-2">{it.employeeName}</TableCell>
+                      <TableCell className="text-end text-sm py-2">
+                        {nativeInput ? formatTransactionAmount(it.nativeSalaryZmw ?? new Decimal(it.baseSalary).times(fx.rate!).toFixed(2), "ZMW") : formatTransactionAmount(it.baseSalary, "USD")}
+                      </TableCell>
+                      <TableCell className="text-end text-sm py-2 text-warning-soft-foreground">
+                        {parseFloat(it.deduction) > 0 ? `-${formatAmount(parseFloat(it.deduction))}` : "—"}
+                      </TableCell>
+                      <TableCell className="text-end text-sm py-2 text-warning-soft-foreground">
+                        {parseFloat(it.payrollDeduction || "0") > 0
+                          ? `-${formatAmount(parseFloat(it.payrollDeduction || "0"))}`
+                          : "—"}
+                      </TableCell>
+                      <TableCell className="text-end text-sm py-2 font-semibold">
+                        {nativeInput ? formatTransactionAmount(it.nativeNetPayZmw ?? new Decimal(it.netPay).times(fx.rate!).toFixed(2), "ZMW") : formatTransactionAmount(it.netPay, "USD")}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        )}
+
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => setPayDialogRun(null)} data-testid="button-cancel-pay">
+            Cancel
+          </Button>
+          <Button
+            onClick={() => payDialogRun && payRunMutation.mutate({ runId: payDialogRun.id, accountId: payAccountId, ...fx.payload })}
+            disabled={payRunMutation.isPending || !payAccountId || fx.blocked || staleNativeRate}
+            data-testid="button-confirm-pay"
+          >
+            {payRunMutation.isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              <>
+                <DollarSign className="h-4 w-4 me-2" />
+                Confirm Payment
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

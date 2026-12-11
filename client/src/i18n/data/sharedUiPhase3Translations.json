@@ -1,0 +1,4002 @@
+[
+  {
+    "en": "Search pages...",
+    "ar": "ابحث في الصفحات...",
+    "fr": "Rechercher des pages..."
+  },
+  {
+    "en": "No pages found.",
+    "ar": "لم يتم العثور على صفحات.",
+    "fr": "Aucune page trouvée."
+  },
+  {
+    "en": "Ask AI Assistant",
+    "ar": "اسأل مساعد الذكاء الاصطناعي",
+    "fr": "Demander à l’assistant IA"
+  },
+  {
+    "en": "Open the ERP AI chatbot",
+    "ar": "افتح روبوت محادثة ERP بالذكاء الاصطناعي",
+    "fr": "Ouvrir l’assistant conversationnel IA de l’ERP"
+  },
+  {
+    "en": "Container Dashboard",
+    "ar": "لوحة تحكم الحاويات",
+    "fr": "Tableau de bord des conteneurs"
+  },
+  {
+    "en": "Financial Overview",
+    "ar": "النظرة المالية العامة",
+    "fr": "Vue d’ensemble financière"
+  },
+  {
+    "en": "Chat",
+    "ar": "الدردشة",
+    "fr": "Discussion"
+  },
+  {
+    "en": "Internal messaging",
+    "ar": "المراسلة الداخلية",
+    "fr": "Messagerie interne"
+  },
+  {
+    "en": "Transfer stock between locations",
+    "ar": "نقل المخزون بين المواقع",
+    "fr": "Transférer le stock entre les emplacements"
+  },
+  {
+    "en": "Price List",
+    "ar": "قائمة الأسعار",
+    "fr": "Liste des prix"
+  },
+  {
+    "en": "Product price list",
+    "ar": "قائمة أسعار المنتجات",
+    "fr": "Liste des prix des produits"
+  },
+  {
+    "en": "Supplier management",
+    "ar": "إدارة الموردين",
+    "fr": "Gestion des fournisseurs"
+  },
+  {
+    "en": "Customer accounts",
+    "ar": "حسابات العملاء",
+    "fr": "Comptes clients"
+  },
+  {
+    "en": "Factory Daybook",
+    "ar": "دفتر يومية المصنع",
+    "fr": "Journal de l’usine"
+  },
+  {
+    "en": "Factory Chat",
+    "ar": "دردشة المصنع",
+    "fr": "Discussion de l’usine"
+  },
+  {
+    "en": "Bale Relabeling",
+    "ar": "إعادة تسمية البالات",
+    "fr": "Réétiquetage des balles"
+  },
+  {
+    "en": "All bale stock",
+    "ar": "كل مخزون البالات",
+    "fr": "Tout le stock de balles"
+  },
+  {
+    "en": "Barcode Lookup",
+    "ar": "البحث بالباركود",
+    "fr": "Recherche par code-barres"
+  },
+  {
+    "en": "Look up bales by barcode",
+    "ar": "ابحث عن البالات باستخدام الباركود",
+    "fr": "Rechercher des balles par code-barres"
+  },
+  {
+    "en": "Import History",
+    "ar": "سجل الاستيراد",
+    "fr": "Historique des importations"
+  },
+  {
+    "en": "Bale import history",
+    "ar": "سجل استيراد البالات",
+    "fr": "Historique des importations de balles"
+  },
+  {
+    "en": "Proformas",
+    "ar": "الفواتير الأولية",
+    "fr": "Proformas"
+  },
+  {
+    "en": "Proforma invoices",
+    "ar": "الفواتير الأولية",
+    "fr": "Factures pro forma"
+  },
+  {
+    "en": "Invoices",
+    "ar": "الفواتير",
+    "fr": "Factures"
+  },
+  {
+    "en": "Finalized factory invoices",
+    "ar": "فواتير المصنع النهائية",
+    "fr": "Factures d’usine finalisées"
+  },
+  {
+    "en": "Container Loadings",
+    "ar": "تحميلات الحاويات",
+    "fr": "Chargements de conteneurs"
+  },
+  {
+    "en": "Manage container loadings",
+    "ar": "إدارة تحميلات الحاويات",
+    "fr": "Gérer les chargements de conteneurs"
+  },
+  {
+    "en": "Pending Loadings",
+    "ar": "التحميلات المعلّقة",
+    "fr": "Chargements en attente"
+  },
+  {
+    "en": "Loadings pending confirmation",
+    "ar": "تحميلات بانتظار التأكيد",
+    "fr": "Chargements en attente de confirmation"
+  },
+  {
+    "en": "Workers and employees payroll",
+    "ar": "رواتب العمال والموظفين",
+    "fr": "Paie des ouvriers et employés"
+  },
+  {
+    "en": "Worker payroll and attendance",
+    "ar": "رواتب العمال والحضور",
+    "fr": "Paie et présence des ouvriers"
+  },
+  {
+    "en": "Employees",
+    "ar": "الموظفون",
+    "fr": "Employés"
+  },
+  {
+    "en": "Employee records and payroll",
+    "ar": "سجلات الموظفين والرواتب",
+    "fr": "Dossiers et paie des employés"
+  },
+  {
+    "en": "Parties",
+    "ar": "الأطراف",
+    "fr": "Tiers"
+  },
+  {
+    "en": "Factory customers and suppliers",
+    "ar": "عملاء وموردو المصنع",
+    "fr": "Clients et fournisseurs de l’usine"
+  },
+  {
+    "en": "Factory customer accounts",
+    "ar": "حسابات عملاء المصنع",
+    "fr": "Comptes clients de l’usine"
+  },
+  {
+    "en": "Factory Suppliers",
+    "ar": "موردو المصنع",
+    "fr": "Fournisseurs de l’usine"
+  },
+  {
+    "en": "Factory supplier management",
+    "ar": "إدارة موردي المصنع",
+    "fr": "Gestion des fournisseurs de l’usine"
+  },
+  {
+    "en": "Factory Vouchers",
+    "ar": "سندات المصنع",
+    "fr": "Pièces comptables de l’usine"
+  },
+  {
+    "en": "Factory Accounts",
+    "ar": "حسابات المصنع",
+    "fr": "Comptes de l’usine"
+  },
+  {
+    "en": "Supplier Report",
+    "ar": "تقرير المورد",
+    "fr": "Rapport fournisseur"
+  },
+  {
+    "en": "Supplier performance report",
+    "ar": "تقرير أداء المورد",
+    "fr": "Rapport de performance fournisseur"
+  },
+  {
+    "en": "Supplier Statement",
+    "ar": "كشف حساب المورد",
+    "fr": "Relevé fournisseur"
+  },
+  {
+    "en": "Supplier account statement",
+    "ar": "كشف حساب المورد",
+    "fr": "Relevé de compte fournisseur"
+  },
+  {
+    "en": "Supplier Scores",
+    "ar": "تقييمات الموردين",
+    "fr": "Scores fournisseurs"
+  },
+  {
+    "en": "Supplier scoring and evaluation",
+    "ar": "تصنيف الموردين وتقييمهم",
+    "fr": "Notation et évaluation des fournisseurs"
+  },
+  {
+    "en": "Net Profit",
+    "ar": "صافي الربح",
+    "fr": "Bénéfice net"
+  },
+  {
+    "en": "Net profit analytics",
+    "ar": "تحليلات صافي الربح",
+    "fr": "Analyse du bénéfice net"
+  },
+  {
+    "en": "Net Position",
+    "ar": "صافي المركز المالي",
+    "fr": "Position nette"
+  },
+  {
+    "en": "Assets vs liabilities net position",
+    "ar": "صافي المركز بين الأصول والالتزامات",
+    "fr": "Position nette des actifs et passifs"
+  },
+  {
+    "en": "Cash Flow",
+    "ar": "التدفق النقدي",
+    "fr": "Flux de trésorerie"
+  },
+  {
+    "en": "Cashflow intelligence",
+    "ar": "تحليل التدفق النقدي",
+    "fr": "Analyse intelligente des flux de trésorerie"
+  },
+  {
+    "en": "Profitability",
+    "ar": "الربحية",
+    "fr": "Rentabilité"
+  },
+  {
+    "en": "Profitability analysis",
+    "ar": "تحليل الربحية",
+    "fr": "Analyse de rentabilité"
+  },
+  {
+    "en": "Production Summary",
+    "ar": "ملخص الإنتاج",
+    "fr": "Résumé de la production"
+  },
+  {
+    "en": "Production output summary",
+    "ar": "ملخص مخرجات الإنتاج",
+    "fr": "Résumé de la production réalisée"
+  },
+  {
+    "en": "Waste Tracking",
+    "ar": "تتبع الهدر",
+    "fr": "Suivi des déchets"
+  },
+  {
+    "en": "Production waste tracking",
+    "ar": "تتبع هدر الإنتاج",
+    "fr": "Suivi des déchets de production"
+  },
+  {
+    "en": "Mix Optimizer",
+    "ar": "محسّن الخلط",
+    "fr": "Optimiseur de mélange"
+  },
+  {
+    "en": "Raw material mix optimizer",
+    "ar": "محسّن خلط المواد الخام",
+    "fr": "Optimiseur de mélange des matières premières"
+  },
+  {
+    "en": "Properties Daybook",
+    "ar": "دفتر يومية العقارات",
+    "fr": "Journal des propriétés"
+  },
+  {
+    "en": "Daily transaction log",
+    "ar": "سجل المعاملات اليومية",
+    "fr": "Journal quotidien des opérations"
+  },
+  {
+    "en": "Properties Dashboard",
+    "ar": "لوحة تحكم العقارات",
+    "fr": "Tableau de bord des propriétés"
+  },
+  {
+    "en": "Properties overview",
+    "ar": "نظرة عامة على العقارات",
+    "fr": "Vue d’ensemble des propriétés"
+  },
+  {
+    "en": "Properties Analytics",
+    "ar": "تحليلات العقارات",
+    "fr": "Analyse des propriétés"
+  },
+  {
+    "en": "Properties analytics",
+    "ar": "تحليلات العقارات",
+    "fr": "Analyse des propriétés"
+  },
+  {
+    "en": "Personal preferences",
+    "ar": "التفضيلات الشخصية",
+    "fr": "Préférences personnelles"
+  },
+  {
+    "en": "Properties Settings",
+    "ar": "إعدادات العقارات",
+    "fr": "Paramètres des propriétés"
+  },
+  {
+    "en": "Properties module configuration",
+    "ar": "إعداد وحدة العقارات",
+    "fr": "Configuration du module Propriétés"
+  },
+  {
+    "en": "App configuration and system tools",
+    "ar": "إعداد التطبيق وأدوات النظام",
+    "fr": "Configuration de l’application et outils système"
+  },
+  {
+    "en": "Chatbot Settings",
+    "ar": "إعدادات روبوت المحادثة",
+    "fr": "Paramètres de l’assistant conversationnel"
+  },
+  {
+    "en": "AI assistant configuration",
+    "ar": "إعداد مساعد الذكاء الاصطناعي",
+    "fr": "Configuration de l’assistant IA"
+  },
+  {
+    "en": "Notification Settings",
+    "ar": "إعدادات الإشعارات",
+    "fr": "Paramètres des notifications"
+  },
+  {
+    "en": "Configure notification recipients per event type",
+    "ar": "حدّد مستلمي الإشعارات حسب نوع الحدث",
+    "fr": "Configurer les destinataires par type d’événement"
+  },
+  {
+    "en": "Deleted Items",
+    "ar": "العناصر المحذوفة",
+    "fr": "Éléments supprimés"
+  },
+  {
+    "en": "View and restore deleted records",
+    "ar": "عرض السجلات المحذوفة واستعادتها",
+    "fr": "Afficher et restaurer les enregistrements supprimés"
+  },
+  {
+    "en": "Orphaned Records",
+    "ar": "السجلات اليتيمة",
+    "fr": "Enregistrements orphelins"
+  },
+  {
+    "en": "Records with missing references",
+    "ar": "سجلات ذات مراجع مفقودة",
+    "fr": "Enregistrements avec références manquantes"
+  },
+  {
+    "en": "Inventory Repair",
+    "ar": "إصلاح المخزون",
+    "fr": "Réparation du stock"
+  },
+  {
+    "en": "Fix inventory discrepancies",
+    "ar": "إصلاح فروقات المخزون",
+    "fr": "Corriger les écarts de stock"
+  },
+  {
+    "en": "Balance Repair",
+    "ar": "إصلاح الأرصدة",
+    "fr": "Réparation des soldes"
+  },
+  {
+    "en": "Fix rent ledger drift, missing voucher entries, orphaned transfers, deposit flags",
+    "ar": "إصلاح انحراف دفتر الإيجار وقيود السندات المفقودة والتحويلات اليتيمة وعلامات الودائع",
+    "fr": "Corriger les écarts du grand livre des loyers, les écritures manquantes, les transferts orphelins et les indicateurs de dépôt"
+  },
+  {
+    "en": "Net Position Details",
+    "ar": "تفاصيل صافي المركز المالي",
+    "fr": "Détails de la position nette"
+  },
+  {
+    "en": "Detailed net position breakdown (assets vs liabilities)",
+    "ar": "تفصيل صافي المركز المالي (الأصول مقابل الالتزامات)",
+    "fr": "Ventilation détaillée de la position nette (actifs et passifs)"
+  },
+  {
+    "en": "Import Cycle Diagnostics",
+    "ar": "تشخيص دورة الاستيراد",
+    "fr": "Diagnostic du cycle d’importation"
+  },
+  {
+    "en": "Diagnose import cycle issues",
+    "ar": "تشخيص مشكلات دورة الاستيراد",
+    "fr": "Diagnostiquer les problèmes du cycle d’importation"
+  },
+  {
+    "en": "Account Migration",
+    "ar": "ترحيل الحساب",
+    "fr": "Migration de compte"
+  },
+  {
+    "en": "Move a ledger account with its full statement to another company",
+    "ar": "نقل حساب دفتر الأستاذ مع كشفه الكامل إلى شركة أخرى",
+    "fr": "Déplacer un compte du grand livre avec son relevé complet vers une autre société"
+  },
+  {
+    "en": "Intercompany Links",
+    "ar": "روابط الشركات البينية",
+    "fr": "Liens intersociétés"
+  },
+  {
+    "en": "Configure cross-company payment notification links",
+    "ar": "إعداد روابط إشعارات الدفع بين الشركات",
+    "fr": "Configurer les liens de notification de paiement intersociétés"
+  },
+  {
+    "en": "Intercompany Requests",
+    "ar": "طلبات الشركات البينية",
+    "fr": "Demandes intersociétés"
+  },
+  {
+    "en": "Review and approve intercompany payment notifications",
+    "ar": "مراجعة إشعارات الدفع بين الشركات والموافقة عليها",
+    "fr": "Examiner et approuver les notifications de paiement intersociétés"
+  },
+  {
+    "en": "POS interface",
+    "ar": "واجهة نقطة البيع",
+    "fr": "Interface du point de vente"
+  },
+  {
+    "en": "POS Daybook",
+    "ar": "دفتر يومية نقطة البيع",
+    "fr": "Journal du point de vente"
+  },
+  {
+    "en": "Daily POS log",
+    "ar": "السجل اليومي لنقطة البيع",
+    "fr": "Journal quotidien du point de vente"
+  },
+  {
+    "en": "Stock levels by location",
+    "ar": "مستويات المخزون حسب الموقع",
+    "fr": "Niveaux de stock par emplacement"
+  },
+  {
+    "en": "Conflicts",
+    "ar": "التعارضات",
+    "fr": "Conflits"
+  },
+  {
+    "en": "Recent",
+    "ar": "الأخيرة",
+    "fr": "Récents"
+  },
+  {
+    "en": "Tools",
+    "ar": "الأدوات",
+    "fr": "Outils"
+  },
+  {
+    "en": "Tracking",
+    "ar": "التتبع",
+    "fr": "Suivi"
+  },
+  {
+    "en": "Agent Ledger",
+    "ar": "دفتر الأستاذ للوكيل",
+    "fr": "Grand livre de l’agent"
+  },
+  {
+    "en": "All Daybook",
+    "ar": "كل دفتر اليومية",
+    "fr": "Journal général"
+  },
+  {
+    "en": "Stock",
+    "ar": "المخزون",
+    "fr": "Stock"
+  },
+  {
+    "en": "Optional Vouchers",
+    "ar": "السندات الاختيارية",
+    "fr": "Pièces facultatives"
+  },
+  {
+    "en": "Profit Check",
+    "ar": "فحص الربح",
+    "fr": "Contrôle du bénéfice"
+  },
+  {
+    "en": "Sales & POS",
+    "ar": "المبيعات ونقطة البيع",
+    "fr": "Ventes et point de vente"
+  },
+  {
+    "en": "Sales Tools",
+    "ar": "أدوات المبيعات",
+    "fr": "Outils de vente"
+  },
+  {
+    "en": "Company Transfer",
+    "ar": "تحويل بين الشركات",
+    "fr": "Transfert intersociétés"
+  },
+  {
+    "en": "Analytics",
+    "ar": "التحليلات",
+    "fr": "Analyses"
+  },
+  {
+    "en": "Stock In & Sales",
+    "ar": "المخزون الوارد والمبيعات",
+    "fr": "Entrées de stock et ventes"
+  },
+  {
+    "en": "Net Profit Report",
+    "ar": "تقرير صافي الربح",
+    "fr": "Rapport du bénéfice net"
+  },
+  {
+    "en": "Rentals",
+    "ar": "الإيجارات",
+    "fr": "Locations"
+  },
+  {
+    "en": "Shops",
+    "ar": "المتاجر",
+    "fr": "Magasins"
+  },
+  {
+    "en": "AI Tools",
+    "ar": "أدوات الذكاء الاصطناعي",
+    "fr": "Outils IA"
+  },
+  {
+    "en": "AI Command Center",
+    "ar": "مركز أوامر الذكاء الاصطناعي",
+    "fr": "Centre de commande IA"
+  },
+  {
+    "en": "AI Validation",
+    "ar": "التحقق بالذكاء الاصطناعي",
+    "fr": "Validation IA"
+  },
+  {
+    "en": "Spreadsheet",
+    "ar": "جدول البيانات",
+    "fr": "Feuille de calcul"
+  },
+  {
+    "en": "Live Sheets",
+    "ar": "الجداول المباشرة",
+    "fr": "Feuilles en direct"
+  },
+  {
+    "en": "New message",
+    "ar": "رسالة جديدة",
+    "fr": "Nouveau message"
+  },
+  {
+    "en": "You have ${count} unread message${count > 1 ? \"s\" : \"\"}.",
+    "ar": "لديك ${count} رسالة غير مقروءة.",
+    "fr": "Vous avez ${count} message(s) non lu(s)."
+  },
+  {
+    "en": "IC Links",
+    "ar": "روابط الشركات البينية",
+    "fr": "Liens intersociétés"
+  },
+  {
+    "en": "Keyboard shortcuts (?)",
+    "ar": "اختصارات لوحة المفاتيح (؟)",
+    "fr": "Raccourcis clavier (?)"
+  },
+  {
+    "en": "Keyboard Shortcuts",
+    "ar": "اختصارات لوحة المفاتيح",
+    "fr": "Raccourcis clavier"
+  },
+  {
+    "en": "at any time to open this panel.",
+    "ar": "في أي وقت لفتح هذه اللوحة.",
+    "fr": "à tout moment pour ouvrir ce panneau."
+  },
+  {
+    "en": "Stock Allocation",
+    "ar": "تخصيص المخزون",
+    "fr": "Affectation du stock"
+  },
+  {
+    "en": "Raw Materials",
+    "ar": "المواد الخام",
+    "fr": "Matières premières"
+  },
+  {
+    "en": "Bale Explorer",
+    "ar": "مستكشف البالات",
+    "fr": "Explorateur de balles"
+  },
+  {
+    "en": "Invoicing",
+    "ar": "الفوترة",
+    "fr": "Facturation"
+  },
+  {
+    "en": "Mode Switching",
+    "ar": "تبديل الوضع",
+    "fr": "Changement de mode"
+  },
+  {
+    "en": "Go to ERP / Business OS",
+    "ar": "الانتقال إلى ERP / نظام الأعمال",
+    "fr": "Aller à l’ERP / système d’exploitation métier"
+  },
+  {
+    "en": "Go to Factory",
+    "ar": "الانتقال إلى المصنع",
+    "fr": "Aller à l’usine"
+  },
+  {
+    "en": "Go to Properties",
+    "ar": "الانتقال إلى العقارات",
+    "fr": "Aller aux propriétés"
+  },
+  {
+    "en": "Page Actions",
+    "ar": "إجراءات الصفحة",
+    "fr": "Actions de la page"
+  },
+  {
+    "en": "New item (on supported pages)",
+    "ar": "عنصر جديد (في الصفحات المدعومة)",
+    "fr": "Nouvel élément (sur les pages prises en charge)"
+  },
+  {
+    "en": "Focus search bar",
+    "ar": "التركيز على شريط البحث",
+    "fr": "Placer le curseur dans la barre de recherche"
+  },
+  {
+    "en": "Help",
+    "ar": "المساعدة",
+    "fr": "Aide"
+  },
+  {
+    "en": "Show this shortcuts panel",
+    "ar": "إظهار لوحة الاختصارات هذه",
+    "fr": "Afficher ce panneau de raccourcis"
+  },
+  {
+    "en": "Factory Quick Nav",
+    "ar": "التنقل السريع في المصنع",
+    "fr": "Navigation rapide de l’usine"
+  },
+  {
+    "en": "ERP Quick Nav",
+    "ar": "التنقل السريع في ERP",
+    "fr": "Navigation rapide de l’ERP"
+  },
+  {
+    "en": "Reopen chat",
+    "ar": "إعادة فتح الدردشة",
+    "fr": "Rouvrir la discussion"
+  },
+  {
+    "en": "Close chat",
+    "ar": "إغلاق الدردشة",
+    "fr": "Fermer la discussion"
+  },
+  {
+    "en": "Clear chat",
+    "ar": "مسح الدردشة",
+    "fr": "Effacer la discussion"
+  },
+  {
+    "en": "Minimize",
+    "ar": "تصغير",
+    "fr": "Réduire"
+  },
+  {
+    "en": "ERP Assistant",
+    "ar": "مساعد ERP",
+    "fr": "Assistant ERP"
+  },
+  {
+    "en": "Online",
+    "ar": "متصل",
+    "fr": "En ligne"
+  },
+  {
+    "en": "AI Assistant",
+    "ar": "مساعد الذكاء الاصطناعي",
+    "fr": "Assistant IA"
+  },
+  {
+    "en": "clear",
+    "ar": "مسح",
+    "fr": "effacer"
+  },
+  {
+    "en": "Switch workspace",
+    "ar": "تبديل مساحة العمل",
+    "fr": "Changer d’espace de travail"
+  },
+  {
+    "en": "Factory V2",
+    "ar": "المصنع V2",
+    "fr": "Usine V2"
+  },
+  {
+    "en": "Please try again.",
+    "ar": "يرجى المحاولة مرة أخرى.",
+    "fr": "Veuillez réessayer."
+  },
+  {
+    "en": "Failed to switch company",
+    "ar": "فشل تبديل الشركة",
+    "fr": "Échec du changement de société"
+  },
+  {
+    "en": "The server did not accept the workspace change. Your current company was kept.",
+    "ar": "لم يقبل الخادم تغيير مساحة العمل. تم الاحتفاظ بشركتك الحالية.",
+    "fr": "Le serveur n’a pas accepté le changement d’espace de travail. Votre société actuelle a été conservée."
+  },
+  {
+    "en": "Switched to ${company.name}",
+    "ar": "تم التبديل إلى ${company.name}",
+    "fr": "Passage à ${company.name}"
+  },
+  {
+    "en": "The local workspace changed. The server session will synchronize when you reconnect.",
+    "ar": "تم تغيير مساحة العمل محليًا. ستتم مزامنة جلسة الخادم عند إعادة الاتصال.",
+    "fr": "L’espace de travail local a changé. La session serveur se synchronisera lors de la reconnexion."
+  },
+  {
+    "en": "Enter password to continue",
+    "ar": "أدخل كلمة المرور للمتابعة",
+    "fr": "Saisissez le mot de passe pour continuer"
+  },
+  {
+    "en": "Your password",
+    "ar": "كلمة المرور",
+    "fr": "Votre mot de passe"
+  },
+  {
+    "en": "to confirm",
+    "ar": "للتأكيد",
+    "fr": "pour confirmer"
+  },
+  {
+    "en": "ARE YOU SURE YOU WANT TO DELETE THIS?",
+    "ar": "هل أنت متأكد من رغبتك في حذف هذا؟",
+    "fr": "ÊTES-VOUS SÛR DE VOULOIR SUPPRIMER CECI ?"
+  },
+  {
+    "en": "Clear search",
+    "ar": "مسح البحث",
+    "fr": "Effacer la recherche"
+  },
+  {
+    "en": "Page navigation",
+    "ar": "التنقل بين الصفحات",
+    "fr": "Navigation entre les pages"
+  },
+  {
+    "en": "Previous record",
+    "ar": "السجل السابق",
+    "fr": "Enregistrement précédent"
+  },
+  {
+    "en": "Next record",
+    "ar": "السجل التالي",
+    "fr": "Enregistrement suivant"
+  },
+  {
+    "en": "Close dialog",
+    "ar": "إغلاق مربع الحوار",
+    "fr": "Fermer la boîte de dialogue"
+  },
+  {
+    "en": "Scrollable data table",
+    "ar": "جدول بيانات قابل للتمرير",
+    "fr": "Tableau de données défilant"
+  },
+  {
+    "en": "breadcrumb",
+    "ar": "مسار التنقل",
+    "fr": "fil d’Ariane"
+  },
+  {
+    "en": "More",
+    "ar": "المزيد",
+    "fr": "Plus"
+  },
+  {
+    "en": "pagination",
+    "ar": "ترقيم الصفحات",
+    "fr": "pagination"
+  },
+  {
+    "en": "Go to previous page",
+    "ar": "الانتقال إلى الصفحة السابقة",
+    "fr": "Aller à la page précédente"
+  },
+  {
+    "en": "Go to next page",
+    "ar": "الانتقال إلى الصفحة التالية",
+    "fr": "Aller à la page suivante"
+  },
+  {
+    "en": "More pages",
+    "ar": "صفحات إضافية",
+    "fr": "Plus de pages"
+  },
+  {
+    "en": "Previous slide",
+    "ar": "الشريحة السابقة",
+    "fr": "Diapositive précédente"
+  },
+  {
+    "en": "Next slide",
+    "ar": "الشريحة التالية",
+    "fr": "Diapositive suivante"
+  },
+  {
+    "en": "Toggle Sidebar",
+    "ar": "فتح أو إغلاق شريط التنقل الجانبي",
+    "fr": "Afficher ou masquer la barre de navigation"
+  },
+  {
+    "en": "Sidebar",
+    "ar": "شريط التنقل الجانبي",
+    "fr": "Barre de navigation"
+  },
+  {
+    "en": "Displays the mobile sidebar.",
+    "ar": "يعرض شريط التنقل الجانبي على الهاتف.",
+    "fr": "Affiche la barre de navigation sur mobile."
+  },
+  {
+    "en": "Drag to reorder",
+    "ar": "اسحب لإعادة الترتيب",
+    "fr": "Faire glisser pour réorganiser"
+  },
+  {
+    "en": "Pick a batch...",
+    "ar": "اختر دفعة...",
+    "fr": "Choisir un lot..."
+  },
+  {
+    "en": "e.g. Cyprus + Spain Mix",
+    "ar": "مثال: خليط قبرص + إسبانيا",
+    "fr": "Ex. mélange Chypre + Espagne"
+  },
+  {
+    "en": "Weight (kg)",
+    "ar": "الوزن (كغ)",
+    "fr": "Poids (kg)"
+  },
+  {
+    "en": "Add any notes about this batch...",
+    "ar": "أضف أي ملاحظات حول هذه الدفعة...",
+    "fr": "Ajouter des notes sur ce lot..."
+  },
+  {
+    "en": "Batch Name (optional)",
+    "ar": "اسم الدفعة (اختياري)",
+    "fr": "Nom du lot (facultatif)"
+  },
+  {
+    "en": "Batch Date",
+    "ar": "تاريخ الدفعة",
+    "fr": "Date du lot"
+  },
+  {
+    "en": "Operation Date",
+    "ar": "تاريخ العملية",
+    "fr": "Date de l’opération"
+  },
+  {
+    "en": "Add Sources",
+    "ar": "إضافة مصادر",
+    "fr": "Ajouter des sources"
+  },
+  {
+    "en": "Source",
+    "ar": "المصدر",
+    "fr": "Source"
+  },
+  {
+    "en": "Cost/kg",
+    "ar": "التكلفة/كغ",
+    "fr": "Coût/kg"
+  },
+  {
+    "en": "Total Cost",
+    "ar": "إجمالي التكلفة",
+    "fr": "Coût total"
+  },
+  {
+    "en": "Total Weight",
+    "ar": "إجمالي الوزن",
+    "fr": "Poids total"
+  },
+  {
+    "en": "Blended Cost/kg",
+    "ar": "تكلفة الخلط/كغ",
+    "fr": "Coût mélangé/kg"
+  },
+  {
+    "en": "Notes (optional)",
+    "ar": "ملاحظات (اختياري)",
+    "fr": "Notes (facultatif)"
+  },
+  {
+    "en": "Undo",
+    "ar": "تراجع",
+    "fr": "Annuler l’opération"
+  },
+  {
+    "en": "New Batch",
+    "ar": "دفعة جديدة",
+    "fr": "Nouveau lot"
+  },
+  {
+    "en": "Add to Existing Batch",
+    "ar": "إضافة إلى دفعة موجودة",
+    "fr": "Ajouter à un lot existant"
+  },
+  {
+    "en": "No active batches available",
+    "ar": "لا توجد دفعات نشطة متاحة",
+    "fr": "Aucun lot actif disponible"
+  },
+  {
+    "en": "The date this top-up is recorded on the daybook and supplier ledger.",
+    "ar": "التاريخ الذي تُسجّل فيه هذه الإضافة في دفتر اليومية ودفتر المورد.",
+    "fr": "Date à laquelle cet ajout est enregistré dans le journal et le grand livre fournisseur."
+  },
+  {
+    "en": "No supplier stock available",
+    "ar": "لا يوجد مخزون مورد متاح",
+    "fr": "Aucun stock fournisseur disponible"
+  },
+  {
+    "en": "Batch created",
+    "ar": "تم إنشاء الدفعة",
+    "fr": "Lot créé"
+  },
+  {
+    "en": "${batchCode} created successfully",
+    "ar": "تم إنشاء ${batchCode} بنجاح",
+    "fr": "${batchCode} créé avec succès"
+  },
+  {
+    "en": "Undone",
+    "ar": "تم التراجع",
+    "fr": "Opération annulée"
+  },
+  {
+    "en": "${batchCode} has been reversed",
+    "ar": "تم عكس ${batchCode}",
+    "fr": "${batchCode} a été contrepassé"
+  },
+  {
+    "en": "Undo failed",
+    "ar": "فشل التراجع",
+    "fr": "Échec de l’annulation"
+  },
+  {
+    "en": "Added to batch",
+    "ar": "تمت الإضافة إلى الدفعة",
+    "fr": "Ajouté au lot"
+  },
+  {
+    "en": "${formatNumber(selectedSources.reduce((s, x) => s + x.weightKg, 0))} kg added to ${batchCode}",
+    "ar": "تمت إضافة ${formatNumber(selectedSources.reduce((s, x) => s + x.weightKg, 0))} كغ إلى ${batchCode}",
+    "fr": "${formatNumber(selectedSources.reduce((s, x) => s + x.weightKg, 0))} kg ajoutés à ${batchCode}"
+  },
+  {
+    "en": "Missing information",
+    "ar": "معلومات ناقصة",
+    "fr": "Informations manquantes"
+  },
+  {
+    "en": "Please select a source and enter weight",
+    "ar": "يرجى اختيار مصدر وإدخال الوزن",
+    "fr": "Veuillez sélectionner une source et saisir le poids"
+  },
+  {
+    "en": "Invalid weight",
+    "ar": "وزن غير صالح",
+    "fr": "Poids non valide"
+  },
+  {
+    "en": "Please enter a valid weight greater than 0",
+    "ar": "يرجى إدخال وزن صالح أكبر من 0",
+    "fr": "Veuillez saisir un poids valide supérieur à 0"
+  },
+  {
+    "en": "Exceeds available",
+    "ar": "يتجاوز المتاح",
+    "fr": "Dépasse la quantité disponible"
+  },
+  {
+    "en": "Only ${formatNumber(available)} kg available in this batch",
+    "ar": "يتوفر فقط ${formatNumber(available)} كغ في هذه الدفعة",
+    "fr": "Seulement ${formatNumber(available)} kg disponibles dans ce lot"
+  },
+  {
+    "en": "Please select a batch to add to",
+    "ar": "يرجى اختيار الدفعة المراد الإضافة إليها",
+    "fr": "Veuillez sélectionner un lot auquel ajouter"
+  },
+  {
+    "en": "Locked supplier rate — only changes via a container offload or an explicit correction",
+    "ar": "سعر المورد مقفل — لا يتغير إلا عبر تفريغ حاوية أو تصحيح صريح",
+    "fr": "Taux fournisseur verrouillé — modifiable uniquement par déchargement d’un conteneur ou correction explicite"
+  },
+  {
+    "en": "Optional notes...",
+    "ar": "ملاحظات اختيارية...",
+    "fr": "Notes facultatives..."
+  },
+  {
+    "en": "Batch Name",
+    "ar": "اسم الدفعة",
+    "fr": "Nom du lot"
+  },
+  {
+    "en": "Sources",
+    "ar": "المصادر",
+    "fr": "Sources"
+  },
+  {
+    "en": "Supplier Stock",
+    "ar": "مخزون المورد",
+    "fr": "Stock fournisseur"
+  },
+  {
+    "en": "Existing Batch",
+    "ar": "دفعة موجودة",
+    "fr": "Lot existant"
+  },
+  {
+    "en": "Batch updated",
+    "ar": "تم تحديث الدفعة",
+    "fr": "Lot mis à jour"
+  },
+  {
+    "en": "Sources and totals have been recalculated.",
+    "ar": "تمت إعادة حساب المصادر والإجماليات.",
+    "fr": "Les sources et les totaux ont été recalculés."
+  },
+  {
+    "en": "Add any notes about this fiscal period closing...",
+    "ar": "أضف أي ملاحظات حول إقفال هذه الفترة المالية...",
+    "fr": "Ajouter des notes sur la clôture de cette période fiscale..."
+  },
+  {
+    "en": "Please select a company to manage fiscal periods.",
+    "ar": "يرجى اختيار شركة لإدارة الفترات المالية.",
+    "fr": "Veuillez sélectionner une société pour gérer les périodes fiscales."
+  },
+  {
+    "en": "Fiscal Period Closing",
+    "ar": "إقفال الفترة المالية",
+    "fr": "Clôture de période fiscale"
+  },
+  {
+    "en": "Read-Only Access",
+    "ar": "صلاحية للقراءة فقط",
+    "fr": "Accès en lecture seule"
+  },
+  {
+    "en": "Close Fiscal Period",
+    "ar": "إقفال الفترة المالية",
+    "fr": "Clôturer la période fiscale"
+  },
+  {
+    "en": "Period Start Date *",
+    "ar": "تاريخ بدء الفترة *",
+    "fr": "Date de début de période *"
+  },
+  {
+    "en": "First day of the fiscal period",
+    "ar": "أول يوم في الفترة المالية",
+    "fr": "Premier jour de la période fiscale"
+  },
+  {
+    "en": "Period End Date *",
+    "ar": "تاريخ انتهاء الفترة *",
+    "fr": "Date de fin de période *"
+  },
+  {
+    "en": "Last day of the fiscal period",
+    "ar": "آخر يوم في الفترة المالية",
+    "fr": "Dernier jour de la période fiscale"
+  },
+  {
+    "en": "Retained Earnings Account *",
+    "ar": "حساب الأرباح المحتجزة *",
+    "fr": "Compte de résultats reportés *"
+  },
+  {
+    "en": "Net income will be transferred to this account",
+    "ar": "سيتم تحويل صافي الدخل إلى هذا الحساب",
+    "fr": "Le résultat net sera transféré vers ce compte"
+  },
+  {
+    "en": "Notes (Optional)",
+    "ar": "ملاحظات (اختياري)",
+    "fr": "Notes (facultatif)"
+  },
+  {
+    "en": "Fiscal Period Closure History",
+    "ar": "سجل إقفالات الفترات المالية",
+    "fr": "Historique des clôtures fiscales"
+  },
+  {
+    "en": "Loading closures...",
+    "ar": "جارٍ تحميل الإقفالات...",
+    "fr": "Chargement des clôtures..."
+  },
+  {
+    "en": "No fiscal periods have been closed yet.",
+    "ar": "لم يتم إقفال أي فترات مالية بعد.",
+    "fr": "Aucune période fiscale n’a encore été clôturée."
+  },
+  {
+    "en": "Period",
+    "ar": "الفترة",
+    "fr": "Période"
+  },
+  {
+    "en": "Closed Date",
+    "ar": "تاريخ الإقفال",
+    "fr": "Date de clôture"
+  },
+  {
+    "en": "Total Income",
+    "ar": "إجمالي الإيرادات",
+    "fr": "Total des produits"
+  },
+  {
+    "en": "Total Expense",
+    "ar": "إجمالي المصروفات",
+    "fr": "Total des charges"
+  },
+  {
+    "en": "Net Income",
+    "ar": "صافي الدخل",
+    "fr": "Résultat net"
+  },
+  {
+    "en": "Period:",
+    "ar": "الفترة:",
+    "fr": "Période :"
+  },
+  {
+    "en": "Retained Earnings Account:",
+    "ar": "حساب الأرباح المحتجزة:",
+    "fr": "Compte de résultats reportés :"
+  },
+  {
+    "en": "Notes:",
+    "ar": "ملاحظات:",
+    "fr": "Notes :"
+  },
+  {
+    "en": "Are you sure you want to proceed?",
+    "ar": "هل أنت متأكد من رغبتك في المتابعة؟",
+    "fr": "Êtes-vous sûr de vouloir continuer ?"
+  },
+  {
+    "en": "Only Admins and Owners can close fiscal periods. You can view the closure history below.",
+    "ar": "يمكن للمسؤولين والمالكين فقط إقفال الفترات المالية. يمكنك عرض سجل الإقفالات أدناه.",
+    "fr": "Seuls les administrateurs et propriétaires peuvent clôturer les périodes fiscales. Vous pouvez consulter l’historique ci-dessous."
+  },
+  {
+    "en": "Loading accounts...",
+    "ar": "جارٍ تحميل الحسابات...",
+    "fr": "Chargement des comptes..."
+  },
+  {
+    "en": "No equity accounts found",
+    "ar": "لم يتم العثور على حسابات حقوق ملكية",
+    "fr": "Aucun compte de capitaux propres trouvé"
+  },
+  {
+    "en": "Start date must be before or equal to end date",
+    "ar": "يجب أن يكون تاريخ البدء قبل تاريخ الانتهاء أو مساويًا له",
+    "fr": "La date de début doit être antérieure ou égale à la date de fin"
+  },
+  {
+    "en": "Fiscal Period Closed",
+    "ar": "تم إقفال الفترة المالية",
+    "fr": "Période fiscale clôturée"
+  },
+  {
+    "en": "The fiscal period has been successfully closed. All Income and Expense accounts have been transferred to Retained Earnings.",
+    "ar": "تم إقفال الفترة المالية بنجاح. تم تحويل جميع حسابات الإيرادات والمصروفات إلى الأرباح المحتجزة.",
+    "fr": "La période fiscale a été clôturée avec succès. Tous les comptes de produits et de charges ont été transférés aux résultats reportés."
+  },
+  {
+    "en": "Failed to fetch equity accounts",
+    "ar": "فشل تحميل حسابات حقوق الملكية",
+    "fr": "Échec du chargement des comptes de capitaux propres"
+  },
+  {
+    "en": "Mark all as read",
+    "ar": "تحديد الكل كمقروء",
+    "fr": "Tout marquer comme lu"
+  },
+  {
+    "en": "Reason for dismissal…",
+    "ar": "سبب الرفض…",
+    "fr": "Motif du rejet…"
+  },
+  {
+    "en": "Mark all read",
+    "ar": "تحديد الكل كمقروء",
+    "fr": "Tout marquer comme lu"
+  },
+  {
+    "en": "No pending requests",
+    "ar": "لا توجد طلبات معلّقة",
+    "fr": "Aucune demande en attente"
+  },
+  {
+    "en": "All caught up — no notifications",
+    "ar": "لا توجد إشعارات جديدة",
+    "fr": "Tout est à jour — aucune notification"
+  },
+  {
+    "en": "Approve Payment Request",
+    "ar": "الموافقة على طلب الدفع",
+    "fr": "Approuver la demande de paiement"
+  },
+  {
+    "en": "From:",
+    "ar": "من:",
+    "fr": "De :"
+  },
+  {
+    "en": "Amount:",
+    "ar": "المبلغ:",
+    "fr": "Montant :"
+  },
+  {
+    "en": "CR side:",
+    "ar": "جانب الدائن:",
+    "fr": "Côté crédit :"
+  },
+  {
+    "en": "Debit account (where money was received)",
+    "ar": "الحساب المدين (حيث تم استلام الأموال)",
+    "fr": "Compte débité (où l’argent a été reçu)"
+  },
+  {
+    "en": "Dismiss Request",
+    "ar": "رفض الطلب",
+    "fr": "Rejeter la demande"
+  },
+  {
+    "en": "Note (optional)",
+    "ar": "ملاحظة (اختياري)",
+    "fr": "Note (facultatif)"
+  },
+  {
+    "en": "View all",
+    "ar": "عرض الكل",
+    "fr": "Tout afficher"
+  },
+  {
+    "en": "Mark read",
+    "ar": "تحديد كمقروء",
+    "fr": "Marquer comme lu"
+  },
+  {
+    "en": "Go to record",
+    "ar": "الانتقال إلى السجل",
+    "fr": "Aller à l’enregistrement"
+  },
+  {
+    "en": "This will mark the request as dismissed without posting a mirror voucher.",
+    "ar": "سيؤدي هذا إلى رفض الطلب دون ترحيل سند مقابل.",
+    "fr": "La demande sera rejetée sans comptabiliser de pièce miroir."
+  },
+  {
+    "en": "Intercompany",
+    "ar": "بين الشركات",
+    "fr": "Intersociétés"
+  },
+  {
+    "en": "All notifications marked as read",
+    "ar": "تم تحديد جميع الإشعارات كمقروءة",
+    "fr": "Toutes les notifications ont été marquées comme lues"
+  },
+  {
+    "en": "Mirror voucher ${data.voucherNumber} created.",
+    "ar": "تم إنشاء السند المقابل ${data.voucherNumber}.",
+    "fr": "Pièce miroir ${data.voucherNumber} créée."
+  },
+  {
+    "en": "Dismissed",
+    "ar": "مرفوض",
+    "fr": "Rejeté"
+  },
+  {
+    "en": "Historical Replay preview unavailable",
+    "ar": "معاينة إعادة التشغيل التاريخية غير متاحة",
+    "fr": "Aperçu de la relecture historique indisponible"
+  },
+  {
+    "en": "Retry",
+    "ar": "إعادة المحاولة",
+    "fr": "Réessayer"
+  },
+  {
+    "en": "Supplier / reference",
+    "ar": "المورد / المرجع",
+    "fr": "Fournisseur / référence"
+  },
+  {
+    "en": "Kg",
+    "ar": "كغ",
+    "fr": "kg"
+  },
+  {
+    "en": "Recorded cost/kg",
+    "ar": "التكلفة المسجلة/كغ",
+    "fr": "Coût enregistré/kg"
+  },
+  {
+    "en": "Classify",
+    "ar": "تصنيف",
+    "fr": "Classer"
+  },
+  {
+    "en": "Blocked batches",
+    "ar": "الدفعات المحظورة",
+    "fr": "Lots bloqués"
+  },
+  {
+    "en": "Remaining kg",
+    "ar": "الكيلوغرامات المتبقية",
+    "fr": "kg restants"
+  },
+  {
+    "en": "Current rate",
+    "ar": "السعر الحالي",
+    "fr": "Taux actuel"
+  },
+  {
+    "en": "Replay rate",
+    "ar": "سعر إعادة التشغيل",
+    "fr": "Taux de relecture"
+  },
+  {
+    "en": "Current value",
+    "ar": "القيمة الحالية",
+    "fr": "Valeur actuelle"
+  },
+  {
+    "en": "Projected value",
+    "ar": "القيمة المتوقعة",
+    "fr": "Valeur projetée"
+  },
+  {
+    "en": "Change",
+    "ar": "التغيير",
+    "fr": "Variation"
+  },
+  {
+    "en": "Computing the protected Historical Replay financial preview…",
+    "ar": "جارٍ حساب المعاينة المالية المحمية لإعادة التشغيل التاريخية…",
+    "fr": "Calcul de l’aperçu financier protégé de la relecture historique…"
+  },
+  {
+    "en": "Financial impact is not available. Prepare and Apply must not be used until the preview returns exact values.",
+    "ar": "الأثر المالي غير متاح. يجب عدم استخدام التحضير والتطبيق حتى تعرض المعاينة القيم الدقيقة.",
+    "fr": "L’impact financier n’est pas disponible. Ne pas utiliser Préparer et Appliquer tant que l’aperçu ne fournit pas les valeurs exactes."
+  },
+  {
+    "en": "Suppliers with raw-material evidence but no replay timeline",
+    "ar": "موردون لديهم أدلة مواد خام دون خط زمني لإعادة التشغيل",
+    "fr": "Fournisseurs avec preuves de matières premières mais sans chronologie de relecture"
+  },
+  {
+    "en": "Adjustment classified",
+    "ar": "تم تصنيف التعديل",
+    "fr": "Ajustement classé"
+  },
+  {
+    "en": "Historical Replay is recalculating its safety preview.",
+    "ar": "تجري إعادة التشغيل التاريخية إعادة حساب معاينة الأمان.",
+    "fr": "La relecture historique recalcule son aperçu de sécurité."
+  },
+  {
+    "en": "Classification failed",
+    "ar": "فشل التصنيف",
+    "fr": "Échec du classement"
+  },
+  {
+    "en": "Why the projected Net Position changes",
+    "ar": "لماذا يتغير صافي المركز المالي المتوقع",
+    "fr": "Pourquoi la position nette projetée change"
+  },
+  {
+    "en": "Raw-material effect",
+    "ar": "أثر المواد الخام",
+    "fr": "Effet des matières premières"
+  },
+  {
+    "en": "Balance on Table effect",
+    "ar": "أثر الرصيد في الجدول",
+    "fr": "Effet du solde affiché"
+  },
+  {
+    "en": "Total Net Position effect",
+    "ar": "الأثر الإجمالي على صافي المركز المالي",
+    "fr": "Effet total sur la position nette"
+  },
+  {
+    "en": "Projected Net Position",
+    "ar": "صافي المركز المالي المتوقع",
+    "fr": "Position nette projetée"
+  },
+  {
+    "en": "Grades",
+    "ar": "الدرجات",
+    "fr": "Qualités"
+  },
+  {
+    "en": "Loading...",
+    "ar": "جارٍ التحميل...",
+    "fr": "Chargement..."
+  },
+  {
+    "en": "Current Grade",
+    "ar": "الدرجة الحالية",
+    "fr": "Grade actuel"
+  },
+  {
+    "en": "Current Category",
+    "ar": "الفئة الحالية",
+    "fr": "Catégorie actuelle"
+  },
+  {
+    "en": "Done",
+    "ar": "تم",
+    "fr": "Terminé"
+  },
+  {
+    "en": "Created",
+    "ar": "تم الإنشاء",
+    "fr": "Créé"
+  },
+  {
+    "en": "${title.slice(0, -1)} created successfully",
+    "ar": "تم إنشاء ${title.slice(0, -1)} بنجاح",
+    "fr": "${title.slice(0, -1)} créé avec succès"
+  },
+  {
+    "en": "Updated",
+    "ar": "تم التحديث",
+    "fr": "Mis à jour"
+  },
+  {
+    "en": "Name updated successfully",
+    "ar": "تم تحديث الاسم بنجاح",
+    "fr": "Nom mis à jour avec succès"
+  },
+  {
+    "en": "Validation Error",
+    "ar": "خطأ في التحقق",
+    "fr": "Erreur de validation"
+  },
+  {
+    "en": "Name is required",
+    "ar": "الاسم مطلوب",
+    "fr": "Le nom est obligatoire"
+  },
+  {
+    "en": "Rows Processed",
+    "ar": "الصفوف المعالجة",
+    "fr": "Lignes traitées"
+  },
+  {
+    "en": "Items Updated",
+    "ar": "العناصر المحدّثة",
+    "fr": "Éléments mis à jour"
+  },
+  {
+    "en": "Grades Created",
+    "ar": "الدرجات المنشأة",
+    "fr": "Grades créés"
+  },
+  {
+    "en": "Categories Created",
+    "ar": "الفئات المنشأة",
+    "fr": "Catégories créées"
+  },
+  {
+    "en": "Rows Skipped",
+    "ar": "الصفوف المتجاوزة",
+    "fr": "Lignes ignorées"
+  },
+  {
+    "en": "Errors",
+    "ar": "الأخطاء",
+    "fr": "Erreurs"
+  },
+  {
+    "en": "Failed to load",
+    "ar": "فشل التحميل",
+    "fr": "Échec du chargement"
+  },
+  {
+    "en": "Pending Actions",
+    "ar": "الإجراءات المعلّقة",
+    "fr": "Actions en attente"
+  },
+  {
+    "en": "No pending actions",
+    "ar": "لا توجد إجراءات معلّقة",
+    "fr": "Aucune action en attente"
+  },
+  {
+    "en": "Not yet synced this session",
+    "ar": "لم تتم المزامنة بعد في هذه الجلسة",
+    "fr": "Pas encore synchronisé pendant cette session"
+  },
+  {
+    "en": "Discard this action?",
+    "ar": "هل تريد تجاهل هذا الإجراء؟",
+    "fr": "Abandonner cette action ?"
+  },
+  {
+    "en": "This will permanently remove it from the queue. It will not be saved to the server.",
+    "ar": "سيؤدي هذا إلى إزالته نهائيًا من قائمة الانتظار ولن يتم حفظه على الخادم.",
+    "fr": "Cette action sera définitivement supprimée de la file et ne sera pas enregistrée sur le serveur."
+  },
+  {
+    "en": "Discard",
+    "ar": "تجاهل",
+    "fr": "Abandonner"
+  },
+  {
+    "en": "Many pending offline actions",
+    "ar": "إجراءات كثيرة معلّقة دون اتصال",
+    "fr": "Nombreuses actions hors ligne en attente"
+  },
+  {
+    "en": "You have ${count}+ actions queued. Connect to the internet soon to sync.",
+    "ar": "لديك ${count}+ إجراء في قائمة الانتظار. اتصل بالإنترنت قريبًا للمزامنة.",
+    "fr": "Vous avez ${count}+ actions en attente. Connectez-vous bientôt à Internet pour synchroniser."
+  },
+  {
+    "en": "Session expired",
+    "ar": "انتهت الجلسة",
+    "fr": "Session expirée"
+  },
+  {
+    "en": "Please log in again. Your ${remaining} pending action(s) are saved and will sync after login.",
+    "ar": "يرجى تسجيل الدخول مجددًا. تم حفظ ${remaining} إجراء معلّق وستتم مزامنته بعد تسجيل الدخول.",
+    "fr": "Veuillez vous reconnecter. Vos ${remaining} action(s) en attente sont enregistrées et seront synchronisées après connexion."
+  },
+  {
+    "en": "${succeeded} action(s) synced",
+    "ar": "تمت مزامنة ${succeeded} إجراء",
+    "fr": "${succeeded} action(s) synchronisée(s)"
+  },
+  {
+    "en": "Your offline data has been saved.",
+    "ar": "تم حفظ بياناتك دون اتصال.",
+    "fr": "Vos données hors ligne ont été enregistrées."
+  },
+  {
+    "en": "${failed} action(s) failed to sync",
+    "ar": "فشلت مزامنة ${failed} إجراء",
+    "fr": "Échec de synchronisation de ${failed} action(s)"
+  },
+  {
+    "en": "Tap the offline banner to review and retry.",
+    "ar": "اضغط على شريط عدم الاتصال للمراجعة وإعادة المحاولة.",
+    "fr": "Touchez la bannière hors ligne pour vérifier et réessayer."
+  },
+  {
+    "en": "Still offline",
+    "ar": "ما زلت غير متصل",
+    "fr": "Toujours hors ligne"
+  },
+  {
+    "en": "Cannot retry — no connection.",
+    "ar": "لا يمكن إعادة المحاولة — لا يوجد اتصال.",
+    "fr": "Impossible de réessayer — aucune connexion."
+  },
+  {
+    "en": "No connection",
+    "ar": "لا يوجد اتصال",
+    "fr": "Aucune connexion"
+  },
+  {
+    "en": "Cannot sync — still offline.",
+    "ar": "لا يمكن المزامنة — ما زلت غير متصل.",
+    "fr": "Impossible de synchroniser — toujours hors ligne."
+  },
+  {
+    "en": "Offline Device Preparation",
+    "ar": "إعداد الجهاز للعمل دون اتصال",
+    "fr": "Préparation de l’appareil hors ligne"
+  },
+  {
+    "en": "No data",
+    "ar": "لا توجد بيانات",
+    "fr": "Aucune donnée"
+  },
+  {
+    "en": "Features that truly require internet:",
+    "ar": "الميزات التي تتطلب الإنترنت فعلًا:",
+    "fr": "Fonctionnalités nécessitant réellement Internet :"
+  },
+  {
+    "en": "Excel / PDF exports — files are generated server-side",
+    "ar": "تصدير Excel / PDF — يتم إنشاء الملفات على الخادم",
+    "fr": "Exports Excel / PDF — les fichiers sont générés côté serveur"
+  },
+  {
+    "en": "Payroll processing — complex server-side calculations",
+    "ar": "معالجة الرواتب — حسابات معقدة على الخادم",
+    "fr": "Traitement de la paie — calculs complexes côté serveur"
+  },
+  {
+    "en": "First login — a valid session must already exist",
+    "ar": "تسجيل الدخول الأول — يجب أن توجد جلسة صالحة مسبقًا",
+    "fr": "Première connexion — une session valide doit déjà exister"
+  },
+  {
+    "en": "Everything else — browsing, searching, and submitting forms — works fully offline.",
+    "ar": "كل ما عدا ذلك — التصفح والبحث وإرسال النماذج — يعمل بالكامل دون اتصال.",
+    "fr": "Tout le reste — navigation, recherche et envoi de formulaires — fonctionne entièrement hors ligne."
+  },
+  {
+    "en": "Download all business data to this device so the app works without internet.",
+    "ar": "نزّل جميع بيانات الأعمال إلى هذا الجهاز ليعمل التطبيق دون إنترنت.",
+    "fr": "Télécharger toutes les données métier sur cet appareil pour utiliser l’application sans Internet."
+  },
+  {
+    "en": "You're offline",
+    "ar": "أنت غير متصل",
+    "fr": "Vous êtes hors ligne"
+  },
+  {
+    "en": "Connect to the internet first to prepare offline data.",
+    "ar": "اتصل بالإنترنت أولًا لإعداد بيانات العمل دون اتصال.",
+    "fr": "Connectez-vous d’abord à Internet pour préparer les données hors ligne."
+  },
+  {
+    "en": "Device prepared",
+    "ar": "تم إعداد الجهاز",
+    "fr": "Appareil préparé"
+  },
+  {
+    "en": "All offline data downloaded and ready.",
+    "ar": "تم تنزيل جميع بيانات العمل دون اتصال وهي جاهزة.",
+    "fr": "Toutes les données hors ligne sont téléchargées et prêtes."
+  },
+  {
+    "en": "Preparation failed",
+    "ar": "فشل الإعداد",
+    "fr": "Échec de la préparation"
+  },
+  {
+    "en": "Import Data",
+    "ar": "استيراد البيانات",
+    "fr": "Importer des données"
+  },
+  {
+    "en": "Choose what you'd like to import",
+    "ar": "اختر ما تريد استيراده",
+    "fr": "Choisissez ce que vous souhaitez importer"
+  },
+  {
+    "en": "Opening Stock",
+    "ar": "المخزون الافتتاحي",
+    "fr": "Stock initial"
+  },
+  {
+    "en": "Prices",
+    "ar": "الأسعار",
+    "fr": "Prix"
+  },
+  {
+    "en": "Items",
+    "ar": "الأصناف",
+    "fr": "Articles"
+  },
+  {
+    "en": "File",
+    "ar": "الملف",
+    "fr": "Fichier"
+  },
+  {
+    "en": "Prices will be applied to this location",
+    "ar": "سيتم تطبيق الأسعار على هذا الموقع",
+    "fr": "Les prix seront appliqués à cet emplacement"
+  },
+  {
+    "en": "To import stock items, use the dedicated import page with full validation and preview.",
+    "ar": "لاستيراد أصناف المخزون، استخدم صفحة الاستيراد المخصصة مع التحقق الكامل والمعاينة.",
+    "fr": "Pour importer des articles, utilisez la page dédiée avec validation complète et aperçu."
+  },
+  {
+    "en": "Go to Import Items Page",
+    "ar": "الانتقال إلى صفحة استيراد الأصناف",
+    "fr": "Aller à la page d’importation des articles"
+  },
+  {
+    "en": "Template Downloaded",
+    "ar": "تم تنزيل القالب",
+    "fr": "Modèle téléchargé"
+  },
+  {
+    "en": "Use this template to prepare your selling prices data",
+    "ar": "استخدم هذا القالب لإعداد بيانات أسعار البيع",
+    "fr": "Utilisez ce modèle pour préparer vos prix de vente"
+  },
+  {
+    "en": "Please select a file",
+    "ar": "يرجى اختيار ملف",
+    "fr": "Veuillez sélectionner un fichier"
+  },
+  {
+    "en": "Please select a location",
+    "ar": "يرجى اختيار موقع",
+    "fr": "Veuillez sélectionner un emplacement"
+  },
+  {
+    "en": "No data found in file",
+    "ar": "لم يتم العثور على بيانات في الملف",
+    "fr": "Aucune donnée trouvée dans le fichier"
+  },
+  {
+    "en": "No valid barcode entries found",
+    "ar": "لم يتم العثور على إدخالات باركود صالحة",
+    "fr": "Aucune entrée de code-barres valide trouvée"
+  },
+  {
+    "en": "Use this template to prepare your opening stock data",
+    "ar": "استخدم هذا القالب لإعداد بيانات المخزون الافتتاحي",
+    "fr": "Utilisez ce modèle pour préparer votre stock initial"
+  },
+  {
+    "en": "Map to stock item...",
+    "ar": "ربط بصنف مخزون...",
+    "fr": "Associer à un article..."
+  },
+  {
+    "en": "PO Import Preview",
+    "ar": "معاينة استيراد أمر الشراء",
+    "fr": "Aperçu de l’importation du bon de commande"
+  },
+  {
+    "en": "PO Imported Successfully",
+    "ar": "تم استيراد أمر الشراء بنجاح",
+    "fr": "Bon de commande importé avec succès"
+  },
+  {
+    "en": "PO Number",
+    "ar": "رقم أمر الشراء",
+    "fr": "Numéro du bon de commande"
+  },
+  {
+    "en": "Container",
+    "ar": "الحاوية",
+    "fr": "Conteneur"
+  },
+  {
+    "en": "Items Total",
+    "ar": "إجمالي العناصر",
+    "fr": "Total des articles"
+  },
+  {
+    "en": "Grand Total",
+    "ar": "الإجمالي العام",
+    "fr": "Total général"
+  },
+  {
+    "en": "Download Verification Excel",
+    "ar": "تنزيل ملف Excel للتحقق",
+    "fr": "Télécharger le fichier Excel de vérification"
+  },
+  {
+    "en": "Import Date",
+    "ar": "تاريخ الاستيراد",
+    "fr": "Date d’importation"
+  },
+  {
+    "en": "Qty",
+    "ar": "الكمية",
+    "fr": "Qté"
+  },
+  {
+    "en": "Rate",
+    "ar": "السعر",
+    "fr": "Taux"
+  },
+  {
+    "en": "Charges",
+    "ar": "الرسوم",
+    "fr": "Frais"
+  },
+  {
+    "en": "Importing...",
+    "ar": "جارٍ الاستيراد...",
+    "fr": "Importation..."
+  },
+  {
+    "en": "Import PO",
+    "ar": "استيراد أمر الشراء",
+    "fr": "Importer le bon de commande"
+  },
+  {
+    "en": "Cross-company transfer vouchers created in parent company.",
+    "ar": "تم إنشاء سندات التحويل بين الشركات في الشركة الأم.",
+    "fr": "Les pièces de transfert intersociétés ont été créées dans la société mère."
+  },
+  {
+    "en": "View Containers",
+    "ar": "عرض الحاويات",
+    "fr": "Voir les conteneurs"
+  },
+  {
+    "en": "Please select a supplier before importing.",
+    "ar": "يرجى اختيار مورد قبل الاستيراد.",
+    "fr": "Veuillez sélectionner un fournisseur avant l’importation."
+  },
+  {
+    "en": "Apply failed",
+    "ar": "فشل التطبيق",
+    "fr": "Échec de l’application"
+  },
+  {
+    "en": "Optional",
+    "ar": "اختياري",
+    "fr": "Facultatif"
+  },
+  {
+    "en": "Dismiss",
+    "ar": "تجاهل",
+    "fr": "Fermer"
+  },
+  {
+    "en": "Item Name",
+    "ar": "اسم الصنف",
+    "fr": "Nom de l’article"
+  },
+  {
+    "en": "Stock Group",
+    "ar": "مجموعة المخزون",
+    "fr": "Groupe de stock"
+  },
+  {
+    "en": "A stock group is required to create the item.",
+    "ar": "مجموعة المخزون مطلوبة لإنشاء الصنف.",
+    "fr": "Un groupe de stock est requis pour créer l’article."
+  },
+  {
+    "en": "Stock Item",
+    "ar": "صنف مخزون",
+    "fr": "Article de stock"
+  },
+  {
+    "en": "Price Group / Location",
+    "ar": "مجموعة السعر / الموقع",
+    "fr": "Groupe de prix / emplacement"
+  },
+  {
+    "en": "New Price",
+    "ar": "السعر الجديد",
+    "fr": "Nouveau prix"
+  },
+  {
+    "en": "Warning: stock would go negative for one or more items.",
+    "ar": "تحذير: سيصبح المخزون سالبًا لصنف واحد أو أكثر.",
+    "fr": "Avertissement : le stock deviendrait négatif pour un ou plusieurs articles."
+  },
+  {
+    "en": "Record adjustment",
+    "ar": "تسجيل التعديل",
+    "fr": "Enregistrer l’ajustement"
+  },
+  {
+    "en": "Adjust",
+    "ar": "تعديل",
+    "fr": "Ajuster"
+  },
+  {
+    "en": "Details",
+    "ar": "التفاصيل",
+    "fr": "Détails"
+  },
+  {
+    "en": "Hello! I'm your AI Assistant",
+    "ar": "مرحبًا! أنا مساعدك بالذكاء الاصطناعي",
+    "fr": "Bonjour ! Je suis votre assistant IA"
+  },
+  {
+    "en": "Try asking:",
+    "ar": "جرّب أن تسأل:",
+    "fr": "Essayez de demander :"
+  },
+  {
+    "en": "Thinking...",
+    "ar": "جارٍ التفكير...",
+    "fr": "Réflexion..."
+  },
+  {
+    "en": "Ask me anything — ERP data, code, general questions, or have me build you a mini app.",
+    "ar": "اسألني عن أي شيء — بيانات ERP أو الكود أو أسئلة عامة أو اطلب مني إنشاء تطبيق صغير لك.",
+    "fr": "Demandez-moi tout — données ERP, code, questions générales, ou demandez-moi de créer une mini-application."
+  },
+  {
+    "en": "Cancel All",
+    "ar": "إلغاء الكل",
+    "fr": "Tout annuler"
+  },
+  {
+    "en": "Import PO from file",
+    "ar": "استيراد أمر شراء من ملف",
+    "fr": "Importer un bon de commande depuis un fichier"
+  },
+  {
+    "en": "Ask anything...",
+    "ar": "اسأل عن أي شيء...",
+    "fr": "Posez votre question..."
+  },
+  {
+    "en": "Failed to send message. Please try again.",
+    "ar": "فشل إرسال الرسالة. يرجى المحاولة مرة أخرى.",
+    "fr": "Échec de l’envoi du message. Veuillez réessayer."
+  },
+  {
+    "en": "AI responses may be inaccurate",
+    "ar": "قد تكون إجابات الذكاء الاصطناعي غير دقيقة",
+    "fr": "Les réponses de l’IA peuvent être inexactes"
+  },
+  {
+    "en": "Code preview",
+    "ar": "معاينة الكود",
+    "fr": "Aperçu du code"
+  },
+  {
+    "en": "No changes detected.",
+    "ar": "لم يتم اكتشاف تغييرات.",
+    "fr": "Aucune modification détectée."
+  },
+  {
+    "en": "Search permissions…",
+    "ar": "ابحث في الصلاحيات…",
+    "fr": "Rechercher des autorisations…"
+  },
+  {
+    "en": "accounts always have full access. Advanced restrictions do not apply.",
+    "ar": "تتمتع الحسابات دائمًا بصلاحية كاملة. لا تنطبق القيود المتقدمة.",
+    "fr": "Les comptes disposent toujours d’un accès complet. Les restrictions avancées ne s’appliquent pas."
+  },
+  {
+    "en": "Normal User",
+    "ar": "مستخدم عادي",
+    "fr": "Utilisateur standard"
+  },
+  {
+    "en": "Auto-detected / Unconfigured",
+    "ar": "تم الاكتشاف تلقائيًا / غير مهيأ",
+    "fr": "Détecté automatiquement / non configuré"
+  },
+  {
+    "en": "No permissions match your search.",
+    "ar": "لا توجد صلاحيات تطابق بحثك.",
+    "fr": "Aucune autorisation ne correspond à votre recherche."
+  },
+  {
+    "en": "restricted",
+    "ar": "مقيّد",
+    "fr": "restreint"
+  },
+  {
+    "en": "granted",
+    "ar": "ممنوح",
+    "fr": "accordé"
+  },
+  {
+    "en": "partial",
+    "ar": "جزئي",
+    "fr": "partiel"
+  },
+  {
+    "en": "These pages/routes exist in the app but haven't been formally catalogued yet.",
+    "ar": "هذه الصفحات/المسارات موجودة في التطبيق لكنها لم تُفهرس رسميًا بعد.",
+    "fr": "Ces pages/routes existent dans l’application mais ne sont pas encore officiellement cataloguées."
+  },
+  {
+    "en": "unconfigured",
+    "ar": "غير مهيأ",
+    "fr": "non configuré"
+  },
+  {
+    "en": "Failed to load permissions",
+    "ar": "فشل تحميل الصلاحيات",
+    "fr": "Échec du chargement des autorisations"
+  },
+  {
+    "en": "Click to view offload charges",
+    "ar": "انقر لعرض رسوم التفريغ",
+    "fr": "Cliquer pour voir les frais de déchargement"
+  },
+  {
+    "en": "Previous day",
+    "ar": "اليوم السابق",
+    "fr": "Jour précédent"
+  },
+  {
+    "en": "Next day",
+    "ar": "اليوم التالي",
+    "fr": "Jour suivant"
+  },
+  {
+    "en": "POs Imported",
+    "ar": "أوامر الشراء المستوردة",
+    "fr": "Bons de commande importés"
+  },
+  {
+    "en": "Activity by Company",
+    "ar": "النشاط حسب الشركة",
+    "fr": "Activité par société"
+  },
+  {
+    "en": "Offloaded containers & imports per day",
+    "ar": "الحاويات المفرغة والواردات يوميًا",
+    "fr": "Conteneurs déchargés et importations par jour"
+  },
+  {
+    "en": "Could not load offload charges.",
+    "ar": "تعذر تحميل رسوم التفريغ.",
+    "fr": "Impossible de charger les frais de déchargement."
+  },
+  {
+    "en": "No charges recorded for this offload.",
+    "ar": "لا توجد رسوم مسجلة لهذا التفريغ.",
+    "fr": "Aucun frais enregistré pour ce déchargement."
+  },
+  {
+    "en": "No activity in this period.",
+    "ar": "لا يوجد نشاط في هذه الفترة.",
+    "fr": "Aucune activité pendant cette période."
+  },
+  {
+    "en": "Failed to load activity data — please refresh.",
+    "ar": "فشل تحميل بيانات النشاط — يرجى التحديث.",
+    "fr": "Échec du chargement des données d’activité — veuillez actualiser."
+  },
+  {
+    "en": "No ERP companies found.",
+    "ar": "لم يتم العثور على شركات ERP.",
+    "fr": "Aucune société ERP trouvée."
+  },
+  {
+    "en": "Failed (${res.status})",
+    "ar": "فشل (${res.status})",
+    "fr": "Échec (${res.status})"
+  },
+  {
+    "en": "In Progress",
+    "ar": "قيد التنفيذ",
+    "fr": "En cours"
+  },
+  {
+    "en": "Paid",
+    "ar": "مدفوع",
+    "fr": "Payé"
+  },
+  {
+    "en": "Unpaid",
+    "ar": "غير مدفوع",
+    "fr": "Impayé"
+  },
+  {
+    "en": "Overdue",
+    "ar": "متأخر",
+    "fr": "En retard"
+  },
+  {
+    "en": "Available",
+    "ar": "متاح",
+    "fr": "Disponible"
+  },
+  {
+    "en": "Low Stock",
+    "ar": "مخزون منخفض",
+    "fr": "Stock faible"
+  },
+  {
+    "en": "Out of Stock",
+    "ar": "نفد المخزون",
+    "fr": "Rupture de stock"
+  },
+  {
+    "en": "Rented",
+    "ar": "مؤجّر",
+    "fr": "Loué"
+  },
+  {
+    "en": "Occupied",
+    "ar": "مشغول",
+    "fr": "Occupé"
+  },
+  {
+    "en": "Vacant",
+    "ar": "شاغر",
+    "fr": "Vacant"
+  },
+  {
+    "en": "Info",
+    "ar": "معلومات",
+    "fr": "Information"
+  },
+  {
+    "en": "Synced",
+    "ar": "تمت المزامنة",
+    "fr": "Synchronisé"
+  },
+  {
+    "en": "Pending sync",
+    "ar": "بانتظار المزامنة",
+    "fr": "Synchronisation en attente"
+  },
+  {
+    "en": "Saved locally",
+    "ar": "محفوظ محليًا",
+    "fr": "Enregistré localement"
+  },
+  {
+    "en": "Sync failed",
+    "ar": "فشلت المزامنة",
+    "fr": "Échec de la synchronisation"
+  },
+  {
+    "en": "Conflict",
+    "ar": "تعارض",
+    "fr": "Conflit"
+  },
+  {
+    "en": "Click a start date, then an end date",
+    "ar": "انقر على تاريخ البدء ثم تاريخ الانتهاء",
+    "fr": "Cliquez sur une date de début puis une date de fin"
+  },
+  {
+    "en": "All Time",
+    "ar": "كل الوقت",
+    "fr": "Toute la période"
+  },
+  {
+    "en": "Today",
+    "ar": "اليوم",
+    "fr": "Aujourd’hui"
+  },
+  {
+    "en": "Yesterday",
+    "ar": "أمس",
+    "fr": "Hier"
+  },
+  {
+    "en": "This Week",
+    "ar": "هذا الأسبوع",
+    "fr": "Cette semaine"
+  },
+  {
+    "en": "This Month",
+    "ar": "هذا الشهر",
+    "fr": "Ce mois-ci"
+  },
+  {
+    "en": "Last 1 Month",
+    "ar": "آخر شهر",
+    "fr": "Le dernier mois"
+  },
+  {
+    "en": "Last 6 Months",
+    "ar": "آخر 6 أشهر",
+    "fr": "Les 6 derniers mois"
+  },
+  {
+    "en": "This Year",
+    "ar": "هذه السنة",
+    "fr": "Cette année"
+  },
+  {
+    "en": "Custom Range...",
+    "ar": "نطاق مخصص...",
+    "fr": "Période personnalisée..."
+  },
+  {
+    "en": "Now click an end date",
+    "ar": "انقر الآن على تاريخ الانتهاء",
+    "fr": "Cliquez maintenant sur une date de fin"
+  },
+  {
+    "en": "e.g., 600",
+    "ar": "مثال: 600",
+    "fr": "Ex. 600"
+  },
+  {
+    "en": "Rate must be a positive number",
+    "ar": "يجب أن يكون السعر رقمًا موجبًا",
+    "fr": "Le taux doit être un nombre positif"
+  },
+  {
+    "en": "Today's exchange rate has been set",
+    "ar": "تم تعيين سعر الصرف لليوم",
+    "fr": "Le taux de change du jour a été défini"
+  },
+  {
+    "en": "Failed to check rate",
+    "ar": "فشل التحقق من السعر",
+    "fr": "Échec de la vérification du taux"
+  },
+  {
+    "en": "Unrecognised date — try DD/MM/YYYY",
+    "ar": "تاريخ غير معروف — جرّب DD/MM/YYYY",
+    "fr": "Date non reconnue — essayez JJ/MM/AAAA"
+  },
+  {
+    "en": "Go",
+    "ar": "انتقال",
+    "fr": "Aller"
+  },
+  {
+    "en": "Page not available offline",
+    "ar": "الصفحة غير متاحة دون اتصال",
+    "fr": "Page indisponible hors ligne"
+  },
+  {
+    "en": "Something went wrong on this page",
+    "ar": "حدث خطأ في هذه الصفحة",
+    "fr": "Une erreur s’est produite sur cette page"
+  },
+  {
+    "en": "Go back",
+    "ar": "الرجوع",
+    "fr": "Retour"
+  },
+  {
+    "en": "Reload page",
+    "ar": "إعادة تحميل الصفحة",
+    "fr": "Recharger la page"
+  },
+  {
+    "en": "The error was recorded. Refresh the application to continue.",
+    "ar": "تم تسجيل الخطأ. حدّث التطبيق للمتابعة.",
+    "fr": "L’erreur a été enregistrée. Actualisez l’application pour continuer."
+  },
+  {
+    "en": "Refresh application",
+    "ar": "تحديث التطبيق",
+    "fr": "Actualiser l’application"
+  },
+  {
+    "en": "Completed successfully",
+    "ar": "اكتمل بنجاح",
+    "fr": "Terminé avec succès"
+  },
+  {
+    "en": "Superseded",
+    "ar": "تم استبدالها",
+    "fr": "Remplacée"
+  },
+  {
+    "en": "Was",
+    "ar": "السابق",
+    "fr": "Avant"
+  },
+  {
+    "en": "Now",
+    "ar": "الآن",
+    "fr": "Maintenant"
+  },
+  {
+    "en": "Failed to load order.",
+    "ar": "فشل تحميل أمر التحويل.",
+    "fr": "Échec du chargement de l’ordre de transfert."
+  },
+  {
+    "en": "Pending Admin Review",
+    "ar": "بانتظار مراجعة المسؤول",
+    "fr": "En attente de validation administrative"
+  },
+  {
+    "en": "Revision History",
+    "ar": "سجل المراجعات",
+    "fr": "Historique des révisions"
+  },
+  {
+    "en": "No revisions yet",
+    "ar": "لا توجد مراجعات بعد",
+    "fr": "Aucune révision pour le moment"
+  },
+  {
+    "en": "Pending POS adjustment — awaiting admin approval",
+    "ar": "تعديل نقطة البيع قيد الانتظار — بانتظار موافقة المسؤول",
+    "fr": "Ajustement du point de vente en attente — validation administrative requise"
+  },
+  {
+    "en": "Approve",
+    "ar": "موافقة",
+    "fr": "Approuver"
+  },
+  {
+    "en": "Company data unavailable",
+    "ar": "بيانات الشركة غير متاحة",
+    "fr": "Données de l’entreprise indisponibles"
+  },
+  {
+    "en": "Company unavailable",
+    "ar": "الشركة غير متاحة",
+    "fr": "Entreprise indisponible"
+  },
+  {
+    "en": "Unable to prepare remote control.",
+    "ar": "تعذر تجهيز التحكم عن بُعد.",
+    "fr": "Impossible de préparer le contrôle à distance."
+  },
+  {
+    "en": "Page actions",
+    "ar": "إجراءات الصفحة",
+    "fr": "Actions de la page"
+  },
+  {
+    "en": "Row actions",
+    "ar": "إجراءات الصف",
+    "fr": "Actions de la ligne"
+  },
+  {
+    "en": "Voucher Created",
+    "ar": "تم إنشاء القيد",
+    "fr": "Écriture créée"
+  },
+  {
+    "en": "Voucher Posted",
+    "ar": "تم ترحيل القيد",
+    "fr": "Écriture comptabilisée"
+  },
+  {
+    "en": "Credit/Debit Note Created",
+    "ar": "تم إنشاء إشعار دائن/مدين",
+    "fr": "Avoir/note de débit créé"
+  },
+  {
+    "en": "Credit/Debit Note Updated",
+    "ar": "تم تعديل إشعار دائن/مدين",
+    "fr": "Avoir/note de débit modifié"
+  },
+  {
+    "en": "Stock Adjustment Created",
+    "ar": "تم إنشاء تسوية مخزون",
+    "fr": "Ajustement de stock créé"
+  },
+  {
+    "en": "Stock Adjustment Updated",
+    "ar": "تم تعديل تسوية مخزون",
+    "fr": "Ajustement de stock modifié"
+  },
+  {
+    "en": "Purchase Order Imported",
+    "ar": "تم استيراد أمر شراء",
+    "fr": "Bon de commande importé"
+  },
+  {
+    "en": "Purchase Order Updated",
+    "ar": "تم تعديل أمر شراء",
+    "fr": "Bon de commande modifié"
+  },
+  {
+    "en": "Purchase Order Deleted",
+    "ar": "تم حذف أمر شراء",
+    "fr": "Bon de commande supprimé"
+  },
+  {
+    "en": "A new ERP voucher header is saved.",
+    "ar": "تم حفظ رأس قيد جديد في النظام.",
+    "fr": "Un nouvel en-tête d’écriture ERP est enregistré."
+  },
+  {
+    "en": "An ERP voucher is posted with entries.",
+    "ar": "تم ترحيل قيد النظام مع بنوده.",
+    "fr": "Une écriture ERP est comptabilisée avec ses lignes."
+  },
+  {
+    "en": "A credit or debit note is created.",
+    "ar": "تم إنشاء إشعار دائن أو مدين.",
+    "fr": "Un avoir ou une note de débit a été créé."
+  },
+  {
+    "en": "A credit or debit note is edited.",
+    "ar": "تم تعديل إشعار دائن أو مدين.",
+    "fr": "Un avoir ou une note de débit a été modifié."
+  },
+  {
+    "en": "An ERP stock adjustment is committed.",
+    "ar": "تم اعتماد تسوية مخزون في النظام.",
+    "fr": "Un ajustement de stock ERP a été validé."
+  },
+  {
+    "en": "An ERP stock adjustment is edited.",
+    "ar": "تم تعديل تسوية المخزون في النظام.",
+    "fr": "Un ajustement de stock ERP a été modifié."
+  },
+  {
+    "en": "An ERP purchase order import completes successfully.",
+    "ar": "اكتمل استيراد أمر شراء بنجاح.",
+    "fr": "L’importation d’un bon de commande ERP est terminée."
+  },
+  {
+    "en": "An ERP purchase order is changed.",
+    "ar": "تم تعديل أمر شراء في النظام.",
+    "fr": "Un bon de commande ERP a été modifié."
+  },
+  {
+    "en": "An ERP purchase order is deleted.",
+    "ar": "تم حذف أمر شراء في النظام.",
+    "fr": "Un bon de commande ERP a été supprimé."
+  },
+  {
+    "en": "Accounting",
+    "ar": "المحاسبة",
+    "fr": "Comptabilité"
+  },
+  {
+    "en": "Inventory",
+    "ar": "الجرد",
+    "fr": "Inventaire"
+  },
+  {
+    "en": "Purchasing",
+    "ar": "المشتريات",
+    "fr": "Achats"
+  },
+  {
+    "en": "ERP",
+    "ar": "نظام ERP",
+    "fr": "ERP"
+  },
+  {
+    "en": "Voucher",
+    "ar": "سند",
+    "fr": "Pièce"
+  },
+  {
+    "en": "Credit Note",
+    "ar": "إشعار دائن",
+    "fr": "Avoir"
+  },
+  {
+    "en": "Voucher Updated",
+    "ar": "تم تعديل قيد",
+    "fr": "Écriture modifiée"
+  },
+  {
+    "en": "Voucher Deleted",
+    "ar": "تم حذف السند",
+    "fr": "Pièce supprimée"
+  },
+  {
+    "en": "Payment Posted",
+    "ar": "تم ترحيل دفعة",
+    "fr": "Paiement comptabilisé"
+  },
+  {
+    "en": "Receipt Posted",
+    "ar": "تم ترحيل قبض",
+    "fr": "Encaissement comptabilisé"
+  },
+  {
+    "en": "Customer Payment Overdue",
+    "ar": "تأخر سداد العميل",
+    "fr": "Paiement client en retard"
+  },
+  {
+    "en": "Reconciliation Issue",
+    "ar": "مشكلة مطابقة",
+    "fr": "Anomalie de rapprochement"
+  },
+  {
+    "en": "FX Revaluation Posted",
+    "ar": "تم ترحيل إعادة تقييم الصرف",
+    "fr": "Réévaluation de change comptabilisée"
+  },
+  {
+    "en": "Intercompany Payment Posted",
+    "ar": "تم ترحيل دفعة بين الشركات",
+    "fr": "Paiement intersociétés comptabilisé"
+  },
+  {
+    "en": "An ERP journal voucher edit is saved.",
+    "ar": "تم حفظ تعديل قيد يومية في النظام.",
+    "fr": "Une modification d’écriture ERP est enregistrée."
+  },
+  {
+    "en": "An ERP journal or payment voucher is deleted.",
+    "ar": "تم حذف قيد يومية أو دفعة في النظام.",
+    "fr": "Une écriture journal ou de paiement ERP est supprimée."
+  },
+  {
+    "en": "An ERP outgoing payment is posted.",
+    "ar": "تم ترحيل دفعة صادرة في النظام.",
+    "fr": "Un paiement sortant ERP est comptabilisé."
+  },
+  {
+    "en": "An ERP incoming receipt is posted.",
+    "ar": "تم ترحيل قبض وارد في النظام.",
+    "fr": "Un encaissement entrant ERP est comptabilisé."
+  },
+  {
+    "en": "A customer's open balance exceeds its payment terms.",
+    "ar": "تجاوز الرصيد المستحق على العميل مدة السداد المحددة.",
+    "fr": "Le solde client reste dû au-delà du délai de paiement."
+  },
+  {
+    "en": "A scheduled accounting/inventory reconciliation detects discrepancies.",
+    "ar": "كشف الفحص المجدول للمحاسبة والمخزون عن فروقات.",
+    "fr": "Le rapprochement planifié comptabilité/stock détecte des écarts."
+  },
+  {
+    "en": "Automatic FX valuation journal is committed.",
+    "ar": "تم اعتماد قيد إعادة تقييم العملات تلقائياً.",
+    "fr": "L’écriture automatique de réévaluation de change est validée."
+  },
+  {
+    "en": "A mirrored intercompany payment is committed.",
+    "ar": "تم اعتماد دفعة متقابلة بين الشركات.",
+    "fr": "Un paiement intersociétés miroir est validé."
+  },
+  {
+    "en": "Payment",
+    "ar": "دفع",
+    "fr": "Paiement"
+  },
+  {
+    "en": "Receipt",
+    "ar": "قبض",
+    "fr": "Encaissement"
+  },
+  {
+    "en": "Reconciliation",
+    "ar": "التسوية",
+    "fr": "Rapprochement"
+  },
+  {
+    "en": "FX Revaluation",
+    "ar": "إعادة تقييم الصرف",
+    "fr": "Réévaluation de change"
+  },
+  {
+    "en": "Items / Names",
+    "ar": "الأصناف / الأسماء",
+    "fr": "Articles / noms"
+  },
+  {
+    "en": "Start date",
+    "ar": "تاريخ البدء",
+    "fr": "Date de début"
+  },
+  {
+    "en": "End date",
+    "ar": "تاريخ الانتهاء",
+    "fr": "Date de fin"
+  },
+  {
+    "en": "Date range:",
+    "ar": "النطاق الزمني:",
+    "fr": "Plage de dates :"
+  },
+  {
+    "en": "Factory OS — By Customer",
+    "ar": "مبيعات المصنع — حسب العميل",
+    "fr": "Ventes usine — par client"
+  },
+  {
+    "en": "Container sales from the factory system, grouped by customer",
+    "ar": "مبيعات الحاويات من نظام المصنع، مجمّعة حسب العميل",
+    "fr": "Ventes de conteneurs du système usine, regroupées par client"
+  },
+  {
+    "en": "No factory OS sales data available",
+    "ar": "لا تتوفر بيانات مبيعات من نظام المصنع",
+    "fr": "Aucune donnée de vente usine disponible"
+  },
+  {
+    "en": "Factory POS",
+    "ar": "نقطة بيع المصنع",
+    "fr": "Point de vente usine"
+  },
+  {
+    "en": "Point-of-sale transactions, by customer",
+    "ar": "معاملات نقطة البيع، حسب العميل",
+    "fr": "Transactions du point de vente, par client"
+  },
+  {
+    "en": "No factory POS sales data available",
+    "ar": "لا تتوفر بيانات مبيعات لنقطة بيع المصنع",
+    "fr": "Aucune donnée de vente du point de vente usine disponible"
+  },
+  {
+    "en": "Total Sales",
+    "ar": "إجمالي المبيعات",
+    "fr": "Total des ventes"
+  },
+  {
+    "en": "Cash Sales",
+    "ar": "المبيعات النقدية",
+    "fr": "Ventes au comptant"
+  },
+  {
+    "en": "Credit Sales",
+    "ar": "المبيعات الآجلة",
+    "fr": "Ventes à crédit"
+  },
+  {
+    "en": "Deposit Collected",
+    "ar": "العربون المحصّل",
+    "fr": "Acompte encaissé"
+  },
+  {
+    "en": "Sales by Location",
+    "ar": "المبيعات حسب الموقع",
+    "fr": "Ventes par site"
+  },
+  {
+    "en": "to",
+    "ar": "إلى",
+    "fr": "au"
+  },
+  {
+    "en": "No sales data available",
+    "ar": "لا تتوفر بيانات مبيعات",
+    "fr": "Aucune donnée de vente disponible"
+  },
+  {
+    "en": "Bales Sold",
+    "ar": "البالات المباعة",
+    "fr": "Balles vendues"
+  },
+  {
+    "en": "No transactions found",
+    "ar": "لم يتم العثور على معاملات",
+    "fr": "Aucune transaction trouvée"
+  },
+  {
+    "en": "Cash Account",
+    "ar": "حساب النقدية",
+    "fr": "Compte de caisse"
+  },
+  {
+    "en": "Total Transactions:",
+    "ar": "إجمالي المعاملات:",
+    "fr": "Total des transactions :"
+  },
+  {
+    "en": "Total Quantity:",
+    "ar": "إجمالي الكمية:",
+    "fr": "Quantité totale :"
+  },
+  {
+    "en": "Total Amount:",
+    "ar": "إجمالي المبلغ:",
+    "fr": "Montant total :"
+  },
+  {
+    "en": "Particulars",
+    "ar": "البيان",
+    "fr": "Libellé"
+  },
+  {
+    "en": "Adjust your filters and try again",
+    "ar": "عدّل عوامل التصفية وحاول مرة أخرى",
+    "fr": "Ajustez vos filtres et réessayez"
+  },
+  {
+    "en": "Need to create brand-new stock items?",
+    "ar": "هل تحتاج إلى إنشاء أصناف مخزون جديدة بالكامل؟",
+    "fr": "Vous devez créer de nouveaux articles de stock ?"
+  },
+  {
+    "en": "Use the dedicated import page for new items with stock-group validation and preview.",
+    "ar": "استخدم صفحة الاستيراد المخصصة للأصناف الجديدة مع التحقق من مجموعة المخزون والمعاينة.",
+    "fr": "Utilisez la page d’import dédiée aux nouveaux articles avec validation du groupe de stock et aperçu."
+  },
+  {
+    "en": "Go to New Items Import Page",
+    "ar": "الانتقال إلى صفحة استيراد الأصناف الجديدة",
+    "fr": "Aller à la page d’import des nouveaux articles"
+  },
+  {
+    "en": "Names updated",
+    "ar": "تم تحديث الأسماء",
+    "fr": "Noms mis à jour"
+  },
+  {
+    "en": "Preview ready",
+    "ar": "المعاينة جاهزة",
+    "fr": "Aperçu prêt"
+  },
+  {
+    "en": "Could not read file",
+    "ar": "تعذّر قراءة الملف",
+    "fr": "Impossible de lire le fichier"
+  },
+  {
+    "en": "The file has no data rows",
+    "ar": "لا يحتوي الملف على صفوف بيانات",
+    "fr": "Le fichier ne contient aucune ligne de données"
+  },
+  {
+    "en": "Expected columns \"Code\" and \"New Name\"",
+    "ar": "الأعمدة المتوقعة هي \"Code\" و\"New Name\"",
+    "fr": "Colonnes attendues : « Code » et « New Name »"
+  },
+  {
+    "en": "Ready",
+    "ar": "جاهز",
+    "fr": "Prêt"
+  },
+  {
+    "en": "Unchanged",
+    "ar": "بدون تغيير",
+    "fr": "Inchangé"
+  },
+  {
+    "en": "Ignored — code not found",
+    "ar": "تم التجاهل — لم يتم العثور على الرمز",
+    "fr": "Ignoré — code introuvable"
+  },
+  {
+    "en": "Duplicate code",
+    "ar": "رمز مكرر",
+    "fr": "Code en double"
+  },
+  {
+    "en": "Invalid",
+    "ar": "غير صالح",
+    "fr": "Invalide"
+  },
+  {
+    "en": "Excel / CSV file",
+    "ar": "ملف Excel / CSV",
+    "fr": "Fichier Excel / CSV"
+  },
+  {
+    "en": "Current Name",
+    "ar": "الاسم الحالي",
+    "fr": "Nom actuel"
+  },
+  {
+    "en": "New Name",
+    "ar": "الاسم الجديد",
+    "fr": "Nouveau nom"
+  },
+  {
+    "en": "Automatic WhatsApp Stock Report",
+    "ar": "تقرير مخزون واتساب التلقائي",
+    "fr": "Rapport automatique de stock WhatsApp"
+  },
+  {
+    "en": "Schedule save failed",
+    "ar": "فشل حفظ الجدول",
+    "fr": "Échec de l’enregistrement de la planification"
+  },
+  {
+    "en": "Sales report summary failed: ${response.status}",
+    "ar": "فشل ملخص تقرير المبيعات: ${response.status}",
+    "fr": "Échec du résumé du rapport des ventes : ${response.status}"
+  },
+  {
+    "en": "Invalid sales report summary response",
+    "ar": "استجابة ملخص تقرير المبيعات غير صالحة",
+    "fr": "Réponse de résumé du rapport des ventes invalide"
+  },
+  {
+    "en": "Sales report export failed: ${response.status}",
+    "ar": "فشل تصدير تقرير المبيعات: ${response.status}",
+    "fr": "Échec de l’export du rapport des ventes : ${response.status}"
+  },
+  {
+    "en": "Invalid sales report export response",
+    "ar": "استجابة تصدير تقرير المبيعات غير صالحة",
+    "fr": "Réponse d’export du rapport des ventes invalide"
+  },
+  {
+    "en": "All translations",
+    "ar": "كل الترجمات",
+    "fr": "Toutes les traductions"
+  },
+  {
+    "en": "Complete",
+    "ar": "مكتمل",
+    "fr": "Complet"
+  },
+  {
+    "en": "Missing Arabic product name",
+    "ar": "اسم المنتج بالعربية مفقود",
+    "fr": "Nom arabe du produit manquant"
+  },
+  {
+    "en": "Missing Arabic category",
+    "ar": "الفئة العربية مفقودة",
+    "fr": "Catégorie arabe manquante"
+  },
+  {
+    "en": "English and Arabic are stored on one category record.",
+    "ar": "يتم حفظ الإنجليزية والعربية في سجل فئة واحد.",
+    "fr": "L’anglais et l’arabe sont enregistrés dans une seule fiche de catégorie."
+  },
+  {
+    "en": "Category name — English *",
+    "ar": "اسم الفئة — الإنجليزية *",
+    "fr": "Nom de catégorie — anglais *"
+  },
+  {
+    "en": "Waste Dispatch",
+    "ar": "تصريف الهدر",
+    "fr": "Sortie des déchets"
+  },
+  {
+    "en": "Reason for disposal...",
+    "ar": "سبب التخلص...",
+    "fr": "Motif de mise au rebut..."
+  },
+  {
+    "en": "REF123456 + Enter",
+    "ar": "REF123456 + Enter",
+    "fr": "REF123456 + Entrée"
+  },
+  {
+    "en": "Filter bales or products...",
+    "ar": "تصفية البالات أو المنتجات...",
+    "fr": "Filtrer les balles ou produits..."
+  },
+  {
+    "en": "Scan / Enter Ref",
+    "ar": "مسح / إدخال المرجع",
+    "fr": "Scanner / saisir la réf."
+  },
+  {
+    "en": "Available Waste Bales",
+    "ar": "بالات الهدر المتاحة",
+    "fr": "Balles de déchets disponibles"
+  },
+  {
+    "en": "No matching Garbage or Wiper bales in stock.",
+    "ar": "لا توجد بالات Garbage أو Wiper مطابقة في المخزون.",
+    "fr": "Aucune balle Garbage ou Wiper correspondante en stock."
+  },
+  {
+    "en": "Avg Rate",
+    "ar": "متوسط السعر",
+    "fr": "Taux moyen"
+  },
+  {
+    "en": "Clear",
+    "ar": "مسح",
+    "fr": "Effacer"
+  },
+  {
+    "en": "Dispatch History",
+    "ar": "سجل التصريف",
+    "fr": "Historique des sorties"
+  },
+  {
+    "en": "Condensed",
+    "ar": "مختصر",
+    "fr": "Condensé"
+  },
+  {
+    "en": "Detailed",
+    "ar": "مفصل",
+    "fr": "Détaillé"
+  },
+  {
+    "en": "Total Qty (Bales)",
+    "ar": "إجمالي الكمية (بالات)",
+    "fr": "Quantité totale (balles)"
+  },
+  {
+    "en": "Total Amount (Written Off)",
+    "ar": "إجمالي المبلغ المشطوب",
+    "fr": "Montant total radié"
+  },
+  {
+    "en": "No dispatches in the selected date range.",
+    "ar": "لا توجد عمليات تصريف ضمن الفترة المحددة.",
+    "fr": "Aucune sortie sur la période sélectionnée."
+  },
+  {
+    "en": "Unable to load dispatch history.",
+    "ar": "تعذر تحميل سجل التصريف.",
+    "fr": "Impossible de charger l’historique des sorties."
+  },
+  {
+    "en": "Loading more dispatches...",
+    "ar": "جارٍ تحميل المزيد من عمليات التصريف...",
+    "fr": "Chargement d’autres sorties..."
+  },
+  {
+    "en": "Loading bale details",
+    "ar": "جارٍ تحميل تفاصيل البالات",
+    "fr": "Chargement des détails des balles"
+  },
+  {
+    "en": "Loading dispatches",
+    "ar": "جارٍ تحميل عمليات التصريف",
+    "fr": "Chargement des sorties"
+  },
+  {
+    "en": "No dispatches yet.",
+    "ar": "لا توجد عمليات تصريف بعد.",
+    "fr": "Aucune sortie pour le moment."
+  },
+  {
+    "en": "Note:",
+    "ar": "ملاحظة:",
+    "fr": "Remarque :"
+  },
+  {
+    "en": "Could not load bale details.",
+    "ar": "تعذّر تحميل تفاصيل البالات.",
+    "fr": "Impossible de charger les détails des balles."
+  },
+  {
+    "en": "No bale details available.",
+    "ar": "لا تتوفر تفاصيل للبالات.",
+    "fr": "Aucun détail de balle disponible."
+  },
+  {
+    "en": "Cost W/O",
+    "ar": "التكلفة المشطوبة",
+    "fr": "Coût radié"
+  },
+  {
+    "en": "Confirm Waste Disposal",
+    "ar": "تأكيد التخلص من الهدر",
+    "fr": "Confirmer la mise au rebut"
+  },
+  {
+    "en": "Cost Written Off",
+    "ar": "التكلفة المشطوبة",
+    "fr": "Coût passé en perte"
+  },
+  {
+    "en": "Processing...",
+    "ar": "جارٍ التنفيذ...",
+    "fr": "Traitement..."
+  },
+  {
+    "en": "Confirm Disposal",
+    "ar": "تأكيد التخلص",
+    "fr": "Confirmer la mise au rebut"
+  },
+  {
+    "en": "Deleting...",
+    "ar": "جارٍ الحذف...",
+    "fr": "Suppression..."
+  },
+  {
+    "en": "Waste Dispatch Created",
+    "ar": "تم إنشاء تصريف الهدر",
+    "fr": "Sortie de déchets créée"
+  },
+  {
+    "en": "Dispatch:",
+    "ar": "التصريف:",
+    "fr": "Sortie :"
+  },
+  {
+    "en": "Bales:",
+    "ar": "البالات:",
+    "fr": "Balles :"
+  },
+  {
+    "en": "Weight:",
+    "ar": "الوزن:",
+    "fr": "Poids :"
+  },
+  {
+    "en": "Dispatch Date",
+    "ar": "تاريخ التصريف",
+    "fr": "Date de sortie"
+  },
+  {
+    "en": "You are about to remove the selected bales from stock as waste.",
+    "ar": "أنت على وشك إزالة البالات المحددة من المخزون كهدر.",
+    "fr": "Vous êtes sur le point de retirer les balles sélectionnées du stock comme déchets."
+  },
+  {
+    "en": "This will delete the dispatch record, restore all linked bales to stock, and remove its daybook entry.",
+    "ar": "سيؤدي ذلك إلى حذف سجل التصريف وإعادة جميع البالات المرتبطة إلى المخزون وإزالة قيد دفتر اليومية.",
+    "fr": "Cela supprimera l’enregistrement de sortie, remettra toutes les balles liées en stock et supprimera son écriture du journal."
+  },
+  {
+    "en": "Could not load product bales",
+    "ar": "تعذّر تحميل بالات المنتج",
+    "fr": "Impossible de charger les balles du produit"
+  },
+  {
+    "en": "Selection updated",
+    "ar": "تم تحديث التحديد",
+    "fr": "Sélection mise à jour"
+  },
+  {
+    "en": "${bales.length} matching bale(s) selected.",
+    "ar": "تم تحديد ${bales.length} بالة مطابقة.",
+    "fr": "${bales.length} balle(s) correspondante(s) sélectionnée(s)."
+  },
+  {
+    "en": "Could not select bales",
+    "ar": "تعذّر تحديد البالات",
+    "fr": "Impossible de sélectionner les balles"
+  },
+  {
+    "en": "Bale added",
+    "ar": "تمت إضافة البالة",
+    "fr": "Balle ajoutée"
+  },
+  {
+    "en": "${response.bale.referenceNumber} — ${response.bale.productName}",
+    "ar": "${response.bale.referenceNumber} — ${response.bale.productName}",
+    "fr": "${response.bale.referenceNumber} — ${response.bale.productName}"
+  },
+  {
+    "en": "Waste disposed",
+    "ar": "تم التخلص من الهدر",
+    "fr": "Déchets mis au rebut"
+  },
+  {
+    "en": "${result.totalBales} bale(s) marked as disposed (${result.dispatch.dispatchNumber})",
+    "ar": "تم وضع علامة التخلص على ${result.totalBales} بالة (${result.dispatch.dispatchNumber})",
+    "fr": "${result.totalBales} balle(s) marquée(s) comme mise(s) au rebut (${result.dispatch.dispatchNumber})"
+  },
+  {
+    "en": "Dispatch deleted",
+    "ar": "تم حذف التصريف",
+    "fr": "Sortie supprimée"
+  },
+  {
+    "en": "${result.restoredBales} bale(s) restored to stock.",
+    "ar": "تمت إعادة ${result.restoredBales} بالة إلى المخزون.",
+    "fr": "${result.restoredBales} balle(s) remise(s) en stock."
+  },
+  {
+    "en": "Could not load dispatch",
+    "ar": "تعذّر تحميل التصريف",
+    "fr": "Impossible de charger la sortie"
+  },
+  {
+    "en": "Convergence Reconciliation",
+    "ar": "مطابقة التقارب",
+    "fr": "Rapprochement de convergence"
+  },
+  {
+    "en": "Check documents against the evidence behind them",
+    "ar": "مطابقة المستندات مع الأدلة التي تستند إليها",
+    "fr": "Vérifier les documents par rapport aux preuves qui les sous-tendent"
+  },
+  {
+    "en": "Evidence could not be trusted",
+    "ar": "تعذّر الوثوق بالأدلة",
+    "fr": "Les preuves n'ont pas pu être validées"
+  },
+  {
+    "en": "The reconciliation stopped instead of reporting a result. Nothing below is a clean bill of health.",
+    "ar": "توقفت المطابقة بدلاً من إصدار نتيجة. لا شيء أدناه يُعدّ شهادة سلامة.",
+    "fr": "Le rapprochement s'est arrêté au lieu de produire un résultat. Rien ci-dessous ne constitue un satisfecit."
+  },
+  {
+    "en": "Everything agrees",
+    "ar": "كل شيء متطابق",
+    "fr": "Tout concorde"
+  },
+  {
+    "en": "Vouchers checked",
+    "ar": "السندات المفحوصة",
+    "fr": "Pièces vérifiées"
+  },
+  {
+    "en": "Stock documents checked",
+    "ar": "مستندات المخزون المفحوصة",
+    "fr": "Documents de stock vérifiés"
+  },
+  {
+    "en": "Every document checked agrees with its evidence.",
+    "ar": "كل مستند تم فحصه متطابق مع أدلته.",
+    "fr": "Chaque document vérifié concorde avec ses preuves."
+  },
+  {
+    "en": "Discrepancies",
+    "ar": "الفروقات",
+    "fr": "Écarts"
+  },
+  {
+    "en": "To investigate",
+    "ar": "قيد التحقق",
+    "fr": "À examiner"
+  },
+  {
+    "en": "This report never changes data.",
+    "ar": "هذا التقرير لا يغيّر البيانات أبداً.",
+    "fr": "Ce rapport ne modifie jamais les données."
+  },
+  {
+    "en": "Domain",
+    "ar": "المجال",
+    "fr": "Domaine"
+  },
+  {
+    "en": "Record",
+    "ar": "السجل",
+    "fr": "Enregistrement"
+  },
+  {
+    "en": "Finding",
+    "ar": "الملاحظة",
+    "fr": "Constat"
+  },
+  {
+    "en": "Expected",
+    "ar": "المتوقع",
+    "fr": "Attendu"
+  },
+  {
+    "en": "Recorded",
+    "ar": "المسجّل",
+    "fr": "Enregistré"
+  },
+  {
+    "en": "Columns",
+    "ar": "الأعمدة",
+    "fr": "Colonnes"
+  },
+  {
+    "en": "Visible Columns",
+    "ar": "الأعمدة الظاهرة",
+    "fr": "Colonnes visibles"
+  },
+  {
+    "en": "Turn columns on or off for the Customer Loading table.",
+    "ar": "فعّل أو عطّل الأعمدة في جدول تحميل العملاء.",
+    "fr": "Activez ou désactivez les colonnes du tableau de chargement client."
+  },
+  {
+    "en": "Show All",
+    "ar": "إظهار الكل",
+    "fr": "Afficher tout"
+  },
+  {
+    "en": "Article Code",
+    "ar": "رمز الصنف",
+    "fr": "Code article"
+  },
+  {
+    "en": "Arabic Name",
+    "ar": "الاسم بالعربية",
+    "fr": "Nom arabe"
+  },
+  {
+    "en": "Wt/Bale",
+    "ar": "الوزن/بالة",
+    "fr": "Poids/balle"
+  },
+  {
+    "en": "Sell Price",
+    "ar": "سعر البيع",
+    "fr": "Prix de vente"
+  },
+  {
+    "en": "Available Stock",
+    "ar": "المخزون المتاح",
+    "fr": "Stock disponible"
+  },
+  {
+    "en": "Total Loaded",
+    "ar": "إجمالي المحمّل",
+    "fr": "Total chargé"
+  },
+  {
+    "en": "Total KG",
+    "ar": "إجمالي الكيلوغرامات",
+    "fr": "Poids total (kg)"
+  },
+  {
+    "en": "Last Loaded",
+    "ar": "آخر تحميل",
+    "fr": "Dernier chargement"
+  },
+  {
+    "en": "Refund Total:",
+    "ar": "إجمالي الاسترداد:",
+    "fr": "Total du remboursement :"
+  },
+  {
+    "en": "Inventory Value:",
+    "ar": "قيمة المخزون:",
+    "fr": "Valeur du stock :"
+  },
+  {
+    "en": "Failed to fetch suppliers",
+    "ar": "تعذر جلب الموردين",
+    "fr": "Impossible de charger les fournisseurs"
+  },
+  {
+    "en": "Getting started",
+    "ar": "البدء",
+    "fr": "Pour commencer"
+  },
+  {
+    "en": "Sign in, select your company, choose ERP or Factory Mode, and find your pages.",
+    "ar": "سجّل الدخول واختر شركتك ثم وضع ERP أو المصنع للوصول إلى صفحاتك.",
+    "fr": "Connectez-vous, choisissez votre entreprise puis le mode ERP ou Usine pour accéder à vos pages."
+  },
+  {
+    "en": "Factory overview",
+    "ar": "نظرة عامة على المصنع",
+    "fr": "Vue d’ensemble de l’usine"
+  },
+  {
+    "en": "Understand production summaries and move to the correct Factory work area.",
+    "ar": "تعرّف على ملخصات الإنتاج وانتقل إلى قسم العمل المناسب في المصنع.",
+    "fr": "Consultez les résumés de production et accédez à la bonne section de l’usine."
+  },
+  {
+    "en": "Stock entry and bale production",
+    "ar": "إدخال المخزون وإنتاج البالات",
+    "fr": "Entrée en stock et production des balles"
+  },
+  {
+    "en": "Learn where production entries and bale information are recorded.",
+    "ar": "تعرّف على مكان تسجيل عمليات الإنتاج ومعلومات البالات.",
+    "fr": "Découvrez où sont enregistrées les entrées de production et les informations des balles."
+  },
+  {
+    "en": "Raw materials and costing",
+    "ar": "المواد الخام واحتساب التكاليف",
+    "fr": "Matières premières et calcul des coûts"
+  },
+  {
+    "en": "Find raw material stock, receipts and the related cost history.",
+    "ar": "اعرض مخزون المواد الخام والاستلامات وسجل التكاليف المرتبط بها.",
+    "fr": "Consultez les stocks de matières premières, les réceptions et leur historique de coûts."
+  },
+  {
+    "en": "Find and trace a bale",
+    "ar": "البحث عن بالة وتتبعها",
+    "fr": "Rechercher et tracer une balle"
+  },
+  {
+    "en": "Locate bales, browse history and inspect the available traceability details.",
+    "ar": "حدّد موقع البالات وراجع سجلها وتفاصيل التتبع المتاحة.",
+    "fr": "Localisez les balles, consultez leur historique et leurs informations de traçabilité."
+  },
+  {
+    "en": "Containers and loading",
+    "ar": "الحاويات والتحميل",
+    "fr": "Conteneurs et chargement"
+  },
+  {
+    "en": "Understand container records, loading progress and verification.",
+    "ar": "تعرّف على سجلات الحاويات وتقدم التحميل والتحقق.",
+    "fr": "Consultez les dossiers des conteneurs, la progression du chargement et la vérification."
+  },
+  {
+    "en": "Stock allocation and proformas",
+    "ar": "تخصيص المخزون والفواتير الأولية",
+    "fr": "Affectation du stock et factures pro forma"
+  },
+  {
+    "en": "Find stock allocation and understand the customer proforma workflow.",
+    "ar": "تعرّف على تخصيص المخزون وآلية إعداد الفواتير الأولية للعملاء.",
+    "fr": "Découvrez l’affectation des stocks et le processus de facturation pro forma client."
+  },
+  {
+    "en": "Factory sales and invoicing",
+    "ar": "مبيعات المصنع والفوترة",
+    "fr": "Ventes et facturation de l’usine"
+  },
+  {
+    "en": "Follow invoicing from a customer sales record through verification.",
+    "ar": "تابع الفوترة من سجل مبيعات العميل حتى التحقق.",
+    "fr": "Suivez la facturation depuis la vente client jusqu’à sa vérification."
+  },
+  {
+    "en": "Workers, attendance and payroll",
+    "ar": "العمال والحضور والرواتب",
+    "fr": "Personnel, présence et paie"
+  },
+  {
+    "en": "Find worker records, attendance, payroll and benefits.",
+    "ar": "اعثر على سجلات العمال والحضور والرواتب والمزايا.",
+    "fr": "Retrouvez les dossiers du personnel, les présences, la paie et les avantages."
+  },
+  {
+    "en": "Factory accounts and vouchers",
+    "ar": "حسابات المصنع والسندات",
+    "fr": "Comptes et pièces comptables de l’usine"
+  },
+  {
+    "en": "Understand account balances, transactions and financial history.",
+    "ar": "تعرّف على أرصدة الحسابات والمعاملات والسجل المالي.",
+    "fr": "Comprenez les soldes des comptes, les opérations et l’historique financier."
+  },
+  {
+    "en": "Factory analytics",
+    "ar": "تحليلات المصنع",
+    "fr": "Analyses de l’usine"
+  },
+  {
+    "en": "Interpret the dashboards, date filters and financial or production KPIs.",
+    "ar": "افهم لوحات المعلومات ومرشحات التاريخ ومؤشرات الأداء المالي والإنتاجي.",
+    "fr": "Interprétez les tableaux de bord, les filtres de date et les indicateurs financiers ou de production."
+  },
+  {
+    "en": "ERP tracking",
+    "ar": "التتبع في نظام ERP",
+    "fr": "Suivi ERP"
+  },
+  {
+    "en": "Find current tracking information and navigate the ERP sidebar.",
+    "ar": "اعثر على معلومات التتبع الحالية وتنقل عبر القائمة الجانبية لنظام ERP.",
+    "fr": "Retrouvez les informations de suivi et naviguez dans le menu latéral ERP."
+  },
+  {
+    "en": "ERP inventory and stock",
+    "ar": "مخزون نظام ERP",
+    "fr": "Stocks et inventaire ERP"
+  },
+  {
+    "en": "Navigate inventory views, locations and available stock records.",
+    "ar": "تصفح عروض المخزون والمواقع وسجلات المخزون المتاح.",
+    "fr": "Parcourez les vues d’inventaire, les emplacements et les stocks disponibles."
+  },
+  {
+    "en": "Point of sale",
+    "ar": "نقطة البيع",
+    "fr": "Point de vente"
+  },
+  {
+    "en": "See how to find products and review a sale before confirmation.",
+    "ar": "تعرّف على طريقة البحث عن المنتجات ومراجعة عملية البيع قبل تأكيدها.",
+    "fr": "Apprenez à trouver des produits et à vérifier une vente avant de la confirmer."
+  },
+  {
+    "en": "Vouchers and accounting",
+    "ar": "السندات والمحاسبة",
+    "fr": "Pièces comptables et comptabilité"
+  },
+  {
+    "en": "Understand voucher types, balanced entries and audit history.",
+    "ar": "تعرّف على أنواع السندات والقيود المتوازنة وسجل التدقيق.",
+    "fr": "Comprenez les types de pièces, les écritures équilibrées et la piste d’audit."
+  },
+  {
+    "en": "Daybook and transaction history",
+    "ar": "دفتر اليومية وسجل المعاملات",
+    "fr": "Journal et historique des opérations"
+  },
+  {
+    "en": "Search transaction history and understand what has been posted.",
+    "ar": "ابحث في سجل المعاملات وافهم ما تم ترحيله.",
+    "fr": "Recherchez dans l’historique des opérations et consultez les écritures comptabilisées."
+  },
+  {
+    "en": "Sales reports and analytics",
+    "ar": "تقارير المبيعات والتحليلات",
+    "fr": "Rapports de ventes et analyses"
+  },
+  {
+    "en": "Review reporting periods, filters and totals.",
+    "ar": "راجع فترات التقارير والمرشحات والإجماليات.",
+    "fr": "Consultez les périodes de rapport, les filtres et les totaux."
+  },
+  {
+    "en": "Search training guides",
+    "ar": "البحث في أدلة التدريب",
+    "fr": "Rechercher dans les guides de formation"
+  },
+  {
+    "en": "Search pages, workflows, stock, payroll, vouchers...",
+    "ar": "ابحث في الصفحات والإجراءات والمخزون والرواتب والسندات...",
+    "fr": "Rechercher des pages, processus, stocks, paie, pièces comptables..."
+  },
+  {
+    "en": "Training topics",
+    "ar": "مواضيع التدريب",
+    "fr": "Sujets de formation"
+  },
+  {
+    "en": "System knowledge base",
+    "ar": "قاعدة معارف النظام",
+    "fr": "Base de connaissances du système"
+  },
+  {
+    "en": "Help & Training",
+    "ar": "المساعدة والتدريب",
+    "fr": "Aide et formation"
+  },
+  {
+    "en": "Available guides",
+    "ar": "الأدلة المتاحة",
+    "fr": "Guides disponibles"
+  },
+  {
+    "en": "Published real-screen videos",
+    "ar": "فيديوهات الشاشة المنشورة",
+    "fr": "Vidéos d’écran publiées"
+  },
+  {
+    "en": "Safe demonstrations",
+    "ar": "عروض توضيحية آمنة",
+    "fr": "Démonstrations sécurisées"
+  },
+  {
+    "en": "Recordings use disposable training data, not live transactions.",
+    "ar": "تستخدم التسجيلات بيانات تدريب مؤقتة وليس معاملات فعلية.",
+    "fr": "Les enregistrements utilisent des données de test temporaires, jamais des opérations réelles."
+  },
+  {
+    "en": "No guides match this search.",
+    "ar": "لا توجد أدلة تطابق البحث.",
+    "fr": "Aucun guide ne correspond à cette recherche."
+  },
+  {
+    "en": "Real-system video not yet published",
+    "ar": "لم يتم نشر فيديو النظام الفعلي بعد",
+    "fr": "La vidéo du système réel n’est pas encore publiée"
+  },
+  {
+    "en": "Tabs on this page you can open",
+    "ar": "علامات التبويب التي يمكنك فتحها في هذه الصفحة",
+    "fr": "Onglets de cette page que vous pouvez ouvrir"
+  },
+  {
+    "en": "Quick access",
+    "ar": "وصول سريع",
+    "fr": "Accès rapide"
+  },
+  {
+    "en": "This video could not be played here",
+    "ar": "تعذر تشغيل هذا الفيديو هنا",
+    "fr": "Cette vidéo ne peut pas être lue ici"
+  },
+  {
+    "en": "Open the video in a new tab",
+    "ar": "افتح الفيديو في علامة تبويب جديدة",
+    "fr": "Ouvrir la vidéo dans un nouvel onglet"
+  },
+  {
+    "en": "The written guide is available now. A reviewed recording from the safe training environment can be added here.",
+    "ar": "الدليل المكتوب متاح الآن. يمكن إضافة تسجيل تمت مراجعته من بيئة التدريب الآمنة هنا.",
+    "fr": "Le guide écrit est déjà disponible. Une vidéo vérifiée de l’environnement de formation sécurisé pourra être ajoutée ici."
+  },
+  {
+    "en": "Step-by-step instructions",
+    "ar": "تعليمات خطوة بخطوة",
+    "fr": "Instructions étape par étape"
+  },
+  {
+    "en": "Actual training-system screenshot",
+    "ar": "لقطة شاشة من نظام التدريب الفعلي",
+    "fr": "Capture d’écran du système de formation réel"
+  },
+  {
+    "en": "Training media must be captured from a disposable company and approved before being published. No screen recording is currently running from this page.",
+    "ar": "يجب تسجيل مواد التدريب باستخدام شركة اختبار مؤقتة والموافقة عليها قبل النشر. لا يجري تسجيل الشاشة من هذه الصفحة حالياً.",
+    "fr": "Les médias de formation doivent être enregistrés dans une entreprise de test temporaire et approuvés avant publication. Aucun enregistrement d’écran ne s’exécute depuis cette page."
+  },
+  {
+    "en": "Training media not published",
+    "ar": "لم يتم نشر مواد التدريب",
+    "fr": "Média de formation non publié"
+  },
+  {
+    "en": "Training page access is required",
+    "ar": "يلزم إذن الوصول إلى صفحة التدريب",
+    "fr": "L’accès à la page de formation est nécessaire"
+  },
+  {
+    "en": "Training access could not be verified",
+    "ar": "تعذر التحقق من إذن الوصول إلى التدريب",
+    "fr": "Impossible de vérifier l’accès à la formation"
+  },
+  {
+    "en": "Training media storage is not configured",
+    "ar": "لم يتم إعداد تخزين مواد التدريب",
+    "fr": "Le stockage des médias de formation n’est pas configuré"
+  },
+  {
+    "en": "Training media temporarily unavailable",
+    "ar": "مواد التدريب غير متاحة مؤقتاً",
+    "fr": "Média de formation temporairement indisponible"
+  },
+  {
+    "en": "Incomplete daybook response: first page is missing",
+    "ar": "استجابة دفتر اليومية غير مكتملة: الصفحة الأولى مفقودة",
+    "fr": "Réponse du journal incomplète : première page manquante"
+  },
+  {
+    "en": "Incomplete daybook response on page ${page}",
+    "ar": "استجابة دفتر اليومية غير مكتملة في الصفحة ${page}",
+    "fr": "Réponse du journal incomplète à la page ${page}"
+  },
+  {
+    "en": "Daybook changed while loading; refresh to get a consistent list",
+    "ar": "تغيّر دفتر اليومية أثناء التحميل؛ حدّث الصفحة للحصول على قائمة متسقة",
+    "fr": "Le journal a changé pendant le chargement ; actualisez pour obtenir une liste cohérente"
+  },
+  {
+    "en": "No workers or payroll records found for this period.",
+    "ar": "لم يتم العثور على عمال أو سجلات رواتب لهذه الفترة.",
+    "fr": "Aucun employé ni dossier de paie trouvé pour cette période."
+  },
+  {
+    "en": "Correct FX",
+    "ar": "تصحيح إعادة تقييم العملة",
+    "fr": "Corriger la réévaluation de change"
+  },
+  {
+    "en": "Correct FX Revaluation",
+    "ar": "تصحيح إعادة تقييم سعر الصرف",
+    "fr": "Corriger la réévaluation du change"
+  },
+  {
+    "en": "Original voucher date",
+    "ar": "تاريخ السند الأصلي",
+    "fr": "Date de la pièce originale"
+  },
+  {
+    "en": "Correct accounting date",
+    "ar": "تاريخ القيد الصحيح",
+    "fr": "Date comptable correcte"
+  },
+  {
+    "en": "Audit reason",
+    "ar": "سبب التصحيح للتدقيق",
+    "fr": "Motif de correction pour l’audit"
+  },
+  {
+    "en": "Preview correction",
+    "ar": "معاينة التصحيح",
+    "fr": "Aperçu de la correction"
+  },
+  {
+    "en": "Confirm correction",
+    "ar": "تأكيد التصحيح",
+    "fr": "Confirmer la correction"
+  },
+  {
+    "en": "Checking...",
+    "ar": "جارٍ التحقق...",
+    "fr": "Vérification..."
+  },
+  {
+    "en": "Posting...",
+    "ar": "جارٍ الترحيل...",
+    "fr": "Comptabilisation..."
+  },
+  {
+    "en": "Original:",
+    "ar": "الأصلي:",
+    "fr": "Original :"
+  },
+  {
+    "en": "Recalculated:",
+    "ar": "بعد إعادة الحساب:",
+    "fr": "Recalculé :"
+  },
+  {
+    "en": "FX gain/loss:",
+    "ar": "ربح/خسارة فروقات العملة:",
+    "fr": "Gain/perte de change :"
+  },
+  {
+    "en": "No foreign-currency cash will be withdrawn or deposited.",
+    "ar": "لن يتم سحب أو إيداع نقد أجنبي.",
+    "fr": "Aucun retrait ni dépôt en devise étrangère ne sera effectué."
+  },
+  {
+    "en": "The original and reversal stay in the audit trail.",
+    "ar": "سيبقى القيد الأصلي وعكسه في سجل التدقيق.",
+    "fr": "La pièce originale et sa contrepassation restent dans la piste d’audit."
+  },
+  {
+    "en": "Unable to preview FX correction.",
+    "ar": "تعذرت معاينة تصحيح فروقات العملة.",
+    "fr": "Impossible d’afficher l’aperçu de la correction de change."
+  },
+  {
+    "en": "Could not post the correction.",
+    "ar": "تعذر ترحيل التصحيح.",
+    "fr": "Impossible de comptabiliser la correction."
+  },
+  {
+    "en": "FX correction request failed.",
+    "ar": "فشل طلب تصحيح فروقات العملة.",
+    "fr": "La demande de correction de change a échoué."
+  },
+  {
+    "en": "Edit USD adjustments per account",
+    "ar": "تعديل تسويات الدولار لكل حساب",
+    "fr": "Modifier les ajustements en USD par compte"
+  },
+  {
+    "en": "Positive = debit. Negative = credit. These adjust USD book values only, not the actual CFA amount.",
+    "ar": "الموجب مدين والسالب دائن. يتغير الرصيد الدفتري بالدولار فقط وليس مبلغ الفرنك الفعلي.",
+    "fr": "Positif = débit, négatif = crédit. Seule la valeur comptable en USD change, pas le montant réel en CFA."
+  },
+  {
+    "en": "Calculated USD:",
+    "ar": "الدولار المحسوب:",
+    "fr": "USD calculé :"
+  },
+  {
+    "en": "Manual USD adjustments require a documented accounting reason.",
+    "ar": "تتطلب التسويات اليدوية بالدولار سبباً محاسبياً موثقاً.",
+    "fr": "Les ajustements manuels en USD nécessitent un motif comptable documenté."
+  },
+  {
+    "en": "The FX gain/loss entry will be recalculated to balance the journal.",
+    "ar": "سيُعاد احتساب قيد ربح أو خسارة الصرف لموازنة اليومية.",
+    "fr": "Le gain ou la perte de change sera recalculé pour équilibrer l’écriture."
+  },
+  {
+    "en": "Amounts changed. Click Recalculate edited amounts before confirming.",
+    "ar": "تم تغيير المبالغ. اضغط إعادة احتساب المبالغ المعدلة قبل التأكيد.",
+    "fr": "Les montants ont changé. Recalculez les montants modifiés avant de confirmer."
+  },
+  {
+    "en": "Recalculate edited amounts",
+    "ar": "إعادة احتساب المبالغ المعدلة",
+    "fr": "Recalculer les montants modifiés"
+  },
+  {
+    "en": "USD adjustment for",
+    "ar": "تسوية الدولار لحساب",
+    "fr": "Ajustement USD pour"
+  },
+  {
+    "en": "Manual USD FX valuation override:",
+    "ar": "تعديل يدوي لتقييم الصرف بالدولار:",
+    "fr": "Ajustement manuel de valorisation de change en USD :"
+  },
+  {
+    "en": "Update Audit reason to explain why your manually entered USD amounts are correct.",
+    "ar": "حدّث سبب التدقيق لتوضيح سبب صحة المبالغ بالدولار التي أدخلتها يدوياً.",
+    "fr": "Précisez dans le motif d’audit pourquoi les montants USD saisis manuellement sont corrects."
+  },
+  {
+    "en": "Phone and desktop push",
+    "ar": "الإشعارات على الهاتف والكمبيوتر",
+    "fr": "Notifications sur téléphone et ordinateur"
+  },
+  {
+    "en": "Enable",
+    "ar": "تفعيل",
+    "fr": "Activer"
+  },
+  {
+    "en": "Disable",
+    "ar": "تعطيل",
+    "fr": "Désactiver"
+  },
+  {
+    "en": "Disable all devices",
+    "ar": "تعطيل جميع الأجهزة",
+    "fr": "Désactiver tous les appareils"
+  },
+  {
+    "en": "registered device(s)",
+    "ar": "جهاز/أجهزة مسجّلة",
+    "fr": "appareil(s) enregistré(s)"
+  },
+  {
+    "en": "Web Push is not available in this browser or context.",
+    "ar": "الإشعارات الفورية غير متاحة في هذا المتصفح أو السياق.",
+    "fr": "Les notifications push ne sont pas disponibles dans ce navigateur ou ce contexte."
+  },
+  {
+    "en": "On iPhone or iPad, add Dakzo Systems to your Home Screen before enabling push.",
+    "ar": "على iPhone أو iPad، أضف Dakzo Systems إلى الشاشة الرئيسية قبل تفعيل الإشعارات.",
+    "fr": "Sur iPhone ou iPad, ajoutez Dakzo Systems à l’écran d’accueil avant d’activer les notifications."
+  },
+  {
+    "en": "Could not check push settings",
+    "ar": "تعذّر التحقق من إعدادات الإشعارات",
+    "fr": "Impossible de vérifier les paramètres des notifications"
+  },
+  {
+    "en": "Notifications are blocked. Change your browser permission settings to enable them.",
+    "ar": "الإشعارات محظورة. غيّر أذونات المتصفح للسماح بها.",
+    "fr": "Les notifications sont bloquées. Modifiez les autorisations du navigateur pour les activer."
+  },
+  {
+    "en": "The browser did not return a valid subscription",
+    "ar": "لم يُرجع المتصفح اشتراكًا صالحًا",
+    "fr": "Le navigateur n’a pas fourni d’abonnement valide"
+  },
+  {
+    "en": "Could not register this device",
+    "ar": "تعذّر تسجيل هذا الجهاز",
+    "fr": "Impossible d’enregistrer cet appareil"
+  },
+  {
+    "en": "Could not enable notifications",
+    "ar": "تعذّر تفعيل الإشعارات",
+    "fr": "Impossible d’activer les notifications"
+  },
+  {
+    "en": "Could not remove this device from the server",
+    "ar": "تعذّر إزالة هذا الجهاز من الخادم",
+    "fr": "Impossible de retirer cet appareil du serveur"
+  },
+  {
+    "en": "Could not disable notifications",
+    "ar": "تعذّر تعطيل الإشعارات",
+    "fr": "Impossible de désactiver les notifications"
+  },
+  {
+    "en": "Could not disable all devices",
+    "ar": "تعذّر تعطيل جميع الأجهزة",
+    "fr": "Impossible de désactiver tous les appareils"
+  },
+  {
+    "en": "Notification from another company",
+    "ar": "إشعار من شركة أخرى",
+    "fr": "Notification d’une autre société"
+  },
+  {
+    "en": "Switch to that company to view its notifications.",
+    "ar": "انتقل إلى تلك الشركة لعرض إشعاراتها.",
+    "fr": "Passez à cette société pour voir ses notifications."
+  },
+  {
+    "en": "${deviceCount} registered device(s)",
+    "ar": "{0} جهاز/أجهزة مسجّلة",
+    "fr": "{0} appareil(s) enregistré(s)"
+  },
+  {
+    "en": "Bales Finalized",
+    "ar": "تم إنهاء البالات",
+    "fr": "Balles finalisées"
+  },
+  {
+    "en": "Mix Batch Created",
+    "ar": "تم إنشاء خلطة",
+    "fr": "Lot de mélange créé"
+  },
+  {
+    "en": "Mix Batch Completed",
+    "ar": "تم إكمال الخلطة",
+    "fr": "Lot de mélange terminé"
+  },
+  {
+    "en": "Dispatch Trip Created",
+    "ar": "تم إنشاء رحلة تحميل",
+    "fr": "Voyage de chargement créé"
+  },
+  {
+    "en": "Dispatch Trip Closed",
+    "ar": "تم إغلاق رحلة تحميل",
+    "fr": "Voyage de chargement clôturé"
+  },
+  {
+    "en": "Dispatch Trip Reopened",
+    "ar": "تم إعادة فتح رحلة تحميل",
+    "fr": "Voyage de chargement rouvert"
+  },
+  {
+    "en": "Dispatch Trip Posted",
+    "ar": "تم ترحيل رحلة تحميل",
+    "fr": "Voyage de chargement comptabilisé"
+  },
+  {
+    "en": "Dispatch Trip Reversed",
+    "ar": "تم عكس رحلة تحميل",
+    "fr": "Voyage de chargement contrepassé"
+  },
+  {
+    "en": "Attendance Updated",
+    "ar": "تم تحديث الحضور",
+    "fr": "Présence mise à jour"
+  },
+  {
+    "en": "A Factory pressing batch is finalized into stock.",
+    "ar": "تم اعتماد دفعة الكبس في المخزون.",
+    "fr": "Un lot de pressage est intégré au stock."
+  },
+  {
+    "en": "A Factory mix batch is saved.",
+    "ar": "تم حفظ دفعة خلط في المصنع.",
+    "fr": "Un lot de mélange de l'usine est enregistré."
+  },
+  {
+    "en": "A Factory mix batch is finalized.",
+    "ar": "تم إكمال دفعة خلط في المصنع.",
+    "fr": "Un lot de mélange de l'usine est finalisé."
+  },
+  {
+    "en": "A new truck dispatch trip is created.",
+    "ar": "تم إنشاء رحلة شاحنة جديدة.",
+    "fr": "Un nouveau voyage de camion est créé."
+  },
+  {
+    "en": "A Factory trip is closed after scan comparison.",
+    "ar": "تم إغلاق رحلة المصنع بعد مقارنة المسح.",
+    "fr": "Un voyage de l'usine est clôturé après vérification des scans."
+  },
+  {
+    "en": "A supervisor reopens a closed truck trip.",
+    "ar": "أعاد المشرف فتح رحلة شاحنة مغلقة.",
+    "fr": "Un responsable rouvre un voyage de camion clôturé."
+  },
+  {
+    "en": "A signed trip is posted to Factory accounting.",
+    "ar": "تم ترحيل رحلة مؤكدة إلى حسابات المصنع.",
+    "fr": "Un voyage signé est comptabilisé dans l'usine."
+  },
+  {
+    "en": "A posted Factory dispatch trip is reversed.",
+    "ar": "تم عكس رحلة تحميل مرحلة في حسابات المصنع.",
+    "fr": "Un voyage de chargement comptabilisé est contrepassé."
+  },
+  {
+    "en": "Factory worker attendance records are saved.",
+    "ar": "تم حفظ سجلات حضور عمال المصنع.",
+    "fr": "Les présences des ouvriers de l'usine sont enregistrées."
+  },
+  {
+    "en": "Production",
+    "ar": "الإنتاج",
+    "fr": "Production"
+  },
+  {
+    "en": "Dispatch",
+    "ar": "التحميل",
+    "fr": "Expédition"
+  },
+  {
+    "en": "Attendance",
+    "ar": "الحضور",
+    "fr": "Présence"
+  },
+  {
+    "en": "Factory",
+    "ar": "المصنع",
+    "fr": "Usine"
+  },
+  {
+    "en": "Container Offloaded",
+    "ar": "تم تفريغ الحاوية",
+    "fr": "Conteneur déchargé"
+  },
+  {
+    "en": "Payroll Generated",
+    "ar": "تم إنشاء الرواتب",
+    "fr": "Paie générée"
+  },
+  {
+    "en": "A Factory raw-stock container offload is committed.",
+    "ar": "تم اعتماد تفريغ حاوية المواد الخام في المصنع.",
+    "fr": "Le déchargement d'un conteneur de matières premières est validé."
+  },
+  {
+    "en": "A Factory payroll batch is generated and audited.",
+    "ar": "تم إنشاء دفعة رواتب المصنع وتدقيقها.",
+    "fr": "Un lot de paie de l'usine est généré et audité."
+  },
+  {
+    "en": "Payroll",
+    "ar": "الرواتب",
+    "fr": "Paie"
+  },
+  {
+    "en": "Push preferences for this company",
+    "ar": "تفضيلات الإشعارات الفورية لهذه الشركة",
+    "fr": "Préférences de notifications push pour cette société"
+  },
+  {
+    "en": "Loading preferences…",
+    "ar": "جارٍ تحميل التفضيلات…",
+    "fr": "Chargement des préférences…"
+  },
+  {
+    "en": "Could not load push preferences",
+    "ar": "تعذّر تحميل تفضيلات الإشعارات الفورية",
+    "fr": "Impossible de charger les préférences de notifications push"
+  },
+  {
+    "en": "Muting affects push on all your devices for this company only. Alerts still appear in the bell inbox.",
+    "ar": "يسري الكتم على الإشعارات الفورية في جميع أجهزتك لهذه الشركة فقط. وتبقى التنبيهات ظاهرة في صندوق الإشعارات.",
+    "fr": "La désactivation des notifications push s’applique à tous vos appareils pour cette société uniquement. Les alertes restent visibles dans la boîte de réception des notifications."
+  },
+  {
+    "en": "Could not save preferences",
+    "ar": "تعذّر حفظ التفضيلات",
+    "fr": "Impossible d’enregistrer les préférences"
+  },
+  {
+    "en": "Mute all phone and desktop push",
+    "ar": "كتم جميع الإشعارات الفورية على الهاتف والكمبيوتر",
+    "fr": "Désactiver les notifications push sur téléphone et ordinateur"
+  },
+  {
+    "en": "Mute ERP push",
+    "ar": "كتم الإشعارات الفورية لنظام ERP",
+    "fr": "Désactiver les notifications push ERP"
+  },
+  {
+    "en": "Mute Factory push",
+    "ar": "كتم الإشعارات الفورية للمصنع",
+    "fr": "Désactiver les notifications push de l’usine"
+  },
+  {
+    "en": "Notification visibility",
+    "ar": "عرض الإشعارات",
+    "fr": "Affichage des notifications"
+  },
+  {
+    "en": "Unread",
+    "ar": "غير مقروء",
+    "fr": "Non lues"
+  },
+  {
+    "en": "Newer",
+    "ar": "الأحدث",
+    "fr": "Plus récentes"
+  },
+  {
+    "en": "Older",
+    "ar": "الأقدم",
+    "fr": "Plus anciennes"
+  },
+  {
+    "en": "Unable to load notifications",
+    "ar": "تعذّر تحميل الإشعارات",
+    "fr": "Impossible de charger les notifications"
+  },
+  {
+    "en": "Some data could not be loaded",
+    "ar": "تعذّر تحميل بعض البيانات",
+    "fr": "Certaines données n’ont pas pu être chargées"
+  },
+  {
+    "en": "Request failed",
+    "ar": "فشل الطلب",
+    "fr": "Échec de la requête"
+  }
+]

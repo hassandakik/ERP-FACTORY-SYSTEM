@@ -1,0 +1,1 @@
+export { FactorySuppliersDirectory } from "./FactorySuppliersDirectoryView";

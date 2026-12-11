@@ -1,0 +1,166 @@
+import { Card } from "@/components/ui/card";
+import type { InventoryItem, StockGroupSummary } from "./locationInventoryTypes";
+import { locationQuantityTotal } from "./locationItemHeaders";
+import {
+  LocationInventoryItemMobileHeaders,
+  LocationInventoryItemTableHead,
+  type RenderItemColumnHeader,
+} from "./LocationInventoryItemTableHead";
+import { useMobileCardTable } from "@/components/ui/mobile-card-table";
+import { useMemo } from "react";
+import { DirectoryChunks } from "@/components/DirectoryChunks";
+import { InventoryTableRow } from "./InventoryTableRow";
+import { formatNumber } from "@/lib/format/numbers";
+
+interface InventoryTableProps {
+  stockQueryEnabled?: boolean;
+  renderColumnHeader?: RenderItemColumnHeader;
+  filteredLabel?: boolean;
+  filteredStockItems: InventoryItem[];
+  showMovement: boolean;
+  openingInventoryMap: Map<number, number>;
+  selectedRowIndex: number;
+  setSelectedRowIndex: (idx: number) => void;
+  navigate: (path: string) => void;
+  formatAmount: (amt: number) => string;
+  canViewCost: boolean;
+  itemSearchTerm: string;
+  inventory: InventoryItem[];
+  selectedGroup: StockGroupSummary | null;
+}
+
+export function InventoryTable({
+  stockQueryEnabled = false,
+  renderColumnHeader,
+  filteredLabel = false,
+  filteredStockItems,
+  showMovement,
+  openingInventoryMap,
+  selectedRowIndex,
+  setSelectedRowIndex,
+  navigate,
+  formatAmount,
+  canViewCost,
+  itemSearchTerm,
+  inventory,
+  selectedGroup,
+}: InventoryTableProps) {
+  const mobileCards = useMobileCardTable();
+  const colSpan = inventoryColSpan(canViewCost, showMovement);
+  // Footer totals are summed once per data change, in the same order as before.
+  const totals = useMemo(() => {
+    let opening = 0;
+    let closing = 0;
+    let movement = 0;
+    let value = 0;
+    for (const item of filteredStockItems) {
+      const qty = parseFloat(item.quantity || "0");
+      const open = openingInventoryMap.get(item.stockItemId) || 0;
+      opening += open;
+      closing += qty;
+      movement = movement + qty - open;
+      value += qty * parseFloat(item.averageRate || "0");
+    }
+    return { opening, closing, movement, value };
+  }, [filteredStockItems, openingInventoryMap]);
+  const groupItemCount = useMemo(
+    () => (selectedGroup ? inventory.filter((i) => i.stockGroupId === selectedGroup.groupId).length : 0),
+    [inventory, selectedGroup]
+  );
+  const renderRow = (item: InventoryItem, index: number) => (
+    <InventoryTableRow
+      key={item.inventoryId ?? `si-${item.stockItemId}`}
+      item={item}
+      index={index}
+      isSelected={index === selectedRowIndex}
+      showMovement={showMovement}
+      openingInventoryMap={openingInventoryMap}
+      onSelect={setSelectedRowIndex}
+      stockQueryEnabled={stockQueryEnabled}
+      navigate={navigate}
+      formatAmount={formatAmount}
+      canViewCost={canViewCost}
+      exactQuantity={Boolean(renderColumnHeader)}
+    />
+  );
+  return (
+    <Card className="overflow-hidden rounded-2xl border border-violet-200/60 bg-card shadow-sm dark:border-violet-400/20">
+      {mobileCards.cards && renderColumnHeader && <LocationInventoryItemMobileHeaders render={renderColumnHeader} />}
+      <div className="overflow-x-auto">
+        <table {...mobileCards.tableProps} className="w-full border-collapse text-sm sm:min-w-[620px]">
+          <LocationInventoryItemTableHead
+            showMovement={showMovement}
+            canViewCost={canViewCost}
+            renderColumnHeader={renderColumnHeader}
+          />
+          {filteredStockItems.length === 0 ? (
+            <tbody>
+              <tr>
+                <td colSpan={colSpan} className="text-center py-8 text-muted-foreground">
+                  {filteredLabel
+                    ? "No items match these filters"
+                    : itemSearchTerm
+                      ? "No items found matching your search"
+                      : "No items in this group"}
+                </td>
+              </tr>
+            </tbody>
+          ) : (
+            <DirectoryChunks
+              table
+              columns={colSpan}
+              count={filteredStockItems.length}
+              render={(start, end) =>
+                filteredStockItems.slice(start, end).map((item, offset) => renderRow(item, start + offset))
+              }
+            />
+          )}
+          {filteredStockItems.length > 0 && (
+            <tfoot className="border-t-2 border-violet-200/60 bg-violet-50/70 font-semibold dark:border-violet-400/20 dark:bg-violet-950/30">
+              <tr className="h-12">
+                <td className="px-3 font-bold">{filteredLabel ? "Filtered total" : "Total"}</td>
+                <td className="px-3"></td>
+                {showMovement ? (
+                  <>
+                    <td className="px-3 text-end font-mono font-bold text-muted-foreground">
+                      {Math.floor(totals.opening).toLocaleString()} BL
+                    </td>
+                    <td className="px-3 text-end font-mono font-bold">
+                      {Math.floor(totals.closing).toLocaleString()} BL
+                    </td>
+                    <td className="px-3 text-end font-mono font-bold">
+                      {`${totals.movement > 0 ? "+" : ""}${Math.floor(totals.movement).toLocaleString()} BL`}
+                    </td>
+                  </>
+                ) : (
+                  <td className="px-3 text-end font-mono font-bold">
+                    {renderColumnHeader
+                      ? formatNumber(locationQuantityTotal(filteredStockItems), { maximumFractionDigits: 6 })
+                      : Math.floor(totals.closing).toLocaleString()}
+                    <span className="ms-3">BL</span>
+                  </td>
+                )}
+                {canViewCost && (
+                  <>
+                    <td className="px-3"></td>
+                    <td className="px-3 text-end font-mono font-bold">{formatAmount(totals.value)}</td>
+                  </>
+                )}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+      {filteredStockItems.length > 0 && selectedGroup && (
+        <div className="border-t border-border/60 px-4 py-3 text-xs text-muted-foreground">
+          Showing {filteredStockItems.length} of {groupItemCount} items
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Columns in the desktop table: item and category, plus movement and cost columns when shown. */
+function inventoryColSpan(canViewCost: boolean, showMovement: boolean) {
+  return 3 + (showMovement ? 2 : 0) + (canViewCost ? 2 : 0);
+}

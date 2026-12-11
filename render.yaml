@@ -1,0 +1,76 @@
+# Render Blueprint describing the live production resources.
+#
+# Checked against the Render API on 2026-12-09: web service "HMD SYSTEM"
+# (srv-d6kibgtactks739u7vl0, standard plan, 2 GB, oregon) and database
+# "database" (dpg-d75mfh0ule4c73ctksfg-a, PostgreSQL 18, basic_1gb, 15 GB disk).
+# No Render Blueprint syncs this file, so editing it changes nothing live.
+# Before linking one, confirm the names below still match, or Render may create
+# new, separately billed resources.
+#
+# Differences from live that are intentional and need a dashboard change:
+# - autoDeployTrigger: checksPass (tests/render-safe-deploy-gate.test.ts). The
+#   live service still deploys on every commit. Until GitHub Actions runs again
+#   no check will pass, so set the live service to manual deploys instead and
+#   deploy commits that passed the local PR Checks run.
+# - The environment variables below are the intended values; compare them with
+#   the dashboard before relying on them. Memory limits are sized for 2 GB and
+#   pinned by scripts/verify-program6f-export-resource-controls.mjs.
+# See docs/RUNBOOK.md, "What runs in production".
+
+services:
+  - type: web
+    name: HMD SYSTEM
+    runtime: node
+    plan: standard
+    region: oregon
+    buildCommand: npm ci && node build.mjs
+    buildEnvVars:
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=4096"
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.22.2
+      # Standard is a 2 GB service. Keep the JS heap well below the container
+      # ceiling so native buffers, compression, sockets, and exports retain
+      # headroom instead of letting Render be the first OOM protection layer.
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=1280"
+      - key: MEMORY_SOFT_RSS_MB
+        value: "1536"
+      - key: MEMORY_HARD_RSS_MB
+        value: "1792"
+      # Release idle PostgreSQL clients after bursts. Peak capacity remains
+      # adequate for the existing endpoint concurrency guards.
+      - key: PG_POOL_MAX
+        value: "8"
+      - key: PG_POOL_MIN
+        value: "0"
+      - key: PG_IDLE_TIMEOUT_MS
+        value: "30000"
+      - key: PG_SESSION_POOL_MAX
+        value: "2"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: database
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      # The Android and iOS apps call this server from their own origin, so the
+      # session cookie must be SameSite=None (it stays Secure and HttpOnly).
+      # The origin guard and CSRF tokens remain the CSRF protection.
+      - key: CAPACITOR_ENABLED
+        value: "true"
+    healthCheckPath: /api/health/ready
+    autoDeployTrigger: checksPass
+
+databases:
+  - name: database
+    databaseName: erp_db_qscj_64lv_e7rz_8744_2lm3
+    user: erp_user
+    plan: basic-1gb
+    postgresMajorVersion: "18"
+    region: oregon
+    diskSizeGB: 15

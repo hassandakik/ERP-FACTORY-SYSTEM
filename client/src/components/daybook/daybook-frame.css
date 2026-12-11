@@ -1,0 +1,175 @@
+/* Shared Daybook frame (ERP, Factory, Properties and POS Daybooks). No shared page, navigation, or accounting styles are changed. */
+.daybook-premium {
+  --daybook-stroke: rgba(84, 120, 178, 0.2);
+  --daybook-panel: rgba(255, 255, 255, 0.87);
+  --daybook-soft: rgba(244, 248, 255, 0.92);
+  --daybook-table-head: #eaf1fb;
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  background: radial-gradient(ellipse 65% 27% at 84% 3%, rgba(105, 162, 255, 0.09), transparent 70%);
+}
+.dark .daybook-premium {
+  --daybook-stroke: rgba(115, 169, 255, 0.28);
+  --daybook-panel: rgba(20, 21, 43, 0.86);
+  --daybook-soft: rgba(33, 29, 65, 0.75);
+  --daybook-table-head: #292045;
+  background:
+    radial-gradient(ellipse 64% 32% at 85% 3%, rgba(45, 113, 222, 0.2), transparent 74%),
+    radial-gradient(ellipse 65% 35% at 9% 52%, rgba(39, 76, 170, 0.07), transparent 85%);
+}
+.daybook-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 22px 4px;
+  border: 1px solid var(--daybook-stroke);
+  border-radius: 20px;
+  background: linear-gradient(
+    110deg,
+    rgba(239, 245, 255, 0.98),
+    rgba(245, 249, 255, 0.8) 54%,
+    rgba(211, 228, 255, 0.85)
+  );
+  box-shadow: 0 12px 35px -27px rgba(28, 71, 139, 0.42);
+}
+.dark .daybook-hero {
+  background: linear-gradient(112deg, #151427 3%, #171632 48%, #162a4b 100%);
+  box-shadow: 0 14px 38px -23px rgba(67, 129, 228, 0.42);
+}
+.daybook-hero::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  width: 55%;
+  height: 170%;
+  right: -13%;
+  top: -90%;
+  border: 1px solid rgba(105, 161, 252, 0.22);
+  border-radius: 44% 0 0 65%;
+  transform: rotate(-20deg);
+  background: linear-gradient(145deg, rgba(91, 153, 253, 0.16), transparent 70%);
+}
+.daybook-hero::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  width: 45%;
+  height: 2px;
+  right: -3%;
+  top: 14%;
+  transform: rotate(-22deg);
+  background: linear-gradient(90deg, transparent, rgba(100, 159, 255, 0.8), transparent);
+  box-shadow: 0 0 22px rgba(100, 159, 255, 0.45);
+}
+.daybook-hero [data-testid="page-header"] {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  margin-bottom: 0;
+}
+.daybook-hero [data-testid="text-page-title"] {
+  font-size: clamp(1.38rem, 1.8vw, 1.85rem);
+  letter-spacing: -0.035em;
+}
+.daybook-hero [data-testid="page-header"] > div[class*="border-l"] {
+  border-left-color: #5c97f6;
+}
+.daybook-hero [data-testid="text-page-title"] > span:first-child {
+  color: #5593f7;
+}
+.daybook-hero [data-testid="text-page-title"] > span:first-child svg {
+  width: 24px;
+  height: 24px;
+}
+.daybook-hero .daybook-new-voucher {
+  background: linear-gradient(130deg, #5595fb, #2365ce);
+  border: 1px solid rgba(177, 207, 255, 0.46);
+  color: #fff;
+  box-shadow: 0 5px 20px rgba(58, 127, 237, 0.25);
+}
+.daybook-hero .daybook-new-voucher:hover {
+  background: linear-gradient(130deg, #4687ef, #235dba);
+  color: #fff;
+}
+.daybook-hero .daybook-export {
+  background: var(--daybook-soft);
+  border-color: var(--daybook-stroke);
+  color: hsl(var(--foreground));
+}
+.daybook-hero .daybook-export:hover {
+  background: rgba(116, 167, 248, 0.18);
+}
+.daybook-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.daybook-overview--restricted {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.daybook-kpi {
+  --card-accent: #5c97f6;
+  --card-tint: rgba(92, 151, 246, 0.1);
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--daybook-stroke);
+  border-radius: 17px;
+  background: linear-gradient(125deg, var(--card-tint), var(--daybook-panel) 76%);
+  box-shadow: 0 8px 25px -23px var(--card-accent);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+.daybook-kpi:hover {
+  transform: translateY(-2px);
+  border-color: var(--card-accent);
+}
+.daybook-kpi--count {
+  --card-accent: #22c55e;
+  --card-tint: rgba(34, 197, 94, 0.11);
+}
+.daybook-kpi--value {
+  --card-accent: #3b82f6;
+  --card-tint: rgba(59, 130, 246, 0.12);
+}
+.daybook-kpi--active {
+  --card-accent: #5593f7;
+  --card-tint: rgba(85, 147, 247, 0.13);
+}
+.daybook-kpi--optional {
+  --card-accent: #f59e0b;
+  --card-tint: rgba(245, 158, 11, 0.11);
+}
+.daybook-kpi__icon {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 27%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--card-accent) 18%, transparent);
+  color: var(--card-accent);
+}
+.daybook-kpi__label {
+  font-size: 0.78rem;
+  line-height: 1.25;
+  color: hsl(var(--muted-foreground));
+}
+.daybook-kpi__value {
+  font-size: clamp(1.12rem, 1.7vw, 1.58rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.daybook-kpi__caption {
+  font-size: 0.7rem;
+  margin-top: 5px;
+  color: hsl(var(--muted-foreground));
+}

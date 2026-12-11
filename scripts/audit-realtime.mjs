@@ -1,0 +1,137 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { readModuleFamily } from "./lib/readModuleFamily.mjs";
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const phase5Targets = [
+  {
+    path: "client/src/pages/purchaseorderedit/PurchaseOrderEdit.tsx",
+    requiredFreshness: [/staleTime:\s*15000/],
+  },
+  {
+    path: "client/src/pages/vouchers/useVoucherQueries.ts",
+    requiredFreshness: [],
+  },
+  {
+    path: "client/src/pages/factory/factoryworkers/useFactoryWorkersModel.tsx",
+    requiredFreshness: [/staleTime:\s*15000/],
+  },
+  {
+    path: "client/src/pages/factory/factorystockallocationv5/useFactoryStockAllocationV5Model.tsx",
+    requiredFreshness: [/staleTime:\s*15000/, /staleTime:\s*2\s*\*\s*60\s*\*\s*1000/],
+  },
+  {
+    path: "client/src/pages/factory/workers-hub/FactoryAdvancesTab.tsx",
+    requiredFreshness: [/staleTime:\s*60000/, /staleTime:\s*5\s*\*\s*60000/],
+  },
+  {
+    path: "client/src/pages/factory/factoryadvancestab/advances/useAdvancesModel.tsx",
+    requiredFreshness: [/staleTime:\s*15000/],
+  },
+  {
+    path: "client/src/pages/factory/factoryadvancestab/components/RepaymentsView.tsx",
+    requiredFreshness: [/staleTime:\s*60_000/],
+  },
+  {
+    path: "client/src/pages/factory/factoryadvancestab/components/DeductionsView.tsx",
+    requiredFreshness: [/staleTime:\s*60_000/],
+  },
+  {
+    path: "client/src/pages/factory/factorydispatchbatchdetail/FactoryDispatchBatchDetail.tsx",
+    requiredFreshness: [/staleTime:\s*15000/],
+  },
+];
+
+export function auditRealtimeWave3(root = repoRoot) {
+  const errors = [];
+  const readAtRoot = (relativePath) => readModuleFamily(path.join(root, relativePath));
+
+  for (const target of phase5Targets) {
+    const source = readAtRoot(target.path);
+    if (/staleTime\s*:\s*0(?![\d_])/.test(source)) {
+      errors.push(`${target.path}: staleTime: 0 reintroduced`);
+    }
+    for (const required of target.requiredFreshness) {
+      if (!required.test(source)) {
+        errors.push(`${target.path}: expected reviewed non-zero freshness policy is missing (${required})`);
+      }
+    }
+  }
+
+  const netPositionPath = "server/helpers/calculateNetPositionAsOf.ts";
+  const netPosition = readAtRoot(netPositionPath);
+  const standardNetPositionPath = "server/services/accounting/erpNetPositionClassifier.ts";
+  const standardNetPosition = readAtRoot(standardNetPositionPath);
+  const ledgerBalancesPath = "server/services/accounting/balances/netPositionLedgerBalances.ts";
+  const ledgerBalances = readAtRoot(ledgerBalancesPath);
+  // Wave 10 (one balance engine) and audit 3.8: customers, suppliers,
+  // employees and now the ledger accounts come from the engine, whose grouped
+  // SQL aggregate is checked below; the account rules are netPositionRules.ts.
+  const requiredSqlContracts = [
+    /loadNetPositionLedgerBalances\(companyId, toDate\)/,
+    /erpNetPositionPartyOptions\("historical", toDate, isSupplierPartner\)/,
+    /classifyErpNetPosition\(\{[\s\S]*?report: "historical"/,
+  ];
+  if (!/loadBalanceRows\(executor, \{ companyId, asOf, kind: "ledger" \}\)/.test(ledgerBalances)) {
+    errors.push(`${ledgerBalancesPath}: ledger balances must come from the balance engine`);
+  }
+
+  for (const required of requiredSqlContracts) {
+    if (!required.test(netPosition)) {
+      errors.push(`${netPositionPath}: SQL aggregation contract is missing (${required})`);
+    }
+  }
+
+  // Verify the actual opted-in service as well as the retained historical fallback.
+  for (const required of [
+    /selectErpNetPositionAccounts\(/,
+    /classifyOptionsFor\(/,
+    /ledgerCarriesStock\(companyId, toDate\)/,
+    /readRetailNetPositionStock\(/,
+    /classifyNetPositionAccounts\(\s*retailStock \? accountsForClassify\.filter/,
+    /classifyEquityAccounts\(companyAccounts, accountBalances\)/,
+  ]) {
+    if (!required.test(standardNetPosition)) {
+      errors.push(standardNetPositionPath + ": shared Net Position contract is missing (" + required + ")");
+    }
+  }
+
+  const enginePath = "server/services/accounting/balances/ledgerBalanceEngine.ts";
+  const engine = readAtRoot(enginePath);
+  for (const required of [/GROUP BY a\.kind, a\.target_id/, /v\.company_id = \$\{companyId\} AND v\.deleted_at IS NULL AND v\.optional = false/]) {
+    if (!required.test(engine)) {
+      errors.push(`${enginePath}: SQL aggregation contract is missing (${required})`);
+    }
+  }
+
+  const forbiddenLegacyPatterns = [
+    /getVoucherEntries\(/,
+    /getAllVoucherEntries\(/,
+    /const\s+allEntries\s*=.*voucher/i,
+  ];
+  for (const forbidden of forbiddenLegacyPatterns) {
+    for (const [file, source] of [[netPositionPath, netPosition], [standardNetPositionPath, standardNetPosition]]) {
+      if (forbidden.test(source)) {
+        errors.push(`${file}: legacy full-entry Node aggregation returned (${forbidden})`);
+      }
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    phase5Targets: phase5Targets.map((target) => target.path),
+    phase6Target: netPositionPath,
+  };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = auditRealtimeWave3();
+  if (!result.ok) {
+    console.error(result.errors.join("\n"));
+    process.exitCode = 1;
+  } else {
+    console.log(`Wave 3 audit passed: ${result.phase5Targets.length} query surfaces + SQL net-position aggregation.`);
+  }
+}

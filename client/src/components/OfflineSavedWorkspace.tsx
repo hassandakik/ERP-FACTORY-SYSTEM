@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { db, type OfflineColdStartTicket } from "@/lib/db";
 import { getOfflineReadGrant } from "@/lib/offline/offlineReadCacheFindColdStartTicket";
 import { openColdStartTicket, parseVerifiedIdentityResponses } from "@/lib/offline/saveVerifiedOfflineReadBatchHelpers";
 import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secureSnapshotVault";
-import { enterOfflineSavedWorkspace } from "@/lib/offline/coldStartState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -107,7 +106,6 @@ async function openWorkspace(ticket: OfflineColdStartTicket, passphrase: string)
 /** Isolated read-only viewer: never mounts authenticated ERP providers, never
  * changes the server session and never sends business requests. */
 export function OfflineSavedWorkspace() {
-  useLayoutEffect(enterOfflineSavedWorkspace, []);
   const generation = useRef(0);
   const [tickets, setTickets] = useState<OfflineColdStartTicket[]>([]);
   const [selected, setSelected] = useState("");
@@ -117,7 +115,6 @@ export function OfflineSavedWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [now, setNow] = useState(Date.now);
   useEffect(() => {
     let active = true;
     const clear = () => {
@@ -136,9 +133,7 @@ export function OfflineSavedWorkspace() {
       })
       .catch(() => {});
     const timer = window.setInterval(() => {
-      const current = Date.now();
-      setNow(current);
-      setWorkspace((value) => (value && value.expiresAt > current ? value : null));
+      setWorkspace((value) => (value && value.expiresAt > Date.now() ? { ...value } : null));
     }, 1000);
     const onStorage = (event: StorageEvent) => {
       if (
@@ -202,7 +197,7 @@ export function OfflineSavedWorkspace() {
   const read = workspace?.reads[index];
   let rows: Record<string, unknown>[] = [];
   let raw = "";
-  if (read && read.expiresAt > Math.max(now, Date.now())) {
+  if (read && read.expiresAt > Date.now()) {
     try {
       const value = JSON.parse(read.body);
       const list = Array.isArray(value) ? value : Array.isArray(value?.data) ? value.data : null;

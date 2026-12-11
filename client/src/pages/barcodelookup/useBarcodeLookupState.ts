@@ -1,0 +1,83 @@
+// Extracted from ./useBarcodeLookupModel.tsx
+import { useAdminOverride } from "@/hooks/use-admin-override";
+import { useBarcodeLookupUiState } from "./useBarcodeLookupUiState";
+import { useBarcodeLookupApi } from "./useBarcodeLookupApi";
+
+export function useBarcodeLookupState() {
+  const uiState = useBarcodeLookupUiState();
+  const {
+    searchMode,
+    setSearchMode,
+    searchValue,
+    setSearchValue,
+    articleResult,
+    setArticleResult,
+    referenceResult,
+    setReferenceResult,
+    showDeleteDialog,
+    setShowDeleteDialog,
+    showRestoreDeletedDialog,
+    setShowRestoreDeletedDialog,
+    restoreReason,
+    setRestoreReason,
+    showChangeProductDialog,
+    setShowChangeProductDialog,
+    changeProductSearch,
+    setChangeProductSearch,
+    selectedNewProductId,
+    setSelectedNewProductId,
+    showReturnToStockDialog,
+    setShowReturnToStockDialog,
+    showSwapDialog,
+    setShowSwapDialog,
+    swapRef,
+    setSwapRef,
+    swapPreview,
+    setSwapPreview,
+    weightEditBale,
+    setWeightEditBale,
+    toast,
+    recordChanges,
+  } = uiState;
+  const api = useBarcodeLookupApi();
+  const { queryClient, modeApiRequest } = api;
+  const { wrapAdminAction, AdminDialog } = useAdminOverride();
+  return {
+    searchMode,
+    setSearchMode,
+    searchValue,
+    setSearchValue,
+    articleResult,
+    setArticleResult,
+    referenceResult,
+    setReferenceResult,
+    showDeleteDialog,
+    setShowDeleteDialog,
+    showRestoreDeletedDialog,
+    setShowRestoreDeletedDialog,
+    restoreReason,
+    setRestoreReason,
+    showChangeProductDialog,
+    setShowChangeProductDialog,
+    changeProductSearch,
+    setChangeProductSearch,
+    selectedNewProductId,
+    setSelectedNewProductId,
+    showReturnToStockDialog,
+    setShowReturnToStockDialog,
+    showSwapDialog,
+    setShowSwapDialog,
+    swapRef,
+    setSwapRef,
+    swapPreview,
+    setSwapPreview,
+    weightEditBale,
+    setWeightEditBale,
+    toast,
+    recordChanges,
+    queryClient,
+    modeApiRequest,
+    wrapAdminAction,
+    AdminDialog,
+  };
+}

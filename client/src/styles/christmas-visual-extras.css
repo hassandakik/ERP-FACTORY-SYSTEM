@@ -1,0 +1,208 @@
+/*
+ * Premium seasonal accents: lightweight HTML/CSS only, no image downloads.
+ * Decorative layers cannot block business controls, except the deliberate
+ * miniature gift and collapse buttons. Print and scanners have priority.
+ */
+.christmas-countdown-chip {
+  position: absolute;
+  top: 1px;
+  inset-inline-end: 12px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 3px;
+  min-height: 18px;
+  max-width: 140px;
+  border: 1px solid var(--christmas-e8b65b-a520);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  background: linear-gradient(115deg, var(--christmas-6c2031-a950), var(--christmas-8c2d40-a910));
+  box-shadow:
+    0 2px 10px var(--christmas-70262d-a220),
+    inset 0 -1px var(--christmas-fff6d7-a120);
+  color: var(--christmas-fff0c7);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.christmas-countdown-chip svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+@media (max-width: 950px) {
+  .christmas-countdown-chip {
+    top: 1px;
+    inset-inline-end: 5px;
+    font-size: 9px;
+    min-height: 15px;
+    padding: 1px 5px;
+  }
+  .christmas-countdown-chip svg {
+    width: 10px;
+    height: 10px;
+  }
+}
+@media (max-width: 640px) {
+  .christmas-countdown-chip {
+    display: none;
+  }
+}
+
+.christmas-gift-surprise {
+  position: fixed;
+  z-index: 43;
+  top: 45%;
+  right: 15px;
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--christmas-fbd68e-a800);
+  border-radius: 15px;
+  background: radial-gradient(
+    circle at 30% 22%,
+    var(--christmas-fa8a7d),
+    var(--christmas-bb284a) 68%,
+    var(--christmas-76213f)
+  );
+  color: var(--christmas-ffe9a8);
+  box-shadow:
+    0 0 0 5px var(--christmas-da9959-a090),
+    0 6px 20px var(--christmas-7e2f25-a260),
+    inset 0 1px var(--christmas-fffbec-a250);
+  cursor: pointer;
+  animation:
+    christmas-gift-arrive 0.8s ease-out both,
+    christmas-gift-float 3.8s ease-in-out 0.8s infinite;
+}
+.christmas-gift-surprise:hover {
+  filter: brightness(1.13);
+}
+.christmas-gift-surprise:focus-visible {
+  outline: 3px solid var(--christmas-eec06f);
+  outline-offset: 4px;
+}
+.christmas-gift-surprise > svg:first-child {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.8;
+}
+.christmas-gift-sparkle {
+  position: absolute;
+  top: -11px;
+  right: -7px;
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 0 5px var(--christmas-ffe6a1));
+  animation: christmas-gift-twinkle 1.9s alternate infinite;
+}
+.christmas-gift-message {
+  position: fixed;
+  right: 12px;
+  top: 47%;
+  z-index: 43;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 13px 16px;
+  border: 1px solid var(--christmas-e4b75f-a600);
+  border-radius: 13px;
+  color: var(--christmas-fff0c5);
+  background: linear-gradient(120deg, var(--christmas-521d54), var(--christmas-1d4754));
+  box-shadow: 0 8px 24px var(--christmas-1f213d-a300);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  animation: christmas-gift-arrive 0.3s ease-out both;
+}
+.christmas-gift-message svg {
+  width: 18px;
+  height: 18px;
+  color: var(--christmas-f4d67b);
+  flex: none;
+}
+@keyframes christmas-gift-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes christmas-gift-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes christmas-gift-twinkle {
+  from {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.christmas-ambient-corner {
+  position: fixed;
+  right: 79px;
+  bottom: 12px;
+  z-index: 34;
+  width: 142px;
+  height: 115px;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 5px 13px var(--christmas-0c1825-a200));
+}
+.christmas-ambient-control {
+  position: absolute;
+  right: 0;
+  top: 3px;
+  z-index: 2;
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--christmas-e5c57b-a600);
+  border-radius: 9px;
+  background: var(--christmas-1e2b43-a870);
+  color: var(--christmas-f4d99b);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.christmas-ambient-control svg {
+  width: 12px;
+  height: 12px;
+}
+.christmas-ambient-control:focus-visible {
+  outline: 2px solid var(--christmas-cda863);
+  outline-offset: 2px;
+}
+.christmas-ambient-art {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.christmas-ambient-tree {
+  position: absolute;
+  bottom: 9px;
+  left: 4px;
+  width: 84px;
+  height: 94px;
+}

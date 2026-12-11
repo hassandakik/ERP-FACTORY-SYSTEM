@@ -1,0 +1,231 @@
+import { getErrorDetails } from "@shared/errorUtils";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/PageHeader";
+import { DataTable } from "@/components/ui/data-table";
+import { apiRequest } from "@/lib/queryClient";
+import { Loader2, AlertTriangle, CheckCircle2, ScanSearch, Wrench, Undo2, Building2, Link2Off } from "lucide-react";
+import { IssueBadge, MONTHS, ModuleBadge, fmt, useBalanceRepairState } from "./useBalanceRepairState";
+import { BalanceRepairMissingEntriesCard } from "./BalanceRepairMissingEntriesCard";
+import { BalanceRepairDepositMismatchesCard } from "./BalanceRepairDepositMismatchesCard";
+
+// ── Main ───────────────────────────────────────────────────────────────────
+export default function BalanceRepair() {
+  const { applied, applyFixes, phase, runScan, scan, setApplied, setPhase, setScan, setUndoRun, undoRun, toast } =
+    useBalanceRepairState();
+
+  async function undoFixes() {
+    if (!undoRun) return;
+    setPhase("undoing");
+    try {
+      const res = await apiRequest("POST", "/api/admin/repair-balances/undo", {
+        repairRunId: undoRun.repairRunId,
+        snapshot: undoRun.snapshot,
+      });
+      if (!res.ok) {
+        const e = await res.json();
+        throw new Error(e.message);
+      }
+      setUndoRun(null);
+      setApplied(null);
+      setScan(null);
+      setPhase("idle");
+      toast({ title: "Undo complete", description: "All changes have been reverted." });
+    } catch (e) {
+      toast({ title: "Undo failed", description: getErrorDetails(e).message, variant: "destructive" });
+      setPhase("applied");
+    }
+  }
+
+  const busy = ["scanning", "applying", "undoing"].includes(phase);
+  const total = scan?.totalDiscrepancies ?? 0;
+
+  return (
+    <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-6">
+      <PageHeader
+        title="Balance Repair Tool"
+        subtitle="Scans rent ledger amounts, voucher entries, inter-company transfer integrity, and deposit flags. Fixes drift with full undo support."
+      />
+
+      <Alert>
+        <AlertTriangle className="h-4 w-4" />
+        <AlertDescription>
+          This tool checks four areas for the current company: <strong>rent ledger paid amounts</strong>,{" "}
+          <strong>missing debit/credit entries on rent vouchers</strong>,{" "}
+          <strong>orphaned inter-company transfer sides</strong>, and <strong>tenant guarantee deposit flags</strong>.
+          Scan first to preview, then apply to fix.
+        </AlertDescription>
+      </Alert>
+
+      {/* Actions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Run Repair Audit</CardTitle>
+          <CardDescription>
+            Scan first to preview all issues, then apply fixes in one click. An undo snapshot is saved automatically.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-3">
+          <Button variant="outline" onClick={runScan} disabled={busy} data-testid="button-scan-balances">
+            {phase === "scanning" ? (
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
+            ) : (
+              <ScanSearch className="me-2 h-4 w-4" />
+            )}
+            Scan for Issues
+          </Button>
+          {phase === "scanned" && total > 0 && (
+            <Button onClick={applyFixes} disabled={busy} data-testid="button-apply-fixes">
+              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Wrench className="me-2 h-4 w-4" />}
+              Apply {total} Fix{total !== 1 ? "es" : ""}
+            </Button>
+          )}
+          {phase === "applied" && undoRun && (
+            <Button variant="outline" onClick={undoFixes} disabled={busy} data-testid="button-undo-repair">
+              {busy ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo2 className="me-2 h-4 w-4" />}
+              Undo Repair
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Applied summary */}
+      {phase === "applied" && applied && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-success-soft-foreground" />
+              Repair Applied
+            </CardTitle>
+            <CardDescription>
+              {applied.ledger} ledger row{applied.ledger !== 1 ? "s" : ""} &middot; {applied.vouchers} voucher
+              {applied.vouchers !== 1 ? "s" : ""} re-posted &middot; {applied.orphans} orphaned transfer
+              {applied.orphans !== 1 ? "s" : ""} cleaned &middot; {applied.deposits} deposit flag
+              {applied.deposits !== 1 ? "s" : ""} fixed. Click <strong>Undo Repair</strong> to revert all changes.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      )}
+
+      {/* All clear */}
+      {phase === "scanned" && scan && total === 0 && (
+        <Card>
+          <CardContent className="flex items-center gap-3 py-6">
+            <CheckCircle2 className="h-6 w-6 text-success-soft-foreground shrink-0" />
+            <p className="text-sm">All checks passed. No discrepancies detected.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Section 1: Ledger drift */}
+      {phase === "scanned" && scan && scan.ledgerDrifts.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="h-5 w-5" />
+              Rent Ledger Drift
+              <Badge variant="destructive" className="ms-1">
+                {scan.ledgerDrifts.length}
+              </Badge>
+            </CardTitle>
+            <CardDescription>
+              The stored paid amount on these monthly rows doesn't match the sum of actual payment records. Fix will
+              update the stored amount to match.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DataTable
+              columns={[
+                { id: "module", header: "Module", cell: (d) => <ModuleBadge module={d.module} /> },
+                { id: "tenant", header: "Tenant", className: "font-medium", cell: (d) => d.tenantName },
+                { id: "unit", header: "Unit", className: "text-muted-foreground", cell: (d) => d.unitLabel },
+                { id: "period", header: "Period", cell: (d) => `${MONTHS[d.month - 1]} ${d.year}` },
+                {
+                  id: "stored",
+                  header: "Stored Paid",
+                  align: "end",
+                  className: "text-muted-foreground font-mono",
+                  cell: (d) => fmt(d.storedPaid),
+                },
+                {
+                  id: "actual",
+                  header: "Actual Paid",
+                  align: "end",
+                  className: "font-mono",
+                  cell: (d) => fmt(d.computedPaid),
+                },
+                {
+                  id: "drift",
+                  header: "Drift",
+                  align: "end",
+                  cell: (d) => <Badge variant="destructive">{fmt(d.diff)}</Badge>,
+                },
+              ]}
+              rows={scan.ledgerDrifts}
+              rowKey={(d) => d.id}
+              rowProps={(d) => ({ "data-testid": `row-ledger-drift-${d.id}` })}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Section 2: Missing voucher entries */}
+      {phase === "scanned" && scan && scan.voucherEntryMissing.length > 0 && (
+        <BalanceRepairMissingEntriesCard scan={scan} />
+      )}
+
+      {/* Section 3: Orphaned transfer sides */}
+      {phase === "scanned" && scan && scan.orphanedTransfers.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Link2Off className="h-5 w-5" />
+              Orphaned Transfer Sides
+              <Badge variant="destructive" className="ms-1">
+                {scan.orphanedTransfers.length}
+              </Badge>
+            </CardTitle>
+            <CardDescription>
+              These inter-company transfers have one side that is missing or deleted while the other side still exists.
+              Fix will delete the orphaned side and remove the broken transfer link.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DataTable
+              columns={[
+                { id: "from", header: "From", className: "font-medium", cell: (d) => d.fromCompanyName },
+                { id: "to", header: "To", className: "font-medium", cell: (d) => d.toCompanyName },
+                {
+                  id: "description",
+                  header: "Description",
+                  className: "text-muted-foreground text-sm max-w-xs truncate",
+                  cell: (d) => d.description || "—",
+                },
+                { id: "date", header: "Date", className: "text-muted-foreground", cell: (d) => d.transferDate },
+                { id: "amount", header: "Amount", align: "end", className: "font-mono", cell: (d) => fmt(d.amount) },
+                {
+                  id: "side",
+                  header: "Broken Side",
+                  cell: (d) => (
+                    <Badge variant="outline">{d.orphanedSide === "FROM" ? "Source side" : "Destination side"}</Badge>
+                  ),
+                },
+                { id: "issue", header: "Issue", cell: (d) => <IssueBadge issue={d.issue} /> },
+              ]}
+              rows={scan.orphanedTransfers}
+              rowKey={(d) => d.transferId}
+              rowProps={(d) => ({ "data-testid": `row-orphan-${d.transferId}` })}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Section 4: Deposit flag mismatches */}
+      {phase === "scanned" && scan && scan.depositFlagMismatches.length > 0 && (
+        <BalanceRepairDepositMismatchesCard scan={scan} />
+      )}
+    </div>
+  );
+}

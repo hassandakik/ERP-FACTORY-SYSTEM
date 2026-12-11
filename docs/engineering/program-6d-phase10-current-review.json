@@ -1,0 +1,299 @@
+{
+  "program": "6D",
+  "baselineHead": "106479b6578f22c1c75a98ee83cd6d82e36a0f8b",
+  "reviewedAt": "2026-11-17",
+  "groups": {
+    "intentional-full-read": [
+      "P6D-81e43acd03f8",
+      "P6D-3608d5680047",
+      "P6D-d61f04590b78",
+      "P6D-ff2c401f19e9",
+      "P6D-725f914465c8",
+      "P6D-234522823ed5",
+      "P6D-1b0b7c5e32bd",
+      "P6D-835e9eff3030",
+      "P6D-8373b84893c1",
+      "P6D-d8d1774a57f8",
+      "P6D-346fcbce7f9d",
+      "P6D-f507232f5dad",
+      "P6D-2001624a33d8",
+      "P6D-5e5047f839a5",
+      "P6D-36f3569ba947",
+      "P6D-98ea4f3331a1",
+      "P6D-b6c301064961",
+      "P6D-0a9751a5bdb8",
+      "P6D-820293fa16a4",
+      "P6D-e6ef2060e8d4",
+      "P6D-8317f979c568",
+      "P6D-94b68aadd1d9",
+      "P6D-e59fa1721518",
+      "P6D-8c8612fdad54",
+      "P6D-58c4e5ee98a9",
+      "P6D-1fba9de5f758",
+      "P6D-b8af50a7ae90",
+      "P6D-99c867a5450d",
+      "P6D-b8717ee21044",
+      "P6D-aacbb7a00103",
+      "P6D-623dc1472cde",
+      "P6D-1ade815b789f",
+      "P6D-dbda61534813",
+      "P6D-7a9e808ab772",
+      "P6D-f97590b26b58",
+      "P6D-b20041c1af7c",
+      "P6D-c81281a36667",
+      "P6D-d757768c1e37",
+      "P6D-b0e82ba3798a",
+      "P6D-aec9b343fe5b",
+      "P6D-90a642395870",
+      "P6D-ef4e27097540"
+    ],
+    "transaction-order-dependency": [
+      "P6D-97f84dd925c0",
+      "P6D-c6b04e6a3e9e",
+      "P6D-55aca13936ea",
+      "P6D-a91e65a92662",
+      "P6D-0b8ba7822a7a",
+      "P6D-22ccfd0a3b3b",
+      "P6D-05bcd39a872c",
+      "P6D-a21ccd39df2e",
+      "P6D-1b41ae4a5f57",
+      "P6D-3e8a01f3f9c8",
+      "P6D-e668fc111b0e",
+      "P6D-aa274f31bc21",
+      "P6D-eaa80e7e0b0d",
+      "P6D-b9a504af8363",
+      "P6D-5c6743a7d2c4",
+      "P6D-f6027b563329",
+      "P6D-fd6978675a9e",
+      "P6D-e2c2ec09a46e",
+      "P6D-cc3d35901092",
+      "P6D-394c8eb86c50",
+      "P6D-98cd92f9233d",
+      "P6D-a9d7d04a8f3b",
+      "P6D-c8efef8699c8",
+      "P6D-a6eaa9bf4364",
+      "P6D-937c13ec7021",
+      "P6D-72bbf06abbf7",
+      "P6D-76f816c12a18",
+      "P6D-e36cd780a120",
+      "P6D-1a567f58e457",
+      "P6D-0e0b77211576",
+      "P6D-f96badb95233",
+      "P6D-7830b70593f6",
+      "P6D-e26e452e0831",
+      "P6D-d19e83dc39d7",
+      "P6D-032a9625476b",
+      "P6D-c2bbeb5dc1b6",
+      "P6D-fced65b2818d",
+      "P6D-b68143061a7a",
+      "P6D-aab3c01c4da3",
+      "P6D-4fccd3f5f680",
+      "P6D-18b436687b2f",
+      "P6D-c451eb148b8a",
+      "P6D-1fe40f003410",
+      "P6D-bede2fe7735a",
+      "P6D-1cf5df810376",
+      "P6D-a716af5d0601",
+      "P6D-427ad3d6aa90",
+      "P6D-9bd71e47a908",
+      "P6D-e16abc524a5e",
+      "P6D-391dd7a95a35",
+      "P6D-8de11d7fbf13",
+      "P6D-d41c6b3dca08",
+      "P6D-0673336f0684",
+      "P6D-90da45405edb"
+    ],
+    "false-positive": [
+      "P6D-94dd2f11ecdd",
+      "P6D-4608added166",
+      "P6D-cf45b6072874",
+      "P6D-6aa109d58497",
+      "P6D-23b86646da36",
+      "P6D-ed18a60f4aef",
+      "P6D-1192f1439892",
+      "P6D-0bc7c45e1399",
+      "P6D-ca6660515907",
+      "P6D-380117296687",
+      "P6D-5872c012152b",
+      "P6D-82a18c3edca2",
+      "P6D-aa451c1313d1",
+      "P6D-524738b13679",
+      "P6D-0a4ba0bf5ae4",
+      "P6D-d60ad46e2768",
+      "P6D-49058141465d",
+      "P6D-e8d4bb609a1c",
+      "P6D-03f81373add5",
+      "P6D-b3a0cf84dc0f",
+      "P6D-17c4f06edec9"
+    ]
+  },
+  "reviewEvidence": {
+    "P6D-e26e452e0831": {
+      "rationale": "The supplier-return commit serializes and validates each selected offload item under one transaction; it locks source rows in sorted offload-item ID order before any stock or voucher mutation.",
+      "orderingDependency": "At most 1000 distinct input offload IDs (enforced by the route) are processed in ascending order using SELECT FOR UPDATE OF coi. Keeping locks in deterministic order prevents concurrent returns from consuming the same original offload and reduces deadlock risk; an unordered bulk prefetch would change these locking guarantees."
+    },
+    "P6D-d19e83dc39d7": {
+      "rationale": "The supplier-return commit locks the distinct inventory demand keys before creating the return batch or posting stock/vouchers; these are correctness locks, not read-side per-item enrichment.",
+      "orderingDependency": "Inventory demand is deduplicated and sorted by (locationId, stockItemId), then each row is SELECTed FOR UPDATE in deterministic order. Concurrent return commits must serialize overlapping inventory keys consistently; any bulk replacement must explicitly preserve the same lock order."
+    },
+    "P6D-032a9625476b": {
+      "rationale": "Monthly rent accrual evidence is read inside the posting transaction for each due payment allocation to decide whether an existing live payable can be settled or a recognition voucher must be created.",
+      "orderingDependency": "Each ledgerRowId is checked against the same company, contract, year and month, including the live accrual voucher and credited liability, before posting a month-specific journal. Reordering or stale prefetch could misclassify an already accrued/prepaid month and double-recognize expense."
+    },
+    "P6D-c2bbeb5dc1b6": {
+      "rationale": "A due prepaid rental month needs its posted pre-billing payment sum checked against that month's expected and paid amounts immediately before the same transaction recognizes expense and payable.",
+      "orderingDependency": "The SUM only runs for the allocated ledgerRowId when the earlier evidence finds no live accrual but a prepaid month requiring recognition. A mismatch aborts the posting; this check must remain causally before postAccrualPassTx, with the same transaction snapshot."
+    },
+    "P6D-d60ad46e2768": {
+      "rationale": "The FX valuation scanner reports a looped read, but the loop iterates a fixed maximum of two account-table descriptors, never over journal entries or user-provided record collections.",
+      "falsePositiveReason": "kinds is one ledger_accounts descriptor for ledger mode, or bank_accounts plus at most one linked ledger_accounts descriptor for bank mode. The resulting at-most-two keyed lookups are not an unbounded N+1 query pattern."
+    },
+    "P6D-49058141465d": {
+      "rationale": "Startup warning schema verification iterates six hard-coded metadata column specs in a read-only transaction, not application rows, requests, or tenant data.",
+      "falsePositiveReason": "SUPPLIER_SYNC_COLUMNS is a six-element module constant and each query checks information_schema.columns for a fixed (table,column) pair. This is a bounded schema-metadata verification path, not a growing per-record data query."
+    },
+    "P6D-e8d4bb609a1c": {
+      "rationale": "The flagged loop in server/startup/warmupDb.ts is a three-attempt startup retry around one SELECT 1 connectivity probe; it returns on the first success and never iterates over records.",
+      "falsePositiveReason": "At most three sequential SELECT 1 calls, separated by a 3 second back-off, run once at boot to open the pool; there is no per-row query and no collection to batch."
+    },
+    "P6D-b68143061a7a": {
+      "rationale": "The flagged statements in server/services/accounting/fxRevaluationPosting.ts are the advisory lock and the revaluation-sequence recheck that open the preflight and posting transactions of the unrealized FX revaluation. The enclosing loop is a three-attempt optimistic retry for one company, not an iteration over records.",
+      "orderingDependency": "The company advisory lock must be taken first and the sequence re-read under it inside each transaction so a concurrent revaluation is detected before posting; hoisting or batching these reads out of the transaction would let two revaluations post over the same balances."
+    },
+    "P6D-aab3c01c4da3": {
+      "rationale": "The flagged statements in server/services/accounting/fxRevaluationPosting.ts are the advisory lock and the revaluation-sequence recheck that open the preflight and posting transactions of the unrealized FX revaluation. The enclosing loop is a three-attempt optimistic retry for one company, not an iteration over records.",
+      "orderingDependency": "The company advisory lock must be taken first and the sequence re-read under it inside each transaction so a concurrent revaluation is detected before posting; hoisting or batching these reads out of the transaction would let two revaluations post over the same balances."
+    },
+    "P6D-4fccd3f5f680": {
+      "rationale": "The flagged statements in server/services/accounting/fxRevaluationPosting.ts are the advisory lock and the revaluation-sequence recheck that open the preflight and posting transactions of the unrealized FX revaluation. The enclosing loop is a three-attempt optimistic retry for one company, not an iteration over records.",
+      "orderingDependency": "The company advisory lock must be taken first and the sequence re-read under it inside each transaction so a concurrent revaluation is detected before posting; hoisting or batching these reads out of the transaction would let two revaluations post over the same balances."
+    },
+    "P6D-18b436687b2f": {
+      "rationale": "The flagged statements in server/services/accounting/fxRevaluationPosting.ts are the advisory lock and the revaluation-sequence recheck that open the preflight and posting transactions of the unrealized FX revaluation. The enclosing loop is a three-attempt optimistic retry for one company, not an iteration over records.",
+      "orderingDependency": "The company advisory lock must be taken first and the sequence re-read under it inside each transaction so a concurrent revaluation is detected before posting; hoisting or batching these reads out of the transaction would let two revaluations post over the same balances."
+    },
+    "P6D-1ade815b789f": {
+      "rationale": "The Factory edge replay checks each row an offline PC request wrote, inside the one transaction that replays that request. factory_edge_row_json reads one row of a table named per write, so rows of different tables cannot share one query.",
+      "boundingEvidence": "Bounded by the writes recorded for a single PC request (one form submission), not by table size; only update/delete writes are checked and duplicates are skipped."
+    },
+    "P6D-dbda61534813": {
+      "rationale": "The Factory edge replay checks each row an offline PC request wrote, inside the one transaction that replays that request. The stored digest lookup pairs with the row read just above it for the same write.",
+      "boundingEvidence": "Bounded by the same per-request write list as the row read; at most one indexed lookup per distinct written row."
+    },
+    "P6D-7a9e808ab772": {
+      "rationale": "Before replaying, the edge records the serial position of each table the PC inserted into, so rows the replay creates can be filed afterwards.",
+      "boundingEvidence": "One call per distinct table inserted into by a single request, typically one to three tables."
+    },
+    "P6D-f97590b26b58": {
+      "rationale": "After replaying, the edge reads the rows inserted since the recorded serial position for each table and files them against the PC ids.",
+      "boundingEvidence": "One call per distinct table inserted into by a single request, matching the position reads before the replay."
+    },
+    "P6D-b20041c1af7c": {
+      "rationale": "verify() reads back each row an applied request filed, through the per-table row function, to confirm the replay persisted.",
+      "boundingEvidence": "Bounded by the rows filed for one operation id in factory_edge_pc_record_map, i.e. the rows one request created."
+    },
+    "P6D-c81281a36667": {
+      "rationale": "uniqueTargetLocationCode probes candidate codes in order and returns the first free one; each probe depends on the previous one being taken.",
+      "boundingEvidence": "At most 100 attempts by the loop bound, and normally one: only a code collision on the target company advances the suffix."
+    },
+    "P6D-c451eb148b8a": {
+      "rationale": "The balance-repair undo restores each retired voucher under its recorded number inside one transaction, refusing cleanly when the number was reused.",
+      "orderingDependency": "Each number check must run after the previous voucher in the run was restored, because restoring a voucher reclaims its number; a single prefetch before the loop would miss numbers taken by earlier restores in the same undo."
+    },
+    "P6D-03f81373add5": {
+      "reviewedAt": "2026-11-24",
+      "rationale": "The flagged db.transaction call in notificationService.ts opens one recipient write transaction and returns a newly inserted inbox ID or null. The same transaction inserts the inbox row and its initial device-delivery outbox rows; only a committed new ID wakes the worker. This is not a standalone read-side enrichment call.",
+      "falsePositiveReason": "The detector examines 520 characters after the await and attributes the nested advisory-lock SELECT to the transaction wrapper, treating this write loop as read-only. The classification preserves the real per-recipient database work and makes no constant-time or throughput claim. A recipient failure rolls back that recipient inbox/outbox unit; earlier committed recipients are not rolled back.",
+      "verification": [
+        "tests/notification-foundation.test.ts: rolls back the inbox write on outbox insertion failure and permits a retry",
+        "Independent source comparison: notificationService.ts is identical at ce9ec6aaf and merged 13923e7b; activity and company memberships are loaded before recipient processing."
+      ]
+    },
+    "P6D-1fe40f003410": {
+      "reviewedAt": "2026-11-24",
+      "rationale": "The advisory transaction lock serializes delivery attempts with the same company, recipient, event type, entity type/id and stable idempotency key. It protects the duplicate check and the subsequent inbox/outbox write inside that recipient transaction.",
+      "orderingDependency": "Acquire this lock before the stable-key lookup or the five-minute unkeyed duplicate check and keep it through insertion/commit. The migration0016 unique index covers only non-null idempotency keys, so it cannot prevent simultaneous unkeyed edits from both observing absence and inserting. Hoisting the check or lock outside its transaction would remove this protection. This evidence does not require a global fan-out transaction or assert that all recipient processing is unoptimizable.",
+      "verification": [
+        "tests/notification-foundation.test.ts: serializes concurrent unkeyed deliveries for the same recipient and entity; observes two distinct blocked PostgreSQL sessions before releasing the lock and verifies one inbox row",
+        "migrations/0016_notification_foundation.sql: notifications_company_recipient_idempotency_uidx is partial WHERE idempotency_key IS NOT NULL"
+      ]
+    },
+    "P6D-bede2fe7735a": {
+      "rationale": "Factory edge replay locks each row the PC changed (factory_edge_lock_row_json) inside the replay transaction before comparing it with the PC's view.",
+      "orderingDependency": "Rows are locked in the PC's write order and deduplicated; a bulk prefetch would read unlocked rows and could let a concurrent writer change a row between the conflict check and the replay."
+    },
+    "P6D-1cf5df810376": {
+      "rationale": "The stored digest for a PC-written row is read immediately after that row is locked so the conflict decision compares the locked cloud row with the digest the last replay left.",
+      "orderingDependency": "The digest read must follow the row lock in the same transaction; prefetching digests before the locks could compare against a digest a concurrent replay is about to overwrite."
+    },
+    "P6D-a716af5d0601": {
+      "rationale": "The serial position of every table the PC inserted into is captured once per table before the live route is replayed, bounded by the distinct tables in one request.",
+      "orderingDependency": "Positions must be read before the replay runs on the pinned transaction so the rows the replay creates can be identified afterwards; moving or merging the reads would misattribute inserted rows."
+    },
+    "P6D-427ad3d6aa90": {
+      "rationale": "After the replay, rows inserted since each captured serial position are read per table to file cloud IDs against the PC's local IDs.",
+      "orderingDependency": "This read must run after the replay inside the same transaction and per captured position; it is bounded by the distinct tables of one request and cannot be hoisted before the replay."
+    },
+    "P6D-d757768c1e37": {
+      "rationale": "Read-back verification checks that each row filed for one operation still exists, using a key point lookup per filed record.",
+      "maximumRows": 1000,
+      "boundingEvidence": "Records are filtered by a single operation_id and company; one replayed request files at most a handful of rows, each checked by primary key."
+    },
+    "P6D-b0e82ba3798a": {
+      "rationale": "Reference checks for a single stock item edit validate at most one referenced row (location, category or stock group) by id and company.",
+      "maximumRows": 3,
+      "boundingEvidence": "The checks array holds at most one entry per change; each query is a primary-key existence check scoped to the company."
+    },
+    "P6D-aec9b343fe5b": {
+      "rationale": "Stock item creation validates up to three fixed references (stock group, category, grade) by id and company.",
+      "maximumRows": 3,
+      "boundingEvidence": "The loop iterates a fixed three-element list and each query is a primary-key existence check scoped to the company."
+    },
+    "P6D-90a642395870": {
+      "rationale": "HADI remittance replay detection reads the voucher entries of the voucher an idempotency marker points to, once per posting role.",
+      "maximumRows": 4,
+      "boundingEvidence": "The loop runs over exactly two roles (golden_coast and hadi); each read is keyed by one voucher id and must hold two entries."
+    },
+    "P6D-ef4e27097540": {
+      "rationale": "The SP write guard loads the latest migration cutover per company on a cache miss; results are cached for three seconds.",
+      "maximumRows": 10,
+      "boundingEvidence": "companyIds come from one request (source and target company ids) and each query is ORDER BY id DESC LIMIT 1 on the cutover table."
+    },
+    "P6D-b3a0cf84dc0f": {
+      "rationale": "Sales report ZMW amounts already batch: voucher ids are processed in chunks of 200 and sales items are loaded with one inArray query per chunk.",
+      "falsePositiveReason": "The loop is the batching loop itself (offset += 200); there is no per-row query, so further batching would not remove a repeated fetch."
+    },
+    "P6D-9bd71e47a908": {
+      "rationale": "The HADI rental unlink takes one advisory transaction lock per reviewed contract before locking contracts, ledger rows and payments FOR UPDATE.",
+      "orderingDependency": "Advisory locks are taken over a fixed list of five contract ids in a set order shared with payment allocation; merging or reordering them would change lock order and risk deadlocks."
+    },
+    "P6D-17c4f06edec9": {
+      "rationale": "Recomputing ledger paid totals issues one UPDATE ... WITH remaining AS (SELECT SUM) per affected ledger row inside the payment deletion transaction.",
+      "falsePositiveReason": "Each statement is a mutation of one ledger row from its own payments, not a repeated application-data load; the ledger row set is the payments being deleted."
+    },
+    "P6D-e16abc524a5e": {
+      "rationale": "Retail supplier purchase cost correction locks each legacy adjustment journal's entries FOR UPDATE after asserting the voucher is editable.",
+      "orderingDependency": "Each journal is checked editable and then its entries are locked in journal order within the correction transaction; a bulk prefetch would read entries before the editability check and without the row locks."
+    },
+    "P6D-391dd7a95a35": {
+      "rationale": "Verifying reversed POS sales reads each sale's row inside the purchase correction transaction that already holds the variant and inventory locks.",
+      "orderingDependency": "The function documents that sale and voucher locks must not be taken in reverse order; reads are per sale in the order movements were grouped, and each failed check aborts the correction before any further reads."
+    },
+    "P6D-8de11d7fbf13": {
+      "rationale": "Per sale, the correction checks there is no POS return for that sale before trusting the cancellation.",
+      "orderingDependency": "Runs after the sale-status check for the same sale inside the correction transaction; a failed check aborts before later reads, and prefetching all sales would change the documented lock-order behavior."
+    },
+    "P6D-d41c6b3dca08": {
+      "rationale": "Per sale, the correction loads the sale's line items to confirm nothing was returned and that stock movements pair with the affected items.",
+      "orderingDependency": "The item read depends on the sale and return checks for the same sale and runs in the correction transaction that holds the variant locks; reordering would weaken the documented lock-order guarantee."
+    },
+    "P6D-0673336f0684": {
+      "rationale": "Per sale, the correction loads the sale's payments to prove they were fully reversed.",
+      "orderingDependency": "Payment verification follows the item checks for the same sale in the correction transaction; each check aborts the correction on failure, and the read order follows the documented lock order."
+    },
+    "P6D-90da45405edb": {
+      "rationale": "Per sale, the correction loads the cancellation stock operations for that sale once accounting verification proves it was canceled.",
+      "orderingDependency": "The read depends on the accounting mode resolved for the same sale and only runs when it is 'canceled'; it cannot be prefetched before that verification without reading operations for sales that do not qualify."
+    }
+  }
+}

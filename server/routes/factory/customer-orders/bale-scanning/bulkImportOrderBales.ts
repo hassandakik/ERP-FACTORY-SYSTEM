@@ -1,0 +1,230 @@
+// Extracted from ./bulk-import.ts
+import type { Request, Response } from "express";
+import { db } from "../../../../db";
+import { recalculateOrderTotals } from "../../helpers/_helpers";
+import { normalizeLoadingArticleCode } from "./proformaScanPolicy";
+import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
+import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
+import { evaluateProformaArticleCapacity } from "../proformaCapacityEnforcement";
+import { factoryBales, customerProformaLines, customerOrders, customerOrderBales } from "@shared/schema";
+import { eq, and, sql } from "drizzle-orm";
+import { resultRows, firstRow } from "../../../../lib/queryResult";
+import { resolveScannedBalePrice, type ScannedBaleProformaPrice } from "./scannedBalePrice";
+import { bulkImportStep } from "./bulkImportStep";
+import { operationalLocationAllowed } from "@shared/factoryOperationalLocation";
+
+export async function bulkImportOrderBales(req: Request, res: Response) {
+  const bulkImportCounters = await bulkImportStep({ req, res });
+  if (bulkImportCounters.done) return { done: true as const, value: bulkImportCounters.value };
+  const {
+    hasRefNumbers,
+    locationPolicy,
+    refNumbersRaw,
+    order,
+    companyId,
+    orderId,
+    alreadyAddedBaleIds,
+    allProducts,
+    ignoreProforma,
+    parsedLocationId,
+    scannerName,
+    notFoundRefs,
+    items,
+    notFound,
+  } = bulkImportCounters;
+
+  // ── REF-NUMBER / REF-CODE MODE ──────────────────────────────────────────
+  if (hasRefNumbers) {
+    const refNumbers = refNumbersRaw as string[];
+    for (const rawRef of refNumbers) {
+      const refNum = String(rawRef).trim();
+      if (!refNum) continue;
+
+      // Per-refNum tx: lock the bale with SELECT FOR UPDATE, then insert
+      // the join row + flip status atomically. Two concurrent bulk-imports
+      // referencing the same physical bale will block at the lock; only
+      // one will see status='IN_STOCK', the other will skip.
+      const refResult = await db.transaction(async (tx) => {
+        // Proforma lock first, then the order row, then the bale row —
+        // the ordering every capacity-changing writer follows, so an import
+        // racing a scan or a finalization waits rather than measuring
+        // capacity mid-write.
+        if (order.proformaIdUsed) {
+          await acquireProformaCapacityTransactionLock(tx, {
+            companyId,
+            proformaId: order.proformaIdUsed,
+          });
+        }
+
+        const [currentOrder] = await tx
+          .select({ status: customerOrders.status, deletedAt: customerOrders.deletedAt })
+          .from(customerOrders)
+          .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
+          .for("update");
+        if (
+          !currentOrder ||
+          currentOrder.deletedAt ||
+          !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)
+        ) {
+          return { kind: "notFound" as const };
+        }
+
+        // Try referenceNumber first, then fall back to baleCode
+        let [bale] = await tx
+          .select()
+          .from(factoryBales)
+          .where(
+            and(
+              eq(factoryBales.companyId, companyId),
+              eq(factoryBales.referenceNumber, refNum),
+              locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
+              eq(factoryBales.status, "IN_STOCK")
+            )
+          )
+          .for("update");
+
+        if (!bale) {
+          [bale] = await tx
+            .select()
+            .from(factoryBales)
+            .where(
+              and(
+                eq(factoryBales.companyId, companyId),
+                eq(factoryBales.baleCode, refNum),
+                locationPolicy.restricted ? eq(factoryBales.erpLocationId, parsedLocationId) : undefined,
+                eq(factoryBales.status, "IN_STOCK")
+              )
+            )
+            .for("update");
+        }
+
+        if (!bale || !operationalLocationAllowed(locationPolicy, bale.erpLocationId)) return { kind: "notFound" as const };
+        if (alreadyAddedBaleIds.has(bale.id)) return { kind: "skipDuplicate" as const };
+
+        const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
+        const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
+        if (order.proformaIdUsed && !ignoreProforma) {
+          const capacity = await getProformaCapacitySnapshot(tx, {
+            companyId,
+            proformaId: order.proformaIdUsed,
+            currentOrderId: orderId,
+          });
+          if (!capacity || !evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading").allowed) {
+            return { kind: "notFound" as const };
+          }
+        }
+
+        // Universal cross-order duplicate check: block if this bale is already in any other
+        // active (non-CANCELLED) order regardless of V5/non-V5 type.
+        const bulkCrossOrderCheck = await tx.execute(
+          sql`SELECT cob.order_id FROM customer_order_bales cob
+                  JOIN customer_orders co ON co.id = cob.order_id
+                  WHERE cob.bale_id = ${bale.id}
+                    AND co.status != 'CANCELLED'
+                    AND co.company_id = ${companyId}
+                    AND co.deleted_at IS NULL
+                    AND cob.order_id != ${orderId}
+                  LIMIT 1`
+        );
+        const bulkCrossOrderRow = firstRow(bulkCrossOrderCheck);
+        if (bulkCrossOrderRow) return { kind: "notFound" as const };
+
+        let proformaPrice: ScannedBaleProformaPrice | null = null;
+        if (order.proformaIdUsed) {
+          const [pl] = await tx
+            .select()
+            .from(customerProformaLines)
+            .where(
+              and(
+                eq(customerProformaLines.proformaId, order.proformaIdUsed),
+                sql`LOWER(TRIM(${customerProformaLines.articleCode})) = ${normalizeLoadingArticleCode(effectiveArticleCode)}`
+              )
+            );
+          proformaPrice = pl ?? null;
+        }
+        let containerPrice: string | undefined;
+        if (order.proformaIdUsed && effectiveArticleCode) {
+          const extra = resultRows<{ price: string }>(
+            await tx.execute(sql`
+                SELECT price_per_bale::text AS price
+                FROM customer_order_extra_expected_lines
+                WHERE company_id = ${companyId} AND order_id = ${orderId}
+                  AND UPPER(TRIM(article_code)) = UPPER(TRIM(${effectiveArticleCode}))
+                LIMIT 1
+              `)
+          )[0];
+          // Container-local agreed price wins over the reusable proforma.
+          containerPrice = extra?.price;
+        }
+
+        const baleProductForName1 = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
+        const priceUsed = resolveScannedBalePrice({
+          weightKg: bale.weightKg,
+          containerPrice,
+          proformaPrice,
+          sellingPrice: baleProductForName1?.sellingPrice,
+        });
+
+        await tx.insert(customerOrderBales).values({
+          orderId,
+          baleId: bale.id,
+          baleReference: bale.referenceNumber,
+          locationId: bale.erpLocationId ?? parsedLocationId,
+          weight: bale.weightKg,
+          articleCode: effectiveArticleCode || bale.articleCode,
+          baleName: baleProductForName1?.name || bale.productName || effectiveArticleCode || bale.baleCode,
+          priceUsed,
+          scannedBy: scannerName,
+        });
+
+        // V5 guard: proformaIdUsed IS NOT NULL
+        // V5 bales remain IN_STOCK during loading — only legacy V2/V3 orders set RESERVED_FOR_ORDER.
+        if (!order.proformaIdUsed) {
+          await tx
+            .update(factoryBales)
+            .set({ status: "RESERVED_FOR_ORDER", updatedAt: new Date() })
+            .where(eq(factoryBales.id, bale.id));
+        }
+
+        return { kind: "added" as const, baleId: bale.id };
+      });
+
+      if (refResult.kind === "notFound") {
+        notFoundRefs.push(refNum);
+        continue;
+      }
+      if (refResult.kind === "skipDuplicate") continue;
+      alreadyAddedBaleIds.add(refResult.baleId);
+      bulkImportCounters.totalAdded++;
+    }
+
+    await recalculateOrderTotals(db, orderId);
+    const updatedBales = await db.select().from(customerOrderBales).where(eq(customerOrderBales.orderId, orderId));
+    const [updatedOrder] = await db.select().from(customerOrders).where(eq(customerOrders.id, orderId));
+    return {
+      done: true as const,
+      value: res.json({
+        added: bulkImportCounters.totalAdded,
+        notFound: [],
+        notFoundRefs,
+        order: updatedOrder,
+        bales: updatedBales,
+      }),
+    };
+  }
+  return {
+    done: false as const,
+    bulkImportCounters,
+    order,
+    companyId,
+    orderId,
+    alreadyAddedBaleIds,
+    allProducts,
+    ignoreProforma,
+    parsedLocationId,
+    scannerName,
+    items,
+    notFound,
+  };
+}
+

@@ -1,0 +1,229 @@
+import {
+  pgTable,
+  text,
+  varchar,
+  serial,
+  integer,
+  decimal,
+  date,
+  boolean,
+  timestamp,
+  index,
+  jsonb,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+import { companyRateValueSchema, companyRateDateSchema } from "../companyRatePolicy";
+
+export const companies = pgTable("companies", {
+  id: serial("id").primaryKey(),
+  code: varchar("code", { length: 50 }).notNull().unique(),
+  name: text("name").notNull(),
+  companyType: text("company_type").notNull().default("erp"),
+  parentCompanyId: integer("parent_company_id"),
+  active: boolean("active").notNull().default(true),
+  baseCurrency: varchar("base_currency", { length: 10 }).default("USD"),
+  displayCurrency: varchar("display_currency", { length: 10 }),
+  rentalBillingDefault: text("rental_billing_default").notNull().default("ANNIVERSARY"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  transferWaGroupChatId: text("transfer_wa_group_chat_id"),
+});
+
+export const insertCompanySchema = createInsertSchema(companies)
+  .omit({
+    id: true,
+    createdAt: true,
+  })
+  .extend({
+    code: z.string().min(1, "Code is required"),
+    name: z.string().min(1, "Name is required"),
+    companyType: z.enum(["erp", "factory", "factory_v2", "properties", "supplier_partner", "retail"]).default("erp"),
+    parentCompanyId: z.number().nullable().optional(),
+    baseCurrency: z.string().optional(),
+    displayCurrency: z.string().optional(),
+    rentalBillingDefault: z.enum(["ANNIVERSARY", "CALENDAR_MONTH"]).optional(),
+  });
+
+export type InsertCompany = z.infer<typeof insertCompanySchema>;
+export type Company = typeof companies.$inferSelect;
+
+export const exchangeRates = pgTable(
+  "exchange_rates",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id").notNull(),
+    fromCurrency: varchar("from_currency", { length: 10 }).notNull(),
+    toCurrency: varchar("to_currency", { length: 10 }).notNull(),
+    rate: decimal("rate", { precision: 20, scale: 6 }).notNull(),
+    effectiveDate: date("effective_date").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    companyIdx: index("exchange_rates_company_idx").on(t.companyId),
+    companyDatePairUnique: uniqueIndex("exchange_rates_company_date_pair_unique").on(
+      t.companyId,
+      t.effectiveDate,
+      t.fromCurrency,
+      t.toCurrency
+    ),
+  })
+);
+
+export const insertExchangeRateSchema = createInsertSchema(exchangeRates)
+  .omit({
+    id: true,
+    createdAt: true,
+  })
+  .extend({
+    companyId: z.number().min(1, "Company is required"),
+    fromCurrency: z.string().min(1, "From currency is required"),
+    toCurrency: z.string().min(1, "To currency is required"),
+    rate: companyRateValueSchema,
+    effectiveDate: companyRateDateSchema,
+  });
+
+export type InsertExchangeRate = z.infer<typeof insertExchangeRateSchema>;
+export type ExchangeRate = typeof exchangeRates.$inferSelect;
+
+export const locations = pgTable(
+  "locations",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id").notNull(),
+    code: varchar("code", { length: 50 }).notNull().unique(),
+    name: text("name").notNull(),
+    city: text("city"),
+    state: text("state"),
+    country: text("country"),
+    active: boolean("active").notNull().default(true),
+    deletedAt: timestamp("deleted_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    whatsappGroupChatId: text("whatsapp_group_chat_id"),
+    transferWaGroupChatId: text("transfer_wa_group_chat_id"),
+    supplierPartnerPayableDeductionPerQty: decimal("supplier_partner_payable_deduction_per_qty", {
+      precision: 20,
+      scale: 4,
+    })
+      .notNull()
+      .default("0"),
+  },
+  (t) => ({
+    companyIdx: index("locations_company_idx").on(t.companyId),
+    masterBaleScopeUnique: uniqueIndex("locations_master_bale_scope_uidx").on(t.companyId, t.id),
+  })
+);
+
+export const insertLocationSchema = createInsertSchema(locations)
+  .omit({
+    id: true,
+    createdAt: true,
+  })
+  .extend({
+    companyId: z.number().min(1, "Company is required"),
+    code: z.string().optional(),
+    name: z.string().min(1, "Name is required"),
+    city: z.string().optional(),
+    state: z.string().optional(),
+    country: z.string().optional(),
+  });
+
+export type InsertLocation = z.infer<typeof insertLocationSchema>;
+export type Location = typeof locations.$inferSelect;
+
+export const auditLog = pgTable("audit_log", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  username: text("username").notNull(),
+  companyId: integer("company_id"),
+  action: text("action").notNull(),
+  tableName: text("table_name").notNull(),
+  recordId: integer("record_id"),
+  recordIdentifier: text("record_identifier"),
+  changes: jsonb("changes"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Phase 21 (A), AT6: filled from the request settings by the audit_log
+  // BEFORE INSERT trigger when the insert leaves them empty.
+  requestId: text("request_id"),
+  ip: text("ip"),
+  /** sha256 of the session id, never the id. */
+  sessionId: text("session_id"),
+  reason: text("reason"),
+  // AT5: hash chain, computed by the same trigger (verifyAuditLogChain).
+  prevHash: text("prev_hash"),
+  rowHash: text("row_hash"),
+});
+
+export type AuditLog = typeof auditLog.$inferSelect;
+
+export const companySettings = pgTable("company_settings", {
+  id: serial("id").primaryKey(),
+  companyId: integer("company_id").notNull().unique(),
+  logoUrl: text("logo_url"),
+  logoFileName: text("logo_file_name"),
+  logoUpdatedAt: timestamp("logo_updated_at"),
+  invoiceFooter: text("invoice_footer"),
+  parentCreditAccountId: integer("parent_credit_account_id"),
+  netPositionAdjustment: decimal("net_position_adjustment", { precision: 15, scale: 2 }).default("0"),
+  posExcelImportEnabled: boolean("pos_excel_import_enabled").default(false),
+  timezone: text("timezone"),
+  spPosPayableAccountId: integer("sp_pos_payable_account_id"),
+  spPosProfitAccountId: integer("sp_pos_profit_account_id"),
+  spPosProfitBaselineDate: date("sp_pos_profit_baseline_date"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertCompanySettingsSchema = createInsertSchema(companySettings)
+  .omit({
+    id: true,
+    createdAt: true,
+    updatedAt: true,
+  })
+  .extend({
+    companyId: z.number().min(1, "Company is required"),
+    logoUrl: z.string().optional(),
+    logoFileName: z.string().optional(),
+    invoiceFooter: z.string().optional(),
+    parentCreditAccountId: z.number().nullable().optional(),
+    netPositionAdjustment: z.string().optional(),
+    posExcelImportEnabled: z.boolean().optional(),
+    timezone: z.string().optional(),
+    spPosPayableAccountId: z.number().nullable().optional(),
+    spPosProfitAccountId: z.number().nullable().optional(),
+    spPosProfitBaselineDate: z.string().nullable().optional(),
+  });
+
+export type InsertCompanySettings = z.infer<typeof insertCompanySettingsSchema>;
+export type CompanySettings = typeof companySettings.$inferSelect;
+
+export const systemSettings = pgTable("system_settings", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 100 }).notNull().unique(),
+  value: text("value"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertSystemSettingSchema = createInsertSchema(systemSettings)
+  .omit({
+    id: true,
+    updatedAt: true,
+  })
+  .extend({
+    key: z.string().min(1, "Key is required"),
+    value: z.string().optional(),
+  });
+
+export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
+export type SystemSetting = typeof systemSettings.$inferSelect;
+
+// ERP page-feature constants live in a schema-free module so client code
+// (sidebar, route guards) can use them without pulling the Drizzle schema
+// into the browser bundle. Re-exported here for existing importers.
+export {
+  FEATURE_KEYS,
+  FEATURE_PAGE_INFO,
+  FEATURE_ROUTES,
+  ROUTE_TO_FEATURE,
+  type FeatureKey,
+} from "../erpFeatureCatalog";

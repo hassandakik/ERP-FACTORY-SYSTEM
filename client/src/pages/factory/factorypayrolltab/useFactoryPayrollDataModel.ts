@@ -1,0 +1,280 @@
+// Extracted from ./useFactoryPayroll.tsx: state, queries and mutations for useFactoryPayroll.
+import { useMemo } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import type { PayrollGroup, PreviewWorkerRow } from "./types";
+import { useFactoryPayrollState } from "./useFactoryPayrollState";
+import { API } from "@/lib/api/endpoints";
+
+export function useFactoryPayrollDataModel() {
+  const factoryPayrollState = useFactoryPayrollState();
+  const {
+    formatDisplayDate,
+    toast,
+    recordChanges,
+    runOpen,
+    setRunOpen,
+    payOpen,
+    setPayOpen,
+    payTargetId,
+    setPayTargetId,
+    payCashAccountId,
+    setPayCashAccountId,
+    payPaymentDate,
+    setPayPaymentDate,
+    selectedIds,
+    setSelectedIds,
+    bulkPayOpen,
+    setBulkPayOpen,
+    bulkCashAccountId,
+    setBulkCashAccountId,
+    bulkPaymentDate,
+    setBulkPaymentDate,
+    deleteTargetId,
+    setDeleteTargetId,
+    undoTargetId,
+    setUndoTargetId,
+    deleteBatchGroup,
+    setDeleteBatchGroup,
+    showCompletedBatches,
+    setShowCompletedBatches,
+    projectionPeriod,
+    setProjectionPeriod,
+    repairOpen,
+    setRepairOpen,
+    repairResult,
+    setRepairResult,
+    fixAcctOpen,
+    setFixAcctOpen,
+    fixAcctTargetId,
+    setFixAcctTargetId,
+    fixAcctCashId,
+    setFixAcctCashId,
+    expandedGroups,
+    setExpandedGroups,
+    paidPayrollIds,
+    setPaidPayrollIds,
+    printSummaryOpen,
+    setPrintSummaryOpen,
+    _now,
+    _pad,
+    _lastDayLocal,
+    _lastDayOfMonth,
+    _periodStartLocal,
+    runForm,
+    setRunForm,
+    previewOpen,
+    setPreviewOpen,
+    previewRows,
+    setPreviewRows,
+    advanceOverrides,
+    setAdvanceOverrides,
+    transportOverrides,
+    setTransportOverrides,
+    expandedAdvanceWorkers,
+    setExpandedAdvanceWorkers,
+    attendanceDetail,
+    setAttendanceDetail,
+    currentUser,
+    isDeveloper,
+    payrolls,
+    isLoading,
+    workers,
+    cashAccounts,
+    activeWorkers,
+    projDates,
+    projectionTotal,
+    projectionFetching,
+  } = factoryPayrollState;
+
+  // Group payrolls by period
+  const payrollGroups = useMemo((): PayrollGroup[] => {
+    const map = new Map<string, PayrollGroup>();
+    for (const p of payrolls || []) {
+      const key = `${p.periodStart}|${p.periodEnd}`;
+      if (!map.has(key)) {
+        map.set(key, { key, periodStart: p.periodStart, periodEnd: p.periodEnd, records: [] });
+      }
+      map.get(key)!.records.push(p);
+    }
+    return Array.from(map.values());
+  }, [payrolls]);
+
+  const toggleGroup = (key: string) => {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const previewMutation = useMutation({
+    mutationFn: async () => {
+      const body: {
+        periodStart: string;
+        periodEnd: string;
+        bonusPerWorker: string;
+        workerIds?: number[];
+        daysCount?: string;
+      } = {
+        periodStart: runForm.periodStart,
+        periodEnd: runForm.periodEnd,
+        bonusPerWorker: runForm.bonusPerWorker,
+      };
+      if (!runForm.targetAll) body.workerIds = runForm.pickedWorkerIds;
+      if (runForm.daysCount) body.daysCount = runForm.daysCount;
+      const res = await apiRequest("POST", "/api/factory/payrolls/preview", body);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to load preview");
+      return data as PreviewWorkerRow[];
+    },
+    onSuccess: (data) => {
+      setPreviewRows(data);
+      // Initialize overrides: default to full advance balance for each worker
+      const overrides: Record<number, string> = {};
+      const tOverrides: Record<number, string> = {};
+      for (const row of data) {
+        overrides[row.id] = row.totalAdvanceBalance.toFixed(2);
+        tOverrides[row.id] = row.transportMonthly.toFixed(2);
+      }
+      setAdvanceOverrides(overrides);
+      setTransportOverrides(tOverrides);
+      setExpandedAdvanceWorkers(new Set());
+      setPreviewOpen(true);
+    },
+    onError: (err: Error) => {
+      if (err?._handledGlobally) return;
+      toast({ title: "Preview failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const generateMutation = useMutation({
+    mutationFn: async () => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      // Convert advanceOverrides to numeric values keyed by workerId string
+      const numericOverrides: Record<string, number> = {};
+      for (const [wid, amt] of Object.entries(advanceOverrides)) {
+        numericOverrides[wid] = parseFloat(amt) || 0;
+      }
+      const numericTransportOverrides: Record<string, number> = {};
+      for (const [wid, amt] of Object.entries(transportOverrides)) {
+        numericTransportOverrides[wid] = parseFloat(amt) || 0;
+      }
+      const body: Record<string, unknown> = {
+        periodStart: runForm.periodStart,
+        periodEnd: runForm.periodEnd,
+        bonusPerWorker: runForm.bonusPerWorker,
+        notes: runForm.notes,
+        cashAccountId: runForm.cashAccountId || undefined,
+        advanceOverrides: numericOverrides,
+        transportOverrides: numericTransportOverrides,
+      };
+      if (!runForm.targetAll) body.workerIds = runForm.pickedWorkerIds;
+      if (runForm.daysCount) body.daysCount = runForm.daysCount;
+      const res = await apiRequest("POST", "/api/factory/payrolls/generate-bulk", body);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to generate payroll");
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
+      toast({ title: "Payroll generated", description: `${data.created} records created` });
+      setRunOpen(false);
+      setPreviewOpen(false);
+      // Auto-expand the new group
+      const key = `${runForm.periodStart}|${runForm.periodEnd}`;
+      setExpandedGroups((prev) => new Set([...prev, key]));
+    },
+    onError: (err: Error) => {
+      if (err?._handledGlobally) return;
+      toast({ title: "Generation failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  return {
+    formatDisplayDate,
+    toast,
+    recordChanges,
+    runOpen,
+    setRunOpen,
+    payOpen,
+    setPayOpen,
+    payTargetId,
+    setPayTargetId,
+    payCashAccountId,
+    setPayCashAccountId,
+    payPaymentDate,
+    setPayPaymentDate,
+    selectedIds,
+    setSelectedIds,
+    bulkPayOpen,
+    setBulkPayOpen,
+    bulkCashAccountId,
+    setBulkCashAccountId,
+    bulkPaymentDate,
+    setBulkPaymentDate,
+    deleteTargetId,
+    setDeleteTargetId,
+    undoTargetId,
+    setUndoTargetId,
+    deleteBatchGroup,
+    setDeleteBatchGroup,
+    showCompletedBatches,
+    setShowCompletedBatches,
+    projectionPeriod,
+    setProjectionPeriod,
+    repairOpen,
+    setRepairOpen,
+    repairResult,
+    setRepairResult,
+    fixAcctOpen,
+    setFixAcctOpen,
+    fixAcctTargetId,
+    setFixAcctTargetId,
+    fixAcctCashId,
+    setFixAcctCashId,
+    expandedGroups,
+    setExpandedGroups,
+    paidPayrollIds,
+    setPaidPayrollIds,
+    printSummaryOpen,
+    setPrintSummaryOpen,
+    _now,
+    _pad,
+    _lastDayLocal,
+    _lastDayOfMonth,
+    _periodStartLocal,
+    runForm,
+    setRunForm,
+    previewOpen,
+    setPreviewOpen,
+    previewRows,
+    setPreviewRows,
+    advanceOverrides,
+    setAdvanceOverrides,
+    transportOverrides,
+    setTransportOverrides,
+    expandedAdvanceWorkers,
+    setExpandedAdvanceWorkers,
+    attendanceDetail,
+    setAttendanceDetail,
+    currentUser,
+    isDeveloper,
+    payrolls,
+    isLoading,
+    workers,
+    cashAccounts,
+    activeWorkers,
+    projDates,
+    projectionTotal,
+    projectionFetching,
+    payrollGroups,
+    toggleGroup,
+    previewMutation,
+    generateMutation,
+  };
+}

@@ -1,0 +1,299 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { useState } from "react";
+import {
+  Building2,
+  Eraser,
+  Loader2,
+  Trash2,
+  PieChart,
+  Layers3,
+  ScanSearch,
+  Info,
+  ShieldCheck,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CleanEmptyAccountsDialog } from "./CleanEmptyAccountsDialog";
+import { ResetCompanyDataDialog } from "./SystemMaintenanceDialogs";
+import { GroupNetPositionPage } from "./GroupNetPositionPage";
+import { OwnerSystemDiagnosticsPanel } from "./SystemDiagnosticsPanel";
+import { useLocation } from "wouter";
+import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard } from "./SystemToolsTabParts";
+
+export function SystemToolsTab({ appMode, currentUser, selectedCompany, companies }: SystemToolsTabProps) {
+  const { toast } = useToast();
+  const [, navigate] = useLocation();
+  const isDev = hasRolePermission(currentUser?.role, "system.developer");
+  const isFactory = appMode === "factory";
+  const isProperties = appMode === "properties";
+
+  const [isResetDataDialogOpen, setIsResetDataDialogOpen] = useState(false);
+  const [emptyAccountsOpen, setEmptyAccountsOpen] = useState(false);
+  const [groupNetPositionOpen, setGroupNetPositionOpen] = useState(false);
+  const { data: parentCompanyData } = useQuery<{ parentCompanyId: number | null }>({
+    queryKey: ["/api/system/parent-company"],
+    enabled: ["Admin", "Owner", "Developer"].includes(currentUser?.role || ""),
+  });
+
+  const setParentCompanyMutation = useMutation({
+    mutationFn: async (parentCompanyId: number | null) =>
+      apiRequest("POST", "/api/system/parent-company", { parentCompanyId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/system/parent-company"] });
+      toast({ title: "Saved", description: "Parent company updated." });
+    },
+    onError: () => {
+      toast({ title: "Update failed", description: "Failed to update parent company.", variant: "destructive" });
+    },
+  });
+
+  const netPositionPath = isFactory
+    ? "/factory/net-position-details"
+    : isProperties
+      ? "/properties/net-position-details"
+      : "/net-position-details";
+
+  if (groupNetPositionOpen && !isFactory && !isProperties) {
+    return <GroupNetPositionPage onBack={() => setGroupNetPositionOpen(false)} />;
+  }
+
+  const cards: ToolCard[] = [
+    {
+      category: "Recovery",
+      categoryColor: "bg-destructive-soft text-destructive-soft-foreground",
+      icon: <Trash2 className="h-6 w-6 text-destructive-soft-foreground" />,
+      iconBg: "bg-destructive-soft",
+      title: "Deleted Items",
+      description: "Restore deleted records or permanently remove archived data.",
+      actionLabel: "Open",
+      onAction: () =>
+        navigate(isFactory ? "/factory/deleted-items" : isProperties ? "/properties/deleted-items" : "/deleted-items"),
+      testId: "card-deleted-items",
+    },
+    {
+      category: "Diagnostics",
+      categoryColor: "bg-warning-soft text-warning-soft-foreground",
+      icon: <ScanSearch className="h-6 w-6 text-warning-soft-foreground" />,
+      iconBg: "bg-warning-soft",
+      title: "Import Cycle Diagnostics",
+      description: "Detect imbalance issues and troubleshoot import cycle problems.",
+      actionLabel: "Run Check",
+      onAction: () => navigate("/import-cycle-diagnostics"),
+      testId: "card-import-cycle",
+    },
+    {
+      category: "Financials",
+      categoryColor: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
+      icon: <PieChart className="h-6 w-6 text-violet-500" />,
+      iconBg: "bg-violet-500/10",
+      title: "Net Position Details",
+      description: "View income, expenses, and net position breakdowns by period.",
+      actionLabel: "View Details",
+      onAction: () => navigate(netPositionPath),
+      testId: "card-net-position",
+    },
+    ...(!isFactory && !isProperties
+      ? [
+          {
+            category: "Financials",
+            categoryColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+            icon: <Layers3 className="h-6 w-6 text-blue-500" />,
+            iconBg: "bg-blue-500/10",
+            title: "Group Net Position",
+            description:
+              "Combine What We Have, What We Owe, and Net Position across active ERP and Properties companies. Factory and Supplier Partner companies are excluded.",
+            actionLabel: "View Group",
+            onAction: () => setGroupNetPositionOpen(true),
+            testId: "card-group-net-position",
+          } satisfies ToolCard,
+        ]
+      : []),
+  ];
+  const visibleCards = cards.filter((card) => isDev || !card.devOnly);
+  return (
+    <div className="space-y-8">
+      <header className="relative overflow-hidden rounded-2xl border border-primary/15 bg-linear-to-br from-card via-card to-primary/10 p-5 shadow-xs sm:p-6">
+        <div className="pointer-events-none absolute -end-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs">
+                <Wrench className="h-5 w-5" />
+              </div>
+              <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs">
+                Admin tools
+              </Badge>
+            </div>
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">System Tools</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+                Recovery, diagnostics, and financial insights for{" "}
+                <span className="font-medium text-foreground">{selectedCompany?.name || "the current company"}</span>.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
+              Access and actions are filtered by your role.
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3 sm:min-w-[330px]">
+            <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+              <p className="text-2xl font-semibold tabular-nums">{visibleCards.length}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Tools</p>
+            </div>
+            <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+              <p className="text-2xl font-semibold">{isDev ? "Developer" : "Admin"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Access</p>
+            </div>
+            <div className="rounded-xl border border-border/60 bg-background/70 p-3">
+              <p className="text-2xl font-semibold">{isFactory ? "Factory" : isProperties ? "Properties" : "ERP"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Workspace</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex items-start gap-3 rounded-xl border border-warning-soft-border bg-warning-soft px-4 py-3 text-sm text-muted-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning-soft-foreground" />
+        <span>
+          These tools can affect company records or financial views. Review the impact before confirming changes.
+        </span>
+      </div>
+
+      <OwnerSystemDiagnosticsPanel role={currentUser?.role} companyId={selectedCompany?.id} />
+      <section className="space-y-4">
+        <SectionHeading
+          icon={Sparkles}
+          eyebrow="Workspace tools"
+          title="Recovery, diagnostics & insights"
+          description="Open a focused tool only when you need to inspect or change system data."
+        />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-4">
+          {visibleCards.map((card) => (
+            <SystemToolCard key={card.testId} card={card} />
+          ))}
+        </div>
+      </section>
+
+      {isDev && (
+        <section className="space-y-4">
+          <SectionHeading
+            icon={Building2}
+            eyebrow="Configuration"
+            title="Global settings"
+            description="Keep cross-company reporting preferences in one place."
+          />
+          <Card className="overflow-hidden border-border/70 bg-card/80 shadow-xs">
+            <CardContent className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold tracking-tight">Master parent company</h4>
+                  <p className="mt-1 max-w-xl text-sm leading-5 text-muted-foreground">
+                    The primary company used for net position reporting.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 sm:min-w-[280px]">
+                <Select
+                  value={parentCompanyData?.parentCompanyId?.toString() || "none"}
+                  onValueChange={(val) => setParentCompanyMutation.mutate(val === "none" ? null : parseInt(val))}
+                >
+                  <SelectTrigger className="w-full" data-testid="select-parent-company">
+                    <SelectValue placeholder="No parent company set" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None (Disabled)</SelectItem>
+                    {companies.map((c) => (
+                      <SelectItem key={c.id} value={c.id.toString()}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {setParentCompanyMutation.isPending && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+      )}
+
+      {isDev && (
+        <section className="space-y-4">
+          <SectionHeading
+            icon={Wrench}
+            eyebrow="Developer only"
+            title="Advanced maintenance"
+            description="High-impact maintenance actions are kept separate from everyday diagnostics."
+          />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Card className="group overflow-hidden border-destructive/20 bg-card/80 shadow-xs transition-all hover:-translate-y-0.5 hover:border-destructive/40 hover:shadow-md">
+              <CardContent className="flex h-full flex-col p-5 sm:p-6">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+                  <Trash2 className="h-5 w-5" />
+                </div>
+                <div className="mt-4 flex-1">
+                  <h4 className="text-base font-semibold tracking-tight">Reset company data</h4>
+                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                    Clear vouchers and entries for a company while preserving master data.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-5 h-10 w-full border-destructive/30 hover:bg-destructive/5"
+                  onClick={() => setIsResetDataDialogOpen(true)}
+                >
+                  Reset Data
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="group overflow-hidden border-border/70 bg-card/80 shadow-xs transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
+              <CardContent className="flex h-full flex-col p-5 sm:p-6">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Eraser className="h-5 w-5" />
+                </div>
+                <div className="mt-4 flex-1">
+                  <h4 className="text-base font-semibold tracking-tight">Clean empty accounts</h4>
+                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                    Review and remove ledger accounts that have no transactions.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-5 h-10 w-full"
+                  onClick={() => setEmptyAccountsOpen(true)}
+                >
+                  Clean Accounts
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      )}
+
+      <ResetCompanyDataDialog
+        open={isResetDataDialogOpen}
+        onOpenChange={setIsResetDataDialogOpen}
+        companies={companies}
+      />
+      <CleanEmptyAccountsDialog
+        open={emptyAccountsOpen}
+        onOpenChange={setEmptyAccountsOpen}
+        companyId={selectedCompany?.id}
+      />
+    </div>
+  );
+}

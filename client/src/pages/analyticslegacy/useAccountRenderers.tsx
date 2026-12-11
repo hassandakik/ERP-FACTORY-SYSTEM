@@ -1,0 +1,271 @@
+import { Fragment, type ReactNode } from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { FileText, ChevronRight, ChevronDown } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { drCrClass } from "@/lib/formatNumber";
+
+import type { Account, NetProfitAccount } from "./types";
+import {
+  accountDisplayBalance,
+  debitSignedBalance,
+  formatSignedSmartCurrency,
+  groupAccountsByParent,
+} from "./accountMath";
+
+/**
+ * State, queries and derived values for the legacy Analytics page.
+ *
+ * Extracted so the page is a layout shell and each section panel is its own
+ * file. Panels take this hook's return as one prop typed via ReturnType, which
+ * avoids both a hand-maintained props interface that drifts and the
+ * `props: any` shortcut that the no-type-escapes rule forbids.
+ */
+
+/**
+ * Payroll expense groups are historical ledgers, not just current-period rows.
+ * Workers can leave after being paid, but their account still needs to remain
+ * visible under the group so the expense history is traceable.
+ */
+function keepsZeroBalanceChildren(parentName: string): boolean {
+  const normalized = parentName.trim().toLowerCase();
+  return normalized === "salary expense - workers" || normalized === "bonus expense - workers";
+}
+
+/**
+ * The three account-table renderers used by the Analytics panels.
+ *
+ * Split out of useAnalyticsLegacy because that hook reached 902 lines — two over
+ * the repository limit — and a split that creates a new god file has not
+ * actually split anything.
+ */
+export function useAccountRenderers(deps: {
+  accountsLoading: boolean;
+  appMode: string;
+  expandedAccounts: Set<number>;
+  navigate: (to: string) => void;
+  goToStatement: (accountId: number, customerId?: number, accountType?: string) => void;
+  toggleAccount: (id: number) => void;
+  totalExpenses: number;
+  totalIncome: number;
+}) {
+  const { accountsLoading, expandedAccounts, goToStatement, toggleAccount } = deps;
+  const renderNetProfitAccountsList = (accts: NetProfitAccount[]) => {
+    const payrollParentIds = new Set(accts.filter((a) => keepsZeroBalanceChildren(a.name)).map((a) => a.id));
+    const activityAccounts = accts.filter((a) => Number(a.debit) !== 0 || Number(a.credit) !== 0);
+    const payrollChildren = accts.filter((a) => a.parentId && payrollParentIds.has(a.parentId));
+    const visibleById = new Map<number, NetProfitAccount>();
+    [...activityAccounts, ...payrollChildren].forEach((account) => visibleById.set(account.id, account));
+    const visibleAccounts = [...visibleById.values()];
+
+    if (visibleAccounts.length === 0)
+      return (
+        <TableRow>
+          <TableCell colSpan={2} className="text-center text-muted-foreground py-8">
+            No transactions in this period
+          </TableCell>
+        </TableRow>
+      );
+
+    // Include group-parent accounts (zero-balance containers) when they have visible children.
+    const visibleParentIds = new Set(visibleAccounts.filter((a) => a.parentId).map((a) => a.parentId!));
+    const groupParents = accts.filter(
+      (a) => visibleParentIds.has(a.id) && Number(a.debit) === 0 && Number(a.credit) === 0
+    );
+    const allVisibleById = new Map<number, NetProfitAccount>();
+    [...visibleAccounts, ...groupParents].forEach((account) => allVisibleById.set(account.id, account));
+    const allVisible = [...allVisibleById.values()];
+
+    const acctIds = new Set(allVisible.map((a) => a.id));
+    const parents = allVisible.filter((a) => !a.parentId || !acctIds.has(a.parentId));
+    const childrenList = allVisible.filter((a) => a.parentId && acctIds.has(a.parentId));
+    const childMap = new Map<number, NetProfitAccount[]>();
+    childrenList.forEach((c) => {
+      if (!childMap.has(c.parentId!)) childMap.set(c.parentId!, []);
+      childMap.get(c.parentId!)!.push(c);
+    });
+
+    return parents.map((acc) => {
+      const kids = childMap.get(acc.id) || [];
+      const hasKids = kids.length > 0;
+      const isExpanded = expandedAccounts.has(acc.id);
+      // Period expense balances are already net Dr-minus-Cr movements.
+      // Group rows must not add credit movements as positive expenses.
+      const displayBalance = Number(acc.balance) + kids.reduce((sum, child) => sum + Number(child.balance), 0);
+
+      return (
+        <Fragment key={acc.id}>
+          <TableRow
+            className="hover-elevate cursor-pointer"
+            onClick={() => {
+              if (hasKids) toggleAccount(acc.id);
+              else goToStatement(acc.id, undefined, "ledger");
+            }}
+          >
+            <TableCell className="text-sm font-medium">
+              <div className="flex items-center gap-2">
+                {hasKids && (
+                  <span className="text-muted-foreground">
+                    {isExpanded ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                    )}
+                  </span>
+                )}
+                <span className={hasKids ? "font-semibold" : "hover:underline"}>{acc.name}</span>
+              </div>
+            </TableCell>
+            <TableCell className={`text-end font-mono text-sm ${drCrClass(displayBalance < 0 ? "Cr" : "Dr")}`}>
+              {formatSignedSmartCurrency(displayBalance)}
+            </TableCell>
+          </TableRow>
+          {hasKids &&
+            isExpanded &&
+            kids.map((child) => (
+              <TableRow
+                key={child.id}
+                className="hover-elevate cursor-pointer"
+                onClick={() => goToStatement(child.id, undefined, "ledger")}
+              >
+                <TableCell className="ps-8 text-sm text-muted-foreground hover:underline">{child.name}</TableCell>
+                <TableCell
+                  className={`text-end font-mono text-sm ${drCrClass(Number(child.balance) < 0 ? "Cr" : "Dr")}`}
+                >
+                  {formatSignedSmartCurrency(Number(child.balance))}
+                </TableCell>
+              </TableRow>
+            ))}
+        </Fragment>
+      );
+    });
+  };
+
+  // All four account-balance tabs display Dr-positive / Cr-negative values.
+  // Render every hierarchy level, using the exact same rollup as the header/footer.
+  const renderHierarchicalAccounts = (accountList: Account[]) => {
+    const { parentAccounts, accountMap } = groupAccountsByParent(accountList);
+
+    const hasVisibleBalance = (account: Account, visited: Set<number> = new Set()): boolean => {
+      if (visited.has(account.accountId)) return false;
+      const children = account.type === "ledger" ? (accountMap.get(account.accountId) ?? []) : [];
+      if (children.length === 0) return debitSignedBalance(account) !== 0;
+      const path = new Set(visited);
+      path.add(account.accountId);
+      return children.some((child) => hasVisibleBalance(child, path));
+    };
+
+    const renderRow = (account: Account, depth: number, ancestors: Set<number>): ReactNode => {
+      if (ancestors.has(account.accountId) && account.type === "ledger") return null;
+      const children = account.type === "ledger" ? (accountMap.get(account.accountId) ?? []) : [];
+      const hasChildren = children.length > 0;
+      const isExpanded = expandedAccounts.has(account.accountId);
+      const displayBalance = accountDisplayBalance(account, accountMap);
+      const visibleChildren = children.filter((child) => hasVisibleBalance(child));
+      if (!hasVisibleBalance(account)) return null;
+
+      const path = new Set(ancestors);
+      if (account.type === "ledger") path.add(account.accountId);
+      const signedClass = drCrClass(displayBalance < 0 ? "Cr" : "Dr");
+
+      return (
+        <Fragment key={account.id}>
+          <TableRow
+            data-testid={`row-account-${account.id}`}
+            className="hover-elevate cursor-pointer font-medium"
+            onClick={() =>
+              hasChildren
+                ? toggleAccount(account.accountId)
+                : goToStatement(account.accountId, account.customerId, account.type)
+            }
+          >
+            <TableCell
+              className={depth > 0 ? "ps-8" : "font-medium"}
+              style={depth > 1 ? { paddingLeft: `${(depth + 1) * 1.25}rem` } : undefined}
+            >
+              <div className="flex items-center gap-2">
+                {hasChildren && (
+                  <span className="text-muted-foreground">
+                    {isExpanded ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+                    )}
+                  </span>
+                )}
+                <span className={hasChildren ? "" : "hover:underline"}>{account.name}</span>
+              </div>
+            </TableCell>
+            <TableCell className={`text-end font-mono font-medium ${signedClass}`}>
+              {formatSignedSmartCurrency(displayBalance)}
+            </TableCell>
+          </TableRow>
+          {hasChildren && isExpanded && visibleChildren.map((child) => renderRow(child, depth + 1, path))}
+        </Fragment>
+      );
+    };
+
+    return <>{parentAccounts.map((account) => renderRow(account, 0, new Set()))}</>;
+  };
+
+  const renderPLAccountTable = (accountList: Account[], showTotal: boolean = true) => {
+    if (accountsLoading) {
+      return (
+        <div className="space-y-2">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      );
+    }
+
+    if (accountList.length === 0) {
+      return (
+        <EmptyState
+          icon={FileText}
+          title="No accounts in this category"
+          description="Once you add accounts, they will appear here."
+        />
+      );
+    }
+
+    const total = accountList.reduce((sum, account) => sum + debitSignedBalance(account), 0);
+
+    return (
+      <div className="rounded-md border table-responsive">
+        <Table mobileLayout="cards">
+          <TableHeader className="sticky top-0 z-30 bg-background">
+            <TableRow>
+              <TableHead>Account Name</TableHead>
+              <TableHead className="text-end">Amount</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {accountList.map((account) => (
+              <TableRow
+                key={account.id}
+                className="hover-elevate cursor-pointer"
+                onClick={() => goToStatement(account.accountId, account.customerId, account.type)}
+              >
+                <TableCell className="hover:underline">{account.name}</TableCell>
+                <TableCell className={`text-end font-mono ${drCrClass(debitSignedBalance(account) < 0 ? "Cr" : "Dr")}`}>
+                  {formatSignedSmartCurrency(debitSignedBalance(account))}
+                </TableCell>
+              </TableRow>
+            ))}
+            {showTotal && (
+              <TableRow className="font-semibold bg-muted/50">
+                <TableCell>Total</TableCell>
+                <TableCell className={`text-end font-mono ${drCrClass(total < 0 ? "Cr" : "Dr")}`}>
+                  {formatSignedSmartCurrency(total)}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    );
+  };
+
+  return { renderNetProfitAccountsList, renderHierarchicalAccounts, renderPLAccountTable };
+}

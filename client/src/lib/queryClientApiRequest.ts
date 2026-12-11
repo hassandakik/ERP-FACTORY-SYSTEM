@@ -5,7 +5,7 @@ import { getErrorDetails } from "@shared/errorUtils";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
-import { fetchWithCsrfColdStartStep } from "./queryClientFetchWithCsrf";
+import { coldStartReadOnlyActive } from "./offline/coldStartState";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
   getAppDate,
@@ -25,11 +25,6 @@ export async function apiRequest(
   timeoutMs = 300000
 ): Promise<Response> {
   assertCreateOnlyRequestAllowed(method, url);
-  const coldStart = fetchWithCsrfColdStartStep(method.toUpperCase(), new URL(url, "http://localhost").pathname);
-  if (coldStart.done) {
-    await throwIfResNotOk(coldStart.value);
-    return coldStart.value;
-  }
   if (OFFLINE_MODE_ENABLED && method.toUpperCase() === "POST" && url === "/api/vouchers/with-entries") {
     // The existing authenticated query cache holds the user identity. The
     // selected company is only a proposed scope: the sync transport always
@@ -42,7 +37,11 @@ export async function apiRequest(
     const { submitDurableVoucherWithEntries } = await import("./offline/voucherCapture");
     return submitDurableVoucherWithEntries({ companyId, userId: String(user.id) }, data, getAppDate());
   }
-  if (OFFLINE_MODE_ENABLED && !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase()) && isKnownOffline()) {
+  if (
+    OFFLINE_MODE_ENABLED &&
+    !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase()) &&
+    (isKnownOffline() || coldStartReadOnlyActive())
+  ) {
     // Standalone offline mode: known to be offline BEFORE sending. Supported
     // writes are saved on this device for later delivery to the cloud; every
     // other write is refused with its reason. Never after a send was cut off.

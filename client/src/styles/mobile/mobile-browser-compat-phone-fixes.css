@@ -1,0 +1,89 @@
+/* Extracted from ./mobile-browser-compat.css */
+
+@layer utilities {
+  /*
+ * ERP, Factory and Properties phones: the floating notes launcher covered page content and
+ * workflow bars; the workspace menu offers "My notes" there instead. The launcher mounts outside
+ * the shells (App.tsx), so it keys off the document marker the shells set. POS keeps the button.
+ */
+  @media (max-width: 639px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
+    html:is([data-app-shell="erp"], [data-app-shell="factory"], [data-app-shell="properties"])
+      [data-testid="button-open-user-notes"] {
+      display: none;
+    }
+  }
+
+  /*
+   * Avoid masks on scrollable data tables: masked overflow regions can leave
+   * empty painted areas when scrolled (especially with sticky columns).
+   * The native horizontal scrollbar already communicates more columns.
+   * Keep the small edge fade only on tab strips.
+   */
+
+  /*
+ * Keyboard-shortcut hints mean nothing on a touch device (a landscape phone is wider than `sm`,
+ * so it otherwise shows the desktop search pill with its "Ctrl /" badge).
+ */
+  @media (hover: none) and (pointer: coarse) {
+    [data-slot="app-top-bar"] kbd {
+      display: none;
+    }
+  }
+
+  /*
+ * A marked sideways scroller whose content currently fits is left unclipped, so a sticky table
+ * header inside it sticks to the page instead of to a box that never scrolls. The overflow probe
+ * keeps data-scroll-overflow current, so the scroller comes back the moment columns outgrow it.
+ * Table regions that own their vertical scroll (capped / parent modes) are excluded.
+ */
+  [data-horizontal-scroll="true"][data-scroll-overflow="none"]:not([data-scroll-mode="capped"]):not(
+      [data-scroll-mode="parent"]
+    ) {
+    overflow: visible;
+  }
+
+  /*
+ * Button and form action rows wrap instead of clipping off the right edge of a phone. Rows only:
+ * a wrapped column sizes each child to its max-content width (a page column once grew to the
+ * width of its widest tab strip), so columns (`flex-col`) and rows that ask for `flex-nowrap`
+ * keep a single line, except columns that become rows at sm/md. The selectors name Tailwind's
+ * generated classes directly (`.sm\:flex-row`), not substrings of the class attribute.
+ *
+ * This rule must stay out of index.css: Tailwind expands that file's `@apply flex flex-col gap-3`
+ * by copying every rule naming those classes with the applying class swapped in, and a copy of
+ * `:not(.flex-col)` as `:not(.empty-state)` matched nearly every column.
+ */
+  @media (max-width: 767px) {
+    .flex:is(.gap-2, .gap-3, .gap-4):not(.flex-col):not(.flex-nowrap),
+    .flex.flex-col:is(.sm\:flex-row, .md\:flex-row):is(.gap-2, .gap-3, .gap-4) {
+      flex-wrap: wrap;
+    }
+  }
+
+  /*
+ * Radix Select renders a visually hidden native <select> (for form autofill) with inline
+ * absolute positioning. Without a positioned ancestor it is placed at its static position and
+ * can extend the document below the shell, letting the whole page scroll on phones. Pinning
+ * it to the viewport keeps it inert for layout (inline style, so the override needs !important).
+ */
+  select[aria-hidden="true"][tabindex="-1"] {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+  }
+
+  /*
+ * Phones: a workspace table never scrolls vertically inside its own box. A height-capped table
+ * on a page that also scrolls gave two nested vertical scrollers, and a finger on the table
+ * moved neither the table nor the page reliably. The page is the one vertical scroller; the
+ * table keeps its sideways scroll. Dialogs and sheets portal outside #main-content, so their
+ * capped tables are untouched. `!important` beats the inline `maxHeight` some callers pass.
+ */
+  @media (max-width: 639px) {
+    #main-content [data-table-scroll-region]:is([data-scroll-mode="capped"], [data-scroll-mode="parent"]):not(
+        [data-mobile-cards="true"]
+      ):not(:is([role="dialog"], [role="alertdialog"], [data-slot="sheet-content"]) *) {
+      max-height: none !important;
+    }
+  }
+}
