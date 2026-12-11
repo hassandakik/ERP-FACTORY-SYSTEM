@@ -129,6 +129,10 @@ export async function correctClosedManagementLedgerTx(
     .for("update");
   const through = await companyClosedThroughTx(tx, companyId);
   if (!original || !isClosed(original, through)) return null;
+  // A correction is posted only for an edit pinned to the version the editor
+  // loaded. Without one, the ordinary edit path refuses the closed voucher
+  // (VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD, with its reverse route).
+  if (!input.versionCheck?.expectedVersion) return null;
   if (!["Admin", "Owner", "Developer"].includes(input.role) || !actor.userId)
     throw new VoucherCorrectionError(
       403,
@@ -161,8 +165,6 @@ export async function correctClosedManagementLedgerTx(
       dateOnly(proposed.voucher.effectiveDate) !== dateOnly(original.effectiveDate))
   )
     refuse("Historical dates cannot be rewritten. Keep the original date when editing.");
-  if (!input.versionCheck?.expectedVersion)
-    throw new VoucherCorrectionError(409, "STALE_DOCUMENT", "Reload the original voucher before correcting it.");
   try {
     await assertVoucherEditableTx(tx, voucherId, { companyId, versionCheck: input.versionCheck });
     refuse("Voucher is no longer locked.");
