@@ -62,6 +62,7 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   const { classified, equity, ledgerStock, retailStock } = await classifyErpNetPosition({
     companyId,
     companyType: company?.companyType,
+    companyName: company?.name,
     toDate,
     companyAccounts,
     accountBalances,

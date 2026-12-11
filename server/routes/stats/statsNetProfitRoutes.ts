@@ -1,3 +1,5 @@
+import { readMaliNetPositionBasis } from "./readMaliNetPositionBasis";
+import { readBeiraNetPositionBasis } from "./readBeiraNetPositionBasis";
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
 import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";
@@ -223,6 +225,21 @@ export function registerStatsNetProfitRoutes(app: Express) {
         netPosition,
       };
 
+      const beiraReconciliationBasis =
+        companyId === 7 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
+          ? await readBeiraNetPositionBasis(companyId, companyAccounts, accountBalances).catch((error: unknown) => {
+              logger.warn("Beira reconciliation inputs unavailable", { error });
+              return undefined;
+            })
+          : undefined;
+
+      const maliLedgerBasis = companyId === 9 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
+        ? await readMaliNetPositionBasis(companyId, toDate).catch((error: unknown) => {
+            logger.warn("Mali reconciliation inputs unavailable", { error });
+            return undefined;
+          })
+        : undefined;
+
       const _result = {
         totalIncome: snp1.incomeTotal,
         totalExpenses: snp1.expensesTotal,
@@ -260,6 +277,8 @@ export function registerStatsNetProfitRoutes(app: Express) {
         netPositionLabel,
         netPositionBreakdown,
         ...(erpReconciliation ? { erpReconciliation } : {}),
+        ...(maliLedgerBasis !== undefined ? { maliLedgerBasis } : {}),
+        ...(beiraReconciliationBasis ? { beiraReconciliationBasis } : {}),
         ...(stockAdjustmentNet !== undefined ? { stockAdjustmentNet } : {}),
         forUsTotal: snp1.forUsTotal,
         onUsTotal: snp1.onUsTotal,
