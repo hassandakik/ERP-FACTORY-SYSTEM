@@ -4,6 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
 import { fmtDate, fmtDateTime } from "../utils";
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useMovementLogState } from "./useMovementLogState";
 
 export const usd = (value: string | number) => formatUsd(parseFloat(String(value) || "0"), 2);
@@ -63,6 +64,7 @@ function MovementDayHeader({ day, dt }: { day: string; dt: DayTotals }) {
 }
 
 function MovementEntryRow({ e }: { e: MovementEntry }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <TableRow className={rowTone(e.action)}>
       <TableCell className="text-xs text-muted-foreground font-mono">
@@ -81,8 +83,8 @@ function MovementEntryRow({ e }: { e: MovementEntry }) {
       </TableCell>
       <TableCell className="text-end font-mono text-sm">{e.packs != null ? e.packs.toLocaleString() : "—"}</TableCell>
       <TableCell className="text-end font-mono text-sm font-semibold">{e.pieces.toLocaleString()}</TableCell>
-      <TableCell className="text-end font-mono text-sm text-muted-foreground">{usd(e.unitPrice)}</TableCell>
-      <TableCell className="text-end font-mono text-sm font-medium">{usd(e.totalValue)}</TableCell>
+      <TableCell className="text-end font-mono text-sm text-muted-foreground">{formatDisplayUsd(e.unitPrice, 2)}</TableCell>
+      <TableCell className="text-end font-mono text-sm font-medium">{formatDisplayUsd(e.totalValue, 2)}</TableCell>
       <TableCell className="text-xs text-muted-foreground max-w-[160px] truncate">{e.notes || "—"}</TableCell>
     </TableRow>
   );
@@ -132,7 +134,7 @@ function MovementLogDay({
               <TableHead className="text-xs w-20">Action</TableHead>
               <TableHead className="text-end text-xs">Packs</TableHead>
               <TableHead className="text-end text-xs">Pcs</TableHead>
-              <TableHead className="text-end text-xs">Unit $</TableHead>
+              <TableHead className="text-end text-xs">Unit price</TableHead>
               <TableHead className="text-end text-xs">Value</TableHead>
               <TableHead className="text-xs">Notes</TableHead>
             </TableRow>

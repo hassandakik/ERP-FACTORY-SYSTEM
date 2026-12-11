@@ -1,6 +1,6 @@
 // Extracted from ./FactoryWorkerAdvancesPanel.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function FactoryWorkerAdvanceBalances({
   salaryDeductionBal,
@@ -11,6 +11,7 @@ export function FactoryWorkerAdvanceBalances({
   loanBal: number;
   totalOwed: number;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <Card>
@@ -22,7 +23,7 @@ export function FactoryWorkerAdvanceBalances({
             className={`text-xl font-bold font-mono ${salaryDeductionBal > 0 ? "text-warning-soft-foreground" : "text-muted-foreground"}`}
             data-testid="kpi-salary-advance-balance"
           >
-            {formatUsd(salaryDeductionBal, 2)}
+            {formatDisplayUsd(salaryDeductionBal, 2)}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
             {salaryDeductionBal > 0 ? "Worker owes company" : "No outstanding"}
@@ -38,7 +39,7 @@ export function FactoryWorkerAdvanceBalances({
             className={`text-xl font-bold font-mono ${loanBal > 0 ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground"}`}
             data-testid="kpi-loan-balance"
           >
-            {formatUsd(loanBal, 2)}
+            {formatDisplayUsd(loanBal, 2)}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
             {loanBal > 0 ? "Worker owes company" : "No outstanding"}
@@ -54,7 +55,7 @@ export function FactoryWorkerAdvanceBalances({
             className={`text-xl font-bold font-mono ${totalOwed > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
             data-testid="kpi-total-advance-balance"
           >
-            {formatUsd(totalOwed, 2)}
+            {formatDisplayUsd(totalOwed, 2)}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
             {totalOwed > 0 ? "Worker owes company" : "All settled"}

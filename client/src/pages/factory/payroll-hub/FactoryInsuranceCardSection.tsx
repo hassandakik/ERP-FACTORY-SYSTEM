@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StopRowActivation } from "@/components/StopRowActivation";
 
 function InsuranceMemberActions({
@@ -92,6 +92,7 @@ export function FactoryInsuranceCardSection({
   | "setStatementMember"
   | "toggleMutation"
 >) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <Card className="overflow-hidden rounded-2xl border-border bg-white shadow-sm dark:bg-[hsl(var(--factory-hue)_58%_10%)] dark:shadow-lg dark:shadow-blue-950/20">
       <CardContent className="p-0">
@@ -168,7 +169,7 @@ export function FactoryInsuranceCardSection({
                 header: "Monthly Amount",
                 numeric: true,
                 className: "font-mono font-semibold text-foreground",
-                cell: (m) => formatUsd(parseFloat(m.amount), 2),
+                cell: (m) => formatDisplayUsd(parseFloat(m.amount), 2),
               },
               {
                 id: "status",

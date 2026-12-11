@@ -90,6 +90,7 @@ export function AverageSellValue({ row, model }: { row: ComputedRow; model: Prof
   }
   return (
     <div className="flex flex-col items-end gap-0.5">
+      <span className="text-[10px] text-muted-foreground">USD input</span>
       <CommittedPriceInput
         value={model.manualAvgPrices[row.stockItemId] ?? ""}
         onCommit={(value) => model.handleManualAvgChange(row.stockItemId, value)}
@@ -99,7 +100,7 @@ export function AverageSellValue({ row, model }: { row: ComputedRow; model: Prof
         className="h-7 w-20 text-end text-xs px-1.5 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         testId={`input-manual-avg-price-${row.stockItemId}`}
       />
-      {(model.manualAvgPrices[row.stockItemId] || row.avgSellingPrice != null) && row.avgSellingPrice != null && (
+      {row.avgSellingPrice != null && (
         <span className="text-[11px] text-muted-foreground leading-tight">
           auto {formatDisplayUsd(row.avgSellingPrice, 2)}
         </span>

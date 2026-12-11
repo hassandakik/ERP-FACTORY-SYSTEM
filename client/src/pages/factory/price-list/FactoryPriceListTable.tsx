@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Check, X, Pencil, RefreshCw } from "lucide-react";
 import { useFactoryPriceListState } from "./useFactoryPriceListState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { activationProps } from "@/lib/keyboardActivation";
 
 export function FactoryPriceListTable({
@@ -34,6 +34,7 @@ export function FactoryPriceListTable({
   | "setEditingCell"
   | "updatePriceMutation"
 >) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <Table mobileLayout="cards">
       <TableHeader className="sticky top-0 z-30 bg-background">
@@ -97,6 +98,7 @@ export function FactoryPriceListTable({
               <TableCell className="text-end">
                 {sellingIsEditing ? (
                   <div className="flex items-center justify-end gap-1">
+                    <span className="text-xs text-muted-foreground">USD</span>
                     <NumericInput
                       ref={inputRef}
                       min="0"
@@ -139,7 +141,7 @@ export function FactoryPriceListTable({
                     data-testid={`cell-selling-price-${product.id}`}
                   >
                     <span className={`font-mono font-medium ${sellingPrice > 0 ? "" : "text-muted-foreground"}`}>
-                      {sellingPrice > 0 ? formatUsd(sellingPrice, 2) : "—"}
+                      {sellingPrice > 0 ? formatDisplayUsd(sellingPrice, 2) : "—"}
                     </span>
                     {recordChanges.allowed && (
                       <Pencil className="h-3 w-3 text-muted-foreground opacity-60 md:opacity-0 md:group-hover:opacity-100 touch:opacity-100" />
@@ -152,6 +154,7 @@ export function FactoryPriceListTable({
               <TableCell className="text-end hidden sm:table-cell">
                 {productionIsEditing ? (
                   <div className="flex items-center justify-end gap-1">
+                    <span className="text-xs text-muted-foreground">USD</span>
                     <NumericInput
                       ref={inputRef}
                       min="0"
@@ -194,7 +197,7 @@ export function FactoryPriceListTable({
                     data-testid={`cell-production-price-${product.id}`}
                   >
                     <span className={`font-mono text-sm text-muted-foreground`}>
-                      {productionPrice > 0 ? formatUsd(productionPrice, 2) : "—"}
+                      {productionPrice > 0 ? formatDisplayUsd(productionPrice, 2) : "—"}
                     </span>
                     {recordChanges.allowed && (
                       <Pencil className="h-3 w-3 text-muted-foreground opacity-60 md:opacity-0 md:group-hover:opacity-100 touch:opacity-100" />
