@@ -1,6 +1,6 @@
 import { db } from "../../db";
 import { companyStockValue, companyStockValuation, companyStockValuationAsOf } from "../inventory/stock-valuation/stockValuation";
-import { roundCents, toMoney } from "../../lib/money";
+import { financialErpStockValue } from "@shared/financialErpStockValue";
 
 export type ErpStockSource = "retail-projection" | "ledger" | "erp-location-inventory";
 
@@ -26,13 +26,11 @@ export async function resolveErpNetPositionStock(
     const valuation = asOf
       ? await companyStockValuationAsOf(db, companyId, asOf)
       : await companyStockValuation(db, companyId);
-    // Financial inventory must retain the signed item-level cost basis,
-    // including provisional shortages and zero-quantity valuation residues.
-    // Physical stock reports still use the positive-only stock value.
-    // Unitemized legacy reversal evidence also describes rewritten documents;
-    // don't reverse the same sale or adjustment twice. New edit residuals
-    // are itemized in the movement evidence and are already in these rows.
-    const value = roundCents(toMoney(valuation.subLedgerTotal).minus(valuation.excluded.unitemizedMovementValue));
+    // A shortage is a signed provisional cost, not an owned positive asset.
+    // Zero-quantity and wrong-sign residues are not inventory assets.
+    // Rewritten documents already carry their current booked issue; unitemized
+    // old edit evidence must not be reversed a second time here.
+    const value = financialErpStockValue(valuation);
     return { value, source: "erp-location-inventory" };
   }
   return { value: await readErpLocationStock(companyId, asOf), source: "erp-location-inventory" };

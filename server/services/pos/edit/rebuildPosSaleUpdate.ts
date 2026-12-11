@@ -17,6 +17,7 @@ import {
   retireGoldenCoastPosAccountingTx,
 } from "../goldenCoastPosAccounting";
 import { postSaleCogsTx } from "../../accounting/perpetualInventory/saleCogs";
+import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { isPerpetualInventoryActive } from "../../accounting/perpetualInventory/cutover";
 import { spDeductionAmount, spPayableAfterDeduction } from "../spDeduction";
 import { toMoney } from "../../../lib/money";
@@ -189,7 +190,7 @@ export async function rebuildPosSaleUpdate(
   // For periodic inventory the report replays the replacement document on its
   // booked date. Persist only item-level excess restoration as separate
   // historical evidence, atomically with the edit. No balancing voucher.
-  const editDay = new Date().toISOString().slice(0, 10);
+  const editDay = await companyBusinessDate(lockedVoucher.companyId, tx);
   if (!isSpCompanyEdit && !(await isPerpetualInventoryActive(tx, lockedVoucher.companyId, editDay))) {
     for (const [index, row] of restatementResiduals.entries()) {
       const sourceId = `${voucherId}:${canonicalRevision}:${index}`;

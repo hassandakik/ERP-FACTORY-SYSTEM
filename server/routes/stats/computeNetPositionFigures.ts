@@ -5,7 +5,7 @@ import { loadNetPositionLedgerBalances } from "../../services/accounting/balance
 import type { Request, Response } from "express";
 import { storage } from "../../storage";
 import { readCanonicalErpPositionPeriod } from "../../helpers/readCanonicalErpNetPosition";
-import { getCompanyBusinessDate } from "../../lib/dateUtils";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { loadNetPositionParties } from "../../services/accounting/balances/netPositionParties";
 import { resolveErpNetPositionStock } from "../../services/accounting/erpNetPositionStockSource";
 import { readErpNetPositionOtw } from "../../services/accounting/erp-net-position-otw/erpNetPositionOtw";
@@ -29,7 +29,7 @@ export async function computeNetPositionFigures(req: Request, res: Response) {
   // ERP exports use the same snapshot and date-range difference as the screen.
   // Non-ERP profiles keep their existing distinct accounting policies.
   if (company?.companyType === "erp") {
-    const end = toDate ?? (fromDate ? getCompanyBusinessDate("Asia/Beirut") : null);
+    const end = toDate ?? (fromDate ? await companyBusinessDate(companyId) : null);
     const report = await readCanonicalErpPositionPeriod(companyId, fromDate, end);
     return {
       done: false as const, companyId, companyName, fromDate, toDate: end,

@@ -133,6 +133,14 @@ export function registerStatsNetProfitRoutes(app: Express) {
       if (companyRecord?.companyType === "erp") {
         snp1.forUsTotal = round2(forUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
         snp1.onUsTotal = round2(onUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
+        // Use the same final rows in dashboard breakdowns and exported subtotals.
+        const rebuild = (accounts: NetPositionAccount[], breakdown: { name: string; value: number }[]) => {
+          const sums = new Map<string, number>();
+          for (const row of accounts) sums.set(row.category, plusMoney(sums.get(row.category) ?? 0, row.value));
+          breakdown.splice(0, breakdown.length, ...[...sums].filter(([,value]) => value !== 0).map(([name,value]) => ({ name, value: round2(value) })).sort((a,b) => b.value-a.value));
+        };
+        rebuild(forUsAccounts, forUsBreakdown);
+        rebuild(onUsAccounts, onUsBreakdown);
       }
       const equityNetPositionContribution = equityIncludedInNetPosition ? equity.total : 0;
       const netPosition = round2(toMoney(snp1.forUsTotal).minus(snp1.onUsTotal).plus(equityNetPositionContribution));

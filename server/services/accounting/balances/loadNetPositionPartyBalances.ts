@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
+import { readErpWorkerAdvanceBalance } from "./readErpWorkerAdvanceBalance";
 import { loadSalaryAdvanceNetPositionAdjustments } from "../../../helpers/salaryAdvanceNetPosition";
 import {
   getPartyBalances,
@@ -181,7 +182,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       } else {
         // A dated report must never use today's mutable payroll cache.
         // The balance engine has already applied the voucher cutoff and opening side.
-        const payrollBalance = asOf
+        const payrollBalance = options.canonicalErpPayroll || asOf
           ? round2(value.negated().toNumber())
           : round2(toMoney(types.get(party.id!)?.currentBalance).toNumber());
         if (payrollBalance > 0) {
@@ -233,7 +234,9 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     // only unpaid salary advances contribute their remaining balance. Do not use the
     // worker subledger here, which can include unrelated worker transactions.
     const workers =
-      options.employees === "erp" && !asOf
+      options.canonicalErpPayroll && options.employees === "erp"
+        ? await readErpWorkerAdvanceBalance(companyId, asOf)
+        : options.employees === "erp" && !asOf
         ? round2(
             Number(
               (
@@ -279,7 +282,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
         count: managed.length,
       });
     }
-    if (options.payrollCurrentBalanceMemo) {
+    if (options.payrollCurrentBalanceMemo && !asOf) {
       // employees.current_balance is Cr positive (we owe them); the ledger's
       // Employees net, Cr positive, is −employeesDr.
       const delta = round2(currentBalanceCr.plus(employeesDr).toNumber());

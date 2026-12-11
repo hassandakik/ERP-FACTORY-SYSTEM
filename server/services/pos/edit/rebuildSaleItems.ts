@@ -116,7 +116,7 @@ export async function rebuildSaleItems(
     // For ERP, use the same exact cost for the sale's profit, inventory
     // evidence and COGS. Supplier-partner commercial costing is unchanged.
     const totalCost = useExactErpCost ? exactRelief : multiplyInventoryValues(sellQty, costPrice);
-    const bookedCostPrice = useExactErpCost && !sellQty.isZero() ? exactRelief.dividedBy(sellQty) : costPrice;
+    const bookedCostPrice = useExactErpCost && !sellQty.isZero() ? exactRelief.abs().dividedBy(sellQty) : costPrice;
     const profit = subtractInventoryValues(totalSales, totalCost);
     await tx.insert(salesItems).values({
       voucherId,
