@@ -81,7 +81,8 @@
  * capped tables are untouched. `!important` beats the inline `maxHeight` some callers pass.
  */
   @media (max-width: 639px) {
-    #main-content [data-table-scroll-region]:is([data-scroll-mode="capped"], [data-scroll-mode="parent"]):not(
+    #main-content
+      [data-table-scroll-region]:is([data-scroll-mode="capped"], [data-scroll-mode="parent"]):not(
         [data-mobile-cards="true"]
       ):not(:is([role="dialog"], [role="alertdialog"], [data-slot="sheet-content"]) *) {
       max-height: none !important;
