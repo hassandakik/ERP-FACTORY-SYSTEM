@@ -129,13 +129,20 @@ export async function loadRetailLocationSales(companyId: number, filters: Retail
     totalQuantity: string;
     totalSales: string;
     totalTransactions: string;
+    usdSaleAmounts: string[];
   }>(`
-    ${cte}
+    ${cte},
+    sale_totals AS (
+      SELECT location_id, location_name, location_code, is_credit_sale, voucher_id,
+        sum(quantity) AS quantity, sum(total_sales) AS total_sales
+      FROM filtered GROUP BY location_id, location_name, location_code, is_credit_sale, voucher_id
+    )
     SELECT location_id AS "locationId", location_name AS "locationName",
       location_code AS "locationCode", is_credit_sale AS "isCreditSale",
       sum(quantity)::text AS "totalQuantity", sum(total_sales)::text AS "totalSales",
-      count(DISTINCT voucher_id)::text AS "totalTransactions"
-    FROM filtered GROUP BY location_id, location_name, location_code, is_credit_sale
+      count(*)::text AS "totalTransactions",
+      array_agg(total_sales::text) AS "usdSaleAmounts"
+    FROM sale_totals GROUP BY location_id, location_name, location_code, is_credit_sale
   `, values);
   return result.rows;
 }

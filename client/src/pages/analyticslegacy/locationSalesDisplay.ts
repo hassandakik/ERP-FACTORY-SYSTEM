@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
-import { formatPostedSalesTotal, isPosLocalCurrency, type PostedSaleDisplay, type SaleDisplayCurrency } from "@/lib/postedSalesDisplay";
+import { formatPostedSalesTotal, isPosLocalCurrency, resolveSaleDisplayAmount, type PostedSaleDisplay, type SaleDisplayCurrency } from "@/lib/postedSalesDisplay";
 import type { LocationSales } from "./types";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 
 /** Keep the existing USD sales measure. Replace only the USD portion already
  * represented by a verified native amount when the user selects ZMW/CFA. */
@@ -8,6 +9,24 @@ export function formatLocationSalesTotal(rows: readonly LocationSales[], currenc
   const base = rows.reduce((sum, row) => sum.plus(row.totalSales), new Decimal(0));
   if (!isPosLocalCurrency(currency.selectedCurrency)) return currency.formatAmount(base.toNumber());
   const target = currency.selectedCurrency;
+  if (rows.length > 0 && rows.every((row) => row.usdSales?.[target] != null)) {
+    const places = target === "CFA" ? 0 : 2;
+    let total = new Decimal(0);
+    for (const row of rows) {
+      const local = row.nativeSales?.[target];
+      if (local) total = total.plus(local.amount);
+      const uncovered = row.usdSales![target];
+      for (const [amount, count] of Object.entries(uncovered)) {
+        const projected = resolveSaleDisplayAmount({ currency: "USD", totalAmount: amount }, currency);
+        if (projected == null) {
+          return rows.some((r) => r.nativeSales?.[target]) ? "—" : currency.formatAmount(base.toNumber());
+        }
+        total = total.plus(new Decimal(projected).toDecimalPlaces(places, Decimal.ROUND_HALF_UP).times(count));
+      }
+    }
+    return formatMoneyDisplay(total.toFixed(places), { currency: target });
+  }
+  // Older cached responses lack transaction-level rounding evidence.
   if (!rows.some((row) => row.nativeSales?.[target])) return currency.formatAmount(base.toNumber());
   const sales: PostedSaleDisplay[] = [];
   for (const row of rows) {

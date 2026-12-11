@@ -13,7 +13,7 @@ import { logAudit } from "./helpers/_helpers";
 import { requireAuth, requireNonPOS, checkPOSLocation } from "../auth";
 import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
-import { loadFinancialSalesLocationNativeTotals } from "./financialSalesLocationNativeTotals";
+import { addLocationUsdSales, emptyLocationDisplaySales, loadFinancialSalesLocationNativeTotals } from "./financialSalesLocationNativeTotals";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -206,10 +206,17 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         }
       }
 
-      const nativeByLocation = await loadFinancialSalesLocationNativeTotals(conditions);
+      const displayByLocation = await loadFinancialSalesLocationNativeTotals(conditions);
+      for (const row of retailRows) {
+        const id = row.isCreditSale ? CREDIT_SALES_ID : row.locationId;
+        if (!id) continue;
+        const group = displayByLocation.get(id) ?? emptyLocationDisplaySales();
+        for (const amount of row.usdSaleAmounts ?? []) addLocationUsdSales(group, amount);
+        displayByLocation.set(id, group);
+      }
       res.json(Array.from(salesByLocation.values()).map((row) => {
-        const nativeSales = nativeByLocation.get(row.locationId);
-        return nativeSales ? { ...row, nativeSales } : row;
+        const display = displayByLocation.get(row.locationId);
+        return display ? { ...row, nativeSales: display.nativeSales, usdSales: display.usdSales } : row;
       }));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

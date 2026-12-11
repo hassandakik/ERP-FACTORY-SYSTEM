@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 import { salesItems, vouchers } from "@shared/schema";
 import { db } from "../db";
 import { toMoney } from "../lib/money";
@@ -6,6 +6,21 @@ import { withPosZmwNativeTotals } from "../services/pos/posVoucherNativeTotals";
 
 type LocalCurrency = "ZMW" | "CFA";
 export type LocationNativeSales = Partial<Record<LocalCurrency, { amount: string; usdCovered: string }>>;
+export type LocationDisplaySales = {
+  nativeSales: LocationNativeSales;
+  usdSales: Record<LocalCurrency, Record<string, number>>;
+};
+
+export function addLocationUsdSales(group: LocationDisplaySales, value: string, covered?: LocalCurrency) {
+  const amount = toMoney(value).toString();
+  for (const target of ["ZMW", "CFA"] as const) {
+    if (target !== covered) group.usdSales[target][amount] = (group.usdSales[target][amount] ?? 0) + 1;
+  }
+}
+
+export function emptyLocationDisplaySales(): LocationDisplaySales {
+  return { nativeSales: {}, usdSales: { ZMW: {}, CFA: {} } };
+}
 
 /** Match the existing location summary's item and credit-sale scope. The
  * summary's USD measure is left intact; this adds only the posted local
@@ -24,15 +39,20 @@ export async function loadFinancialSalesLocationNativeTotals(conditions: SQL[]) 
     })
     .from(salesItems)
     .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
-    .where(and(...conditions, inArray(vouchers.currency, ["ZMW", "CFA"])))
+    .where(and(...conditions))
     .groupBy(vouchers.id, vouchers.voucherType, vouchers.currency, vouchers.exchangeRate,
       vouchers.totalAmount, vouchers.locationId, vouchers.isCreditSale);
 
-  const totals = new Map<number, LocationNativeSales>();
+  const totals = new Map<number, LocationDisplaySales>();
   for (const row of await withPosZmwNativeTotals(rows)) {
-    if (row.currency !== "ZMW" && row.currency !== "CFA") continue;
     const id = row.isCreditSale ? -1 : row.locationId;
     if (id == null || id === 0) continue;
+    const group = totals.get(id) ?? emptyLocationDisplaySales();
+    totals.set(id, group);
+    if (row.currency !== "ZMW" && row.currency !== "CFA") {
+      addLocationUsdSales(group, row.lineUsdTotal);
+      continue;
+    }
     const rate = Number(row.exchangeRate);
     const recorded = row.nativeZmwTotal;
     const native = recorded != null && recorded !== "" && Number.isFinite(Number(recorded))
@@ -40,15 +60,17 @@ export async function loadFinancialSalesLocationNativeTotals(conditions: SQL[]) 
       : Number.isFinite(rate) && rate > 0
         ? toMoney(row.totalAmount).times(rate)
         : null;
-    if (native == null) continue;
-    const group = totals.get(id) ?? {};
-    const previous = group[row.currency];
+    if (native == null) {
+      addLocationUsdSales(group, row.lineUsdTotal);
+      continue;
+    }
+    addLocationUsdSales(group, row.lineUsdTotal, row.currency);
+    const previous = group.nativeSales[row.currency];
     // Sum the same displayed precision as the individual POS rows.
-    group[row.currency] = {
+    group.nativeSales[row.currency] = {
       amount: toMoney(previous?.amount).plus(native.toDecimalPlaces(row.currency === "CFA" ? 0 : 2)).toString(),
       usdCovered: toMoney(previous?.usdCovered).plus(row.lineUsdTotal).toString(),
     };
-    totals.set(id, group);
   }
   return totals;
 }
