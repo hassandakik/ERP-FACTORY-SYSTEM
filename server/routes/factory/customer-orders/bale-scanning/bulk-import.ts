@@ -110,7 +110,11 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             }
 
             const [currentOrder] = await tx
-              .select({ status: customerOrders.status, deletedAt: customerOrders.deletedAt, proformaIdUsed: customerOrders.proformaIdUsed })
+              .select({
+                status: customerOrders.status,
+                deletedAt: customerOrders.deletedAt,
+                proformaIdUsed: customerOrders.proformaIdUsed,
+              })
               .from(customerOrders)
               .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
               .for("update");
