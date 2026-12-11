@@ -287,6 +287,14 @@ export function enrichContainers(rows: RawContainerRow[], nameMap: Record<number
     return {
       ...r,
       companyName: nameMap[r.companyId] ?? `Company ${r.companyId}`,
+      ...(r.linkedDestinationCompanyIds?.length
+        ? {
+            linkedDestinationCompanies: [...new Set(r.linkedDestinationCompanyIds)].map((id) => ({
+              id,
+              name: nameMap[id] ?? `Company ${id}`,
+            })),
+          }
+        : {}),
       maxOffloadDate,
       daysDelayed: calcDaysDelayed(r.eta, r.numberPlate),
       docsReadyNotSent: calcDocsReadyNotSent(r.docReceived, r.docsSentDate),

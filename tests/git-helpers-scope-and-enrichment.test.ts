@@ -225,6 +225,20 @@ const raw = (over: Partial<RawContainerRow> = {}) =>
   }) as RawContainerRow;
 
 describe("enrichContainers", () => {
+  it("exposes linked destination labels without changing the physical owner", () => {
+    const [linked, standalone] = enrichContainers(
+      [raw({ companyId: 1, linkedDestinationCompanyIds: [2, 2, 3] }), raw({ companyId: 1 })],
+      { 1: "Hassan Trading", 2: "Lubumbashi", 3: "Kinshasa" }
+    );
+    expect(linked.companyId).toBe(1);
+    expect(linked.companyName).toBe("Hassan Trading");
+    expect(linked.linkedDestinationCompanies).toEqual([
+      { id: 2, name: "Lubumbashi" },
+      { id: 3, name: "Kinshasa" },
+    ]);
+    expect(standalone.linkedDestinationCompanies).toBeUndefined();
+  });
+
   it("attaches the company name and computed flags", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 30, 12));
