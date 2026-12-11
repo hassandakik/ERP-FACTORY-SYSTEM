@@ -83,6 +83,22 @@ export function buildClosedPosPriceState(
   return { revision, lines, total: cents(lines.reduce((sum, line) => sum.plus(line.totalSales), new Money(0))) };
 }
 
+/** The requested row must name a remaining original stock item with the same
+ * quantity; the matched line is removed so it cannot be claimed twice. */
+function takeUnchangedQuantityLine(byStock: Map<number, ClosedPosPriceLine>, row: ClosedPosRequestedLine) {
+  const id = Number(row.stockItemId);
+  const previous = byStock.get(id);
+  if (
+    !previous ||
+    (row.id != null && Number(row.id) !== previous.id) ||
+    !numeric(row.quantity, "quantity", true).eq(previous.quantity)
+  ) {
+    throw new ClosedPosPriceError("Stock-changing edits require reviewed reversal and repost");
+  }
+  byStock.delete(id);
+  return previous;
+}
+
 /** Compute an absolute desired price against the latest corrected state,
  * not against the immutable original. A retry is a zero delta. */
 export function planClosedPosPriceCorrection(state: ClosedPosPriceState, requested: readonly ClosedPosRequestedLine[]) {
@@ -91,16 +107,7 @@ export function planClosedPosPriceCorrection(state: ClosedPosPriceState, request
   const byStock = new Map(state.lines.map((line) => [line.stockItemId, line]));
   const deltas: Array<ClosedPosPriceLine & { delta: string }> = [];
   for (const row of requested) {
-    const id = Number(row.stockItemId);
-    const previous = byStock.get(id);
-    if (
-      !previous ||
-      (row.id != null && Number(row.id) !== previous.id) ||
-      !numeric(row.quantity, "quantity", true).eq(previous.quantity)
-    ) {
-      throw new ClosedPosPriceError("Stock-changing edits require reviewed reversal and repost");
-    }
-    byStock.delete(id);
+    const previous = takeUnchangedQuantityLine(byStock, row);
     const price = rate(numeric(row.sellingPrice, "selling price", true));
     if (new Money(price).lte(0)) throw new ClosedPosPriceError("Selling price rounds to zero");
     // Retain the exact historical booked cents when the price is unchanged.
