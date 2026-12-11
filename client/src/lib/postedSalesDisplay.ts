@@ -49,25 +49,31 @@ export function lockedSaleRate(sale: PostedSaleDisplay): number | null {
 
 const base = (sale: PostedSaleDisplay) => finite(sale.totalAmount) ?? 0;
 
-/** Display original posted local money, falling back to the locked sale rate.
- * USD-origin sales use the display quote; underlying USD amounts never change. */
-export function resolveSaleDisplayAmount(sale: PostedSaleDisplay, context: SaleDisplayCurrency): number | null {
-  const target = context.selectedCurrency;
-  if (target === "USD") return base(sale);
-  if (isPosLocalCurrency(target) && sale.currency === target) {
-    const native = recordedNativeSaleAmount(sale);
-    if (native !== null) return native;
-    const rate = lockedSaleRate(sale);
-    if (rate !== null) return new Decimal(base(sale)).times(rate).toNumber();
-    // No native evidence or historical rate: do not invent an original price.
-    return null;
-  }
+function resolveOriginalLocalSale(sale: PostedSaleDisplay): number | null {
+  const native = recordedNativeSaleAmount(sale);
+  if (native !== null) return native;
+  const rate = lockedSaleRate(sale);
+  if (rate !== null) return new Decimal(base(sale)).times(rate).toNumber();
+  // No native evidence or historical rate: do not invent an original price.
+  return null;
+}
+
+function resolveTranslatedSale(sale: PostedSaleDisplay, context: SaleDisplayCurrency): number | null {
   if (context.exchangeRate === null) return null;
   const translated =
     context.exchangeRate != null && Number.isFinite(context.exchangeRate) && context.exchangeRate > 0
       ? new Decimal(base(sale)).times(context.exchangeRate).toNumber()
       : context.convertToDisplay(base(sale));
   return Number.isFinite(translated) ? translated : null;
+}
+
+/** Display original posted local money, falling back to the locked sale rate.
+ * USD-origin sales use the display quote; underlying USD amounts never change. */
+export function resolveSaleDisplayAmount(sale: PostedSaleDisplay, context: SaleDisplayCurrency): number | null {
+  const target = context.selectedCurrency;
+  if (target === "USD") return base(sale);
+  if (isPosLocalCurrency(target) && sale.currency === target) return resolveOriginalLocalSale(sale);
+  return resolveTranslatedSale(sale, context);
 }
 
 export function formatPostedSaleDisplay(

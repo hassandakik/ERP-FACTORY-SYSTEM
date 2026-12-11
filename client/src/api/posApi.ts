@@ -37,6 +37,12 @@ interface PosDraftSummary {
   totalAmount: number;
 }
 
+function draftCurrencyMetadata(draft: DraftSummarySource): Pick<PosDraftSummary, "currencyCode" | "exchangeRate"> {
+  return draft.currencyCode !== undefined
+    ? { currencyCode: draft.currencyCode, exchangeRate: draft.exchangeRate ?? null }
+    : {};
+}
+
 /**
  * Keep the lightweight draft-list cache current after save/autosave without
  * downloading the whole list again. Draft details are still fetched by id when
@@ -54,9 +60,7 @@ export function upsertPosDraftSummary(
   const now = new Date().toISOString();
   const summary: PosDraftSummary = {
     id: draft.id,
-    ...(draft.currencyCode !== undefined
-      ? { currencyCode: draft.currencyCode, exchangeRate: draft.exchangeRate ?? null }
-      : {}),
+    ...draftCurrencyMetadata(draft),
     location_id: locationId,
     locationId,
     created_at: draft.created_at ?? draft.createdAt ?? now,

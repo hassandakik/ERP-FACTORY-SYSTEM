@@ -3,6 +3,56 @@ import { isPosLocalCurrency, resolveSaleDisplayAmount, type SaleDisplayCurrency 
 import type { LocationSales } from "./types";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 
+type LocalCurrency = "ZMW" | "CFA";
+
+function hasCompleteUsdEvidence(rows: readonly LocationSales[], target: LocalCurrency): boolean {
+  return rows.length > 0 && rows.every((row) => row.usdSales?.[target] != null);
+}
+
+function reconcileCoveredUsd(row: LocationSales, target: LocalCurrency): boolean {
+  const coveredUsd = Object.entries(row.usdSales![target]).reduce(
+    (sum, [amount, count]) => sum.plus(new Decimal(amount).times(count)),
+    new Decimal(row.nativeSales?.[target]?.usdCovered ?? 0)
+  );
+  // The independently read rollup and its evidence must reconcile to the cent.
+  return coveredUsd.toDecimalPlaces(2).eq(new Decimal(row.totalSales).toDecimalPlaces(2));
+}
+
+function addUncoveredSales(
+  row: LocationSales,
+  currency: SaleDisplayCurrency,
+  target: LocalCurrency,
+  total: Decimal
+): Decimal | null {
+  const places = target === "CFA" ? 0 : 2;
+  const local = row.nativeSales?.[target];
+  let amountTotal = local ? total.plus(local.amount) : total;
+  for (const [amount, count] of Object.entries(row.usdSales![target])) {
+    const projected = resolveSaleDisplayAmount({ currency: "USD", totalAmount: amount }, currency);
+    if (projected == null) return null;
+    amountTotal = amountTotal.plus(new Decimal(projected).toDecimalPlaces(places, Decimal.ROUND_HALF_UP).times(count));
+  }
+  return amountTotal;
+}
+
+function formatReconciledLocationTotal(
+  rows: readonly LocationSales[],
+  currency: SaleDisplayCurrency,
+  target: LocalCurrency,
+  base: Decimal
+): string {
+  let total = new Decimal(0);
+  for (const row of rows) {
+    if (!reconcileCoveredUsd(row, target)) return "—";
+    const amount = addUncoveredSales(row, currency, target, total);
+    if (amount === null) {
+      return rows.some((r) => r.nativeSales?.[target]) ? "—" : currency.formatAmount(base.toNumber());
+    }
+    total = amount;
+  }
+  return formatMoneyDisplay(total.toFixed(target === "CFA" ? 0 : 2), { currency: target });
+}
+
 /** Keep the existing USD sales measure. Replace only the USD portion already
  * represented by a verified native amount when the user selects ZMW/CFA. */
 export function formatLocationSalesTotal(rows: readonly LocationSales[], currency: SaleDisplayCurrency): string {
@@ -10,29 +60,7 @@ export function formatLocationSalesTotal(rows: readonly LocationSales[], currenc
   if (!isPosLocalCurrency(currency.selectedCurrency)) return currency.formatAmount(base.toNumber());
   const target = currency.selectedCurrency;
   if (rows.some((row) => (row.unresolvedLocalSales?.[target] ?? 0) > 0)) return "—";
-  if (rows.length > 0 && rows.every((row) => row.usdSales?.[target] != null)) {
-    const places = target === "CFA" ? 0 : 2;
-    let total = new Decimal(0);
-    for (const row of rows) {
-      const local = row.nativeSales?.[target];
-      if (local) total = total.plus(local.amount);
-      const uncovered = row.usdSales![target];
-      const coveredUsd = Object.entries(uncovered).reduce(
-        (sum, [amount, count]) => sum.plus(new Decimal(amount).times(count)),
-        new Decimal(local?.usdCovered ?? 0)
-      );
-      // The independently read rollup and its evidence must reconcile to the cent.
-      if (!coveredUsd.toDecimalPlaces(2).eq(new Decimal(row.totalSales).toDecimalPlaces(2))) return "—";
-      for (const [amount, count] of Object.entries(uncovered)) {
-        const projected = resolveSaleDisplayAmount({ currency: "USD", totalAmount: amount }, currency);
-        if (projected == null) {
-          return rows.some((r) => r.nativeSales?.[target]) ? "—" : currency.formatAmount(base.toNumber());
-        }
-        total = total.plus(new Decimal(projected).toDecimalPlaces(places, Decimal.ROUND_HALF_UP).times(count));
-      }
-    }
-    return formatMoneyDisplay(total.toFixed(places), { currency: target });
-  }
+  if (hasCompleteUsdEvidence(rows, target)) return formatReconciledLocationTotal(rows, currency, target, base);
   // Older cached responses lack transaction-level rounding evidence.
   if (!rows.some((row) => row.nativeSales?.[target])) return currency.formatAmount(base.toNumber());
   return formatLegacyLocationTotal(rows, currency, target);
