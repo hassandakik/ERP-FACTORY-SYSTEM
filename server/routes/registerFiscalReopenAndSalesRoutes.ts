@@ -1,8 +1,6 @@
 // Extracted from ./financialSalesRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
-import { getErrorDetails } from "@shared/errorUtils";
-import { logger } from "../lib/logger";
 import { getErrorMessage, errorStatus } from "../lib/httpHandlers";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
@@ -15,8 +13,8 @@ import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
-import { readManagementLockState } from "../services/accounting/managementPeriodLockState";
-import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
+import { signedSaleVoucherAmounts } from "../services/pos/edit/closedPosSaleTotals";
+import { handleFiscalPeriodClosures } from "./sales/fiscalPeriodRouteHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 
 const reopenFiscalPeriodInput = {
@@ -72,44 +70,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
   });
 
   // Get fiscal period closures for current company
-  app.get("/api/fiscal-period/closures", requireAuth, async (req, res) => {
-    try {
-      if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-
-      if (req.query.management === "1") {
-        const access = await getActiveCompanyPermissionContext(req);
-        if (!hasRolePermission(access.role, "company.privileged"))
-          return res.status(403).json({ message: "Not authorized to manage this accounting period" });
-        const company = await storage.getCompanyById(req.session.currentCompanyId);
-        if (company?.companyType !== "erp") return res.json({ supported: false, current: null });
-        return res.json({ supported: true, current: await readManagementLockState(req.session.currentCompanyId) });
-      }
-      const closures = await storage.getFiscalPeriodClosures(req.session.currentCompanyId);
-      res.json(closures);
-    } catch (error: unknown) {
-      const details = getErrorDetails(error);
-      const cause =
-        typeof error === "object" && error !== null && "cause" in error ? getErrorDetails(error.cause) : undefined;
-      const pgCode = cause?.code ?? details.code;
-      logger.error("[GET /api/fiscal-period/closures] Failed to load closures", {
-        error,
-        companyId: req.session.currentCompanyId,
-        pgCode,
-      });
-      if (pgCode === "42703" || pgCode === "42P01") {
-        return res.status(503).json({
-          message: "The fiscal-period database schema needs an administrator update.",
-          code: "FISCAL_PERIOD_SCHEMA_OUTDATED",
-        });
-      }
-      return res.status(500).json({
-        message: "Fiscal-period closures could not be loaded. Please contact an administrator.",
-        code: "FISCAL_PERIOD_READ_FAILED",
-      });
-    }
-  });
+  app.get("/api/fiscal-period/closures", requireAuth, async (req, res) => handleFiscalPeriodClosures(req, res));
 
   // Get POS sales grouped by location with optional date filtering
   app.get("/api/financial/sales", requireAuth, requireNonPOS, async (req, res) => {
@@ -268,16 +229,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
       const totalQuantity =
         salesVouchers.length + retailTransactions.reduce((sum, row) => sum + Number(row.totalQuantity), 0);
       const totalAmount = sumMoney([
-        ...(await Promise.all(
-          salesVouchers.map(async (voucher) => {
-            if (voucher.sourceModule !== "ERP_POS_CORRECTION") return voucher.totalAmount;
-            const rows = await db
-              .select({ total: salesItems.totalSales })
-              .from(salesItems)
-              .where(eq(salesItems.voucherId, voucher.id));
-            return sumMoney(rows.map((r) => r.total)).toFixed(2);
-          })
-        )),
+        ...(await signedSaleVoucherAmounts(salesVouchers)),
         ...retailTransactions.map((row) => String(row.totalAmount)),
       ]).toNumber();
 
