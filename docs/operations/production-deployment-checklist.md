@@ -16,7 +16,7 @@ incidents into this reference.
 | Deployment source | Exact green commit on protected `main` |
 
 The live service settings are in [RUNBOOK.md](../RUNBOOK.md#what-runs-in-production)
-(read from the Render API on 2026-11-23). `render.yaml` does not match them and
+(the web service and latest deploy were rechecked on 2026-12-11). `render.yaml` does not match them and
 is not what is deployed. In particular the live service auto-deploys **every**
 `main` commit that builds, not only commits whose checks passed.
 
@@ -66,16 +66,9 @@ resource limitation as a pass.
 The PR head must be green, and the exact merged `main` SHA must be checked
 again.
 
-- Required on every PR head (the authoritative list is
-  `config/pr-protection-policy.json`): `Check / Build / Lint / Test`,
-  `Secret scan`, `Dependency audit`, `Focused security readiness`,
-  `Analyze JavaScript / TypeScript`, `Semgrep CE new-findings gate`,
-  `actionlint`, `zizmor` and `Classified untranslated-text audit`. They come
-  from `.github/workflows/pr-checks.yml` and `.github/workflows/security.yml`.
-- Path-triggered checks, such as RTL / Accessibility, Mobile Responsiveness,
-  end-to-end and phase contracts, must also pass whenever they run on the PR.
-- Post-merge: `Main Certification` (`.github/workflows/main-certification.yml`)
-  on the exact merged `main` SHA. CircleCI is retired and no longer reports.
+- Required on every PR head: `Check / Build / Lint / Test`, `Security CI` and `Business CI`. The source of truth is `config/pr-protection-policy.json`. Applicable component jobs must succeed, not merely create check rows.
+- Post-merge: automatic `Main CI` plus full, explicit `Main Certification` on the exact resulting main SHA.
+- GitHub must enforce these required PR gates and strict up-to-date mode. CircleCI is retired.
 
 Do not merge with a pending, cancelled, skipped-required, or failed gate. Do not
 rely on checks from an older SHA. Main Certification is the post-merge
@@ -104,9 +97,8 @@ and resilience checks retain their own authority for the guarantees they test.
 
 ## Deploy and smoke test
 
-1. Confirm the exact `main` SHA is protected-governance compliant and has a
-   successful `Main Certification` status.
-2. Confirm Render is deploying that certified `main` SHA.
+1. Run the read-only release evidence preflight described below against the exact main SHA.
+2. Confirm Render is deploying only that certified main SHA. After deployment run the postdeploy evidence checker.
 3. Confirm the build exits successfully and `npm start` remains healthy.
 4. Confirm `GET /api/health/ready` returns ready and
    `GET /api/health/db` reports the database ready.
@@ -132,3 +124,16 @@ and resilience checks retain their own authority for the guarantees they test.
     rollout while the command reports qualifying route-budget breaches.
 
 If any step fails, stop the rollout and follow the rollback/recovery runbook.
+
+
+## Read-only release evidence (CI overhaul)
+
+Current full certification is manual. In the production service Settings, set Auto-Deploy to **Off** before adopting this strict release procedure. After CI Checks Pass is useful for automatic smoke-gated deploys, but cannot by itself wait for a manual certification that has not been dispatched. Do not alter the production setting until the owner has reviewed the change and the new CI branch is validated.
+
+Run from a trusted checkout with GH_TOKEN (GitHub read access) and RENDER_API_KEY (Render read access) already available in your local environment. Do not paste either credential into chat, commit it, or configure it as a PR secret.
+
+```bash
+node scripts/ci-release-evidence.mjs --mode=preflight --repo=hassandakik/ERP-FACTORY-SYSTEM --sha=<exact-main-sha> --service=srv-d6kibgtactks739u7vl0
+```
+
+A successful preflight is evidence, not a deploy instruction. Dispatch full Main Certification on main and verify the three PR gate results. After the approved exact-SHA Render deployment, rerun with `--mode=postdeploy`. The checker performs GETs only: it verifies strict rules, the merged PR and its pre-merge gates, exact-main smoke, authoritative full certification, Render service identity and deployment timing, and public readiness/database health. A missing or inconsistent response fails closed. Review specialist evidence and startup logs separately; no writes or business transactions are performed by this checker.

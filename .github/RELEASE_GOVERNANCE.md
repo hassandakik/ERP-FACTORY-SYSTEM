@@ -60,7 +60,7 @@ A green PR is necessary but is not the final application-certification authority
 
 Normal `.github/workflows/pr-checks.yml` protects the pull request. `.github/workflows/main-ci.yml` automatically verifies the merged SHA with a build, disposable database and startup proof; it is not a substitute for full Main Certification. Security, release verification, and resilience workflows remain separate specialist authorities for guarantees Main Certification does not duplicate.
 
-The intended Render Blueprint uses `checksPass`, but `render.yaml` and `docs/RUNBOOK.md` record that the last observed live service configuration differs. CI changes do not alter that external setting. Under this release policy, a release is valid only when both conditions are true:
+The intended Render Blueprint uses `checksPass`, but `render.yaml` and `docs/RUNBOOK.md` record that the last observed live service configuration differs. Because full Main Certification remains manually dispatched, the strict full-certification release procedure requires Auto-Deploy Off, followed by explicit exact-SHA deployment after certification. `scripts/ci-release-evidence.mjs` provides read-only preflight and postdeploy checks; no automatic production deployment is introduced. CI changes do not alter that external setting. Under this release policy, a release is valid only when both conditions are true:
 
 1. the change entered governed `main` through a current, green pull request; and
 2. the exact merged `main` SHA passed Main Certification plus any specialist checks applicable to the release.

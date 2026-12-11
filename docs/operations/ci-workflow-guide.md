@@ -30,7 +30,7 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 | `main-ci.yml` | Main pushes | Lightweight exact-SHA build, migration and startup proof; manual smoke on the chosen branch |
 | `main-certification.yml` | Manual dispatch on current main | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
 | `security-maintenance.yml` | Full Semgrep schedule; Scorecards main/rule/schedule events; weekly Actions audit | `all`, `semgrep`, `scorecards`, or `actions-quality` |
-| `repair-intake.yml` | Completed Security runs originating from a main push or schedule (current Security workflow schedules only) | Evidence intake with summary, HTTPS evidence URL, and validated main base |
+| `repair-intake.yml` | Completed main smoke, main certification and scheduled Security runs | Evidence intake with summary, HTTPS evidence URL, and validated main base |
 | `repo-maintenance.yml` | Canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
 
 `release.yml` keeps its existing contract. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
@@ -131,3 +131,9 @@ Main CI runs on main pushes and builds and migrates a disposable PostgreSQL 18 d
 ### Scheduled workload isolation
 
 The nightly mutation and restore jobs start before the 02:15 UTC audit, instead of competing for runners during its heavy regression and recording jobs. The eight recording shards retain their full coverage with at most four running at once. Queue delays can still overlap schedules. Weekly native checks now exercise the desktop and mobile shell as well as Gradle integrity, without a dormant PR path detector. All manual specialist selectors remain available. Nightly manual `system-regression` failures also trigger the existing investigation report.
+
+### Ruleset and Render rollout
+
+The owner must enable the three aggregate required status checks, strict up-to-date mode, PR-only changes, non-fast-forward protection and deletion protection in the existing Protect main ruleset, with no routine bypass. Do this after a current PR has successfully produced all three contexts; do not require scheduled-only or post-merge contexts on PR heads. The live ruleset was missing required checks and non-fast-forward protection when inspected on 2026-12-11. No live settings are modified by the repository branch.
+
+Before a production release under the full manual certification policy, set Render Auto-Deploy Off and use the exact-SHA preflight and postdeploy evidence checker in the production deployment checklist. Render's After CI Checks Pass setting does not guarantee the completion of an undispatched manual workflow. The blueprint is not linked to the live service, so no blueprint edit alone changes production. Main smoke/certification failures now feed repair intake; a stale success cannot close a newer main issue, and a successful security schedule cannot close an unrelated security failure.
