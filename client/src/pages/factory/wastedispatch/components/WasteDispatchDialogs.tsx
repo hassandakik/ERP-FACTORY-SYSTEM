@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Loader2, Package, Trash2 } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { fmtKg } from "../utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useWasteDispatchMoney } from "../useWasteDispatchMoney";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface WasteDispatchPrintBale {
@@ -41,8 +41,7 @@ interface WasteDispatchDialogsProps {
 }
 
 export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
-  const formatDisplay = useDisplayUsdFormatter();
-  const fmt = (value: number) => formatDisplay(value, 0, 2);
+  const fmt = useWasteDispatchMoney();
   const printRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {

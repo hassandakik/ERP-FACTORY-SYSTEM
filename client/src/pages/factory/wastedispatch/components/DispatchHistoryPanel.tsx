@@ -9,13 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { fmtKg } from "../utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useWasteDispatchMoney } from "../useWasteDispatchMoney";
 import { DispatchHistoryItem, type WasteDispatchModel } from "./DispatchHistoryItem";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
-  const formatDisplay = useDisplayUsdFormatter();
-  const fmt = (value: number) => formatDisplay(value, 0, 2);
+  const fmt = useWasteDispatchMoney();
   const {
     historyItems,
     historyPagination,

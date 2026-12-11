@@ -6,15 +6,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/PageHeader";
 import { Trash2, Weight, DollarSign, CheckSquare, ScanLine, X } from "lucide-react";
 import { fmtKg } from "./utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
 import { WasteDispatchDialogs } from "./components/WasteDispatchDialogs";
 import { useWasteDispatchState } from "./useWasteDispatchState";
 import { WasteDispatchCardSection } from "./WasteDispatchCardSection";
 import { WasteDispatchHistoryCard } from "./WasteDispatchHistoryCard";
 
 export default function WasteDispatch() {
-  const formatDisplay = useDisplayUsdFormatter();
-  const fmt = (value: number) => formatDisplay(value, 0, 2);
+  const fmt = useWasteDispatchMoney();
   const {
     data,
     isError,

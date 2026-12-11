@@ -138,7 +138,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                             </div>
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
                               <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Value</div>
-                              <div className="mt-0.5 font-mono font-medium">{displayAmount(row.valueRemainingUsd)}</div>
+                              <div className="mt-0.5 font-mono font-medium">{displayAmount(row.valueRemainingUsd, 0, 2)}</div>
                             </div>
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
                               <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Cost / kg</div>
@@ -260,7 +260,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                             </TableCell>
                             <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
                               <div className="flex flex-col items-end">
-                                <span>{displayAmount(row.valueRemainingUsd)}</span>
+                                <span>{displayAmount(row.valueRemainingUsd, 0, 2)}</span>
                                 <span className="text-[11px] opacity-60">
                                   {/* Rate is the received-weighted purchase cost/kg — it must only
                                   move when new stock is received (offload/ADD adjustment),

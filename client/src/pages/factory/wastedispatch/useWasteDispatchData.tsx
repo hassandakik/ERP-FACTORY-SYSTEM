@@ -12,11 +12,10 @@ import type {
   WasteDispatchPrintData,
 } from "./types";
 import { fmtKg, today } from "./utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
 
 export function useWasteDispatchData() {
-  const formatDisplay = useDisplayUsdFormatter();
-  const fmt = (value: number) => formatDisplay(value, 0, 2);
+  const fmt = useWasteDispatchMoney();
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
 

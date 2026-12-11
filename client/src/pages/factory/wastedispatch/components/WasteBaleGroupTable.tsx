@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { baleMatchesSearch } from "../optimizedData";
 import { fmtKg } from "../utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useWasteDispatchMoney } from "../useWasteDispatchMoney";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { WasteBale } from "../optimizedTypes";
 import { SearchField } from "@/components/ui/search-field";
@@ -39,8 +39,7 @@ function BaleCheckbox(props: { bale: WasteBale; checked: boolean; onToggle: (bal
 }
 
 export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
-  const formatDisplay = useDisplayUsdFormatter();
-  const fmt = (value: number) => formatDisplay(value, 0, 2);
+  const fmt = useWasteDispatchMoney();
   const {
     search,
     setSearch,
@@ -166,8 +165,7 @@ function WasteBaleGroupRow({
   group: WasteDispatchModel["groups"][number];
   model: WasteDispatchModel;
 }) {
-  const formatDisplay = useDisplayUsdFormatter();
-  const fmt = (value: number) => formatDisplay(value, 0, 2);
+  const fmt = useWasteDispatchMoney();
   const {
     debouncedSearch,
     expandedGroups,

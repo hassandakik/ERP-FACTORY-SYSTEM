@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useWasteDispatchMoney } from "./useWasteDispatchMoney";
 /**
  * Data and selection model for the Waste Dispatch page.
  *
@@ -22,8 +22,7 @@ import {
 } from "./useWasteDispatchSelection";
 
 export function useWasteDispatchModel() {
-  const formatDisplay = useDisplayUsdFormatter();
-  const fmt = (value: number) => formatDisplay(value, 0, 2);
+  const fmt = useWasteDispatchMoney();
   const wasteDispatchPageState = useWasteDispatchPageState();
   const {
     toast,

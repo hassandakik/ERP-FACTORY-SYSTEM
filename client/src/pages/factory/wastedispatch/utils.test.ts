@@ -4,7 +4,8 @@ import { resetFormatSettings, setFormatSettings } from "@/lib/format/formatSetti
 
 import { fmt, fmtKg } from "./utils";
 import { buildDispatchPrintHtml } from "./optimizedPrint";
-import { createUsdReportProjection, formatProjectedUsd } from "@/lib/usdReportProjection";
+import { createUsdReportProjection } from "@/lib/usdReportProjection";
+import { formatWasteDispatchViewingAmount } from "./useWasteDispatchMoney";
 
 afterEach(() => resetFormatSettings());
 
@@ -26,6 +27,17 @@ describe("waste dispatch formatters", () => {
 });
 
 describe("Waste dispatch viewing currency print", () => {
+  it("keeps USD cents and falls back to labelled USD without a valid quote", () => {
+    const projection = createUsdReportProjection({
+      selectedCurrency: "ZMW",
+      baseCurrency: "USD",
+      displayCurrency: "ZMW",
+      exchangeRate: null,
+    });
+    expect(formatWasteDispatchViewingAmount(projection, 54.5)).toBe("$54.50");
+    expect(formatWasteDispatchViewingAmount(projection, 54)).toBe("$54");
+  });
+
   it.each([
     { selectedCurrency: "ZMW", baseCurrency: "USD", displayCurrency: "ZMW", exchangeRate: 20.8, expected: "K208.00" },
     { selectedCurrency: "CFA", baseCurrency: "CFA", displayCurrency: "USD", exchangeRate: 600, expected: "CFA 6,000" },
@@ -34,7 +46,7 @@ describe("Waste dispatch viewing currency print", () => {
     const html = buildDispatchPrintHtml(
       { dispatchNumber: "WD-1", dispatchDate: "2026-12-11" },
       [{ id: 1, referenceNumber: "B-1", productName: "Test", weightKg: 25, totalCost: 10 }],
-      (amount) => formatProjectedUsd(projection, amount, 0, 2)
+      (amount) => formatWasteDispatchViewingAmount(projection, amount)
     );
     expect(html.split(state.expected)).toHaveLength(3);
     expect(html).toContain("25.0");
