@@ -12,13 +12,13 @@ describe("factory loading proforma scan policy", () => {
     expect(normalizeLoadingArticleCode(null)).toBe("");
   });
 
-  it("Ignore Proforma never bypasses the overload confirmation", () => {
+  it("Ignore Proforma bypasses the overload confirmation on the first scan", () => {
     expect(
       shouldEnforceProformaOverload({
         ignoreProforma: true,
         allowBypassOverload: false,
       })
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("keeps explicit overload confirmation when Ignore Proforma is off", () => {
