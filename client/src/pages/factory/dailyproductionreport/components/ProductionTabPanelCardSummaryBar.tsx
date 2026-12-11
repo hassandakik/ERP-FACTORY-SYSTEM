@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlaskConical, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { fmtKg } from "../utils";
-import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useCompactDisplayUsdFormatter, useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { ExpandableCard } from "./ExpandableCard";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
 
@@ -181,6 +181,7 @@ export function ProductionTabPanelExpandableCardSection({
   "costsHidden" | "data" | "isLoading" | "setSelectedMixBatchId"
 >) {
   const fmtMoney = useCompactDisplayUsdFormatter();
+  const fmtUnitRate = useDisplayUsdNumberFormatter(false);
   const { selectedCompany } = useCompany();
   const rules = useToolbarColumnRules(
     isLoading ? [] : (data?.rawMaterial.batches ?? []),
@@ -255,7 +256,7 @@ export function ProductionTabPanelExpandableCardSection({
                   <TableCell className="text-end font-mono text-sm">{fmtKg(parseFloat(b.totalWeightKg))}</TableCell>
                   {!costsHidden && (
                     <TableCell className="text-end font-mono text-sm">
-                      {fmtMoney(Number(b.costPerKg || 0), 4)}
+                      {fmtUnitRate(Number(b.costPerKg || 0), 4)}
                     </TableCell>
                   )}
                   {!costsHidden && (

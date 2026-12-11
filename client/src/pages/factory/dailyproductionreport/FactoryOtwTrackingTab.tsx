@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useOtwViewingAmount } from "./useOtwViewingAmount";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OtwTrackingTabProps } from "../factoryotwtrackingtab/types";
-import { fmtAmt } from "../factoryotwtrackingtab/utils";
 import { SummaryCard } from "../factoryotwtrackingtab/components/SummaryCard";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { SearchField } from "@/components/ui/search-field";
@@ -34,7 +33,7 @@ const IMPORT_INPUT = {
 } as const;
 
 export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = {}) {
-  const displayUsd = useDisplayUsdFormatter();
+  const displayAmount = useOtwViewingAmount();
   const m = useFactoryOtwTrackingTabModel();
 
   if (m.isLoading) {
@@ -122,7 +121,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           <SummaryCard
             key={"total-" + ccy}
             label={ccy === "USD" ? "Total (USD basis)" : "Total (" + ccy + ")"}
-            value={ccy === "USD" ? displayUsd(item.amount, 2) : fmtAmt(item.symbol, item.amount)}
+            value={displayAmount(ccy, item.symbol, item.amount)}
             icon={<DollarSign className="h-5 w-5 text-success-soft-foreground" />}
             accent="bg-success-soft"
             helper={ccy === "USD" ? "Cost + freight + commission" : "Container cost"}
@@ -132,7 +131,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
           <SummaryCard
             key={"freight-" + ccy}
             label={ccy === "USD" ? "Freight (USD basis)" : "Freight (" + ccy + ")"}
-            value={ccy === "USD" ? displayUsd(item.amount, 2) : fmtAmt(item.symbol, item.amount)}
+            value={displayAmount(ccy, item.symbol, item.amount)}
             icon={<Ship className="h-5 w-5 text-sky-500" />}
             accent="bg-sky-500/10"
             helper="Filtered containers"

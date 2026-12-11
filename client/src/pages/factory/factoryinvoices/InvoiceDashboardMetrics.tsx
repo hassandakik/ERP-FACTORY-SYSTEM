@@ -2,7 +2,8 @@ import { BadgeCheck, Boxes, FileCheck2, FileText, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CustomerOrder } from "./types";
 import { cn } from "@/lib/utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { formatNumber } from "@/lib/format/numbers";
 
 const fmtNum = (value: number) => formatNumber(value, { maximumFractionDigits: 1 });
@@ -85,8 +86,8 @@ export function InvoiceDashboardMetrics({
   orders: CustomerOrder[];
   hideTotalsUsd: boolean;
 }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
-  const formatOrderValue = (rows: CustomerOrder[]) => formatDisplayUsd(sumOrderValues(rows), 2);
+  const projection = useUsdReportProjection();
+  const formatOrderValue = (rows: CustomerOrder[]) => formatProjectedUsd(projection, sumOrderValues(rows), 2);
   const loading = orders.filter((order) => order.status === "LOADING");
   const verified = orders.filter((order) => order.status === "VERIFIED" || order.status === "PENDING_VERIFICATION");
   const finalized = orders.filter((order) => order.status === "FINALIZED");
@@ -131,7 +132,7 @@ export function InvoiceDashboardMetrics({
         <Card
           label="Total value"
           value={formatOrderValue(orders)}
-          caption="Visible orders · display currency"
+          caption={`Visible orders · ${projection.currencyCode}`}
           icon={<Wallet className="h-5 w-5" />}
           tone="cyan"
         />

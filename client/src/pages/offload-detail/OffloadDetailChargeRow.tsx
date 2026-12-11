@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./OffloadDetail.tsx to keep that module under the source-size cap.
 import { Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -100,7 +100,7 @@ export interface OffloadDetailData {
 }
 
 function LiveBadge({ original, live }: { original: number; live: number }) {
-  const formatAmount = useDisplayUsdFormatter();
+  const formatAmount = useCompactDisplayUsdFormatter();
   const changed = Math.abs(live - original) >= 0.01;
   if (!changed) return null;
   return (
@@ -137,7 +137,7 @@ export function ChargeRow({
   isNegative?: boolean;
   indent?: boolean;
 }) {
-  const formatAmount = useDisplayUsdFormatter();
+  const formatAmount = useCompactDisplayUsdFormatter();
   const displayValue = live !== undefined ? live : original;
   if (displayValue === 0 && (live === undefined || live === 0)) return null;
   return (

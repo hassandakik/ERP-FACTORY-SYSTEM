@@ -100,7 +100,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
           </Button>
           <div className="flex flex-col gap-1">
             <ExportButton kind="excel" busy={exporting} onClick={exportExcel} disabled={!data} />
-            <span className="text-[10px] text-muted-foreground text-center">Original USD workbook</span>
+            <span className="text-[11px] text-muted-foreground text-center">Original USD workbook</span>
           </div>
           {data && projection.currencyCode !== "USD" && (
             <RowsExportMenu

@@ -1,11 +1,11 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useOtwViewingAmount } from "./useOtwViewingAmount";
 // Extracted from ./FactoryOtwTrackingTab.tsx
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Radio, Pencil, CheckCircle2, Clock, Copy, LayoutList, AlertTriangle, FileCheck2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { calcDelayDays, ccySym, containerCost, fmtAmt, isOverdue, num } from "../factoryotwtrackingtab/utils";
+import { calcDelayDays, ccySym, containerCost, isOverdue, num } from "../factoryotwtrackingtab/utils";
 import { EtaCell } from "../factoryotwtrackingtab/components/EtaCell";
 import { NotesCell } from "../factoryotwtrackingtab/components/NotesCell";
 import type { OtwTrackingTabProps } from "../factoryotwtrackingtab/types";
@@ -32,9 +32,7 @@ export function FactoryOtwTrackingTable({
   m: FactoryOtwTrackingTabModel;
   onEdit: OtwTrackingTabProps["onEdit"];
 }) {
-  const displayUsd = useDisplayUsdFormatter();
-  const displayNative = (currency: string | null | undefined, symbol: string, amount: number) =>
-    !currency || currency === "USD" ? displayUsd(amount, 2) : fmtAmt(symbol, amount);
+  const displayNative = useOtwViewingAmount();
   return (
     <section
       aria-label="OTW container list"

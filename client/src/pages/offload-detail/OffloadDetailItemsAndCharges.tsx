@@ -4,7 +4,7 @@ import { ExternalLink, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ChargeRow, formatNumber } from "./OffloadDetailChargeRow";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { OffloadDetailData } from "@/pages/offload-detail/OffloadDetailChargeRow";
 import type { useOffloadDetailData } from "./useOffloadDetailData";
 import type { useOffloadDetailTotals } from "./useOffloadDetailTotals";
@@ -59,7 +59,7 @@ export function OffloadDetailItemsAndCharges({
   displayOffloadTotal: number;
   navigate: ReturnType<typeof useOffloadDetailData>["navigate"];
 }) {
-  const formatAmount = useDisplayUsdFormatter();
+  const formatAmount = useCompactDisplayUsdFormatter();
   const itemHeaders = useLoadedTableColumnMenus(
     sortedItems,
     offloadItemColumns,
