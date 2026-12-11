@@ -6,6 +6,8 @@ import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { InsertDraftPosSale, userLocations } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
+import { ACCOUNTING_CURRENCY_CODES } from "@shared/currencyCatalog";
+import { draftCurrencyMetadata } from "@shared/posDraftCurrency";
 import { z } from "zod";
 import {
   emptyBody,
@@ -36,6 +38,8 @@ const draftFields = {
   paymentAccountId: numberOrString.nullable().optional(),
   isCreditSale: z.boolean().nullable().optional(),
   notes: z.string().nullable().optional(),
+  currencyCode: z.enum(ACCOUNTING_CURRENCY_CODES).nullable().optional(),
+  exchangeRate: numberOrString.nullable().optional(),
   items: z.array(draftItem).nullable().optional(),
 };
 
@@ -149,6 +153,8 @@ export function registerPosDraftRoutes(app: Express): void {
         return res.status(400).json({ message: "At least one item is required" });
       }
 
+      const currency = draftCurrencyMetadata(req.body.currencyCode, req.body.exchangeRate);
+      if (!currency) return res.status(400).json({ message: "Invalid draft currency or exchange rate." });
       const draftData: InsertDraftPosSale = {
         userId,
         locationId,
@@ -156,6 +162,7 @@ export function registerPosDraftRoutes(app: Express): void {
         paymentAccountId: paymentAccountId || null,
         isCreditSale: isCreditSale || false,
         notes: notes || null,
+        ...currency,
       };
 
       const draft = await storage.createDraftPosSale(draftData, items);
@@ -184,7 +191,15 @@ export function registerPosDraftRoutes(app: Express): void {
 
       const { locationId, paymentAccountType, paymentAccountId, isCreditSale, notes, items } = req.body;
 
-      const updateData: Partial<InsertDraftPosSale> = {};
+      const hasCurrency = req.body.currencyCode !== undefined || req.body.exchangeRate !== undefined;
+      if (hasCurrency && !Array.isArray(items)) {
+        return res.status(400).json({ message: "Currency changes require draft items." });
+      }
+      // An older client replacing items without currency metadata may have
+      // changed their denomination. Clear the metadata rather than mislabel it.
+      const currency = Array.isArray(items) ? draftCurrencyMetadata(req.body.currencyCode, req.body.exchangeRate) : undefined;
+      if (currency === null) return res.status(400).json({ message: "Invalid draft currency or exchange rate." });
+      const updateData: Partial<InsertDraftPosSale> = { ...currency };
       if (locationId !== undefined) updateData.locationId = locationId;
       if (paymentAccountType !== undefined) updateData.paymentAccountType = paymentAccountType;
       if (paymentAccountId !== undefined) updateData.paymentAccountId = paymentAccountId;

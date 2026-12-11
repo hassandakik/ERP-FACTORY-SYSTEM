@@ -1140,9 +1140,11 @@ column	public.draft_pos_sale_items.created_at	{"type":"timestamp without time zo
 column	public.draft_pos_sale_items.draft_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.draft_pos_sale_items.id	{"type":"integer","notNull":true,"default":"nextval('draft_pos_sale_items_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.draft_pos_sale_items.quantity	{"type":"numeric(15,3)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
-column	public.draft_pos_sale_items.rate	{"type":"numeric(15,2)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.draft_pos_sale_items.rate	{"type":"numeric(20,6)","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.draft_pos_sale_items.stock_item_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.draft_pos_sales.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.draft_pos_sales.currency_code	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.draft_pos_sales.exchange_rate	{"type":"numeric(20,10)","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.draft_pos_sales.id	{"type":"integer","notNull":true,"default":"nextval('draft_pos_sales_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.draft_pos_sales.is_credit_sale	{"type":"boolean","notNull":false,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.draft_pos_sales.location_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}

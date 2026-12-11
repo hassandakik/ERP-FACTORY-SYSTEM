@@ -28,6 +28,9 @@ export const draftPosSales = pgTable("draft_pos_sales", {
   paymentAccountId: integer("payment_account_id"),
   isCreditSale: boolean("is_credit_sale").default(false),
   notes: text("notes"),
+  // Nullable for pre-metadata drafts: never infer their original currency.
+  currencyCode: text("currency_code"),
+  exchangeRate: decimal("exchange_rate", { precision: 20, scale: 10 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -57,7 +60,7 @@ export const draftPosSaleItems = pgTable("draft_pos_sale_items", {
     .notNull()
     .references(() => stockItems.id, { onDelete: "cascade" }),
   quantity: decimal("quantity", { precision: 15, scale: 3 }).notNull(),
-  rate: decimal("rate", { precision: 15, scale: 2 }).notNull(),
+  rate: decimal("rate", { precision: 20, scale: 6 }).notNull(),
   amount: decimal("amount", { precision: 15, scale: 2 }).notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });

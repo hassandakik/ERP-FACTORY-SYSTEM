@@ -13,6 +13,8 @@ export interface DraftPosSaleSummary {
   item_count: number;
   total_qty: string | number;
   total_amount: string | number;
+  currencyCode?: string | null;
+  exchangeRate?: string | null;
 }
 
 export interface DraftPosSaleDetail extends schema.DraftPosSale {
@@ -39,6 +41,8 @@ export async function getAllDraftPosSales(userId: string, locationId?: number): 
             d.created_at AS "createdAt",
             d.updated_at,
             d.updated_at AS "updatedAt",
+            d.currency_code AS "currencyCode",
+            d.exchange_rate AS "exchangeRate",
             COALESCE(s.item_count, 0)::int AS item_count,
             COALESCE(s.total_qty, 0) AS total_qty,
             COALESCE(s.total_amount, 0) AS total_amount
