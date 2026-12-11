@@ -45,7 +45,7 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
-  const { formatHistoricalBaseAmount } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();
   const { data: me } = useQuery<DaybookUser>({ queryKey: [API.auth.me.path] });
   const role = me ? (selectedCompany?.role ?? me.currentRole ?? me.role) : undefined;
@@ -148,7 +148,7 @@ function ActiveVoucherPreview({ target, onClose }: { target: DaybookVoucherTarge
         details.revisionsErrorDetail instanceof Error ? details.revisionsErrorDetail.message : undefined
       }
       retryVoucherRevisions={() => void details.retryVoucherRevisions()}
-      formatAmount={formatHistoricalBaseAmount}
+      formatAmount={formatAmount}
       formatDisplayDate={formatDisplayDate}
       formatDisplayTime={formatDisplayTime}
       purchaseOrderData={purchaseOrderData}

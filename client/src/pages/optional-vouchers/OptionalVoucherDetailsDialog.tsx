@@ -37,7 +37,7 @@ export function OptionalVoucherDetailsDialog({
   onEdit,
 }: OptionalVoucherDetailsDialogProps) {
   const { selectedCompany } = useCompany();
-  const { formatHistoricalBaseAmount: formatAmount } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
   const { formatDisplayDate, formatDisplayTime } = useDateFormat();
   const [, navigate] = useLocation();
   const [selectedDialogRow, setSelectedDialogRow] = useState<number | null>(null);
