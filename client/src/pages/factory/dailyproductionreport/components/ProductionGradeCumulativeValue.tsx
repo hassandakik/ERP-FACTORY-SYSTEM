@@ -1,0 +1,64 @@
+import { Portal as TooltipPortal } from "@radix-ui/react-tooltip";
+import { Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import type { ReportData } from "../types";
+import { fmtKg, fmtMoney } from "../utils";
+
+/** Display-only comparison with the existing cumulative table rate, not posted profit. */
+export function ProductionGradeCumulativeValue({ data }: { data: ReportData }) {
+  const value = data.production.totalValue;
+  const weightKg = data.production.totalWeightKg;
+  const rate = data.balanceOnTable.costPerKg;
+  const materialValue = weightKg * rate;
+  const difference = value - materialValue;
+  const valueLabel = data.valuationMode === "selling" ? "Selling Value" : "Cost Value";
+  const valid = [value, weightKg, rate, materialValue, difference].every(Number.isFinite);
+  // Show the rate's stored precision, rather than multiplying the rounded display rate.
+  const rateText = valid
+    ? "$" + rate.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 10 }) + "/kg"
+    : "—";
+  const formula = valueLabel + " − (Bales Produced Weight × Overall Balance on Table Cumulative Rate)";
+  const breakdown = valid
+    ? fmtMoney(value) + " − (" + fmtKg(weightKg) + " × " + rateText + ") = " + fmtMoney(difference)
+    : "Calculation unavailable";
+  const tone = !valid || Math.round(difference * 100) === 0
+    ? "text-muted-foreground"
+    : difference > 0 ? "text-success-soft-foreground" : "text-destructive-soft-foreground";
+
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="flex w-full min-w-0 flex-col items-center gap-1 rounded-lg border border-border bg-muted/30 px-2 py-2 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={formula + ". " + breakdown}
+            data-testid="production-grade-cumulative-value"
+          >
+            <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground">
+              Calculated Value <Info className="h-3 w-3 shrink-0" aria-hidden="true" />
+            </span>
+            <span className={`text-lg font-extrabold tabular-nums break-all ${tone}`} data-testid="text-grade-cumulative-value">
+              {valid ? fmtMoney(difference) : "—"}
+            </span>
+          </button>
+        </TooltipTrigger>
+        <TooltipPortal>
+          <TooltipContent className="max-w-[min(24rem,calc(100vw-2rem))] space-y-1" side="top">
+            <p className="font-semibold">{formula}</p>
+            {valid && (
+              <>
+                <p>{valueLabel}: {fmtMoney(value)}</p>
+                <p>Bales Produced Weight (excl. Wipers &amp; Garbage): {fmtKg(weightKg)}</p>
+                <p>Overall Balance on Table Cumulative Rate: {rateText}</p>
+                <p>Weight × Cumulative Rate: {fmtMoney(materialValue)}</p>
+              </>
+            )}
+            <p className="border-t pt-1 font-semibold tabular-nums">{breakdown}</p>
+            <p className="text-xs text-muted-foreground">Display only; uses the unrounded rate and does not change posted profit.</p>
+          </TooltipContent>
+        </TooltipPortal>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
