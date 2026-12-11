@@ -123,7 +123,7 @@ export function MixBatchView({
                       Weight
                     </th>
                     <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Cost / kg ({projection.currencyCode})
+                      Cost / kg
                     </th>
                     <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       Total
