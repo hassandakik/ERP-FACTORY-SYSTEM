@@ -9,7 +9,7 @@ import {companyClosedThroughTx} from "../accounting/voucherCorrection";
 type Item=typeof erpPayrollRunItems.$inferSelect;
 type Payload={items:Item[];paymentAccountId:number;totalNet:string;totalBase:string;delta:string};
 const groupCode=(name:string|null)=>name?.trim()?"SAL_EXP_"+name.trim().toUpperCase().replace(/[^A-Z0-9]/g,"_").substring(0,25):"SALARY_EXPENSE";
-const exact=(value:unknown)=>{const n=parseMoneyInput(value);if(!n||n.lt(0)||!n.eq(n.toDecimalPlaces(2)))sourceRefuse("Salary must be non-negative USD cents.");return n;};
+const exact=(value:unknown)=>{if((typeof value!=="string"&&typeof value!=="number")||!/^\d+(\.\d+)?$/.test(String(value)))sourceRefuse("Enter an exact salary amount.");const n=parseMoneyInput(value);if(!n||n.lt(0)||!n.eq(n.toDecimalPlaces(2)))sourceRefuse("Salary must be non-negative USD cents.");return n;};
 export async function payrollCorrectionState(executor:DatabaseOrTransaction,companyId:number,runId:number,items:Item[]){
  const revisions=await readSourceRevisions<Payload>(executor,companyId,"payroll",runId);
  return {revision:revisions.at(-1)?.revision??0,items:revisions.at(-1)?.payload.items??items,paymentAccountId:revisions.at(-1)?.payload.paymentAccountId??null,revisions};

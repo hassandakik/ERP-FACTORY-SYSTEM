@@ -136,7 +136,7 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
             (error instanceof StockMovementValidationError && error.code==="STOCK_MOVEMENT_INSUFFICIENT_QUANTITY"))) {
           return res.status(409).json({message:error.message,code:error.code});
         }
-        if (Number(req.params.id)<0 && error instanceof VoucherCorrectionError) {
+        if (error instanceof VoucherCorrectionError) {
           return res.status(error.statusCode).json({message:error.message,code:error.code});
         }
         if (error instanceof IntercompanyEditError) {

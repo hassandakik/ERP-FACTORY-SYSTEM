@@ -1,3 +1,4 @@
+import {ClosedPayrollCorrection} from "./ClosedPayrollCorrection";
 // Extracted from ./ERPRunPayrollView.tsx to keep that module under the source-size cap.
 import { DollarSign, FileSpreadsheet, History, Printer, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -81,7 +82,7 @@ export function ERPRunPayrollViewTabsContentSection({
                           variant="secondary"
                           className="bg-success-soft text-success-soft-foreground no-default-active-elevate"
                         >
-                          Paid
+                          Paid{run.managementCorrection?.revision ? " · corrected" : ""}
                         </Badge>
                       ) : (
                         <Badge
@@ -137,7 +138,8 @@ export function ERPRunPayrollViewTabsContentSection({
                             </Button>
                           </>
                         )}
-                        {canChangeExistingRecords && run.status === "PAID" && (
+                        {canChangeExistingRecords && run.managementCorrection?.available && <ClosedPayrollCorrection run={run}/>}
+                        {canChangeExistingRecords && run.status === "PAID" && !run.managementCorrection?.locked && !run.managementCorrection?.revision && (
                           <Button
                             size="sm"
                             variant="ghost"
