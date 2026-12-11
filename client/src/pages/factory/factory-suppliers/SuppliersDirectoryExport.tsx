@@ -45,7 +45,8 @@ export function SuppliersDirectoryExport({
         {
           // Positive = we owe them (the card shows it as a negative, red amount).
           header: "Balance (" + projection.currencyCode + " equivalent)",
-          value: (supplier) => supplier.usdEquivalentBalance == null ? null : projection.amount(-Number(supplier.usdEquivalentBalance)),
+          value: (supplier) =>
+            supplier.usdEquivalentBalance == null ? null : projection.amount(-Number(supplier.usdEquivalentBalance)),
           type: "money",
           numberFormatOptions: { currencyCode: projection.currencyCode },
         },

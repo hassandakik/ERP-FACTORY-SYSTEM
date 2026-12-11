@@ -20,7 +20,9 @@ export function daybookViewAmount(value: DaybookMoney, projection: UsdReportProj
   const source = normalizeAccountingCurrencyAlias(value.currencyCode);
   const amount = source === projection.currencyCode ? finite(value.amountCurrency) : projection.amount(value.amountUsd);
   if (amount == null || !Number.isFinite(amount)) return null;
-  return new Decimal(amount).toDecimalPlaces(getCurrencyDisplayMetadata(projection.currencyCode).fractionDigits, Decimal.ROUND_HALF_UP).toNumber();
+  return new Decimal(amount)
+    .toDecimalPlaces(getCurrencyDisplayMetadata(projection.currencyCode).fractionDigits, Decimal.ROUND_HALF_UP)
+    .toNumber();
 }
 
 /** Sum individually displayed amounts; never combine unlike currencies or hide an incomplete total. */

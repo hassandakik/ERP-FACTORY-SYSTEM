@@ -50,20 +50,31 @@ function usePosRowsFollowCurrency({
     setRows((oldRows) =>
       oldRows.map((row) => {
         if (!row.stockItemId || !Number.isFinite(row.rateUSD)) return row;
-        const newUsd = !editingUsdSale && old.currency === next.currency && next.currency !== "USD"
-          ? row.rate / next.rate! : row.rateUSD;
+        const newUsd =
+          !editingUsdSale && old.currency === next.currency && next.currency !== "USD"
+            ? row.rate / next.rate!
+            : row.rateUSD;
         const displayRate =
           next.currency === "USD"
             ? editVoucherId && !editingUsdSale
               ? new Decimal(newUsd).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber()
               : newUsd
-            : new Decimal(newUsd).times(next.rate!)
-                .toDecimalPlaces(next.currency === "CFA" && (!editVoucherId || editingUsdSale) ? 0 : 2, Decimal.ROUND_HALF_UP)
+            : new Decimal(newUsd)
+                .times(next.rate!)
+                .toDecimalPlaces(
+                  next.currency === "CFA" && (!editVoucherId || editingUsdSale) ? 0 : 2,
+                  Decimal.ROUND_HALF_UP
+                )
                 .toNumber();
-        return { ...row, rateUSD: newUsd, rate: displayRate,
-          amount: next.currency === "ZMW"
-            ? posDisplayLineAmount(next.currency, row.quantity, displayRate)
-            : new Decimal(row.quantity).times(displayRate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber() };
+        return {
+          ...row,
+          rateUSD: newUsd,
+          rate: displayRate,
+          amount:
+            next.currency === "ZMW"
+              ? posDisplayLineAmount(next.currency, row.quantity, displayRate)
+              : new Decimal(row.quantity).times(displayRate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
+        };
       })
     );
     lastDisplayedFx.current = next;

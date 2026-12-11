@@ -18,9 +18,11 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 
-const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const statementColumns = defineLoadedTableColumns(
-  ["date", "voucher"] as const, { date: "Date", voucher: "Voucher" }, { date: "date", voucher: "text" },
+  ["date", "voucher"] as const,
+  { date: "Date", voucher: "Voucher" },
+  { date: "date", voucher: "text" },
   { date: (r: StatementRow) => day(r.voucherDate), voucher: (r: StatementRow) => r.voucherNumber }
 );
 
@@ -56,8 +58,13 @@ export function FactoryEmployeeDetailSection({
 > & { employee: Employee; fullName: string }) {
   const fmt = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(stmtLoading || stmtError ? [] : statementRows, statementColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, employee.id, stmtLoading, stmtError]), "employee-statement", "Employee statement filters");
+  const rules = useToolbarColumnRules(
+    stmtLoading || stmtError ? [] : statementRows,
+    statementColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, employee.id, stmtLoading, stmtError]),
+    "employee-statement",
+    "Employee statement filters"
+  );
   const shown = stmtError ? statementRows : rules.filteredRows;
   return (
     <div className="flex-1 min-w-0">
@@ -123,7 +130,9 @@ export function FactoryEmployeeDetailSection({
             </CardHeader>
             <CardContent className="px-5 pb-4 overflow-x-auto">
               {rules.controls}
-              {rules.noMatches && <p className="text-sm text-muted-foreground">No transactions match the column filters.</p>}
+              {rules.noMatches && (
+                <p className="text-sm text-muted-foreground">No transactions match the column filters.</p>
+              )}
               {stmtLoading ? (
                 <div className="space-y-2">
                   {[...Array(5)].map((_, i) => (

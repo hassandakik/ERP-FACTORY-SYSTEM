@@ -3,12 +3,18 @@ import { formatLocationSalesTotal } from "./locationSalesDisplay";
 import type { LocationSales } from "./types";
 
 const row: LocationSales = {
-  locationId: 1, locationName: "Shop", locationCode: "SHOP", totalQuantity: 2, totalTransactions: 2,
-  totalSales: 106.15, nativeSales: { ZMW: { amount: "2000.00", usdCovered: "96.15" } },
+  locationId: 1,
+  locationName: "Shop",
+  locationCode: "SHOP",
+  totalQuantity: 2,
+  totalTransactions: 2,
+  totalSales: 106.15,
+  nativeSales: { ZMW: { amount: "2000.00", usdCovered: "96.15" } },
 };
 const context = (selectedCurrency: string, exchangeRate: number | null) => ({
-  selectedCurrency, exchangeRate,
-  convertToDisplay: (usd: number) => exchangeRate == null ? Number.NaN : usd * exchangeRate,
+  selectedCurrency,
+  exchangeRate,
+  convertToDisplay: (usd: number) => (exchangeRate == null ? Number.NaN : usd * exchangeRate),
   formatAmount: (usd: number) => "$" + usd.toFixed(2),
 });
 
@@ -18,11 +24,14 @@ describe("Analytics location currency totals", () => {
     expect(formatLocationSalesTotal([row], context("USD", 21.9))).toBe("$106.15");
   });
   it("rounds uncovered USD transactions individually, including USD-only locations", () => {
-    const mixed = { ...row, totalSales: 96.18,
-      usdSales: { ZMW: { "0.01": 3 }, CFA: { "96.15": 1, "0.01": 3 } } };
+    const mixed = { ...row, totalSales: 96.18, usdSales: { ZMW: { "0.01": 3 }, CFA: { "96.15": 1, "0.01": 3 } } };
     expect(formatLocationSalesTotal([mixed], context("ZMW", 20.8))).toBe("K2,000.63");
-    const usdOnly = { ...mixed, totalSales: 0.03, nativeSales: undefined,
-      usdSales: { ZMW: { "0.01": 3 }, CFA: { "0.01": 3 } } };
+    const usdOnly = {
+      ...mixed,
+      totalSales: 0.03,
+      nativeSales: undefined,
+      usdSales: { ZMW: { "0.01": 3 }, CFA: { "0.01": 3 } },
+    };
     expect(formatLocationSalesTotal([usdOnly], context("ZMW", 20.8))).toBe("K0.63");
     expect(formatLocationSalesTotal([mixed, usdOnly], context("ZMW", 20.8))).toBe("K2,001.26");
   });

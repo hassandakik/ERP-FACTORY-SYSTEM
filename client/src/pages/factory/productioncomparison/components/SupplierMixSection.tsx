@@ -13,7 +13,7 @@ import { useProductionSupplierColumnRules } from "../productionComparisonColumnR
 
 export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
   const fmtUsd = useDisplayUsdFormatter();
-  const costPerKgUsd = (cost: number, kg: number) => kg > 0 ? fmtUsd(cost / kg, 4) : "—";
+  const costPerKgUsd = (cost: number, kg: number) => (kg > 0 ? fmtUsd(cost / kg, 4) : "—");
   const { summary, daily } = useProductionSupplierColumnRules(m);
   return (
     <>
@@ -169,7 +169,11 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
                     colSpan={m.costsHidden ? 7 : 12}
                     className="py-8 text-center text-sm text-muted-foreground"
                   >
-                    {summary.active ? "No suppliers match the column filters." : m.hasSupplierFilter ? "No data for selected suppliers." : "No mix batch data."}
+                    {summary.active
+                      ? "No suppliers match the column filters."
+                      : m.hasSupplierFilter
+                        ? "No data for selected suppliers."
+                        : "No mix batch data."}
                   </TableCell>
                 </TableRow>
               )}
@@ -226,7 +230,9 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
                 Per-day breakdown ({m.dailyBreakdown.length} rows)
               </summary>
               <div className="px-4 pt-3">{daily.controls}</div>
-              {daily.noMatches && <p className="p-4 text-center text-sm text-muted-foreground">No daily rows match the column filters.</p>}
+              {daily.noMatches && (
+                <p className="p-4 text-center text-sm text-muted-foreground">No daily rows match the column filters.</p>
+              )}
               <div className="overflow-x-auto">
                 <Table mobileLayout="cards" data-mobile-card-density="compact">
                   <TableHeader>

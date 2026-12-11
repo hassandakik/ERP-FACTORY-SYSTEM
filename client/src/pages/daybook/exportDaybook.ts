@@ -44,26 +44,36 @@ export async function exportDaybookDetail(
     const base = row["Historical Base " + side];
     const native = row.Currency === "USD" ? row["Native " + side] : undefined;
     const value = base == null || base === "" ? native : base;
-    return typeof value === "string" || typeof value === "number" ? projection?.amount(value) ?? null : null;
+    return typeof value === "string" || typeof value === "number" ? (projection?.amount(value) ?? null) : null;
   };
-  const rows = showDisplay ? detailRows.map((row) => ({ ...row,
-    "Display Currency": projection.currencyCode,
-    "Display Debit": displayBase(row, "Debit"),
-    "Display Credit": displayBase(row, "Credit"),
-  })) : detailRows;
+  const rows = showDisplay
+    ? detailRows.map((row) => ({
+        ...row,
+        "Display Currency": projection.currencyCode,
+        "Display Debit": displayBase(row, "Debit"),
+        "Display Credit": displayBase(row, "Credit"),
+      }))
+    : detailRows;
   await exportErpReportRowsExcel({
     rows,
     sheetName: operationalFiltered ? "Operational Detail Filtered" : "Daybook Detail",
     fileName: erpReportFileName(operationalFiltered ? "Operational_Filtered_Detail" : "Daybook_Detail", "xlsx"),
     universalDesign: true,
     ...historicalLedgerExportColumns,
-    ...(showDisplay ? {
-      columnTypes: { ...historicalLedgerExportColumns.columnTypes, "Display Debit": "money" as const, "Display Credit": "money" as const },
-      columnFormats: { ...historicalLedgerExportColumns.columnFormats,
-        "Display Debit": { numberFormatOptions: { currencyCode: projection.currencyCode } },
-        "Display Credit": { numberFormatOptions: { currencyCode: projection.currencyCode } },
-      },
-    } : {}),
+    ...(showDisplay
+      ? {
+          columnTypes: {
+            ...historicalLedgerExportColumns.columnTypes,
+            "Display Debit": "money" as const,
+            "Display Credit": "money" as const,
+          },
+          columnFormats: {
+            ...historicalLedgerExportColumns.columnFormats,
+            "Display Debit": { numberFormatOptions: { currencyCode: projection.currencyCode } },
+            "Display Credit": { numberFormatOptions: { currencyCode: projection.currencyCode } },
+          },
+        }
+      : {}),
   });
   return rows;
 }

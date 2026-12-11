@@ -184,7 +184,11 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
               <span
                 className={cn(
                   "font-medium tabular-nums",
-                  m.closingBal > 0 ? "text-warning-soft-foreground" : m.closingBal < 0 ? "text-success-soft-foreground" : ""
+                  m.closingBal > 0
+                    ? "text-warning-soft-foreground"
+                    : m.closingBal < 0
+                      ? "text-success-soft-foreground"
+                      : ""
                 )}
               >
                 {fmtNum(m.statement.closingBalance)}

@@ -65,9 +65,7 @@ export function KpiCards({
             <ArrowUpCircle className="h-5 w-5 text-warning-soft-foreground" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
-              Total Used
-            </p>
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">Total Used</p>
             <p
               className="font-mono text-xl font-bold leading-tight tracking-tight tabular-nums text-foreground lg:text-2xl"
               data-testid="text-total-used"

@@ -81,7 +81,10 @@ function DraftListItem({
   legacyCurrencyChoices = [],
   deleteDraft,
   allowDraftMutations,
-}: Pick<PosDraftsDialogProps, "onLoad" | "deleteDraft" | "allowDraftMutations" | "draftCurrency" | "legacyCurrencyChoices"> & { draft: PosDraftSummary }) {
+}: Pick<
+  PosDraftsDialogProps,
+  "onLoad" | "deleteDraft" | "allowDraftMutations" | "draftCurrency" | "legacyCurrencyChoices"
+> & { draft: PosDraftSummary }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
   const needsCurrency = !draft.currencyCode && legacyCurrencyChoices.length > 1;
 

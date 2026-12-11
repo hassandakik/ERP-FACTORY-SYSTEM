@@ -111,8 +111,7 @@ export function useStockInSalesReportDetailModel() {
   );
 
   const summary = data?.summary ?? EMPTY_METRICS;
-  const roundedMoney = (value: number) =>
-    value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
+  const roundedMoney = (value: number) => (value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value));
   const rate = (value: number) => {
     const converted = projection.amount(value);
     if (projection.currencyCode !== "USD" && converted !== null) {

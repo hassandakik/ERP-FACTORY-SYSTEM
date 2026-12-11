@@ -34,8 +34,9 @@ export function StockInSalesReportComparisonExport({
   const projection = useUsdReportProjection();
   if (!data) return null;
   // Preserve numeric cells and identify the unit separately for mixed measures.
-  const numericMetric = (kind: "qty" | "money" | "rate", value: number) => kind === "qty" ? value : projection.amount(value);
-  const unit = (kind: "qty" | "money" | "rate") => kind === "qty" ? "Qty" : projection.currencyCode;
+  const numericMetric = (kind: "qty" | "money" | "rate", value: number) =>
+    kind === "qty" ? value : projection.amount(value);
+  const unit = (kind: "qty" | "money" | "rate") => (kind === "qty" ? "Qty" : projection.currencyCode);
   return (
     <RowsExportMenu
       title="Stock and Sales Comparison"
@@ -52,17 +53,17 @@ export function StockInSalesReportComparisonExport({
         {
           header: sideALabel,
           value: (metric) => numericMetric(metric.kind, summary.sideA[metric.key]),
-              type: "number",
+          type: "number",
         },
         {
           header: sideBLabel,
           value: (metric) => numericMetric(metric.kind, summary.sideB[metric.key]),
-              type: "number",
+          type: "number",
         },
         {
           header: "Difference (A − B)",
           value: (metric) => numericMetric(metric.kind, summary.difference[metric.key]),
-              type: "number",
+          type: "number",
         },
       ]}
       extraSheets={[

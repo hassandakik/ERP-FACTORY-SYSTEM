@@ -45,7 +45,12 @@ export function usePosSaleExports({
       return;
     }
     try {
-      const fileName = await exportInventoryWorkbook(apiInventory, activeLocation, canSeeFinancials, inventoryProjection);
+      const fileName = await exportInventoryWorkbook(
+        apiInventory,
+        activeLocation,
+        canSeeFinancials,
+        inventoryProjection
+      );
       toast({ title: t("pos.usePosInvoiceActions.exportSuccessful"), description: "Downloaded " + fileName });
     } catch {
       toast({
@@ -124,14 +129,7 @@ export async function exportInventoryWorkbook(
       : {}),
     Group: item.stockGroupName || "",
   }));
-  const headers = [
-    "Code",
-    "Item Name",
-    "UOM",
-    "Stock Qty",
-    ...(canSeeFinancials ? [avg, total] : []),
-    "Group",
-  ];
+  const headers = ["Code", "Item Name", "UOM", "Stock Qty", ...(canSeeFinancials ? [avg, total] : []), "Group"];
   const fileName = "Inventory_" + activeLocation.name.replace(/\s+/g, "_") + "_" + toIsoLocalDate(new Date()) + ".xlsx";
   await exportOperationalWorkbook({
     title: "POS Inventory",
@@ -202,10 +200,12 @@ export function exportDetailedWorkbook(
     Qty: r.quantity,
     [rateHeader]: r.rate,
     Amount: r.amount,
-    ...(canSeeFinancials ? {
-      [profitUnit]: posDisplayProfit(r.rateUSD, r.configuredPrice, 1, currencyCode, exchangeRate),
-      [profitTotal]: posDisplayProfit(r.rateUSD, r.configuredPrice, r.quantity, currencyCode, exchangeRate),
-    } : {}),
+    ...(canSeeFinancials
+      ? {
+          [profitUnit]: posDisplayProfit(r.rateUSD, r.configuredPrice, 1, currencyCode, exchangeRate),
+          [profitTotal]: posDisplayProfit(r.rateUSD, r.configuredPrice, r.quantity, currencyCode, exchangeRate),
+        }
+      : {}),
   }));
   return exportOperationalWorkbook({
     title: "POS Sale Details",
@@ -216,18 +216,28 @@ export function exportDetailedWorkbook(
         name: "Detailed",
         columns: columnsFromOperationalRows(data, {
           orderedHeaders: [
-            "#", "Code", "Item", "Qty", rateHeader, "Amount",
+            "#",
+            "Code",
+            "Item",
+            "Qty",
+            rateHeader,
+            "Amount",
             ...(canSeeFinancials ? [profitUnit, profitTotal] : []),
           ],
           formats: {
             [rateHeader]: { numberFormat: "unit-price", numberFormatOptions: { currencyCode } },
-            ...(canSeeFinancials ? {
-              [profitUnit]: { numberFormatOptions: { currencyCode: profitCurrency } },
-              [profitTotal]: { numberFormatOptions: { currencyCode: profitCurrency } },
-            } : {}),
+            ...(canSeeFinancials
+              ? {
+                  [profitUnit]: { numberFormatOptions: { currencyCode: profitCurrency } },
+                  [profitTotal]: { numberFormatOptions: { currencyCode: profitCurrency } },
+                }
+              : {}),
           },
           types: {
-            "#": "integer", Qty: "decimal", [rateHeader]: "money", Amount: "money",
+            "#": "integer",
+            Qty: "decimal",
+            [rateHeader]: "money",
+            Amount: "money",
             ...(canSeeFinancials ? { [profitUnit]: "money" as const, [profitTotal]: "money" as const } : {}),
           },
         }),

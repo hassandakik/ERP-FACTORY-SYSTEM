@@ -27,20 +27,27 @@ export function resolvePosSaleCurrency(input: PosSaleCurrencyInput): PosSaleCurr
     (editedCurrency === displayCurrency || editedCurrency === input.baseCurrency);
   const editingUsdSale = editedCurrency === "USD" && Boolean(displayCurrency);
   const exchangeRate = saleExchangeRate(input, editingLocalSale, editingUsdSale);
-  const activeCurrency: Currency = editingLocalSale || editingUsdSale
-    ? selectedCurrency !== "USD" && !exchangeRate ? "USD" : selectedCurrency
-    : displayCurrency
-      ? (editedCurrency === displayCurrency || editedCurrency === "USD") &&
-        typeof editedCurrency === "string" &&
-        isSupportedAccountingCurrency(editedCurrency)
-        ? editedCurrency
+  const activeCurrency: Currency =
+    editingLocalSale || editingUsdSale
+      ? selectedCurrency !== "USD" && !exchangeRate
+        ? "USD"
         : selectedCurrency
-      : "USD";
+      : displayCurrency
+        ? (editedCurrency === displayCurrency || editedCurrency === "USD") &&
+          typeof editedCurrency === "string" &&
+          isSupportedAccountingCurrency(editedCurrency)
+          ? editedCurrency
+          : selectedCurrency
+        : "USD";
   return { activeCurrency, exchangeRate, editingLocalSale, ...(editingUsdSale ? { editingUsdSale } : {}) };
 }
 
 /** Pure: the rate that turns the grid currency into USD. */
-function saleExchangeRate(input: PosSaleCurrencyInput, editingLocalSale: boolean, editingUsdSale: boolean): number | null {
+function saleExchangeRate(
+  input: PosSaleCurrencyInput,
+  editingLocalSale: boolean,
+  editingUsdSale: boolean
+): number | null {
   const { editVoucherId, editVoucher, displayCurrency } = input;
   const editLockedRate = editVoucherId && editVoucher?.exchangeRate ? Number(editVoucher.exchangeRate) : null;
   const lockedRate = editLockedRate && Number.isFinite(editLockedRate) && editLockedRate > 0 ? editLockedRate : null;

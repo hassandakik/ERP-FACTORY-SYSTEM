@@ -18,7 +18,8 @@ export function formatLocationSalesTotal(rows: readonly LocationSales[], currenc
       if (local) total = total.plus(local.amount);
       const uncovered = row.usdSales![target];
       const coveredUsd = Object.entries(uncovered).reduce(
-        (sum, [amount, count]) => sum.plus(new Decimal(amount).times(count)), new Decimal(local?.usdCovered ?? 0)
+        (sum, [amount, count]) => sum.plus(new Decimal(amount).times(count)),
+        new Decimal(local?.usdCovered ?? 0)
       );
       // The independently read rollup and its evidence must reconcile to the cent.
       if (!coveredUsd.toDecimalPlaces(2).eq(new Decimal(row.totalSales).toDecimalPlaces(2))) return "—";
@@ -37,7 +38,11 @@ export function formatLocationSalesTotal(rows: readonly LocationSales[], currenc
   return formatLegacyLocationTotal(rows, currency, target);
 }
 
-function legacyLocationAmount(row: LocationSales, currency: SaleDisplayCurrency, target: "ZMW" | "CFA"): Decimal | null {
+function legacyLocationAmount(
+  row: LocationSales,
+  currency: SaleDisplayCurrency,
+  target: "ZMW" | "CFA"
+): Decimal | null {
   const local = row.nativeSales?.[target];
   const places = target === "CFA" ? 0 : 2;
   const residual = new Decimal(row.totalSales).minus(local?.usdCovered ?? 0);
@@ -50,7 +55,11 @@ function legacyLocationAmount(row: LocationSales, currency: SaleDisplayCurrency,
 
 /** Cached rollups contain a signed native net, not an individual voucher's debit magnitude.
  * USD and local net signs can legitimately differ when sales and returns used different locked rates. */
-function formatLegacyLocationTotal(rows: readonly LocationSales[], currency: SaleDisplayCurrency, target: "ZMW" | "CFA"): string {
+function formatLegacyLocationTotal(
+  rows: readonly LocationSales[],
+  currency: SaleDisplayCurrency,
+  target: "ZMW" | "CFA"
+): string {
   let total = new Decimal(0);
   for (const row of rows) {
     const amount = legacyLocationAmount(row, currency, target);

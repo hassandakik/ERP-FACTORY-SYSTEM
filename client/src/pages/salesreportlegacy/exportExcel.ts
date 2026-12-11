@@ -19,7 +19,7 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
   const money = excelNumberFormat("money", { currencyCode });
   const rate = projection?.amount(1);
   const nativeZmw = currencyCode === "ZMW" && rate != null && rate > 0;
-  const project = (amount: number) => nativeZmw || !projection ? amount : projection.amount(amount);
+  const project = (amount: number) => (nativeZmw || !projection ? amount : projection.amount(amount));
   const columns: UniversalExcelColumn[] = [
     { key: "location", header: "Location", width: 15 },
     { key: "itemCode", header: "Item Code", width: 15 },
@@ -40,20 +40,20 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[], proje
   const rows = salesData.map((source) => {
     const item = nativeZmw ? projectSalesReportItemToZmw(source, rate!) : source;
     return {
-    location: item.locationName || "N/A",
-    itemCode: item.stockItemCode || "",
-    itemName: item.stockItemName,
-    quantity: Number(item.quantity || 0),
-    soldPrice: project(Number(item.actualSellingPrice || 0)),
-    costPrice: project(Number(item.costPrice || 0)),
-    hassansPrice: project(Number(item.configuredSellingPrice || 0)),
-    unitProfit: project(Number(item.actualSellingPrice || 0) - Number(item.costPrice || 0)),
-    totalSales: project(Number(item.totalSales || 0)),
-    totalCost: project(Number(item.totalCost || 0)),
-    costProfit: project(Number(item.costProfit || 0)),
-    costPercent: item.costProfitPercentage,
-    hassansProfit: project(item.configuredProfit),
-    hassansPercent: item.configuredProfitPercentage,
+      location: item.locationName || "N/A",
+      itemCode: item.stockItemCode || "",
+      itemName: item.stockItemName,
+      quantity: Number(item.quantity || 0),
+      soldPrice: project(Number(item.actualSellingPrice || 0)),
+      costPrice: project(Number(item.costPrice || 0)),
+      hassansPrice: project(Number(item.configuredSellingPrice || 0)),
+      unitProfit: project(Number(item.actualSellingPrice || 0) - Number(item.costPrice || 0)),
+      totalSales: project(Number(item.totalSales || 0)),
+      totalCost: project(Number(item.totalCost || 0)),
+      costProfit: project(Number(item.costProfit || 0)),
+      costPercent: item.costProfitPercentage,
+      hassansProfit: project(item.configuredProfit),
+      hassansPercent: item.configuredProfitPercentage,
     };
   });
   const { workbook } = buildUniversalExcelWorkbook({

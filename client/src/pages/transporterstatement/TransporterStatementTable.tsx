@@ -2,12 +2,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import {
-  statementFields,
-  statementKinds,
-  statementLabels,
-  statementValues,
-} from "./statementHeaders";
+import { statementFields, statementKinds, statementLabels, statementValues } from "./statementHeaders";
 import type { StatementRow } from "./types";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -87,8 +82,8 @@ function StatementEntries({
   renderHeader?: ReturnType<typeof useLoadedTableColumnMenus<StatementRow, (typeof statementFields)[number]>>["render"];
 }) {
   const displayAmount = useDisplayUsdFormatter();
-  const fmtNum = (value: string | null | undefined) => value == null || value === "" ? "—" : displayAmount(value);
-  const fmtAmt = (value: string | null) => value && Number(value) !== 0 ? displayAmount(value) : "";
+  const fmtNum = (value: string | null | undefined) => (value == null || value === "" ? "—" : displayAmount(value));
+  const fmtAmt = (value: string | null) => (value && Number(value) !== 0 ? displayAmount(value) : "");
   return (
     <Table mobileLayout="scroll">
       <TableHeader>

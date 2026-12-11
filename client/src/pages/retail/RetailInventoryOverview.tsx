@@ -23,19 +23,37 @@ export function RetailInventoryOverview({
   failed: boolean;
 }) {
   const formatDisplayUsd = useDisplayUsdFormatter();
-const { t } = useModuleTranslation(retailCatalog);
+  const { t } = useModuleTranslation(retailCatalog);
 
   const metrics = [
-    { label: "Stock units", value: overview && units(overview.stockUnits), icon: Boxes, tone: "text-warning-soft-foreground bg-warning-soft" },
-    { label: "Inventory value (cost)", value: overview && formatDisplayUsd(overview.inventoryValue, 2), icon: Coins, tone: "text-success-soft-foreground bg-success-soft" },
+    {
+      label: "Stock units",
+      value: overview && units(overview.stockUnits),
+      icon: Boxes,
+      tone: "text-warning-soft-foreground bg-warning-soft",
+    },
+    {
+      label: "Inventory value (cost)",
+      value: overview && formatDisplayUsd(overview.inventoryValue, 2),
+      icon: Coins,
+      tone: "text-success-soft-foreground bg-success-soft",
+    },
   ];
   return (
     <section className="space-y-3" aria-label={t("retail.retailInventoryOverview.companyInventoryOverview")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("retail.retailInventoryOverview.companyOverview")}</span>
-        <span className="text-xs text-muted-foreground">{t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("retail.retailInventoryOverview.companyOverview")}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {t("retail.retailInventoryOverview.allLocationsStockIncludesArchivedItems")}
+        </span>
       </div>
-      {failed && <p role="alert" className="text-sm text-destructive">{t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}</p>}
+      {failed && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("retail.retailInventoryOverview.inventorySummaryUnavailableUseRefreshTo")}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {metrics.map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">

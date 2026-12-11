@@ -23,18 +23,20 @@ export const POS_COLUMNS: POSColumn[] = [
 /** Keep the native line and total on the posting engine's ngwee boundary. */
 export function posDisplayLineAmount(currency: string, quantity: number, unit: number): number {
   if (!Number.isFinite(quantity) || !Number.isFinite(unit)) return Number.NaN;
-  return currency === "ZMW" ? roundZmwLineAmount(quantity, unit).toNumber() : new Decimal(quantity).times(unit).toNumber();
+  return currency === "ZMW"
+    ? roundZmwLineAmount(quantity, unit).toNumber()
+    : new Decimal(quantity).times(unit).toNumber();
 }
 
 export function sumPosDisplayAmounts(rows: readonly { amount: number }[]): number {
-  return rows.reduce((total, row) => total.plus(Number.isFinite(row.amount) ? row.amount : 0), new Decimal(0)).toNumber();
+  return rows
+    .reduce((total, row) => total.plus(Number.isFinite(row.amount) ? row.amount : 0), new Decimal(0))
+    .toNumber();
 }
 
 /** Profit is a USD cost-basis calculation; translate only the display value. */
 export function posProfitCurrency(currency: string, exchangeRate: number | null): string {
-  return currency === "USD" || (exchangeRate && Number.isFinite(exchangeRate) && exchangeRate > 0)
-    ? currency
-    : "USD";
+  return currency === "USD" || (exchangeRate && Number.isFinite(exchangeRate) && exchangeRate > 0) ? currency : "USD";
 }
 
 export function posDisplayProfit(
@@ -44,11 +46,18 @@ export function posDisplayProfit(
   currency: string,
   exchangeRate: number | null
 ): number | null {
-  if (configuredPrice == null || configuredPrice <= 0 || !Number.isFinite(configuredPrice) ||
-      !Number.isFinite(rateUSD) || !Number.isFinite(quantity)) return null;
+  if (
+    configuredPrice == null ||
+    configuredPrice <= 0 ||
+    !Number.isFinite(configuredPrice) ||
+    !Number.isFinite(rateUSD) ||
+    !Number.isFinite(quantity)
+  )
+    return null;
   const displayCurrency = posProfitCurrency(currency, exchangeRate);
   const profit = new Decimal(rateUSD).minus(configuredPrice).times(quantity);
-  return profit.times(displayCurrency === "USD" ? 1 : exchangeRate!)
+  return profit
+    .times(displayCurrency === "USD" ? 1 : exchangeRate!)
     .toDecimalPlaces(displayCurrency === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP)
     .toNumber();
 }

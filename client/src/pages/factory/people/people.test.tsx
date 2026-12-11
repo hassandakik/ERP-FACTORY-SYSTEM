@@ -187,7 +187,8 @@ describe("shared person form dialog", () => {
 describe("people export layout", () => {
   it("uses the viewing currency in print and PDF cell text and projects only money", () => {
     const spec = {
-      title: "Workers", fileStem: "workers",
+      title: "Workers",
+      fileStem: "workers",
       rows: [{ count: 2, amount: 10 }],
       columns: [
         { header: "Count", type: "integer" as const, value: (r: { count: number }) => r.count },
@@ -195,16 +196,28 @@ describe("people export layout", () => {
       ],
       footer: [2, 10],
     };
-    const zmw = projectPeopleReport(spec, createUsdReportProjection({
-      selectedCurrency: "ZMW", baseCurrency: "USD", displayCurrency: "ZMW", exchangeRate: 20.8,
-    }));
+    const zmw = projectPeopleReport(
+      spec,
+      createUsdReportProjection({
+        selectedCurrency: "ZMW",
+        baseCurrency: "USD",
+        displayCurrency: "ZMW",
+        exchangeRate: 20.8,
+      })
+    );
     expect(zmw.footer).toEqual([2, 208]);
     expect(peopleTablePrintHtml(zmw)).toContain("K208.00");
     expect(zmw.columns[1].header).toBe("Due (ZMW)");
     expect(spec.footer).toEqual([2, 10]);
-    const cfa = projectPeopleReport(spec, createUsdReportProjection({
-      selectedCurrency: "CFA", baseCurrency: "CFA", displayCurrency: "USD", exchangeRate: 600,
-    }));
+    const cfa = projectPeopleReport(
+      spec,
+      createUsdReportProjection({
+        selectedCurrency: "CFA",
+        baseCurrency: "CFA",
+        displayCurrency: "USD",
+        exchangeRate: 600,
+      })
+    );
     expect(cfa.footer).toEqual([2, 6000]);
     expect(peopleTablePrintHtml(cfa)).toContain("CFA 6,000");
   });

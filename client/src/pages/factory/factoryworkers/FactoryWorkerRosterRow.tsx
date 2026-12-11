@@ -72,7 +72,9 @@ function DueTodayBreakdown({ due }: { due: WorkerDue }) {
         {due.attendanceRecorded && (
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>Paid days / absent days</span>
-            <span className="font-mono">{due.presentDays} / {due.absenceDays}</span>
+            <span className="font-mono">
+              {due.presentDays} / {due.absenceDays}
+            </span>
           </div>
         )}
         {due.pendingDeductions > 0 && (
@@ -89,15 +91,15 @@ function DueTodayBreakdown({ due }: { due: WorkerDue }) {
         )}
         <div className="flex justify-between border-t pt-1.5 font-semibold">
           <span>Net due</span>
-          <span
-            className={`font-mono ${due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}
-          >
+          <span className={`font-mono ${due.net > 0 ? "text-success-soft-foreground" : "text-muted-foreground"}`}>
             {fmt(due.net)}
           </span>
         </div>
       </div>
       <p className="text-[11px] text-muted-foreground/50 mt-2 leading-relaxed">
-        {due.attendanceRecorded ? "Payroll attendance and deductions" : "Payroll default calculation (no attendance records)"}
+        {due.attendanceRecorded
+          ? "Payroll attendance and deductions"
+          : "Payroll default calculation (no attendance records)"}
       </p>
     </PopoverContent>
   );

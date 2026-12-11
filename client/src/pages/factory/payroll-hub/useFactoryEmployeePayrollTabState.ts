@@ -76,10 +76,20 @@ export function useFactoryEmployeePayrollTabState() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, "payroll-directory", selectedCompany?.role),
+    queryKey: companyQueryKey(
+      API.factory.employees.path,
+      selectedCompany?.id,
+      "payroll-directory",
+      selectedCompany?.role
+    ),
     placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: ({ signal }) => readEmployeeDirectory<Employee>(API.factory.employees.path, (url) => fetch(url, { credentials: "include", signal }), signal),
+    queryFn: ({ signal }) =>
+      readEmployeeDirectory<Employee>(
+        API.factory.employees.path,
+        (url) => fetch(url, { credentials: "include", signal }),
+        signal
+      ),
   });
   const employeesData = useMemo(() => directory?.rows.filter((e) => e.active), [directory]);
   const listComplete = directory?.complete === true && !isError;

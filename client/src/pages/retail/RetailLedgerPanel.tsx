@@ -428,8 +428,18 @@ function LocationLedger({ control }: { control: InventoryReconciliation["locatio
           className="text-xs"
           columns={[
             { id: "name", header: "Location", value: (l) => l.name },
-            { id: "ordinary", header: "Ordinary stock", value: (l) => l.ordinary, cell: (l) => formatDisplayUsd(l.ordinary, 2) },
-            { id: "tracked", header: "Sack stock", value: (l) => l.tracked, cell: (l) => formatDisplayUsd(l.tracked, 2) },
+            {
+              id: "ordinary",
+              header: "Ordinary stock",
+              value: (l) => l.ordinary,
+              cell: (l) => formatDisplayUsd(l.ordinary, 2),
+            },
+            {
+              id: "tracked",
+              header: "Sack stock",
+              value: (l) => l.tracked,
+              cell: (l) => formatDisplayUsd(l.tracked, 2),
+            },
             { id: "value", header: "Total value", value: (l) => l.value, cell: (l) => formatDisplayUsd(l.value, 2) },
           ]}
           rows={control.locations}

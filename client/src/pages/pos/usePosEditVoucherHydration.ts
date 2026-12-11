@@ -160,11 +160,22 @@ export function usePosEditVoucherHydration({
       const usdRate = local === null ? storedUsd : local.div(lockedRate).toNumber();
       const display = activeCurrencyRef.current;
       const quote = displayRateRef.current;
-      const usdLocalView = editVoucher.currency === "USD" && (display === "ZMW" || display === "CFA") &&
-        quote != null && Number.isFinite(quote) && quote > 0;
+      const usdLocalView =
+        editVoucher.currency === "USD" &&
+        (display === "ZMW" || display === "CFA") &&
+        quote != null &&
+        Number.isFinite(quote) &&
+        quote > 0;
       const rate = usdLocalView
-        ? new Decimal(usdRate).times(quote!).toDecimalPlaces(display === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP).toNumber()
-        : local === null ? usdRate : display === "USD" ? Number(usdRate.toFixed(2)) : local.toNumber();
+        ? new Decimal(usdRate)
+            .times(quote!)
+            .toDecimalPlaces(display === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP)
+            .toNumber()
+        : local === null
+          ? usdRate
+          : display === "USD"
+            ? Number(usdRate.toFixed(2))
+            : local.toNumber();
       return {
         id: String(index + 1),
         itemName: item.stockItemName || "",
@@ -176,9 +187,10 @@ export function usePosEditVoucherHydration({
         rateUSD: usdRate,
         // The POS-safe receipt response has no accounting line totals.
         // A grid row must still display its original native-currency amount.
-        amount: (display ?? localCurrency) === "ZMW"
-          ? posDisplayLineAmount("ZMW", quantity, rate)
-          : new Decimal(quantity).times(rate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
+        amount:
+          (display ?? localCurrency) === "ZMW"
+            ? posDisplayLineAmount("ZMW", quantity, rate)
+            : new Decimal(quantity).times(rate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
         configuredPrice: parseFloat(String(item.configuredPrice || "0")) || undefined,
       };
     });

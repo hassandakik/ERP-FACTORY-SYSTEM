@@ -48,7 +48,10 @@ export function ShippingListExport({ rows, colVis, period }: ShippingListExportP
     <RowsExportMenu
       title="Shipping Containers"
       rows={rows}
-      columns={projectUsdMoneyColumns(COLUMNS.filter(({ id }) => colVis[id]).map(({ column }) => column), projection)}
+      columns={projectUsdMoneyColumns(
+        COLUMNS.filter(({ id }) => colVis[id]).map(({ column }) => column),
+        projection
+      )}
       resource="factory.customer_orders"
       period={period}
       className="h-9 rounded-lg text-xs"

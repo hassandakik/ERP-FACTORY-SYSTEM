@@ -60,7 +60,9 @@ export function PurchaseAccountingEntries({
           <TableRow className="bg-muted/30 font-semibold">
             <TableCell className="py-2">Total</TableCell>
             <TableCell className="text-end font-mono tabular-nums py-2">{formatDisplayUsd(debit.toFixed(2))}</TableCell>
-            <TableCell className="text-end font-mono tabular-nums py-2">{formatDisplayUsd(credit.toFixed(2))}</TableCell>
+            <TableCell className="text-end font-mono tabular-nums py-2">
+              {formatDisplayUsd(credit.toFixed(2))}
+            </TableCell>
           </TableRow>
         </TableBody>
       </Table>

@@ -14,8 +14,22 @@ export function rankingSheet(
     columns: [
       { header: "Name", value: label },
       { header: "Qty", value: (row) => row.quantity, type: "number" },
-      { header: "Revenue", value: (row) => projection ? projection.amount(row.revenue) : row.revenue, type: "money", numberFormatOptions: { currencyCode: projection?.currencyCode ?? "USD" } },
-      ...(showProfit ? [{ header: "Profit", value: (row: DashboardRow) => projection ? projection.amount(row.profit) : row.profit, type: "money" as const, numberFormatOptions: { currencyCode: projection?.currencyCode ?? "USD" } }] : []),
+      {
+        header: "Revenue",
+        value: (row) => (projection ? projection.amount(row.revenue) : row.revenue),
+        type: "money",
+        numberFormatOptions: { currencyCode: projection?.currencyCode ?? "USD" },
+      },
+      ...(showProfit
+        ? [
+            {
+              header: "Profit",
+              value: (row: DashboardRow) => (projection ? projection.amount(row.profit) : row.profit),
+              type: "money" as const,
+              numberFormatOptions: { currencyCode: projection?.currencyCode ?? "USD" },
+            },
+          ]
+        : []),
     ],
   };
 }

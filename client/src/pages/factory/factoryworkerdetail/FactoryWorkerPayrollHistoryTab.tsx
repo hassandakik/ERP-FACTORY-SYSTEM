@@ -14,14 +14,16 @@ import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailVie
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
 
 type PayrollRow = NonNullable<FactoryWorkerDetailModelProps["model"]["payrolls"]>[number];
-const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const payrollColumns = defineLoadedTableColumns(
   ["period", "status", "paid"] as const,
   { period: "Period", status: "Status", paid: "Paid On" },
   { period: "text", status: "text", paid: "date" },
-  { period: (r: PayrollRow) => [day(r.periodStart), day(r.periodEnd)].filter(Boolean).join(" – ") || null,
+  {
+    period: (r: PayrollRow) => [day(r.periodStart), day(r.periodEnd)].filter(Boolean).join(" – ") || null,
     status: (r: PayrollRow) => (PAYROLL_STATUS[r.status] || PAYROLL_STATUS.DRAFT).label,
-    paid: (r: PayrollRow) => day(r.paidAt) }
+    paid: (r: PayrollRow) => day(r.paidAt),
+  }
 );
 
 export function FactoryWorkerPayrollHistoryTab({
@@ -36,8 +38,13 @@ export function FactoryWorkerPayrollHistoryTab({
 }) {
   const fmtNum = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(model.payrollsLoading ? [] : model.payrolls ?? [], payrollColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, model.payrollsLoading]), "worker-payroll-history", "Payroll history filters");
+  const rules = useToolbarColumnRules(
+    model.payrollsLoading ? [] : (model.payrolls ?? []),
+    payrollColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, model.payrollsLoading]),
+    "worker-payroll-history",
+    "Payroll history filters"
+  );
   return (
     <Card>
       <CardContent className="p-0">
@@ -55,7 +62,9 @@ export function FactoryWorkerPayrollHistoryTab({
         ) : (
           <div className="table-responsive">
             <div className="p-3">{rules.controls}</div>
-            {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>}
+            {rules.noMatches && (
+              <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>
+            )}
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>

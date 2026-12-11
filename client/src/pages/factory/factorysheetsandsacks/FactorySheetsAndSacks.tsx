@@ -31,9 +31,7 @@ const DeductDialog = lazy(() =>
 const RestockDialog = lazy(() =>
   import("./components/RestockDialog").then((module) => ({ default: module.RestockDialog }))
 );
-const MovementLog = lazy(() =>
-  import("./components/MovementLog").then((module) => ({ default: module.MovementLog }))
-);
+const MovementLog = lazy(() => import("./components/MovementLog").then((module) => ({ default: module.MovementLog })));
 
 /** `embedded`: rendered as the Overview hub "Sheets & Sacks" tab, whose PageHeader already titles the page. */
 export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
@@ -148,9 +146,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
                   >
                     <metric.icon className="h-4 w-4" />
                   </span>
-                  <span className="text-xs font-semibold text-foreground sm:text-sm">
-                    {metric.label}
-                  </span>
+                  <span className="text-xs font-semibold text-foreground sm:text-sm">{metric.label}</span>
                 </div>
                 <div className="mt-3">
                   <div className="text-2xl font-extrabold tracking-tight text-foreground dark:text-white sm:text-[28px]">

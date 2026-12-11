@@ -119,7 +119,8 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                         {hasAtt && r.totalWorkingDays > 0 && (
                           <span className="text-xs text-warning-soft-foreground font-mono whitespace-nowrap">
                             {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}/{r.totalWorkingDays}d
-                            {" = "}{formatUsd(proratedTransport, 2)}
+                            {" = "}
+                            {formatUsd(proratedTransport, 2)}
                           </span>
                         )}
                       </span>

@@ -14,10 +14,14 @@ import { ErrorState } from "@/components/ui/page-state";
 
 type Row = ReturnType<typeof useFactoryEmployeeAdvancesTabState>["advances"][number];
 const columns = defineLoadedTableColumns(
-  ["employee", "date", "status"] as const, { employee: "Employee", date: "Date", status: "Status" },
+  ["employee", "date", "status"] as const,
+  { employee: "Employee", date: "Date", status: "Status" },
   { employee: "text", date: "date", status: "text" },
-  { employee: (r: Row) => [r.firstName, r.lastName].filter(Boolean).join(" ") || null,
-    date: (r: Row) => r.advanceDate?.slice(0, 10) || null, status: (r: Row) => r.fullyPaid ? "Paid" : "Open" }
+  {
+    employee: (r: Row) => [r.firstName, r.lastName].filter(Boolean).join(" ") || null,
+    date: (r: Row) => r.advanceDate?.slice(0, 10) || null,
+    status: (r: Row) => (r.fullyPaid ? "Paid" : "Open"),
+  }
 );
 
 export function FactoryEmployeeAdvancesTabSection({
@@ -48,8 +52,13 @@ export function FactoryEmployeeAdvancesTabSection({
 >) {
   const fmtUsd = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(isLoading || isError ? [] : advances, columns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, empFilter, statusFilter]), "employee-advances", "Advance column filters");
+  const rules = useToolbarColumnRules(
+    isLoading || isError ? [] : advances,
+    columns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, empFilter, statusFilter]),
+    "employee-advances",
+    "Advance column filters"
+  );
   const shown = isError ? advances : rules.filteredRows;
   return (
     <div className="border rounded-xl overflow-x-auto">
@@ -104,7 +113,9 @@ export function FactoryEmployeeAdvancesTabSection({
                   <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                     <Banknote className="h-5 w-5 text-muted-foreground" />
                   </div>
-                  <p className="text-sm font-medium">{rules.active ? "No advances match the column filters" : "No advances found"}</p>
+                  <p className="text-sm font-medium">
+                    {rules.active ? "No advances match the column filters" : "No advances found"}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {statusFilter !== "all" || empFilter !== "all"
                       ? "Try adjusting your filters"

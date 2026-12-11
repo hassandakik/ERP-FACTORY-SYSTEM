@@ -142,7 +142,9 @@ export function RefSacBatchTotals({
         <p className="text-xs text-muted-foreground">Selling value</p>
         <strong className="tabular-nums">{formatUsd(sellingValue)}</strong>
         {projection.currencyCode !== "USD" && (
-          <p className="text-xs text-muted-foreground">View equivalent: {formatProjectedUsd(projection, sellingValue)}</p>
+          <p className="text-xs text-muted-foreground">
+            View equivalent: {formatProjectedUsd(projection, sellingValue)}
+          </p>
         )}
       </div>
       <div>

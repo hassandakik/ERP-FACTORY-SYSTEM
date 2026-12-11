@@ -66,15 +66,30 @@ describe("Factory Daybook date currency totals", () => {
   it("preserves native Kwacha and sums the selected-currency equivalents across different original currencies", () => {
     const zmw = { ...group("zmw", "PAYMENT", "ZMW", 2000), totalAmountUsd: 96.15 };
     const mixed = [usd40, zmw];
-    const projection = createUsdReportProjection({ selectedCurrency: "ZMW", baseCurrency: "USD", displayCurrency: "ZMW", exchangeRate: 21 });
+    const projection = createUsdReportProjection({
+      selectedCurrency: "ZMW",
+      baseCurrency: "USD",
+      displayCurrency: "ZMW",
+      exchangeRate: 21,
+    });
     const withView = { ...model(mixed), exportProjection: projection };
     const { rerender } = render(<FactoryDaybookTable model={withView} />);
     const dateRow = screen.getByTestId(`row-date-${date}`);
     expect(dateRow).toHaveTextContent("K2,000.00");
     expect(dateRow).toHaveTextContent("K2,840.00");
-    rerender(<FactoryDaybookTable model={{ ...withView, exportProjection: createUsdReportProjection({
-      selectedCurrency: "USD", baseCurrency: "USD", displayCurrency: "ZMW", exchangeRate: 21,
-    }) }} />);
+    rerender(
+      <FactoryDaybookTable
+        model={{
+          ...withView,
+          exportProjection: createUsdReportProjection({
+            selectedCurrency: "USD",
+            baseCurrency: "USD",
+            displayCurrency: "ZMW",
+            exchangeRate: 21,
+          }),
+        }}
+      />
+    );
     expect(dateRow).toHaveTextContent("$136.15");
     expect(dateRow).toHaveTextContent("K2,000.00");
     rerender(<FactoryDaybookTable model={{ ...withView, showAmounts: false }} />);

@@ -67,7 +67,9 @@ export function ContainerImportView({
                   {balanceUsd !== null && (
                     <p className="text-sm text-muted-foreground mt-0.5">
                       Balance:{" "}
-                      <span className="font-mono font-medium text-foreground">{formatProjectedUsd(projection, balanceUsd, 0, 2)}</span>
+                      <span className="font-mono font-medium text-foreground">
+                        {formatProjectedUsd(projection, balanceUsd, 0, 2)}
+                      </span>
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground mt-0.5">Container: {c.containerNumber}</p>
@@ -190,11 +192,13 @@ export function ContainerImportView({
                     {c.currencyCode !== "USD" && grandTotalUsd > 0 && (
                       <div className="text-xs text-muted-foreground font-normal">{formatUsd(grandTotalUsd, 0, 2)}</div>
                     )}
-                    {projection.currencyCode !== "USD" && projection.currencyCode !== (c.currencyCode || "USD") && grandTotalUsd > 0 && (
-                      <div className="text-xs text-muted-foreground font-normal">
-                        View equivalent: {formatProjectedUsd(projection, grandTotalUsd, 0, 2)}
-                      </div>
-                    )}
+                    {projection.currencyCode !== "USD" &&
+                      projection.currencyCode !== (c.currencyCode || "USD") &&
+                      grandTotalUsd > 0 && (
+                        <div className="text-xs text-muted-foreground font-normal">
+                          View equivalent: {formatProjectedUsd(projection, grandTotalUsd, 0, 2)}
+                        </div>
+                      )}
                   </td>
                 </tr>
               </tfoot>

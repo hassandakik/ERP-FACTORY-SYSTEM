@@ -75,7 +75,8 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
             </div>
             <p className="text-sm text-muted-foreground mt-1">
               Combined What We Have, What We Owe, and Net Position across active ERP companies. Supplier Partner,
-              Factory, and Properties are excluded. Amounts use a common USD basis and are shown in {projection.currencyCode} using the active company’s display rate.
+              Factory, and Properties are excluded. Amounts use a common USD basis and are shown in{" "}
+              {projection.currencyCode} using the active company’s display rate.
             </p>
           </div>
         </div>
@@ -97,7 +98,10 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
           <Button variant="outline" onClick={() => setRefreshGeneration((value) => value + 1)} disabled={isFetching}>
             <RefreshCw className={`h-4 w-4 me-2 ${isFetching ? "animate-spin" : ""}`} /> Refresh
           </Button>
-          <div className="flex flex-col gap-1"><ExportButton kind="excel" busy={exporting} onClick={exportExcel} disabled={!data} /><span className="text-[10px] text-muted-foreground text-center">Original USD workbook</span></div>
+          <div className="flex flex-col gap-1">
+            <ExportButton kind="excel" busy={exporting} onClick={exportExcel} disabled={!data} />
+            <span className="text-[10px] text-muted-foreground text-center">Original USD workbook</span>
+          </div>
           {data && projection.currencyCode !== "USD" && (
             <RowsExportMenu
               title={"Group net position — " + projection.currencyCode + " display summary"}
@@ -108,7 +112,12 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                 { header: "What We Owe", value: (row) => projection.amount(row.onUsTotal), type: "money" },
                 { header: "Net Position", value: (row) => projection.amount(row.netPosition), type: "money" },
               ]}
-              footer={["GROUP TOTAL", projection.amount(data.totals.forUsTotal), projection.amount(data.totals.onUsTotal), projection.amount(data.totals.netPosition)]}
+              footer={[
+                "GROUP TOTAL",
+                projection.amount(data.totals.forUsTotal),
+                projection.amount(data.totals.onUsTotal),
+                projection.amount(data.totals.netPosition),
+              ]}
               currencyCode={projection.currencyCode}
               resource="erp.analytics"
             />
@@ -170,7 +179,9 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                 </div>
               </CardContent>
             </Card>
-            <Card className={data.totals.netPosition >= 0 ? "border-success-soft-border" : "border-destructive-soft-border"}>
+            <Card
+              className={data.totals.netPosition >= 0 ? "border-success-soft-border" : "border-destructive-soft-border"}
+            >
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
@@ -236,9 +247,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
                     <td className="py-3 px-3 text-end font-mono tabular-nums">
                       {formatAmount(data.totals.forUsTotal)}
                     </td>
-                    <td className="py-3 px-3 text-end font-mono tabular-nums">
-                      {formatAmount(data.totals.onUsTotal)}
-                    </td>
+                    <td className="py-3 px-3 text-end font-mono tabular-nums">{formatAmount(data.totals.onUsTotal)}</td>
                     <td className="py-3 ps-3 text-end font-mono tabular-nums">
                       {formatAmount(data.totals.netPosition)}
                     </td>

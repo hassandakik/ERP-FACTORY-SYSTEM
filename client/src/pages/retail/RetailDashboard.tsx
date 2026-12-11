@@ -122,7 +122,9 @@ export default function RetailDashboard() {
             size="default"
             sheetName="Best-selling products"
             rows={data.bestSellingProducts}
-            columns={rankingSheet("Best-selling products", data.bestSellingProducts, productLabel, true, projection).columns}
+            columns={
+              rankingSheet("Best-selling products", data.bestSellingProducts, productLabel, true, projection).columns
+            }
             extraSheets={[
               rankingSheet("Best-selling brands", data.bestSellingBrands, brandLabel, true, projection),
               rankingSheet("Best-selling sizes", data.bestSellingSizes, sizeLabel, false, projection),

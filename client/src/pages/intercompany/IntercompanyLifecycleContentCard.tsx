@@ -77,7 +77,10 @@ export function IntercompanyLifecycleContentCard({
                 <TableRow key={row.tradeId}>
                   <TableCell>{row.containerNumber}</TableCell>
                   <TableCell>Company #{row.destinationCompanyId}</TableCell>
-                  <TableCell className="text-end tabular-nums">{formatDisplayUsd(row.landedCost)}<div className="text-xs text-muted-foreground">Booked: {formatUsd(row.landedCost)}</div></TableCell>
+                  <TableCell className="text-end tabular-nums">
+                    {formatDisplayUsd(row.landedCost)}
+                    <div className="text-xs text-muted-foreground">Booked: {formatUsd(row.landedCost)}</div>
+                  </TableCell>
                   <TableCell>
                     {row.canceled
                       ? "Canceled " + row.canceled.date

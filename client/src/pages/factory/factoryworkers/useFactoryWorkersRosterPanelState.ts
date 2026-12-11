@@ -119,13 +119,18 @@ export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: F
         const net = amountDue[worker.id]?.net;
         return sum + (typeof net === "number" && Number.isFinite(net) ? net : 0);
       }, 0);
-      await exportPeopleTablePdf(projectPeopleReport({
-        title: "Factory Workers — Salaries",
-        fileStem: "workers salaries",
-        columns: pdfColumns,
-        rows: filteredWorkers,
-        footer: [null, "", `Total Workers: ${filteredWorkers.length}`, "", "", "TOTAL", salaryTotal, dueTotal],
-      }, exportProjection));
+      await exportPeopleTablePdf(
+        projectPeopleReport(
+          {
+            title: "Factory Workers — Salaries",
+            fileStem: "workers salaries",
+            columns: pdfColumns,
+            rows: filteredWorkers,
+            footer: [null, "", `Total Workers: ${filteredWorkers.length}`, "", "", "TOTAL", salaryTotal, dueTotal],
+          },
+          exportProjection
+        )
+      );
     } catch (error) {
       toast({
         title: "Export failed",

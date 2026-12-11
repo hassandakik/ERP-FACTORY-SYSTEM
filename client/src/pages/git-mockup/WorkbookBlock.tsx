@@ -65,12 +65,15 @@ function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
         )}
       </td>
       <td className="py-0.5 px-2 whitespace-normal break-words">{r.transporter ?? "—"}</td>
-      <td className="py-0.5 px-2">
-        {parseNum(r.transportFee) > 0 ? formatUsd(parseNum(r.transportFee), 0) : "—"}
-      </td>
+      <td className="py-0.5 px-2">{parseNum(r.transportFee) > 0 ? formatUsd(parseNum(r.transportFee), 0) : "—"}</td>
       <td className="py-0.5 px-2 whitespace-normal break-words">{r.agent ?? "—"}</td>
       <td className="py-0.5 px-2">{parseNum(r.dutyFee) > 0 ? formatUsd(parseNum(r.dutyFee), 0) : "—"}</td>
-      <td className="py-0.5 px-2 max-w-40 truncate text-muted-foreground italic" title={r.trackingDescription ?? undefined}>{r.trackingDescription ?? "—"}</td>
+      <td
+        className="py-0.5 px-2 max-w-40 truncate text-muted-foreground italic"
+        title={r.trackingDescription ?? undefined}
+      >
+        {r.trackingDescription ?? "—"}
+      </td>
     </tr>
   );
 }
@@ -179,7 +182,11 @@ export function RealWorkbookBlock({
   return (
     <div className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm dark:shadow-black/20">
       <div
-        className={cn("grid grid-cols-1 items-center justify-items-center gap-2 px-4 py-3 text-center shadow-sm lg:grid-cols-3", headerBg, headerText)}
+        className={cn(
+          "grid grid-cols-1 items-center justify-items-center gap-2 px-4 py-3 text-center shadow-sm lg:grid-cols-3",
+          headerBg,
+          headerText
+        )}
       >
         <div className="flex min-w-0 items-center justify-center gap-2 lg:col-start-2">
           <Building2 className="h-4 w-4 opacity-80" aria-hidden="true" />
@@ -215,7 +222,9 @@ export function RealWorkbookBlock({
                     <tbody>
                       <SupplierGroupedRows rows={shopRows} />
                       <tr className="border-t border-violet-200 bg-violet-50/70 text-xs font-semibold text-violet-900 dark:border-violet-500/25 dark:bg-violet-500/10 dark:text-violet-200">
-                        <td colSpan={2} className="py-1 px-2">SUB-TOTAL — {shopRows.length} CTR</td>
+                        <td colSpan={2} className="py-1 px-2">
+                          SUB-TOTAL — {shopRows.length} CTR
+                        </td>
                         <td className="py-1 px-2">{formatUsd(st.amount, 2)}</td>
                         <td colSpan={7} />
                         <td className="py-1 px-2">{st.fee > 0 ? formatUsd(st.fee, 0) : "—"}</td>
@@ -260,7 +269,9 @@ export function RealWorkbookBlock({
               )}
               {rows.length > 0 && (
                 <tr className={cn("border-t-2 text-xs font-bold", headerBg, headerText)}>
-                  <td colSpan={2} className="py-1 px-2">TOTAL — {rows.length} CTR</td>
+                  <td colSpan={2} className="py-1 px-2">
+                    TOTAL — {rows.length} CTR
+                  </td>
                   <td className="py-1 px-2">{formatUsd(total.amount, 2)}</td>
                   <td colSpan={7} />
                   <td className="py-1 px-2">{total.fee > 0 ? formatUsd(total.fee, 0) : "—"}</td>

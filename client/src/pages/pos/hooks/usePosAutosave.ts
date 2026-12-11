@@ -50,7 +50,11 @@ export function usePosAutosave({
       const validItems = s.rows.filter((r) => r.stockItemId && r.quantity > 0 && r.rate > 0);
       if (validItems.length === 0) return;
       let fields: ReturnType<typeof draftSaveFields>;
-      try { fields = draftSaveFields(s.draftCurrency); } catch { return; }
+      try {
+        fields = draftSaveFields(s.draftCurrency);
+      } catch {
+        return;
+      }
       const fingerprint = JSON.stringify({
         ...fields,
         items: draftItemFingerprint(validItems, s.draftCurrency),

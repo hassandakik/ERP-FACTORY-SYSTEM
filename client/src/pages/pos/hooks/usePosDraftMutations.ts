@@ -72,7 +72,11 @@ export function usePosDraftMutations({
       const fingerprint = JSON.stringify({
         ...fields,
         items: draftItemFingerprint(validItems, draftCurrency),
-        notes, isCreditSale, paymentAccountType, paymentAccountId, selectedCustomerId,
+        notes,
+        isCreditSale,
+        paymentAccountType,
+        paymentAccountId,
+        selectedCustomerId,
       });
       const draftData = {
         ...fields,

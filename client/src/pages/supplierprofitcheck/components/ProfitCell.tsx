@@ -16,7 +16,8 @@ export function ProfitCell({ value, pct }: { value: number | null; pct: number |
       className={`text-end font-semibold tabular-nums ${positive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
     >
       <div className="text-sm">
-        {value < 0 ? "-" : ""}{formatDisplayUsd(Math.abs(value), 2)}
+        {value < 0 ? "-" : ""}
+        {formatDisplayUsd(Math.abs(value), 2)}
       </div>
       {pct != null && <div className="text-[11px] font-normal opacity-70">{fmt(Math.abs(pct), 1)}%</div>}
     </div>

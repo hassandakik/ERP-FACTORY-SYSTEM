@@ -157,7 +157,9 @@ export function RetailSupplierImportHistory({
                   cell: (entry) => (
                     <div>
                       <div>{formatDisplayUsd(entry.baseTotal, 2)}</div>
-                      <div className="text-xs text-muted-foreground">Original: {formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency })}</div>
+                      <div className="text-xs text-muted-foreground">
+                        Original: {formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency })}
+                      </div>
                     </div>
                   ),
                 },

@@ -20,9 +20,11 @@ import type { InsuranceMember, LedgerEntry } from "../types";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
-const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const entryColumns = defineLoadedTableColumns(
-  ["date", "voucher"] as const, { date: "Date", voucher: "Voucher" }, { date: "date", voucher: "text" },
+  ["date", "voucher"] as const,
+  { date: "Date", voucher: "Voucher" },
+  { date: "date", voucher: "text" },
   { date: (r: LedgerEntry) => day(r.voucherDate), voucher: (r: LedgerEntry) => r.voucherNumber }
 );
 
@@ -46,8 +48,13 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
   const { formatDisplayDate } = useDateFormat();
   const { data: entries = [], isLoading, isError, refetch } = useMemberEntries(member.id);
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(isLoading || isError ? [] : entries, entryColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, member.id, isLoading, isError]), "insurance-statement", "Insurance statement filters");
+  const rules = useToolbarColumnRules(
+    isLoading || isError ? [] : entries,
+    entryColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, member.id, isLoading, isError]),
+    "insurance-statement",
+    "Insurance statement filters"
+  );
   const shown = isError ? entries : rules.filteredRows;
   const { totalDebit, totalCredit } = useMemo(() => {
     let totalDebit = 0;
@@ -128,7 +135,9 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
               </div>
 
               {rules.controls}
-              {rules.noMatches && <p className="text-sm text-muted-foreground">No statement entries match the column filters.</p>}
+              {rules.noMatches && (
+                <p className="text-sm text-muted-foreground">No statement entries match the column filters.</p>
+              )}
               <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
@@ -152,7 +161,9 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
                           {e.narration || e.description || "—"}
                         </TableCell>
                         <TableCell className="text-end font-mono">
-                          {parseFloat(e.creditAmount || "0") > 0 ? formatDisplayUsd(parseFloat(e.creditAmount!), 2) : "—"}
+                          {parseFloat(e.creditAmount || "0") > 0
+                            ? formatDisplayUsd(parseFloat(e.creditAmount!), 2)
+                            : "—"}
                         </TableCell>
                         <TableCell className="text-end font-mono">
                           {parseFloat(e.debitAmount || "0") > 0 ? formatDisplayUsd(parseFloat(e.debitAmount!), 2) : "—"}

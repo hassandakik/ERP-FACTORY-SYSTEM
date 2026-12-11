@@ -197,7 +197,9 @@ export function registerPosDraftRoutes(app: Express): void {
       }
       // An older client replacing items without currency metadata may have
       // changed their denomination. Clear the metadata rather than mislabel it.
-      const currency = Array.isArray(items) ? draftCurrencyMetadata(req.body.currencyCode, req.body.exchangeRate) : undefined;
+      const currency = Array.isArray(items)
+        ? draftCurrencyMetadata(req.body.currencyCode, req.body.exchangeRate)
+        : undefined;
       if (currency === null) return res.status(400).json({ message: "Invalid draft currency or exchange rate." });
       const updateData: Partial<InsertDraftPosSale> = { ...currency };
       if (locationId !== undefined) updateData.locationId = locationId;

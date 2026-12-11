@@ -110,11 +110,13 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
           {showAmounts && (
             <span className="whitespace-nowrap font-mono text-sm tabular-nums">
               {formatDaybookOriginal(entry.amountCurrency, entry.currencyCode)}
-              {model.exportProjection && normalizeAccountingCurrencyAlias(entry.currencyCode) !== model.exportProjection.currencyCode && (
-                <span className="block text-xs text-muted-foreground">
-                  View: {formatDaybookViewAmount(daybookViewAmount(entry, model.exportProjection), model.exportProjection)}
-                </span>
-              )}
+              {model.exportProjection &&
+                normalizeAccountingCurrencyAlias(entry.currencyCode) !== model.exportProjection.currencyCode && (
+                  <span className="block text-xs text-muted-foreground">
+                    View:{" "}
+                    {formatDaybookViewAmount(daybookViewAmount(entry, model.exportProjection), model.exportProjection)}
+                  </span>
+                )}
             </span>
           )}
           {comparisonOrderId !== null && <FactoryDocumentCompareButton kind="invoice" id={comparisonOrderId} />}

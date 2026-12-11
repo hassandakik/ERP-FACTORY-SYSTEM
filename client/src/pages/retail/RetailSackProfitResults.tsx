@@ -29,7 +29,8 @@ function InventorySummary({ summary }: { summary: SackProfitMetrics }) {
         {t("retail.retailSackProfitResults.remaining")} <strong>{reportNumber(summary.remainingQuantity)}</strong>
       </span>
       <span>
-        {t("retail.retailSackProfitResults.remainingInventory")} <strong>{formatDisplayUsd(summary.remainingCost, 2)}</strong>
+        {t("retail.retailSackProfitResults.remainingInventory")}{" "}
+        <strong>{formatDisplayUsd(summary.remainingCost, 2)}</strong>
       </span>
       <span>
         {t("retail.retailSackProfitResults.inTransit")} <strong>{reportNumber(summary.inTransitQuantity)}</strong>
@@ -167,7 +168,11 @@ export function RetailSackProfitResults({ view }: { view: ProfitReportView }) {
       </div>
       <ComparisonTable view={view} data={data} />
       <ResultPagination view={view} data={data} />
-      <p className="text-xs text-muted-foreground">Amounts are display equivalents of USD records. Net sales exclude tax and include refunds. COGS includes damaged returns that were never restocked. Remaining inventory includes pieces in transit. Totals cover every matching row.</p>
+      <p className="text-xs text-muted-foreground">
+        Amounts are display equivalents of USD records. Net sales exclude tax and include refunds. COGS includes damaged
+        returns that were never restocked. Remaining inventory includes pieces in transit. Totals cover every matching
+        row.
+      </p>
     </>
   );
 }

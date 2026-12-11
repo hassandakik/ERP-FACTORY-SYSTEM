@@ -113,7 +113,7 @@ export function RetailSupplierReceiptDetail({
             id: "sellingPrice",
             header: "Selling price",
             className: "tabular-nums",
-            cell: (item) => item.sellingPrice == null ? "—" : formatDisplayUsd(item.sellingPrice, 2),
+            cell: (item) => (item.sellingPrice == null ? "—" : formatDisplayUsd(item.sellingPrice, 2)),
           },
         ]}
         rows={receipt.items}

@@ -69,10 +69,7 @@ export function PurchaseVoucherEntries({
             <p className="font-semibold text-sm">{purchaseOrderData.supplierName || "Unknown Supplier"}</p>
             {!isPOSUser && !supplierBalanceInPosting && poSupplierBalance != null && (
               <p className="text-xs text-muted-foreground">
-                Balance:{" "}
-                <span className="font-mono">
-                  {formatAmount(poSupplierBalance)}
-                </span>
+                Balance: <span className="font-mono">{formatAmount(poSupplierBalance)}</span>
               </p>
             )}
             {purchaseOrderData.containerNumber && (

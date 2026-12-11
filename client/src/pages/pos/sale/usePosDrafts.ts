@@ -28,9 +28,14 @@ export function usePosDrafts(input: {
   const { session, cart, settlement, inventory, currency } = input;
   const { baseCurrency, displayCurrency } = useCurrencyContext();
   const draftCurrency = { activeCurrency: currency.activeCurrency, exchangeRate: currency.exchangeRate };
-  const legacyCurrencyChoices = Array.from(new Set(["USD", baseCurrency, displayCurrency]
-    .filter((code): code is string => typeof code === "string")
-    .map(normalizeAccountingCurrencyAlias).filter(isSupportedAccountingCurrency)));
+  const legacyCurrencyChoices = Array.from(
+    new Set(
+      ["USD", baseCurrency, displayCurrency]
+        .filter((code): code is string => typeof code === "string")
+        .map(normalizeAccountingCurrencyAlias)
+        .filter(isSupportedAccountingCurrency)
+    )
+  );
   const viewRef = useRef({ draftCurrency, legacyCurrencyChoices, locationId: session.locations.active?.id });
   viewRef.current = { draftCurrency, legacyCurrencyChoices, locationId: session.locations.active?.id };
   const { toast, writesDisabled, editVoucherId } = session;
@@ -100,7 +105,11 @@ export function usePosDrafts(input: {
 
   const loadDraft = async (draftId: number, legacyCurrency?: string) => {
     if (autoSaveInProgressRef.current || saveDraftMutation.isPending) {
-      toast({ title: "Draft save in progress", description: "Open the draft after the current save finishes.", variant: "destructive" });
+      toast({
+        title: "Draft save in progress",
+        description: "Open the draft after the current save finishes.",
+        variant: "destructive",
+      });
       return;
     }
     autoSaveInProgressRef.current = true;
@@ -144,9 +153,11 @@ export function usePosDrafts(input: {
     drafts,
     lastAutosaved,
     onOpenDialog: () => setDialogOpen(true),
-    onUpdateDraft: writesDisabled ? undefined : () => {
-      if (!autoSaveInProgressRef.current && !saveDraftMutation.isPending) saveDraftMutation.mutate(undefined);
-    },
+    onUpdateDraft: writesDisabled
+      ? undefined
+      : () => {
+          if (!autoSaveInProgressRef.current && !saveDraftMutation.isPending) saveDraftMutation.mutate(undefined);
+        },
   };
   const dialogProps: PosDraftsDialogProps = {
     open: dialogOpen,

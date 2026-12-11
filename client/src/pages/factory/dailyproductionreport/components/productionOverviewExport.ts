@@ -31,7 +31,12 @@ export function productionOverviewExport(
             type: "unit-price" as const,
             numberFormatOptions: { currencyCode: "USD" },
           },
-          { header: "Value", value: (p: ExportProduct) => p.totalValue, type: "money" as const, numberFormatOptions: { currencyCode: "USD" } },
+          {
+            header: "Value",
+            value: (p: ExportProduct) => p.totalValue,
+            type: "money" as const,
+            numberFormatOptions: { currencyCode: "USD" },
+          },
         ]),
   ];
   const batchColumns: RowsExportColumn<ExportBatch>[] = [
@@ -48,8 +53,18 @@ export function productionOverviewExport(
             type: "unit-price" as const,
             numberFormatOptions: { currencyCode: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 },
           },
-          { header: "Total Cost", value: (b: ExportBatch) => parseFloat(b.totalCost), type: "money" as const, numberFormatOptions: { currencyCode: "USD" } },
+          {
+            header: "Total Cost",
+            value: (b: ExportBatch) => parseFloat(b.totalCost),
+            type: "money" as const,
+            numberFormatOptions: { currencyCode: "USD" },
+          },
         ]),
   ];
-  return { products, productColumns: projection ? projectUsdMoneyColumns(productColumns, projection) : productColumns, batches: data?.rawMaterial.batches ?? [], batchColumns: projection ? projectUsdMoneyColumns(batchColumns, projection) : batchColumns };
+  return {
+    products,
+    productColumns: projection ? projectUsdMoneyColumns(productColumns, projection) : productColumns,
+    batches: data?.rawMaterial.batches ?? [],
+    batchColumns: projection ? projectUsdMoneyColumns(batchColumns, projection) : batchColumns,
+  };
 }

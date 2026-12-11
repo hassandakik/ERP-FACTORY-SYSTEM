@@ -115,7 +115,10 @@ export function RedistributeInvoiceCard({
             <p className="text-sm">
               Reallocated {formatUsd(reallocatedTotal / 100)} of {formatUsd(invoice.data.faceAmount || 0)}.
               {projection.currencyCode !== "USD" && (
-                <> View equivalent: {viewAmount(reallocatedTotal / 100)} of {viewAmount(invoice.data.faceAmount || 0)}.</>
+                <>
+                  {" "}
+                  View equivalent: {viewAmount(reallocatedTotal / 100)} of {viewAmount(invoice.data.faceAmount || 0)}.
+                </>
               )}
             </p>
             <div>

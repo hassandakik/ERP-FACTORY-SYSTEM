@@ -151,7 +151,10 @@ export function SupplierPaymentFxDialogs({
                 {paymentForm.amount && paymentForm.fxRateToUsd && parseFloat(paymentForm.fxRateToUsd) > 0 && (
                   <p className="text-sm font-medium mt-1.5 text-primary">
                     = $
-                    {formatNumber((parseFloat(paymentForm.amount) / parseFloat(paymentForm.fxRateToUsd)), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                    {formatNumber(parseFloat(paymentForm.amount) / parseFloat(paymentForm.fxRateToUsd), {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
                     USD
                   </p>
                 )}

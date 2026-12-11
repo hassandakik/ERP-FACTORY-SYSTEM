@@ -25,7 +25,6 @@ describe("waste dispatch formatters", () => {
   });
 });
 
-
 describe("Waste dispatch viewing currency print", () => {
   it.each([
     { selectedCurrency: "ZMW", baseCurrency: "USD", displayCurrency: "ZMW", exchangeRate: 20.8, expected: "K208.00" },

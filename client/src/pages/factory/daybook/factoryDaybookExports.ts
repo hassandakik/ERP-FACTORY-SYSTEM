@@ -62,15 +62,22 @@ const detailColumns = [
 /** Preserve all native and historical USD fields; append a separately labeled viewing equivalent. */
 function viewingColumns(columns: UniversalExcelColumn[], projection?: UsdReportProjection): UniversalExcelColumn[] {
   if (!projection || projection.currencyCode === "USD") return columns;
-  return [...columns, {
-    key: "View equivalent", header: `View equivalent (${projection.currencyCode})`,
-    type: "money", numberFormatOptions: { currencyCode: projection.currencyCode }, width: 20,
-  }];
+  return [
+    ...columns,
+    {
+      key: "View equivalent",
+      header: `View equivalent (${projection.currencyCode})`,
+      type: "money",
+      numberFormatOptions: { currencyCode: projection.currencyCode },
+      width: 20,
+    },
+  ];
 }
 
 function viewingValue(entry: DaybookEntry, projection?: UsdReportProjection) {
   return projection && projection.currencyCode !== "USD"
-    ? { "View equivalent": daybookViewAmount(entry, projection) } : {};
+    ? { "View equivalent": daybookViewAmount(entry, projection) }
+    : {};
 }
 
 export async function exportFactoryDaybookSummary(
@@ -174,7 +181,9 @@ export async function exportFactoryDaybookDetailed(
   await exportOperationalWorkbook({
     title: "Factory Daybook — Detailed",
     fileName,
-    sheets: sheets.length ? sheets : [{ name: "Factory Daybook Detail", columns: viewingColumns(detailColumns, projection), rows: [] }],
+    sheets: sheets.length
+      ? sheets
+      : [{ name: "Factory Daybook Detail", columns: viewingColumns(detailColumns, projection), rows: [] }],
   });
   return { fileName, rowCount: detailedData.length };
 }

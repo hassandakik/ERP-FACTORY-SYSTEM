@@ -138,9 +138,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                             </div>
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
                               <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Value</div>
-                              <div className="mt-0.5 font-mono font-medium">
-                                {displayAmount(row.valueRemainingUsd)}
-                              </div>
+                              <div className="mt-0.5 font-mono font-medium">{displayAmount(row.valueRemainingUsd)}</div>
                             </div>
                             <div className="rounded-xl border border-border/40 bg-muted/30 p-2">
                               <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Cost / kg</div>
@@ -184,9 +182,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
                 <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide text-foreground">
                   Available (Free)
                 </TableHead>
-                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">
-                  Value
-                </TableHead>
+                <TableHead className="py-3 text-end text-[11px] font-bold uppercase tracking-wide">Value</TableHead>
                 <ActionsTableHead className="w-[120px] py-3" />
               </TableRow>
             </TableHeader>

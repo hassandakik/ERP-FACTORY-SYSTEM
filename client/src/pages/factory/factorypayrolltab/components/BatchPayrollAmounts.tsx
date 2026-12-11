@@ -54,7 +54,9 @@ export function BatchPayrollAmounts({
           <span className="text-muted-foreground">—</span>
         )}
       </TableCell>
-      <TableCell className="text-end font-mono text-sm font-semibold">{formatDisplayUsd(payroll.netSalary, 2)}</TableCell>
+      <TableCell className="text-end font-mono text-sm font-semibold">
+        {formatDisplayUsd(payroll.netSalary, 2)}
+      </TableCell>
     </>
   );
 }

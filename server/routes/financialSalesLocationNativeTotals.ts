@@ -41,8 +41,15 @@ export async function loadFinancialSalesLocationNativeTotals(conditions: SQL[]) 
     .from(salesItems)
     .innerJoin(vouchers, eq(salesItems.voucherId, vouchers.id))
     .where(and(...conditions))
-    .groupBy(vouchers.id, vouchers.voucherType, vouchers.currency, vouchers.exchangeRate,
-      vouchers.totalAmount, vouchers.locationId, vouchers.isCreditSale);
+    .groupBy(
+      vouchers.id,
+      vouchers.voucherType,
+      vouchers.currency,
+      vouchers.exchangeRate,
+      vouchers.totalAmount,
+      vouchers.locationId,
+      vouchers.isCreditSale
+    );
 
   const totals = new Map<number, LocationDisplaySales>();
   for (const row of await withPosZmwNativeTotals(rows)) {
@@ -56,11 +63,12 @@ export async function loadFinancialSalesLocationNativeTotals(conditions: SQL[]) 
     }
     const rate = Number(row.exchangeRate);
     const recorded = row.nativeZmwTotal;
-    const native = recorded != null && recorded !== "" && Number.isFinite(Number(recorded))
-      ? toMoney(recorded)
-      : Number.isFinite(rate) && rate > 0
-        ? toMoney(row.totalAmount).times(rate)
-        : null;
+    const native =
+      recorded != null && recorded !== "" && Number.isFinite(Number(recorded))
+        ? toMoney(recorded)
+        : Number.isFinite(rate) && rate > 0
+          ? toMoney(row.totalAmount).times(rate)
+          : null;
     if (native == null) {
       group.unresolvedLocalSales[row.currency] = (group.unresolvedLocalSales[row.currency] ?? 0) + 1;
       addLocationUsdSales(group, row.lineUsdTotal, row.currency);
@@ -70,7 +78,9 @@ export async function loadFinancialSalesLocationNativeTotals(conditions: SQL[]) 
     const previous = group.nativeSales[row.currency];
     // Sum the same displayed precision as the individual POS rows.
     group.nativeSales[row.currency] = {
-      amount: toMoney(previous?.amount).plus(native.toDecimalPlaces(row.currency === "CFA" ? 0 : 2)).toString(),
+      amount: toMoney(previous?.amount)
+        .plus(native.toDecimalPlaces(row.currency === "CFA" ? 0 : 2))
+        .toString(),
       usdCovered: toMoney(previous?.usdCovered).plus(row.lineUsdTotal).toString(),
     };
   }

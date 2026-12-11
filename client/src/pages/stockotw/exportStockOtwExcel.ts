@@ -55,7 +55,7 @@ export async function exportStockOtwExcel({
   const mid: Partial<ExcelJS.Alignment> = { horizontal: "left", vertical: "middle" };
   // Project the USD payload exactly once, without changing quantities or source records.
   const currencyCode = projection?.currencyCode ?? "USD";
-  const project = (amount: number) => projection ? projection.amount(amount) : amount;
+  const project = (amount: number) => (projection ? projection.amount(amount) : amount);
   ws.getColumn(6).numFmt = excelNumberFormat("decimal");
   if (canExportCosts) {
     ws.getColumn(7).numFmt = excelNumberFormat("unit-price", { currencyCode });

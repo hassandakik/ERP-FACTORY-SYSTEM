@@ -215,7 +215,11 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
                 <p className="text-sm">
                   Allocated {formatUsd(proposedTotal / 100)} of {formatUsd(face || 0)}.
                   {projection.currencyCode !== "USD" && (
-                    <> View equivalent: {formatProjectedUsd(projection, proposedTotal / 100)} of {formatProjectedUsd(projection, face || 0)}.</>
+                    <>
+                      {" "}
+                      View equivalent: {formatProjectedUsd(projection, proposedTotal / 100)} of{" "}
+                      {formatProjectedUsd(projection, face || 0)}.
+                    </>
                   )}
                   {proposedTotal !== toCents(face) ? " The invoice must balance before confirmation." : ""}
                 </p>

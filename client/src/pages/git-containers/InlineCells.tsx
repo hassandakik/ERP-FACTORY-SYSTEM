@@ -166,7 +166,15 @@ export function InlineNumberCell({
       title={prefix === "$" ? "Click to edit booked USD amount" : "Click to edit"}
       className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
-      {num > 0 ? prefix === "$" ? displayAmount(num, 0) : `${prefix}${fmt(num)}` : <span className="text-muted-foreground/50 text-xs">—</span>}
+      {num > 0 ? (
+        prefix === "$" ? (
+          displayAmount(num, 0)
+        ) : (
+          `${prefix}${fmt(num)}`
+        )
+      ) : (
+        <span className="text-muted-foreground/50 text-xs">—</span>
+      )}
     </button>
   );
 }

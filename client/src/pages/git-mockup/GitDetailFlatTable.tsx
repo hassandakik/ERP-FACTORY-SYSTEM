@@ -78,7 +78,9 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
                 <TableCell>{fmtD(gitFlatValues.border(r))}</TableCell>
                 <TableCell className={cn(r.isOverdue ? "text-destructive-soft-foreground font-bold" : "")}>
                   {fmtD(gitFlatValues.maxOffload(r))}
-                  {r.daysDelayed ? <span className="ms-1 text-destructive-soft-foreground text-[11px]">+{r.daysDelayed}d</span> : null}
+                  {r.daysDelayed ? (
+                    <span className="ms-1 text-destructive-soft-foreground text-[11px]">+{r.daysDelayed}d</span>
+                  ) : null}
                 </TableCell>
                 <TableCell className="text-center">
                   {r.docReceived ? (

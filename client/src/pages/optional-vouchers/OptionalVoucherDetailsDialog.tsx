@@ -16,11 +16,7 @@ import type {
   ViewVoucherEntry,
   Voucher,
 } from "../daybook/types";
-import {
-  entryBalanceUrl,
-  selectBalanceDisplayEntries,
-  selectCashAccountId,
-} from "../daybook/voucherBalanceSelection";
+import { entryBalanceUrl, selectBalanceDisplayEntries, selectCashAccountId } from "../daybook/voucherBalanceSelection";
 import { API } from "@/lib/api/endpoints";
 
 interface OptionalVoucherDetailsDialogProps {
@@ -134,10 +130,7 @@ export function OptionalVoucherDetailsDialog({
     ...frontendQueryPolicies.live,
   });
 
-  const cashAccountId = useMemo(
-    () => selectCashAccountId(voucher, viewVoucherEntries),
-    [voucher, viewVoucherEntries]
-  );
+  const cashAccountId = useMemo(() => selectCashAccountId(voucher, viewVoucherEntries), [voucher, viewVoucherEntries]);
 
   useEffect(() => {
     setCashAccountBalance("0");

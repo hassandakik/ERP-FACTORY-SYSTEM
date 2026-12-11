@@ -122,8 +122,12 @@ describe("Daybook receipt hydration on the full Point of Sale editor", () => {
 
   it("hydrates a USD sale in the selected Kwacha view without changing its canonical USD rate", () => {
     const props = editorProps();
-    const usd = { ...props, activeCurrency: "ZMW", displayExchangeRate: 20.8,
-      editVoucher: { ...props.editVoucher, currency: "USD", exchangeRate: "1" } };
+    const usd = {
+      ...props,
+      activeCurrency: "ZMW",
+      displayExchangeRate: 20.8,
+      editVoucher: { ...props.editVoucher, currency: "USD", exchangeRate: "1" },
+    };
     renderHook(() => usePosEditVoucherHydration(usd));
     expect(props.setRows.mock.calls[0][0][0]).toMatchObject({ rate: 2080, rateUSD: 100, amount: 4160 });
   });

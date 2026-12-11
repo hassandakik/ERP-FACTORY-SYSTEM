@@ -140,11 +140,18 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
     const sheet = workbook.addWorksheet(name, {
       views: [{ state: "frozen", ySplit: 1, xSplit: 2 }],
     });
-    sheet.columns = columns.map((column) => moneyFields.has(column.key) ? {
-      ...column,
-      header: column.header.includes("(USD)") ? column.header.replace("(USD)", `(${currencyCode})`) :
-        currencyCode === "USD" ? column.header : `${column.header} (${currencyCode})`,
-    } : column);
+    sheet.columns = columns.map((column) =>
+      moneyFields.has(column.key)
+        ? {
+            ...column,
+            header: column.header.includes("(USD)")
+              ? column.header.replace("(USD)", `(${currencyCode})`)
+              : currencyCode === "USD"
+                ? column.header
+                : `${column.header} (${currencyCode})`,
+          }
+        : column
+    );
     const header = sheet.getRow(1);
     header.height = 30;
     header.font = { name: "Aptos", size: 11, bold: true, color: { argb: "FFFFFFFF" } };

@@ -149,7 +149,9 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
               <div className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">
                 {metric.label}
               </div>
-              <div className={`text-sm font-bold tabular-nums ${metric.highlight ? "text-warning-soft-foreground" : ""}`}>
+              <div
+                className={`text-sm font-bold tabular-nums ${metric.highlight ? "text-warning-soft-foreground" : ""}`}
+              >
                 {metric.value}
               </div>
             </div>
@@ -191,7 +193,11 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
       />
       <StatCard
         icon={TrendingUp}
-        iconBg={summary.totalCostProfit >= 0 ? "bg-success-soft text-success-soft-foreground" : "bg-destructive-soft text-destructive-soft-foreground"}
+        iconBg={
+          summary.totalCostProfit >= 0
+            ? "bg-success-soft text-success-soft-foreground"
+            : "bg-destructive-soft text-destructive-soft-foreground"
+        }
         label="Cost Profit"
         value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(summary.totalCostProfit), 2)}`}
         sub={summary.costProfitPct != null ? `${fmt(Math.abs(summary.costProfitPct), 1)}%` : undefined}

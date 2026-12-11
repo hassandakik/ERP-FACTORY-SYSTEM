@@ -24,7 +24,8 @@ const employeeColumns = defineLoadedTableColumns(
   { employee: "Employee", department: "Department", status: "Status" },
   { employee: "text", department: "text", status: "text" },
   {
-    employee: (row: Employee) => [`${row.firstName} ${row.lastName}`.trim(), row.code].filter(Boolean).join(" — ") || null,
+    employee: (row: Employee) =>
+      [`${row.firstName} ${row.lastName}`.trim(), row.code].filter(Boolean).join(" — ") || null,
     department: (row: Employee) => row.department || null,
     status: (row: Employee) => (row.active ? "Active" : "Inactive"),
   }
@@ -66,12 +67,18 @@ export function FactoryEmployeesTable({
   const fmt = useDisplayUsdFormatter();
   const canFilter = listComplete && !isLoading && !isError;
   const rules = useToolbarColumnRules(
-    canFilter ? filtered : [], employeeColumns, filterScope, "factory-employee-directory", "Employee column filters"
+    canFilter ? filtered : [],
+    employeeColumns,
+    filterScope,
+    "factory-employee-directory",
+    "Employee column filters"
   );
   const shown = canFilter ? rules.filteredRows : filtered;
   return (
     <>
-      {canFilter ? rules.controls : !isLoading && !isError && employeesData?.length ? (
+      {canFilter ? (
+        rules.controls
+      ) : !isLoading && !isError && employeesData?.length ? (
         <p className="text-xs text-muted-foreground" data-testid="factory-employee-directory-incomplete">
           Column filters are unavailable because the full employee list was not confirmed by the server.
         </p>

@@ -46,12 +46,16 @@ if (database.pathname !== "/heliumdb") fail("refusing anything except the dedica
 // Save an exhaustive machine-readable candidate inventory with the CI evidence.
 await fs.mkdir(outputDir, { recursive: true });
 const audit = execFileSync(process.execPath, ["scripts/audit-display-currency-coverage.mjs"], {
-  encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024,
 });
 const currencyAudit = JSON.parse(audit);
-if (currencyAudit.missingScopes.length || !currencyAudit.filesScanned) fail("currency scan has incomplete source scopes");
+if (currencyAudit.missingScopes.length || !currencyAudit.filesScanned)
+  fail("currency scan has incomplete source scopes");
 await fs.writeFile(path.join(outputDir, "currency-source-audit.json"), audit);
-console.log(`Currency inventory: ${currencyAudit.filesScanned} source files, ${currencyAudit.candidateCount} review candidates, ${currencyAudit.exportCandidates} export candidates`);
+console.log(
+  `Currency inventory: ${currencyAudit.filesScanned} source files, ${currencyAudit.candidateCount} review candidates, ${currencyAudit.exportCandidates} export candidates`
+);
 // Preserve the actual full-checkout inventory so source-bound security findings
 // can be reconciled without guessing fingerprints or suppressing any checks.
 const sqlInventory = execFileSync(process.execPath, ["scripts/verify-raw-sql-allowlist.mjs", "--inventory"], {
@@ -59,8 +63,11 @@ const sqlInventory = execFileSync(process.execPath, ["scripts/verify-raw-sql-all
   maxBuffer: 64 * 1024 * 1024,
 });
 const parsedSqlInventory = JSON.parse(sqlInventory);
-if (!Array.isArray(parsedSqlInventory.findings) || !parsedSqlInventory.scannedFiles ||
-    parsedSqlInventory.findings.length !== parsedSqlInventory.found) {
+if (
+  !Array.isArray(parsedSqlInventory.findings) ||
+  !parsedSqlInventory.scannedFiles ||
+  parsedSqlInventory.findings.length !== parsedSqlInventory.found
+) {
   fail("raw SQL scan returned incomplete inventory");
 }
 await fs.writeFile(path.join(outputDir, "raw-sql-inventory.json"), sqlInventory);

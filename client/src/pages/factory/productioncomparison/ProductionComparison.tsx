@@ -170,11 +170,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
               tone="blue"
               icon={<Scale className="h-5 w-5" />}
               valueClass={
-                m.kgDiff > 0
-                  ? "text-success-soft-foreground"
-                  : m.kgDiff < 0
-                    ? "text-destructive-soft-foreground"
-                    : ""
+                m.kgDiff > 0 ? "text-success-soft-foreground" : m.kgDiff < 0 ? "text-destructive-soft-foreground" : ""
               }
             />
             {!m.costsHidden && (m.profitA != null || m.profitB != null) && (

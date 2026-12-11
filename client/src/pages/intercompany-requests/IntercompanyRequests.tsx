@@ -171,7 +171,12 @@ export default function IntercompanyRequests() {
                 </p>
                 <p>
                   <span className="text-muted-foreground">Amount:</span>{" "}
-                  <span className="tabular-nums">{formatDisplayUsd(approveDialogRequest.amount, 0, 2)} <span className="text-xs text-muted-foreground">(booked {formatRequestAmount(approveDialogRequest.amount)})</span></span>
+                  <span className="tabular-nums">
+                    {formatDisplayUsd(approveDialogRequest.amount, 0, 2)}{" "}
+                    <span className="text-xs text-muted-foreground">
+                      (booked {formatRequestAmount(approveDialogRequest.amount)})
+                    </span>
+                  </span>
                 </p>
                 <p>
                   <span className="text-muted-foreground">CR side:</span> {approveDialogRequest.linkDestLedgerName}

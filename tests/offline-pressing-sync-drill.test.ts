@@ -411,9 +411,7 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
       await expect(applyPendingStagedEvents(client, approval, handlers)).rejects.toThrow(
         "PHASE9_PRESSING_ALREADY_CONFIRMED"
       );
-      const committedScope = await client.query(
-        "SELECT current_setting('app.current_company_id', true) AS company_id"
-      );
+      const committedScope = await client.query("SELECT current_setting('app.current_company_id', true) AS company_id");
       expect(committedScope.rows[0].company_id || null).toBeNull();
       const applied = await cloudAdmin.query("SELECT count(*)::int AS n FROM factory_edge_applied_events");
       expect(applied.rows[0].n).toBe(9);

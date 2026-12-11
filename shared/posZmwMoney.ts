@@ -55,8 +55,7 @@ export function roundZmwLineAmount(quantity: Decimal.Value, unit: Decimal.Value)
 
 function nativeLineSum(lines: readonly ZmwSaleLine[], units: readonly Decimal[]): Decimal {
   return lines.reduce(
-    (sum, line, index) =>
-      sum.plus(roundZmwLineAmount(decimal(line.quantity, "quantity"), units[index])),
+    (sum, line, index) => sum.plus(roundZmwLineAmount(decimal(line.quantity, "quantity"), units[index])),
     new Decimal(0)
   );
 }

@@ -38,7 +38,16 @@ export async function exportPosTransaction({
     const profitCurrency = posProfitCurrency(currencyCode, exchangeRate);
 
     // ── Header row ──────────────────────────────────────────────────────────
-    const headerRow = ws.addRow(["#", "Item", "Code", "Qty", `Rate (${currencyCode})`, `Amt (${currencyCode})`, `P/L (${profitCurrency})`, `T.P/L (${profitCurrency})`]);
+    const headerRow = ws.addRow([
+      "#",
+      "Item",
+      "Code",
+      "Qty",
+      `Rate (${currencyCode})`,
+      `Amt (${currencyCode})`,
+      `P/L (${profitCurrency})`,
+      `T.P/L (${profitCurrency})`,
+    ]);
     headerRow.font = { bold: true };
     headerRow.eachCell((cell) => {
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
@@ -88,8 +97,10 @@ export async function exportPosTransaction({
     const totalQty = validRows.reduce((s, r) => s + r.quantity, 0);
     const totalAmt = sumPosDisplayAmounts(validRows);
     const profitRows = validRows.map((row) =>
-      posDisplayProfit(row.rateUSD ?? row.rate, row.configuredPrice, row.quantity, currencyCode, exchangeRate));
-    const totalTPL = profitRows.some((amount) => amount === null) ? null
+      posDisplayProfit(row.rateUSD ?? row.rate, row.configuredPrice, row.quantity, currencyCode, exchangeRate)
+    );
+    const totalTPL = profitRows.some((amount) => amount === null)
+      ? null
       : sumPosDisplayAmounts(profitRows.map((amount) => ({ amount: amount ?? 0 })));
 
     const totRow = ws.addRow(["", "TOTAL", "", totalQty, "", totalAmt, "", totalTPL]);

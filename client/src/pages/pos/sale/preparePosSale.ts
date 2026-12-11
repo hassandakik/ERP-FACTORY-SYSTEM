@@ -101,11 +101,14 @@ function salePricing(input: PosSaleInput): SalePricing {
   // An edited Kwacha or CFA sale stays in its own currency at its locked rate,
   // even while the grid shows it in USD; its local prices then follow from the USD ones.
   const editedCurrency = editVoucherId && editVoucher?.currency;
-  const saleCurrency = editedCurrency === "USD" || editedCurrency === "ZMW" || editedCurrency === "CFA"
-    ? editedCurrency : activeCurrency;
+  const saleCurrency =
+    editedCurrency === "USD" || editedCurrency === "ZMW" || editedCurrency === "CFA" ? editedCurrency : activeCurrency;
   const salePrice = (row: SaleRow) =>
-    saleCurrency === "USD" ? row.rateUSD
-      : saleCurrency === activeCurrency ? row.rate : Number((row.rateUSD * (exchangeRate ?? NaN)).toFixed(2));
+    saleCurrency === "USD"
+      ? row.rateUSD
+      : saleCurrency === activeCurrency
+        ? row.rate
+        : Number((row.rateUSD * (exchangeRate ?? NaN)).toFixed(2));
   return { saleCurrency, salePrice };
 }
 

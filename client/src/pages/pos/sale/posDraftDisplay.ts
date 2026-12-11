@@ -15,13 +15,17 @@ export function draftSaveFields(view?: DraftMoneyView) {
 
 export function draftSaveItems(rows: SaleRow[], view?: DraftMoneyView) {
   return rows.map((row) => {
-    if (!view) return {
-      stockItemId: row.stockItemId,
-      quantity: row.quantity.toString(),
-      rate: row.rate.toString(),
-      amount: row.amount.toString(),
-    };
-    const unit = new Decimal(view.activeCurrency === "USD" ? row.rateUSD : row.rate).toDecimalPlaces(6, Decimal.ROUND_HALF_UP);
+    if (!view)
+      return {
+        stockItemId: row.stockItemId,
+        quantity: row.quantity.toString(),
+        rate: row.rate.toString(),
+        amount: row.amount.toString(),
+      };
+    const unit = new Decimal(view.activeCurrency === "USD" ? row.rateUSD : row.rate).toDecimalPlaces(
+      6,
+      Decimal.ROUND_HALF_UP
+    );
     const quantity = new Decimal(row.quantity);
     return {
       stockItemId: row.stockItemId,
@@ -34,7 +38,8 @@ export function draftSaveItems(rows: SaleRow[], view?: DraftMoneyView) {
 
 export function draftItemFingerprint(rows: SaleRow[], view?: DraftMoneyView) {
   return rows.map((row) => ({
-    id: row.stockItemId, qty: row.quantity,
+    id: row.stockItemId,
+    qty: row.quantity,
     rate: view?.activeCurrency === "USD" ? row.rateUSD : row.rate,
   }));
 }
@@ -43,12 +48,24 @@ export function draftItemFingerprint(rows: SaleRow[], view?: DraftMoneyView) {
  * is an estimate until the draft is opened and its lines rounded separately. */
 export function draftTotalLabel(draft: PosDraftSummary, amount: number, view?: DraftMoneyView): string {
   const source = draft.currencyCode;
-  if (!source) return amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " (" + posText("pos.pOSDialogs.currencyUnrecorded") + ")";
+  if (!source)
+    return (
+      amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+      " (" +
+      posText("pos.pOSDialogs.currencyUnrecorded") +
+      ")"
+    );
   const original = formatMoneyDisplay(amount, { currency: source });
   if (!view || source === view.activeCurrency) return original;
   try {
     const { rate } = projectDraftPrice(amount, source, view.activeCurrency, view.exchangeRate);
-    return formatMoneyDisplay(rate, { currency: view.activeCurrency }) + " " + posText("pos.pOSDialogs.approximate") + " · " + original;
+    return (
+      formatMoneyDisplay(rate, { currency: view.activeCurrency }) +
+      " " +
+      posText("pos.pOSDialogs.approximate") +
+      " · " +
+      original
+    );
   } catch {
     return original;
   }

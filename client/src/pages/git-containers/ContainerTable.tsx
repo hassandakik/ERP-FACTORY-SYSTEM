@@ -181,7 +181,9 @@ export function ContainerTable({
                         {colVis.maxOffload && (
                           <TableCell className="h-10 font-medium">
                             {maxOffDate ? (
-                              <span className={cn(c.isOverdue && "text-destructive-soft-foreground")}>{fmtDate(maxOffDate)}</span>
+                              <span className={cn(c.isOverdue && "text-destructive-soft-foreground")}>
+                                {fmtDate(maxOffDate)}
+                              </span>
                             ) : (
                               "—"
                             )}

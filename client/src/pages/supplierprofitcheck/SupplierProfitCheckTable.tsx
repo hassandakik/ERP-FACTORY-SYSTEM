@@ -125,7 +125,9 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.name && (
         <TableCell className="font-medium text-sm py-2.5">
           <div>{row.name}</div>
-          {row.unresolved && <div className="text-[11px] text-warning-soft-foreground font-medium">Unresolved stock code</div>}
+          {row.unresolved && (
+            <div className="text-[11px] text-warning-soft-foreground font-medium">Unresolved stock code</div>
+          )}
         </TableCell>
       )}
       {visibility.salesQty && (
@@ -142,7 +144,9 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.extraPerBale && (
         <TableCell className="text-end text-sm py-2.5">
           {model.extraCostPerBale > 0 ? (
-            <span className="font-mono text-warning-soft-foreground">{formatDisplayUsd(model.extraCostPerBale, 2)}</span>
+            <span className="font-mono text-warning-soft-foreground">
+              {formatDisplayUsd(model.extraCostPerBale, 2)}
+            </span>
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}
@@ -151,7 +155,9 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.landingCost && (
         <TableCell className="text-end text-sm font-medium py-2.5 bg-blue-500/5">
           {row.landingCost != null ? (
-            <span className="text-blue-600 dark:text-blue-400 tabular-nums">{formatDisplayUsd(row.landingCost, 2)}</span>
+            <span className="text-blue-600 dark:text-blue-400 tabular-nums">
+              {formatDisplayUsd(row.landingCost, 2)}
+            </span>
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}

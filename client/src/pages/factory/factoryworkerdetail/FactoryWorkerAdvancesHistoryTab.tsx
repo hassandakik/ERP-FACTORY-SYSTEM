@@ -12,13 +12,16 @@ import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailVie
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
 
 type AdvanceRow = NonNullable<FactoryWorkerDetailModelProps["model"]["workerAdvances"]>[number];
-const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const day = (v: unknown) => (v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null);
 const advanceColumns = defineLoadedTableColumns(
   ["date", "type", "status"] as const,
   { date: "Date", type: "Type", status: "Status" },
   { date: "date", type: "text", status: "text" },
-  { date: (r: AdvanceRow) => day(r.advanceDate), type: (r: AdvanceRow) => r.repaymentType === "manual_repayment" ? "Loan" : "Salary Deduction",
-    status: (r: AdvanceRow) => r.fullyPaid ? "Repaid" : "Outstanding" }
+  {
+    date: (r: AdvanceRow) => day(r.advanceDate),
+    type: (r: AdvanceRow) => (r.repaymentType === "manual_repayment" ? "Loan" : "Salary Deduction"),
+    status: (r: AdvanceRow) => (r.fullyPaid ? "Repaid" : "Outstanding"),
+  }
 );
 
 export function FactoryWorkerAdvancesHistoryTab({
@@ -33,8 +36,13 @@ export function FactoryWorkerAdvancesHistoryTab({
 }) {
   const fmtNum = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(model.advancesLoading ? [] : model.workerAdvances ?? [], advanceColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, model.advancesLoading]), "worker-advance-history", "Advance history filters");
+  const rules = useToolbarColumnRules(
+    model.advancesLoading ? [] : (model.workerAdvances ?? []),
+    advanceColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, model.advancesLoading]),
+    "worker-advance-history",
+    "Advance history filters"
+  );
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -57,7 +65,9 @@ export function FactoryWorkerAdvancesHistoryTab({
         ) : (
           <div className="table-responsive">
             <div className="p-3">{rules.controls}</div>
-            {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No advances match the column filters.</p>}
+            {rules.noMatches && (
+              <p className="p-3 text-sm text-muted-foreground">No advances match the column filters.</p>
+            )}
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>

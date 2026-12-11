@@ -73,10 +73,18 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <ToggleGroup aria-label="History display mode">
-            <ToggleGroupItem pressed={historyView === "condensed"} onClick={() => setHistoryView("condensed")} data-testid="button-history-condensed">
+            <ToggleGroupItem
+              pressed={historyView === "condensed"}
+              onClick={() => setHistoryView("condensed")}
+              data-testid="button-history-condensed"
+            >
               Condensed
             </ToggleGroupItem>
-            <ToggleGroupItem pressed={historyView === "detailed"} onClick={() => setHistoryView("detailed")} data-testid="button-history-detailed">
+            <ToggleGroupItem
+              pressed={historyView === "detailed"}
+              onClick={() => setHistoryView("detailed")}
+              data-testid="button-history-detailed"
+            >
               Detailed
             </ToggleGroupItem>
           </ToggleGroup>

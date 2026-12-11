@@ -223,7 +223,9 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                   <span className="text-sm font-medium text-primary">
                                     {formatDisplayDate(transaction.voucherDate)}
                                   </span>
-                                  <span className="font-mono font-medium">{formatSalesDetailsAmount(transaction, currency)}</span>
+                                  <span className="font-mono font-medium">
+                                    {formatSalesDetailsAmount(transaction, currency)}
+                                  </span>
                                 </div>
                                 <div className="text-sm text-muted-foreground">
                                   Customer: {transaction.customerName || "—"}

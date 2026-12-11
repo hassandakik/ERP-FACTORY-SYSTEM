@@ -167,10 +167,7 @@ export function FactoryWorkerDetailTabs({
                 <Card>
                   <CardContent className="p-4 text-center">
                     <p className="text-xs text-muted-foreground mb-1">Pending</p>
-                    <p
-                      className="text-xl font-bold text-warning-soft-foreground"
-                      data-testid="stat-total-pending"
-                    >
+                    <p className="text-xl font-bold text-warning-soft-foreground" data-testid="stat-total-pending">
                       {fmt(model.totalPending)}
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Unpaid payrolls</p>

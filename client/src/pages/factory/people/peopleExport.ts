@@ -37,18 +37,26 @@ export interface PeopleExportSpec<Row> {
 }
 
 /** Only monetary cells are projected. Quantities, codes, dates and original data stay unchanged. */
-export function projectPeopleReport<Row>(spec: PeopleExportSpec<Row>, projection: UsdReportProjection): PeopleExportSpec<Row> {
+export function projectPeopleReport<Row>(
+  spec: PeopleExportSpec<Row>,
+  projection: UsdReportProjection
+): PeopleExportSpec<Row> {
   const currencyCode = projection.currencyCode;
   return {
     ...spec,
     currencyCode,
-    columns: spec.columns.map((column) => column.type !== "money" ? column : {
-      ...column,
-      header: currencyCode === "USD" ? column.header : `${column.header} (${currencyCode})`,
-      value: (row, index) => projection.amount(column.value(row, index)),
-    }),
+    columns: spec.columns.map((column) =>
+      column.type !== "money"
+        ? column
+        : {
+            ...column,
+            header: currencyCode === "USD" ? column.header : `${column.header} (${currencyCode})`,
+            value: (row, index) => projection.amount(column.value(row, index)),
+          }
+    ),
     footer: spec.footer?.map((value, index) =>
-      spec.columns[index]?.type === "money" ? projection.amount(value) : value),
+      spec.columns[index]?.type === "money" ? projection.amount(value) : value
+    ),
   };
 }
 
@@ -69,13 +77,20 @@ function numericOrNull(value: unknown): number | null {
 }
 
 /** Cell text for PDF and print output. */
-export function peopleExportCellText(value: unknown, type: PeopleExportCellType | undefined, currencyCode = "USD"): string {
+export function peopleExportCellText(
+  value: unknown,
+  type: PeopleExportCellType | undefined,
+  currencyCode = "USD"
+): string {
   if (value === null || value === undefined || value === "") return "";
   if (type === "money") {
     const n = numericOrNull(value);
-    return n === null ? String(value) : formatMoneyDisplay(n, {
-      currency: currencyCode, minimumFractionDigits: currencyCode === "CFA" ? 0 : 2,
-    });
+    return n === null
+      ? String(value)
+      : formatMoneyDisplay(n, {
+          currency: currencyCode,
+          minimumFractionDigits: currencyCode === "CFA" ? 0 : 2,
+        });
   }
   return String(value);
 }
@@ -139,7 +154,9 @@ function bodyRows<Row>(spec: PeopleExportSpec<Row>): string[][] {
 
 function footerRow<Row>(spec: PeopleExportSpec<Row>): string[] | null {
   if (!spec.footer) return null;
-  return spec.columns.map((column, index) => peopleExportCellText(spec.footer?.[index] ?? null, column.type, spec.currencyCode));
+  return spec.columns.map((column, index) =>
+    peopleExportCellText(spec.footer?.[index] ?? null, column.type, spec.currencyCode)
+  );
 }
 
 export async function exportPeopleTablePdf<Row>(spec: PeopleExportSpec<Row>): Promise<void> {

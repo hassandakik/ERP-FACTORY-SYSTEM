@@ -41,11 +41,7 @@ export function EditMixBatchDialogSection({
     <div className="space-y-3">
       <h3 className="font-medium">Sources</h3>
       {historicalSourcesLocked && (
-        <p
-          role="status"
-          className="text-xs text-warning-soft-foreground"
-          data-testid="mix-batch-completed-source-lock"
-        >
+        <p role="status" className="text-xs text-warning-soft-foreground" data-testid="mix-batch-completed-source-lock">
           Completed batch: source quantities are review-only until historical output and accounting reconciliation
           (Phases 3–5). Name, date and notes remain editable.
         </p>

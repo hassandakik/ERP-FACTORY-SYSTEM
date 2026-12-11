@@ -79,7 +79,6 @@ describe("usePosRowCalculations.selectItem", () => {
   });
 });
 
-
 describe("Kwacha grid and posting precision", () => {
   it("rounds each fractional line before summing and matches the posted native total", () => {
     const amounts = Array.from({ length: 3 }, () => ({ amount: posDisplayLineAmount("ZMW", 0.5, 0.03) }));

@@ -115,7 +115,12 @@ export function RetailSupplierReceiptDetails({
               </td>
               <td className="p-2">{receipt.totalUnits}</td>
               <td />
-              <td className="p-2">{money(receipt.purchaseTotal)}<div className="text-xs text-muted-foreground">Display equivalent: {formatDisplayUsd(receipt.baseTotal, 2)}</div></td>
+              <td className="p-2">
+                {money(receipt.purchaseTotal)}
+                <div className="text-xs text-muted-foreground">
+                  Display equivalent: {formatDisplayUsd(receipt.baseTotal, 2)}
+                </div>
+              </td>
             </tr>
           </tfoot>
         </MobileCardsTable>

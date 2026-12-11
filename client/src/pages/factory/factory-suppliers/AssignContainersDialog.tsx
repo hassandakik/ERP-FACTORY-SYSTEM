@@ -141,7 +141,9 @@ export function AssignContainersDialog({
                       {fmtKg(c.totalKg) && <span>{fmtKg(c.totalKg)}</span>}
                       {fmtAmt(c.finalPayableAmount, c.currencyCode) && (
                         <span className="font-medium text-foreground">
-                          {c.currencyCode === "USD" ? displayAmount(c.finalPayableAmount, 2) : fmtAmt(c.finalPayableAmount, c.currencyCode)}
+                          {c.currencyCode === "USD"
+                            ? displayAmount(c.finalPayableAmount, 2)
+                            : fmtAmt(c.finalPayableAmount, c.currencyCode)}
                         </span>
                       )}
                       {c.arrivalDate && <span>{c.arrivalDate}</span>}

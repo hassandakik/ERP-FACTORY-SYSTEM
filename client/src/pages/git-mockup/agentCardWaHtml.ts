@@ -37,7 +37,13 @@ function openPartialRowLook(r: OpenPartialRow, i: number) {
   return { bg, statusColor, statusLabel };
 }
 
-function openPartialRowHtml(r: OpenPartialRow, i: number, tdOpen: WaRows["tdOpen"], esc: Esc, usd0: AmountFormatter): string {
+function openPartialRowHtml(
+  r: OpenPartialRow,
+  i: number,
+  tdOpen: WaRows["tdOpen"],
+  esc: Esc,
+  usd0: AmountFormatter
+): string {
   const { bg, statusColor, statusLabel } = openPartialRowLook(r, i);
   return `<tr style="background:${bg}">
           <td style="${tdOpen("left", true)}">${esc(r.containerNumber)}</td>
@@ -86,7 +92,12 @@ function adjustmentRowHtml(a: AdjEntry, esc: Esc, usd0: AmountFormatter): string
             </tr>`;
 }
 
-export function adjustmentsHtml(hasAdj: boolean, adjustments: AdjEntry[], esc: Esc, usd0: AmountFormatter = defaultUsd0): string {
+export function adjustmentsHtml(
+  hasAdj: boolean,
+  adjustments: AdjEntry[],
+  esc: Esc,
+  usd0: AmountFormatter = defaultUsd0
+): string {
   return hasAdj
     ? `
       <div style="background:#f9fafb;border-bottom:1px solid #e5e7eb;padding:8px 14px;">
@@ -98,7 +109,12 @@ export function adjustmentsHtml(hasAdj: boolean, adjustments: AdjEntry[], esc: E
     : "";
 }
 
-export function balanceRowHtml(waRows: WaRows, hasBalance: boolean, esc: Esc, usd0: AmountFormatter = defaultUsd0): string {
+export function balanceRowHtml(
+  waRows: WaRows,
+  hasBalance: boolean,
+  esc: Esc,
+  usd0: AmountFormatter = defaultUsd0
+): string {
   const { hasAdj, displayBal, adjustedBal, adjIsDebit } = waRows;
   const finalBal = hasAdj ? adjustedBal : displayBal;
   const finalLabel = hasAdj ? (adjIsDebit ? "Dr" : "Cr") : "";
@@ -132,7 +148,13 @@ function sortTransitRows(waTransitRows: TransitRow[]): TransitRow[] {
   });
 }
 
-function transitRowHtml(r: TransitRow, i: number, tdTransit: WaRows["tdTransit"], esc: Esc, usd0: AmountFormatter): string {
+function transitRowHtml(
+  r: TransitRow,
+  i: number,
+  tdTransit: WaRows["tdTransit"],
+  esc: Esc,
+  usd0: AmountFormatter
+): string {
   const bg = i % 2 === 0 ? "#f0f9ff" : "#e0f2fe";
   return `<tr style="background:${bg}">
           <td style="${tdTransit("left", true)}">${esc(r.containerNumber)}</td>
@@ -145,7 +167,12 @@ function transitRowHtml(r: TransitRow, i: number, tdTransit: WaRows["tdTransit"]
         </tr>`;
 }
 
-export function transitHtml(waRows: WaRows, transitTransporterFilter: string | null, esc: Esc, usd0: AmountFormatter = defaultUsd0): string {
+export function transitHtml(
+  waRows: WaRows,
+  transitTransporterFilter: string | null,
+  esc: Esc,
+  usd0: AmountFormatter = defaultUsd0
+): string {
   const { thTransit, tdTransit, waPrepaidRows, waRemainingRows } = waRows;
   let transitHtml = "";
   const waTransitRows = transitTransporterFilter

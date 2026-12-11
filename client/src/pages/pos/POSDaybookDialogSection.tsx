@@ -174,9 +174,7 @@ export function POSDaybookDialogSection({
                         <TableCell className="text-end font-mono">
                           {formatNumber(Number(item.quantity || 0), 0)}
                         </TableCell>
-                        <TableCell className="text-end font-mono">
-                          {lineDisplay.unit(item, index)}
-                        </TableCell>
+                        <TableCell className="text-end font-mono">{lineDisplay.unit(item, index)}</TableCell>
                         <TableCell className="text-end font-mono font-semibold">
                           {lineDisplay.total(item, index)}
                         </TableCell>

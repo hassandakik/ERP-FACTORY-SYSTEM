@@ -163,8 +163,12 @@ const batchColumns = defineLoadedTableColumns(
   ["code", "name", "date", "weight"] as const,
   { code: "Batch Code", name: "Name", date: "Date", weight: "Weight (kg)" },
   { code: "text", name: "text", date: "date", weight: "number" },
-  { code: (r: MixRow) => r.batchCode, name: (r: MixRow) => r.name, date: (r: MixRow) => (r.batchDate || r.createdAt)?.slice(0, 10) || null,
-    weight: (r: MixRow) => r.totalWeightKg }
+  {
+    code: (r: MixRow) => r.batchCode,
+    name: (r: MixRow) => r.name,
+    date: (r: MixRow) => (r.batchDate || r.createdAt)?.slice(0, 10) || null,
+    weight: (r: MixRow) => r.totalWeightKg,
+  }
 );
 
 export function ProductionTabPanelExpandableCardSection({
@@ -178,8 +182,20 @@ export function ProductionTabPanelExpandableCardSection({
 >) {
   const fmtMoney = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
-  const rules = useToolbarColumnRules(isLoading ? [] : data?.rawMaterial.batches ?? [], batchColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, data?.from, data?.to, data?.valuationMode, costsHidden]), "production-overview-batches", "Mix batch filters");
+  const rules = useToolbarColumnRules(
+    isLoading ? [] : (data?.rawMaterial.batches ?? []),
+    batchColumns,
+    JSON.stringify([
+      selectedCompany?.id,
+      selectedCompany?.role,
+      data?.from,
+      data?.to,
+      data?.valuationMode,
+      costsHidden,
+    ]),
+    "production-overview-batches",
+    "Mix batch filters"
+  );
   return (
     <ExpandableCard
       title="Mix Batches"

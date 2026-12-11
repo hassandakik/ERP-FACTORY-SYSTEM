@@ -57,7 +57,9 @@ export function AgentCardSection({
                 variant="outline"
                 className={cn(
                   "text-[11px] shrink-0 no-default-active-elevate",
-                  a.type === "debit" ? "text-success-soft-foreground border-success" : "text-destructive-soft-foreground border-destructive"
+                  a.type === "debit"
+                    ? "text-success-soft-foreground border-success"
+                    : "text-destructive-soft-foreground border-destructive"
                 )}
               >
                 {a.type === "debit" ? "Dr" : "Cr"}
@@ -116,7 +118,9 @@ export function AgentCardSection({
               onClick={() => setNewType("credit")}
               className={cn(
                 "px-2.5 py-1 transition-colors",
-                newType === "credit" ? "bg-destructive text-white" : "bg-background text-muted-foreground hover:bg-muted"
+                newType === "credit"
+                  ? "bg-destructive text-white"
+                  : "bg-background text-muted-foreground hover:bg-muted"
               )}
               data-testid={`button-adj-credit-${agentName}`}
             >

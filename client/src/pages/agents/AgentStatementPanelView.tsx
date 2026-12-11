@@ -225,7 +225,8 @@ function AgentStatementBody({
         {fxWallet && (
           <div className="hidden print:block text-xs mb-3">
             <strong>FX Agent Native Balance:</strong> EUR {fxWallet.state.eur}, USD {fxWallet.state.usd}. Current USD
-            equivalent: {fxWallet.currentUsd ?? "FX rate missing"}. Historical journal entries below are displayed in the selected currency; the booked USD amounts are unchanged.
+            equivalent: {fxWallet.currentUsd ?? "FX rate missing"}. Historical journal entries below are displayed in
+            the selected currency; the booked USD amounts are unchanged.
           </div>
         )}
         {/* Print-only header */}

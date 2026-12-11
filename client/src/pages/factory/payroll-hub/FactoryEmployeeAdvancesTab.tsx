@@ -85,9 +85,7 @@ export default function FactoryEmployeeAdvancesTab() {
           <div className="flex items-center gap-2 rounded-lg border bg-warning-soft border-warning-soft-border px-3 py-1.5 text-sm">
             <Banknote className="h-4 w-4 text-warning-soft-foreground shrink-0" />
             <span className="text-muted-foreground">Outstanding</span>
-            <span className="font-semibold font-mono text-warning-soft-foreground">
-              {fmtUsd(totalOutstanding)}
-            </span>
+            <span className="font-semibold font-mono text-warning-soft-foreground">{fmtUsd(totalOutstanding)}</span>
           </div>
         )}
         <div className="ms-auto flex flex-wrap items-center gap-2">

@@ -26,11 +26,7 @@ import { suppliersApi } from "@/api/suppliersApi";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useSuppliersFilters } from "./useSuppliersFilters";
 import type { SupplierLedgerRow, SupplierPurchaseOrder, SupplierWithStats } from "./supplierDisplay";
-import {
-  supplierLedgerToExportRows,
-  filterSupplierLedgerForExport,
-  voucherTabForType,
-} from "./ledgerSummaries";
+import { supplierLedgerToExportRows, filterSupplierLedgerForExport, voucherTabForType } from "./ledgerSummaries";
 import type { SupplierDetailTab } from "./SupplierDetailDialog";
 import { SuppliersSummaryStats } from "./SuppliersSummaryStats";
 import { API } from "@/lib/api/endpoints";

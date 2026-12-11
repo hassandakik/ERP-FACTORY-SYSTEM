@@ -129,7 +129,11 @@ export function SpReportsTabsSectionTabsContent({
             <CardContent>
               <div className="space-y-1">
                 {[
-                  { label: "Total Revenue", value: profit.totalRevenue ?? 0, className: "text-success-soft-foreground" },
+                  {
+                    label: "Total Revenue",
+                    value: profit.totalRevenue ?? 0,
+                    className: "text-success-soft-foreground",
+                  },
                   {
                     label: "COGS (base + landed)",
                     value: -(profit.totalCogs ?? 0),

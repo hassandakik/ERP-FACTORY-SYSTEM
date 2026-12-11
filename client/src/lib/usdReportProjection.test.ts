@@ -2,8 +2,18 @@ import { describe, expect, it } from "vitest";
 import { createUsdReportProjection, formatProjectedUsd, projectUsdMoneyColumns } from "./usdReportProjection";
 import type { CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 
-const zmw: CurrencyDisplayState = { selectedCurrency: "ZMW", baseCurrency: "USD", displayCurrency: "ZMW", exchangeRate: 20 };
-const cfa: CurrencyDisplayState = { selectedCurrency: "CFA", baseCurrency: "CFA", displayCurrency: "USD", exchangeRate: 600 };
+const zmw: CurrencyDisplayState = {
+  selectedCurrency: "ZMW",
+  baseCurrency: "USD",
+  displayCurrency: "ZMW",
+  exchangeRate: 20,
+};
+const cfa: CurrencyDisplayState = {
+  selectedCurrency: "CFA",
+  baseCurrency: "CFA",
+  displayCurrency: "USD",
+  exchangeRate: 600,
+};
 
 describe("USD report projection", () => {
   it("translates numbers and keeps correct Zambia ngwee", () => {
@@ -28,12 +38,15 @@ describe("USD report projection", () => {
   });
   it("converts only explicitly USD money columns without touching quantity or native EUR", () => {
     const row = { qty: 4, total: 10, eur: 9 };
-    const columns = projectUsdMoneyColumns<typeof row>([
-      { header: "Qty", type: "number", value: r => r.qty },
-      { header: "Total (USD)", type: "money", value: r => r.total, numberFormatOptions: { currencyCode: "USD" } },
-      { header: "EUR", type: "money", value: r => r.eur, numberFormatOptions: { currencyCode: "EUR" } },
-    ], createUsdReportProjection(zmw));
-    expect(columns.map(c => c.value(row))).toEqual([4, 200, 9]);
+    const columns = projectUsdMoneyColumns<typeof row>(
+      [
+        { header: "Qty", type: "number", value: (r) => r.qty },
+        { header: "Total (USD)", type: "money", value: (r) => r.total, numberFormatOptions: { currencyCode: "USD" } },
+        { header: "EUR", type: "money", value: (r) => r.eur, numberFormatOptions: { currencyCode: "EUR" } },
+      ],
+      createUsdReportProjection(zmw)
+    );
+    expect(columns.map((c) => c.value(row))).toEqual([4, 200, 9]);
     expect(columns[1].header).toBe("Total (ZMW)");
     expect(columns[1].numberFormatOptions?.currencyCode).toBe("ZMW");
     expect(row.total).toBe(10);

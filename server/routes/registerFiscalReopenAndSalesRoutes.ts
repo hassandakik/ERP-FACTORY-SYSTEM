@@ -13,7 +13,11 @@ import { logAudit } from "./helpers/_helpers";
 import { requireAuth, requireNonPOS, checkPOSLocation } from "../auth";
 import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
-import { addLocationUsdSales, emptyLocationDisplaySales, loadFinancialSalesLocationNativeTotals } from "./financialSalesLocationNativeTotals";
+import {
+  addLocationUsdSales,
+  emptyLocationDisplaySales,
+  loadFinancialSalesLocationNativeTotals,
+} from "./financialSalesLocationNativeTotals";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -214,10 +218,12 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         for (const amount of row.usdSaleAmounts ?? [row.totalSales]) addLocationUsdSales(group, amount);
         displayByLocation.set(id, group);
       }
-      res.json(Array.from(salesByLocation.values()).map((row) => {
-        const display = displayByLocation.get(row.locationId);
-        return display ? { ...row, ...display } : row;
-      }));
+      res.json(
+        Array.from(salesByLocation.values()).map((row) => {
+          const display = displayByLocation.get(row.locationId);
+          return display ? { ...row, ...display } : row;
+        })
+      );
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
@@ -262,8 +268,13 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
 
       // Quantity counts transactions (one per voucher); items sold per voucher
       // would need the inventory updates behind it.
-      const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, { startDate, endDate, locationId });
-      const totalQuantity = salesVouchers.length + retailTransactions.reduce((sum, row) => sum + Number(row.totalQuantity), 0);
+      const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, {
+        startDate,
+        endDate,
+        locationId,
+      });
+      const totalQuantity =
+        salesVouchers.length + retailTransactions.reduce((sum, row) => sum + Number(row.totalQuantity), 0);
       const totalAmount = sumMoney([
         ...salesVouchers.map((voucher) => voucher.totalAmount),
         ...retailTransactions.map((row) => String(row.totalAmount)),

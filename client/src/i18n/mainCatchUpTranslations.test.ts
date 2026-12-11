@@ -36,10 +36,10 @@ describe("Main catch-up translations", () => {
     expect(translateMainCatchUpText("Search tickets", "fr")).toBe("Rechercher des tickets");
     expect(translateMainCatchUpText("Approve Stock Transfer Orders", "ar")).toBe("الموافقة على أوامر تحويل المخزون");
     expect(translateMainCatchUpText("Credit handover balance mismatch: 4512", "fr")).toBe(
-      "Écart de solde de passation de crédit : 4512",
+      "Écart de solde de passation de crédit : 4512"
     );
     expect(translateMainCatchUpText("Review evidence required for MSCU1234567", "ar")).toBe(
-      "أدلة المراجعة مطلوبة لـ MSCU1234567",
+      "أدلة المراجعة مطلوبة لـ MSCU1234567"
     );
   });
 

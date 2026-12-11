@@ -83,7 +83,9 @@ function MovementEntryRow({ e }: { e: MovementEntry }) {
       </TableCell>
       <TableCell className="text-end font-mono text-sm">{e.packs != null ? e.packs.toLocaleString() : "—"}</TableCell>
       <TableCell className="text-end font-mono text-sm font-semibold">{e.pieces.toLocaleString()}</TableCell>
-      <TableCell className="text-end font-mono text-sm text-muted-foreground">{formatDisplayUsd(e.unitPrice, 2)}</TableCell>
+      <TableCell className="text-end font-mono text-sm text-muted-foreground">
+        {formatDisplayUsd(e.unitPrice, 2)}
+      </TableCell>
       <TableCell className="text-end font-mono text-sm font-medium">{formatDisplayUsd(e.totalValue, 2)}</TableCell>
       <TableCell className="text-xs text-muted-foreground max-w-[160px] truncate">{e.notes || "—"}</TableCell>
     </TableRow>

@@ -142,13 +142,16 @@ export default function FactoryEmployees() {
     ];
     const salaryTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.monthlySalary || "0") || 0), 0);
     const balanceTotal = filtered.reduce((sum, e) => sum + (parseFloat(e.currentBalance || "0") || 0), 0);
-    return projectPeopleReport({
-      title: "Factory Employees",
-      fileStem: "factory employees",
-      columns,
-      rows: filtered,
-      footer: [null, "", `Total Employees: ${filtered.length}`, "", "", "", salaryTotal, balanceTotal, ""],
-    }, exportProjection);
+    return projectPeopleReport(
+      {
+        title: "Factory Employees",
+        fileStem: "factory employees",
+        columns,
+        rows: filtered,
+        footer: [null, "", `Total Employees: ${filtered.length}`, "", "", "", salaryTotal, balanceTotal, ""],
+      },
+      exportProjection
+    );
   };
   const runExport = async (format: "excel" | "pdf") => {
     setExportBusy(true);

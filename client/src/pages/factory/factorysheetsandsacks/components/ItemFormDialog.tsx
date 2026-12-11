@@ -25,7 +25,6 @@ import type { SheetsAndSacksItem } from "../types";
 import { TYPES } from "../utils";
 import { ColorPicker } from "./ColorPicker";
 
-
 const itemSchema = z.object({
   type: z.string(),
   name: requiredText("Name is required"),

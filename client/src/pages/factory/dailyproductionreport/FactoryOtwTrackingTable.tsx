@@ -129,11 +129,15 @@ export function FactoryOtwTrackingTable({
                     {cost.amount > 0 ? displayNative(c.currencyCode, cost.symbol, cost.amount) : "—"}
                   </TableCell>
                   <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                    {num(c.freight) > 0 ? displayNative(c.freightCurrencyCode || c.currencyCode, frSym, num(c.freight)) : "—"}
+                    {num(c.freight) > 0
+                      ? displayNative(c.freightCurrencyCode || c.currencyCode, frSym, num(c.freight))
+                      : "—"}
                   </TableCell>
                   {m.detailedView && (
                     <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                      {num(c.commissionAmount) > 0 ? displayNative(c.commissionCurrencyCode || "USD", commSym, num(c.commissionAmount)) : "—"}
+                      {num(c.commissionAmount) > 0
+                        ? displayNative(c.commissionCurrencyCode || "USD", commSym, num(c.commissionAmount))
+                        : "—"}
                     </TableCell>
                   )}
                   {m.detailedView && (

@@ -47,7 +47,10 @@ export function resolvePosItemRate(
     activeCurrency === "USD"
       ? usd
       : exchangeRate && Number.isFinite(exchangeRate) && exchangeRate > 0
-        ? new Decimal(usd).times(exchangeRate).toDecimalPlaces(activeCurrency === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP).toNumber()
+        ? new Decimal(usd)
+            .times(exchangeRate)
+            .toDecimalPlaces(activeCurrency === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP)
+            .toNumber()
         : Number.NaN;
   const lastSoldUSD = lastSoldPrices[item.stockItemId] ? parseFloat(lastSoldPrices[item.stockItemId]) : null;
   const rateUSD = lastSoldUSD ?? item.price;
@@ -166,7 +169,11 @@ export function usePosRowCalculations({
       if (field === "rate") {
         newRows[index].rateUSD = activeCurrency !== "USD" && exchangeRate ? numValue / exchangeRate : numValue;
       }
-      newRows[index].amount = posDisplayLineAmount(activeCurrency, newRows[index].quantity || 0, newRows[index].rate || 0);
+      newRows[index].amount = posDisplayLineAmount(
+        activeCurrency,
+        newRows[index].quantity || 0,
+        newRows[index].rate || 0
+      );
     }
     setRows(newRows);
   };

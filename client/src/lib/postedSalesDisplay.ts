@@ -63,13 +63,17 @@ export function resolveSaleDisplayAmount(sale: PostedSaleDisplay, context: SaleD
     return null;
   }
   if (context.exchangeRate === null) return null;
-  const translated = context.exchangeRate != null && Number.isFinite(context.exchangeRate) && context.exchangeRate > 0
-    ? new Decimal(base(sale)).times(context.exchangeRate).toNumber()
-    : context.convertToDisplay(base(sale));
+  const translated =
+    context.exchangeRate != null && Number.isFinite(context.exchangeRate) && context.exchangeRate > 0
+      ? new Decimal(base(sale)).times(context.exchangeRate).toNumber()
+      : context.convertToDisplay(base(sale));
   return Number.isFinite(translated) ? translated : null;
 }
 
-export function formatPostedSaleDisplay(sale: PostedSaleDisplay | null | undefined, context: SaleDisplayCurrency): string {
+export function formatPostedSaleDisplay(
+  sale: PostedSaleDisplay | null | undefined,
+  context: SaleDisplayCurrency
+): string {
   const row = sale ?? {};
   if (!isPosLocalCurrency(context.selectedCurrency)) return context.formatAmount(base(row));
   const value = resolveSaleDisplayAmount(row, context);
@@ -89,7 +93,11 @@ export function formatPostedSalesTotal(
   const amounts = sales.map((sale) => resolveSaleDisplayAmount(sale, context));
   if (amounts.every((amount) => amount === null)) {
     const usd = sales.reduce((sum, sale) => sum.plus(base(sale)), new Decimal(0));
-    return formatMoneyDisplay(usd.div(divisor).toFixed(2), { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return formatMoneyDisplay(usd.div(divisor).toFixed(2), {
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
   }
   if (amounts.some((amount) => amount === null)) return "—";
   const places = context.selectedCurrency === "CFA" ? 0 : 2;

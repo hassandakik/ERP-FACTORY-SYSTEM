@@ -67,8 +67,19 @@ const measures: [string, keyof SackProfitMetrics][] = [
   ["Loss cost", "lossCost"],
 ];
 
-const moneyMeasures = new Set<keyof SackProfitMetrics>(["originalCost", "salesRevenue", "costOfGoodsSold", "grossProfit", "remainingCost", "lossCost"]);
-function measureText(metrics: SackProfitMetrics, key: keyof SackProfitMetrics, formatAmount: (amount: string | number) => string) {
+const moneyMeasures = new Set<keyof SackProfitMetrics>([
+  "originalCost",
+  "salesRevenue",
+  "costOfGoodsSold",
+  "grossProfit",
+  "remainingCost",
+  "lossCost",
+]);
+function measureText(
+  metrics: SackProfitMetrics,
+  key: keyof SackProfitMetrics,
+  formatAmount: (amount: string | number) => string
+) {
   if (moneyMeasures.has(key)) return formatAmount(metrics[key] as string | number);
   return key === "sellThroughPct" || key === "grossMarginPct"
     ? pct(metrics[key])

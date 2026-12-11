@@ -101,7 +101,8 @@ export function IntercompanyLifecycleContent(props: { physicalContainerId?: numb
             <CardTitle>{trade.containerNumber} — verified company pair</CardTitle>
             <CardDescription>
               Properties #{trade.sourceCompanyId} / ERP #{trade.destinationCompanyId}. Confirmed landed cost{" "}
-              {formatDisplayUsd(trade.landedCost)} (booked {formatUsd(trade.landedCost)}). Trade version {trade.version}.
+              {formatDisplayUsd(trade.landedCost)} (booked {formatUsd(trade.landedCost)}). Trade version {trade.version}
+              .
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

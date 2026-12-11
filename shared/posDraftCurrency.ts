@@ -34,12 +34,20 @@ export function projectDraftPrice(
   }
   const unit = new Decimal(value);
   if (!unit.isFinite() || unit.lt(0)) throw new Error("Invalid draft price.");
-  if ((source !== "USD" || target !== "USD") && (!currentQuote || !Number.isFinite(currentQuote) || currentQuote <= 0)) {
+  if (
+    (source !== "USD" || target !== "USD") &&
+    (!currentQuote || !Number.isFinite(currentQuote) || currentQuote <= 0)
+  ) {
     throw new Error("An approved exchange rate is required to open this draft.");
   }
   const usd = source === "USD" ? unit : unit.div(currentQuote!);
-  const display = source === target
-    ? unit
-    : target === "USD" ? usd : usd.times(currentQuote!).toDecimalPlaces(getCurrencyDisplayMetadata(target).fractionDigits, Decimal.ROUND_HALF_UP);
+  const display =
+    source === target
+      ? unit
+      : target === "USD"
+        ? usd
+        : usd
+            .times(currentQuote!)
+            .toDecimalPlaces(getCurrencyDisplayMetadata(target).fractionDigits, Decimal.ROUND_HALF_UP);
   return { rate: display.toNumber(), rateUSD: usd.toNumber() };
 }

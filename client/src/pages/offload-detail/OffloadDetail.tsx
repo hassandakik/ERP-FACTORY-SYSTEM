@@ -56,9 +56,7 @@ export default function OffloadDetail() {
         {offload && !offload.linkedReceipt && recordChanges.allowed && (
           <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
         )}
-        {offload?.linkedReceipt && recordChanges.allowed && (
-          <LinkedReceiptCorrectionControls offload={offload} />
-        )}
+        {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
         <RowsExportMenu
           title={`Offload ${offload?.containerNumber ?? ""} Stock Items`}
           sheetName="Stock Items"
@@ -103,10 +101,10 @@ export default function OffloadDetail() {
           {offload.linkedReceipt && (
             <p className="text-sm text-muted-foreground">
               {offload.optional
-                ? (offload.linkedReceiptHold
+                ? offload.linkedReceiptHold
                   ? "This linked receipt is suspended (on hold). Its container is back in Tracking and its local charges are optional; stock is unchanged."
-                  : "This linked receipt is suspended. Its container is back in Tracking.")
-                : (offload.linkedReceiptCorrectionAvailable || offload.linkedReceiptHoldAvailable)
+                  : "This linked receipt is suspended. Its container is back in Tracking."
+                : offload.linkedReceiptCorrectionAvailable || offload.linkedReceiptHoldAvailable
                   ? "Linked goods receipt. Corrections keep the original posting in its audit history."
                   : "Linked goods receipt. Suspend and date correction are not active yet."}
             </p>

@@ -124,7 +124,16 @@ export function useAgentCardNotesAndAdjustments(
       setWaSending,
       formatDisplayAmount: (value) => formatDisplayAmount(value, 0),
     });
-  }, [agent, customOrder, dbPrepaidIds, adjustments, transitTransporterFilter, toast, setWaSending, formatDisplayAmount]);
+  }, [
+    agent,
+    customOrder,
+    dbPrepaidIds,
+    adjustments,
+    transitTransporterFilter,
+    toast,
+    setWaSending,
+    formatDisplayAmount,
+  ]);
 
   // ── Computed state ────────────────────────────────────────────────────────
   const {

@@ -10,11 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
 import { recordedMixBatchCost } from "@/lib/recordedMixBatchCost";
-import {
-  BatchDetailCardSources,
-  useBatchDetailState,
-  type BatchDetailProps,
-} from "./useBatchDetailState";
+import { BatchDetailCardSources, useBatchDetailState, type BatchDetailProps } from "./useBatchDetailState";
 import { BatchDetailInfoCard } from "./BatchDetailInfoCard";
 import { BatchDetailEditDialog } from "./BatchDetailEditDialog";
 

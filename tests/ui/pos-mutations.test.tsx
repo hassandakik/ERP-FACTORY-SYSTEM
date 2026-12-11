@@ -410,7 +410,8 @@ describe("drafts", () => {
       await result.current.saveDraftMutation.mutate(undefined as never);
     });
     expect(lastRequest()![2]).toMatchObject({
-      currencyCode: "ZMW", exchangeRate: "20.8000000000",
+      currencyCode: "ZMW",
+      exchangeRate: "20.8000000000",
       items: [{ stockItemId: 5, quantity: "0.5", rate: "0.030000", amount: "0.02" }],
     });
     expect(JSON.parse(lastSavedFingerprintRef.current).currencyCode).toBe("ZMW");

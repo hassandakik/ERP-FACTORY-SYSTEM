@@ -183,9 +183,7 @@ export function BatchDetailCardSources({ sources }: Pick<ReturnType<typeof useBa
                     <TableCell className="text-end font-mono text-muted-foreground">
                       {costPerKgText(parseFloat(source.costPerKg))}
                     </TableCell>
-                    <TableCell className="text-end font-mono">
-                      {displayAmount(source.totalCost, 2)}
-                    </TableCell>
+                    <TableCell className="text-end font-mono">{displayAmount(source.totalCost, 2)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

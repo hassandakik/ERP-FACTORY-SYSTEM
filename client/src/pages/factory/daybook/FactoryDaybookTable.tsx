@@ -18,7 +18,12 @@ import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
-import { formatDaybookOriginal, formatDaybookViewAmount, sumDaybookViewAmounts, type DaybookMoney } from "./daybookViewMoney";
+import {
+  formatDaybookOriginal,
+  formatDaybookViewAmount,
+  sumDaybookViewAmounts,
+  type DaybookMoney,
+} from "./daybookViewMoney";
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { formatTxType, getFactoryTxTypeBadge, mergeBaleEntries } from "./daybookUtils";
@@ -31,16 +36,29 @@ const GROUPS_PER_PAGE = 100;
 const BODY_CLASS = "text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70";
 
 function groupMoney(row: CondensedRow): DaybookMoney[] {
-  return row.entries?.length ? row.entries : [{
-    currencyCode: row.currencyCode, amountCurrency: row.totalAmountCurrency, amountUsd: row.totalAmountUsd,
-  }];
+  return row.entries?.length
+    ? row.entries
+    : [
+        {
+          currencyCode: row.currencyCode,
+          amountCurrency: row.totalAmountCurrency,
+          amountUsd: row.totalAmountUsd,
+        },
+      ];
 }
 
 function ViewingEquivalent({ rows, projection }: { rows: readonly CondensedRow[]; projection?: UsdReportProjection }) {
-  if (!projection || rows.every((row) => normalizeAccountingCurrencyAlias(row.currencyCode) === projection.currencyCode)) return null;
+  if (
+    !projection ||
+    rows.every((row) => normalizeAccountingCurrencyAlias(row.currencyCode) === projection.currencyCode)
+  )
+    return null;
   const value = sumDaybookViewAmounts(rows.flatMap(groupMoney), projection);
   return (
-    <span className="block text-xs text-muted-foreground whitespace-nowrap tabular-nums" data-testid="daybook-view-equivalent">
+    <span
+      className="block text-xs text-muted-foreground whitespace-nowrap tabular-nums"
+      data-testid="daybook-view-equivalent"
+    >
       View: {formatDaybookViewAmount(value, projection)}
     </span>
   );
@@ -241,7 +259,8 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
             <TableRow>
               <TableHead className="sticky start-0 z-10 bg-muted ps-4">
                 <span className="inline-flex items-center gap-1">
-                  {model.columnHeaders?.render("date", "desktop") ?? "Date"} / {model.columnHeaders?.render("type", "desktop") ?? "Type"}
+                  {model.columnHeaders?.render("date", "desktop") ?? "Date"} /{" "}
+                  {model.columnHeaders?.render("type", "desktop") ?? "Type"}
                 </span>
               </TableHead>
               <TableHead className="text-end">Count</TableHead>

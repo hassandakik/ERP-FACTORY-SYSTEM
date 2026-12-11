@@ -21,8 +21,10 @@ export function createUsdReportProjection(state: CurrencyDisplayState): UsdRepor
   const resolvedState = {
     ...state,
     selectedCurrency: state.selectedCurrency || "USD",
-    exchangeRate: typeof state.exchangeRate === "number" && Number.isFinite(state.exchangeRate) && state.exchangeRate > 0
-      ? state.exchangeRate : null,
+    exchangeRate:
+      typeof state.exchangeRate === "number" && Number.isFinite(state.exchangeRate) && state.exchangeRate > 0
+        ? state.exchangeRate
+        : null,
   };
   const currencyCode = resolveUsdDisplayAmount(resolvedState, 0).currency;
   return {
@@ -62,8 +64,12 @@ export function projectUsdMoneyColumns<Row>(
   projection: UsdReportProjection
 ): RowsExportColumn<Row>[] {
   return columns.map((column) => {
-    if ((column.type !== "money" && column.type !== "unit-price") ||
-        column.currency || column.numberFormatOptions?.currencyCode !== "USD") return column;
+    if (
+      (column.type !== "money" && column.type !== "unit-price") ||
+      column.currency ||
+      column.numberFormatOptions?.currencyCode !== "USD"
+    )
+      return column;
     return {
       ...column,
       header: column.header.replace(/\(USD\)/g, "(" + projection.currencyCode + ")"),
