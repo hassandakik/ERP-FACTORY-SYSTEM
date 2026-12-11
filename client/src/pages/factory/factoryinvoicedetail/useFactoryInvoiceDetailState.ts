@@ -56,7 +56,8 @@ export function useFactoryInvoiceDetailState() {
   const orderId = params?.id ? parseInt(params.id) : null;
 
   const { data: order, isLoading } = useQuery<OrderDetail>({
-    queryKey: companyQueryKey(API.factory.customerOrders.path, selectedCompany?.id, orderId),
+    queryKey: companyQueryKey(API.factory.customerOrders.path, selectedCompany?.id, orderId, selectedCompany?.role),
+    placeholderData: () => undefined,
     queryFn: async () => {
       const res = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
       if (!res.ok) throw new Error((await res.json()).message);
