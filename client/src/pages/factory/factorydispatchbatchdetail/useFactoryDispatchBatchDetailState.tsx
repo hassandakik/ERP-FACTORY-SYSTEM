@@ -4,12 +4,27 @@ import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components
 import { DirectoryChunks } from "@/components/DirectoryChunks";
 import { fmt } from "./utils";
 import { EmptyState } from "@/components/ui/page-state";
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import type { AuditScan } from "./types";
 import {
   FactoryDispatchAddRideDialog,
   useFactoryDispatchBatchDetailState,
 } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
 export { useFactoryDispatchBatchDetailState } from "./FactoryDispatchBatchDetailStateAndAddRideDialog";
 import { FactoryDispatchReopenRideDialog } from "./FactoryDispatchReopenRideDialog";
+
+const scanColumns = defineLoadedTableColumns(
+  ["ride", "reference", "article", "product", "weight"] as const,
+  { ride: "Ride #", reference: "Reference", article: "Article", product: "Product", weight: "Weight (kg)" },
+  { ride: "number", reference: "text", article: "text", product: "text", weight: "number" },
+  {
+    ride: (row: AuditScan) => String(row.rideNumber), reference: (row: AuditScan) => row.baleReference || null,
+    article: (row: AuditScan) => row.articleCode || null, product: (row: AuditScan) => row.productName || null,
+    weight: (row: AuditScan) => row.weightKg != null && Number.isFinite(Number(row.weightKg)) ? String(Number(row.weightKg)) : null,
+  }
+);
 
 /**
  * Memoised on the audit response, so typing in the page's dialogs (Add Truck
@@ -18,11 +33,16 @@ import { FactoryDispatchReopenRideDialog } from "./FactoryDispatchReopenRideDial
  */
 export const FactoryDispatchBatchDetailSection = memo(function FactoryDispatchBatchDetailSection({
   auditScans,
-}: Pick<ReturnType<typeof useFactoryDispatchBatchDetailState>, "auditScans">) {
+  batchId,
+}: Pick<ReturnType<typeof useFactoryDispatchBatchDetailState>, "auditScans" | "batchId">) {
+  const { selectedCompany } = useCompany();
   const liveScans = useMemo(() => auditScans.filter((s) => !s.removedAt), [auditScans]);
+  const rules = useToolbarColumnRules(liveScans, scanColumns, JSON.stringify([selectedCompany?.id, selectedCompany?.role, batchId]), "dispatch-batch-audit", "Scanned bale column filters");
   return (
     <div className="mt-3 border-t pt-3">
-      {auditScans.length === 0 ? (
+      {rules.controls}
+      {rules.noMatches && <p className="py-3 text-center text-sm text-muted-foreground">No scans match the column filters.</p>}
+      {liveScans.length === 0 ? (
         <EmptyState title="No active bale scans found." />
       ) : (
         <div className="overflow-x-auto">
@@ -40,9 +60,9 @@ export const FactoryDispatchBatchDetailSection = memo(function FactoryDispatchBa
             <DirectoryChunks
               table
               columns={6}
-              count={liveScans.length}
+              count={rules.filteredRows.length}
               render={(start, end) =>
-                liveScans.slice(start, end).map((s) => (
+                rules.filteredRows.slice(start, end).map((s) => (
                   <TableRow key={s.id} data-testid={`row-scan-${s.id}`}>
                     <TableCell className="text-xs font-mono">#{s.rideNumber}</TableCell>
                     <TableCell className="text-xs font-mono font-medium">{s.baleReference}</TableCell>

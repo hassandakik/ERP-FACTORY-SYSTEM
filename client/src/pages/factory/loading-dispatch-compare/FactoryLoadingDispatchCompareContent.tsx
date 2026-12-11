@@ -231,6 +231,8 @@ export function FactoryLoadingDispatchCompareContent({
                 subtitle="Use All Trips to review the missing bale references from Pending Loading"
                 items={result.missingBales}
                 kind="missing"
+                filterScope={JSON.stringify([companyId, selectedCompany?.role, orderId, selectedId])}
+                canFilter={!comparison.isError && !comparison.isPlaceholderData}
                 orderId={orderId}
               />
             )}
@@ -240,6 +242,8 @@ export function FactoryLoadingDispatchCompareContent({
               subtitle="Scanned bales that are no longer in Pending Loading"
               items={result.unexpectedBales}
               kind="unexpected"
+                filterScope={JSON.stringify([companyId, selectedCompany?.role, orderId, selectedId])}
+                canFilter={!comparison.isError && !comparison.isPlaceholderData}
               orderId={orderId}
             />
 
@@ -249,6 +253,8 @@ export function FactoryLoadingDispatchCompareContent({
                 subtitle="Unexpected duplicate records despite database safeguards"
                 items={result.duplicateBales}
                 kind="duplicate"
+                filterScope={JSON.stringify([companyId, selectedCompany?.role, orderId, selectedId])}
+                canFilter={!comparison.isError && !comparison.isPlaceholderData}
                 orderId={orderId}
               />
             )}

@@ -6,6 +6,8 @@
  */
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useState } from "react";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { useLocation } from "wouter";
 import { AlertCircle, AlertTriangle, FileSearch, Package, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -123,22 +125,40 @@ export function explainReason(reason: string): string {
   );
 }
 
+const findingColumns = defineLoadedTableColumns(
+  ["reference", "article", "difference", "kg"] as const,
+  { reference: "Bale reference", article: "Article / product", difference: "Difference", kg: "Kg" },
+  { reference: "text", article: "text", difference: "text", kg: "number" },
+  {
+    reference: (row: BaleFinding) => row.baleReference || "Bale #" + row.baleId,
+    article: (row: BaleFinding) => [row.articleCode, row.productName].filter(Boolean).join(" — ") || null,
+    difference: (row: BaleFinding) => explainReason(row.reason),
+    kg: (row: BaleFinding) => Number.isFinite(row.weightKg) ? String(row.weightKg) : null,
+  }
+);
+
 export function Findings({
   title,
   subtitle,
   items,
   kind,
   orderId,
+  filterScope,
+  canFilter,
 }: {
   title: string;
   subtitle: string;
   items: BaleFinding[];
   kind: FindingsKind;
   orderId: number;
+  filterScope: string;
+  canFilter: boolean;
 }) {
   const [, navigate] = useLocation();
   const [visibleCount, setVisibleCount] = useState(30);
-  const visible = items.slice(0, visibleCount);
+  const rules = useToolbarColumnRules(canFilter ? items : [], findingColumns, JSON.stringify([filterScope, kind]), "dispatch-finding-" + kind, "Finding column filters", () => setVisibleCount(30));
+  const shown = canFilter ? rules.filteredRows : items;
+  const visible = shown.slice(0, visibleCount);
   const icon =
     kind === "missing" ? (
       <FileSearch className="h-4 w-4 text-warning-soft-foreground" />
@@ -177,6 +197,8 @@ export function Findings({
           </div>
         ) : (
           <>
+            {canFilter && rules.controls}
+            {canFilter && rules.noMatches && <p className="text-sm text-muted-foreground">No references match the column filters.</p>}
             <div className="max-h-[420px] overflow-x-auto overflow-y-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
               <MobileCardsTable className="w-full min-w-[480px] text-start text-xs">
                 <thead className="sticky top-0 bg-muted text-muted-foreground dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
@@ -223,9 +245,9 @@ export function Findings({
               </MobileCardsTable>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {items.length > visibleCount && (
+              {shown.length > visibleCount && (
                 <Button size="sm" variant="outline" onClick={() => setVisibleCount((count) => count + 100)}>
-                  Show next {printNumber(Math.min(100, items.length - visibleCount))} references
+                  Show next {printNumber(Math.min(100, shown.length - visibleCount))} references
                 </Button>
               )}
               {visibleCount > 30 && (
