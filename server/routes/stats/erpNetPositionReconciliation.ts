@@ -4,6 +4,7 @@ import { readErpInventoryCostBasis } from "./erpInventoryCostBasis";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roundCents } from "../../lib/money";
+import { sumVoucherEntryNets } from "../../services/accounting/balances/voucherEntryNets";
 import type { ErpNetPositionReconciliation } from "@shared/erpNetPositionReconciliation";
 
 /**
@@ -73,27 +74,25 @@ export async function readErpNetPositionReconciliation(
       GROUP BY r.id,r.trade_id,r.landed_cost,r.local_charge_total
     ), active_receipts AS (
       SELECT * FROM receipts WHERE actual IS NOT NULL AND hold=0
-    ), charge_ids AS (
-      SELECT DISTINCT q.voucher_id FROM intercompany_receipt_local_charge_vouchers q
-      JOIN active_receipts r ON r.trade_id=q.trade_id
-      WHERE q.destination_company_id=${companyId}
     )
     SELECT COALESCE((SELECT SUM(actual-landed_cost-COALESCE(local_charge_total,0)) FROM active_receipts),0)::text AS variance,
-      COALESCE((SELECT SUM(COALESCE(e.base_debit_amount,e.debit_amount)-COALESCE(e.base_credit_amount,e.credit_amount))
-        FROM charge_ids q JOIN vouchers v ON v.id=q.voucher_id AND v.company_id=${companyId}
-        JOIN voucher_entries e ON e.voucher_id=v.id AND e.company_id=v.company_id
-        WHERE v.optional=false AND v.deleted_at IS NULL AND COALESCE(v.effective_date,v.voucher_date)<=${asOf}::date
-          AND ${
-            expenseAccountIds.length
-              ? sql`e.ledger_account_id IN (${sql.join(
-                  expenseAccountIds.map((id) => sql`${id}`),
-                  sql`, `
-                )})`
-              : sql`false`
-          }),0)::text AS charges
+      COALESCE((SELECT array_agg(DISTINCT trade_id) FROM active_receipts),'{}')::int[] AS "tradeIds"
   `)
     : null;
-  const linked = linkedReceipts?.rows[0];
+  const linked = linkedReceipts?.rows[0] as { variance: string; tradeIds: number[] } | undefined;
+  const linkedTradeIds = linked?.tradeIds ?? [];
+  const linkedCharges = linkedTradeIds.length
+    ? await sumVoucherEntryNets(db, {
+        companyId,
+        voucherIds: sql`SELECT q.voucher_id FROM intercompany_receipt_local_charge_vouchers q
+          WHERE q.destination_company_id=${companyId} AND q.trade_id IN (${sql.join(
+            linkedTradeIds.map((id) => sql`${id}`),
+            sql`, `
+          )})`,
+        accountIds: expenseAccountIds,
+        liveAsOf: asOf,
+      })
+    : "0";
   const correctionExpensePredicate = expenseAccountIds.length
     ? sql`(payload->>'expenseAccountId')::int IN (${sql.join(
         expenseAccountIds.map((id) => sql`${id}`),
@@ -154,7 +153,7 @@ export async function readErpNetPositionReconciliation(
     salesInventoryCost: roundCents(row.inventory_cost),
     containerCostCorrectionEffect: roundCents(String(costCorrections?.rows[0]?.effect ?? 0)),
     advanceDeductionEffect: roundCents(String(advanceDeductions.rows[0]?.effect ?? 0)),
-    capitalizedReceiptCharges: roundCents(String(linked?.charges ?? 0)),
+    capitalizedReceiptCharges: roundCents(linkedCharges),
     linkedReceiptValuationDifference: roundCents(String(linked?.variance ?? 0)),
     stockMixingAdjustment: roundCents(row.value),
     postedMixingAdjustment: roundCents(row.posted_value),

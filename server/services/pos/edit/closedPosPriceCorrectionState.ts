@@ -10,6 +10,7 @@ import {
 } from "@shared/closedPosPriceCorrection";
 import { buildClosedSaleState, type ClosedSaleLine, type ClosedSaleDelta } from "@shared/closedPosSaleCorrection";
 import { toMoney } from "../../../lib/money";
+import { readVoucherEntryNets } from "../../accounting/balances/voucherEntryNets";
 import type { VoucherRow } from "./posEditSaleTypes";
 import type { PosLineTarget } from "../saleAccountingLines";
 
@@ -79,9 +80,7 @@ export async function readClosedPosPriceState(
       v.total_amount::text AS "headerTotal",s.id,s.stock_item_id AS "stockItemId",
       s.quantity::text AS quantity,s.selling_price::text AS "sellingPrice",
       s.total_sales::text AS "totalSales",s.total_cost::text AS "totalCost",
-      s.value_moved::text AS "valueMoved",si.name AS "stockItemName",si.code AS "stockItemCode",
-      COALESCE((SELECT SUM(COALESCE(e.base_credit_amount,e.credit_amount)-COALESCE(e.base_debit_amount,e.debit_amount))
-        FROM voucher_entries e WHERE e.voucher_id=v.id AND e.company_id=v.company_id AND e.ledger_account_id=${first.revenueAccountId}),0)::text AS "revenueNet"
+      s.value_moved::text AS "valueMoved",si.name AS "stockItemName",si.code AS "stockItemCode"
     FROM accounting_posting_requests p
     JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
     LEFT JOIN sales_items s ON s.voucher_id=v.id
@@ -101,7 +100,20 @@ export async function readClosedPosPriceState(
     headerTotal: string;
     revenueNet: string;
   };
-  const rows = r.rows as unknown as Evidence[];
+  // Revenue posted by each correction voucher (credit minus debit), every voucher in the chain.
+  const debitNets = await readVoucherEntryNets(executor, {
+    companyId: voucher.companyId,
+    voucherIds: sql`SELECT p.voucher_id FROM accounting_posting_requests p
+      WHERE p.company_id=${voucher.companyId} AND p.source_type=${CLOSED_POS_PRICE_SOURCE}
+        AND p.source_id LIKE ${String(voucher.id) + ":%"}`,
+    accountIds: [first.revenueAccountId],
+  });
+  const rows = (r.rows as unknown as Omit<Evidence, "revenueNet">[]).map((row) => ({
+    ...row,
+    revenueNet: toMoney(0)
+      .minus(debitNets.get(Number(row.voucherId)) ?? 0)
+      .toString(),
+  })) as Evidence[];
   const groups = new Map<number, Evidence[]>();
   for (const row of rows) {
     if (
