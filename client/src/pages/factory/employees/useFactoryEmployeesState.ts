@@ -13,6 +13,7 @@ import { formatUsd } from "@/lib/moneyDisplay";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { readEmployeeDirectory } from "./readEmployeeDirectory";
 export interface Employee {
   id: number;
   code: string;
@@ -77,13 +78,11 @@ export function useFactoryEmployeesState() {
     queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, "directory", selectedCompany?.role ?? null),
     placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await factoryApiRequest("GET", API.factory.employees.path);
-      if (!res.ok) throw new Error("Failed to fetch employees");
-      const rows: Employee[] = await res.json();
-      if (!Array.isArray(rows)) throw new Error("Invalid employee directory response");
-      return { rows, complete: res.headers.get("X-Has-More") === "false" };
-    },
+    queryFn: ({ signal }) => readEmployeeDirectory<Employee>(
+      API.factory.employees.path,
+      (path) => factoryApiRequest("GET", path),
+      signal,
+    ),
   });
   const employeesData = isPlaceholderData ? undefined : directory?.rows;
   const employees = employeesData ?? [];
