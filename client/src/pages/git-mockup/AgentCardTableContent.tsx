@@ -1,5 +1,5 @@
 // Extracted from ./AgentCardTable.tsx
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Badge } from "@/components/ui/badge";
 import { fmtD } from "./helpers";
 import { useAgentCardTableState } from "./useAgentCardTableState";
@@ -10,6 +10,7 @@ export function AgentCardTableContent({
   openAndPartial,
   showCleared,
 }: Pick<ReturnType<typeof useAgentCardTableState>, "clearedRows" | "isReconciled" | "openAndPartial" | "showCleared">) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <>
       {showCleared &&

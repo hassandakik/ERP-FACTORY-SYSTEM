@@ -12,7 +12,8 @@ import type { StatementRow } from "./types";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { fmtAmt, fmtNum, today } from "./utils";
+import { today } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StatusBadge } from "./components/StatusBadge";
 import { DueDateCell } from "./components/DueDateCell";
 import type { useTransporterStatementModel } from "./TransporterStatementModel";
@@ -85,6 +86,9 @@ function StatementEntries({
   printCopy?: boolean;
   renderHeader?: ReturnType<typeof useLoadedTableColumnMenus<StatementRow, (typeof statementFields)[number]>>["render"];
 }) {
+  const displayAmount = useDisplayUsdFormatter();
+  const fmtNum = (value: string | null | undefined) => value == null || value === "" ? "—" : displayAmount(value);
+  const fmtAmt = (value: string | null) => value && Number(value) !== 0 ? displayAmount(value) : "";
   return (
     <Table mobileLayout="scroll">
       <TableHeader>

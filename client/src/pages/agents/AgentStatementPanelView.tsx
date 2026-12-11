@@ -98,7 +98,7 @@ export function AgentStatementPanel({
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Native currency balance is separate from historical USD journal totals shown below.
+            Native currency balance is separate from the translated historical USD journal totals shown below.
           </p>
           {!fxWallet.synchronized && (
             <p role="alert" className="text-xs text-destructive">
@@ -225,7 +225,7 @@ function AgentStatementBody({
         {fxWallet && (
           <div className="hidden print:block text-xs mb-3">
             <strong>FX Agent Native Balance:</strong> EUR {fxWallet.state.eur}, USD {fxWallet.state.usd}. Current USD
-            equivalent: {fxWallet.currentUsd ?? "FX rate missing"}. Historical journal entries below remain in USD.
+            equivalent: {fxWallet.currentUsd ?? "FX rate missing"}. Historical journal entries below are displayed in the selected currency; the booked USD amounts are unchanged.
           </div>
         )}
         {/* Print-only header */}

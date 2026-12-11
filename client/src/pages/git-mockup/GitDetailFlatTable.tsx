@@ -3,7 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { cn } from "@/lib/utils";
 import { fmtD, getRealRowBg, parseNum } from "./helpers";
 import { gitFlatFields, gitFlatKinds, gitFlatLabels, gitFlatValues, gitDetailTotals } from "./gitFlatHeaders";
@@ -12,6 +12,7 @@ import type { EnrichedContainerApi } from "./types";
 const columns = defineLoadedTableColumns(gitFlatFields, gitFlatLabels, gitFlatKinds, gitFlatValues);
 
 export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi[]; scope: string }) {
+  const formatUsd = useDisplayUsdFormatter();
   const isPhone = useErpPhoneLayout();
   const menu = useLoadedTableColumnMenus(rows, columns, scope, "git-flat");
   const filtered = menu.filteredRows;

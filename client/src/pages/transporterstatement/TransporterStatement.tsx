@@ -6,13 +6,14 @@ import { Label } from "@/components/ui/label";
 import { TrendingDown, TrendingUp, Minus, RefreshCw, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-import { fmtNum } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { SettingsPopover } from "./components/SettingsPopover";
 import { useTransporterStatementModel } from "./TransporterStatementModel";
 import { TransporterStatementTable } from "./TransporterStatementTable";
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export default function TransporterStatement({ embedded }: { embedded?: boolean }) {
+  const fmtNum = useDisplayUsdFormatter();
   const m = useTransporterStatementModel();
 
   return (

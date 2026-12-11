@@ -1,5 +1,5 @@
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState } from "react";
 import { ChevronUp, ChevronDown, ArrowUp, Filter, Truck } from "lucide-react";
 import { fmtD } from "./helpers";
@@ -20,6 +20,7 @@ interface AgentCardTransitProps {
 }
 
 export function AgentCardTransit(props: AgentCardTransitProps) {
+  const formatUsd = useDisplayUsdFormatter();
   const {
     agentName,
     remainingTransitRows,

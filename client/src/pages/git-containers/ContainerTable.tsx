@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import React from "react";
 import { Link } from "wouter";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
@@ -31,6 +32,7 @@ export function ContainerTable({
   printRef,
   renderColumnHeader,
 }: ContainerTableProps) {
+  const displayAmount = useDisplayUsdFormatter();
   const isPhone = useErpPhoneLayout();
   const virtualRows = useBoundedTableRows({
     rowCount: containers.length,
@@ -164,12 +166,12 @@ export function ContainerTable({
                         )}
                         {colVis.cost && (
                           <TableCell className="text-end font-mono text-muted-foreground h-10">
-                            {c.grandTotal ? `$${Number(c.grandTotal).toLocaleString()}` : "—"}
+                            {c.grandTotal ? displayAmount(c.grandTotal, 0, 2) : "—"}
                           </TableCell>
                         )}
                         {colVis.freight && (
                           <TableCell className="text-end font-mono text-muted-foreground h-10">
-                            {freight > 0 ? `$${freight.toLocaleString()}` : "—"}
+                            {freight > 0 ? displayAmount(freight, 0, 2) : "—"}
                           </TableCell>
                         )}
                         {colVis.truckNo && <ContainerTruckNoCell canEditRow={canEditRow} c={c} />}
@@ -239,7 +241,7 @@ export function ContainerTable({
                             {canEditRow ? (
                               <InlineNumberCell id={c.id} field="transportFee" value={c.transportFee} width="70px" />
                             ) : c.transportFee ? (
-                              `$${Number(c.transportFee).toLocaleString()}`
+                              displayAmount(c.transportFee, 0, 2)
                             ) : (
                               "—"
                             )}
@@ -259,7 +261,7 @@ export function ContainerTable({
                             {canEditRow ? (
                               <InlineNumberCell id={c.id} field="dutyFee" value={c.dutyFee} width="70px" />
                             ) : c.dutyFee ? (
-                              `$${Number(c.dutyFee).toLocaleString()}`
+                              displayAmount(c.dutyFee, 0, 2)
                             ) : (
                               "—"
                             )}

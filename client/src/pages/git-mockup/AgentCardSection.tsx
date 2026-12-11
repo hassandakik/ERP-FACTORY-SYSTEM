@@ -2,9 +2,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Boxes, Check, Coins, Plus, Trash2, Truck, Wallet, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fmt } from "./helpers";
 import { useAgentCardState } from "./useAgentCardState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function AgentCardSection({
@@ -37,6 +36,7 @@ export function AgentCardSection({
   | "setShowAdjForm"
   | "showAdjForm"
 >) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="border-b">
       {adjustments.length > 0 && (
@@ -174,6 +174,7 @@ export function AgentCardStats({
   ReturnType<typeof useAgentCardState>,
   "activePreviewRows" | "agentName" | "balanceKind" | "containerCount" | "displayBalance" | "upcomingDuty"
 >) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-2 gap-2.5 border-b border-violet-200/50 bg-violet-50/40 p-3 dark:border-violet-500/15 dark:bg-slate-950/70 lg:grid-cols-4">
       <div className="flex min-w-0 items-center gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-3 dark:border-emerald-500/25 dark:bg-emerald-500/10">
@@ -191,7 +192,7 @@ export function AgentCardStats({
             )}
             data-testid={`agent-balance-${agentName}`}
           >
-            {displayBalance === null ? "Unavailable" : `${fmt(Math.abs(displayBalance), 0)}`}
+            {displayBalance === null ? "Unavailable" : formatUsd(Math.abs(displayBalance), 0)}
             {balanceKind && <span className="ms-1 text-xs font-semibold">({balanceKind})</span>}
           </p>
         </div>

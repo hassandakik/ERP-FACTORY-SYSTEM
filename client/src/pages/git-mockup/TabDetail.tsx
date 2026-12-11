@@ -1,4 +1,4 @@
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
@@ -11,6 +11,7 @@ import { GitDetailFlatTable } from "./GitDetailFlatTable";
 import { useTabDetailState } from "./useTabDetailState";
 
 export function TabDetail() {
+  const formatUsd = useDisplayUsdFormatter();
   const {
     view,
     setView,

@@ -1,11 +1,12 @@
 import type { AgentDutySummary } from "./types";
-import { formatUsd } from "@/lib/moneyDisplay";
-import { fmt, fmtD } from "./helpers";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { fmtD } from "./helpers";
 import { Building2 } from "lucide-react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 /** A projection only: do not mount AgentCard's mutations or prepaid repair effects for viewers. */
 export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
+  const formatUsd = useDisplayUsdFormatter();
   const pending = [...agent.partialRows, ...agent.openRows];
   const rows = [
     ...pending,
@@ -45,11 +46,11 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Container duty</p>
-          <strong>$ {fmt(agent.containerDutyTotal, 2)}</strong>
+          <strong>{formatUsd(agent.containerDutyTotal, 2)}</strong>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Cleared</p>
-          <strong>$ {fmt(agent.clearedByPayments, 2)}</strong>
+          <strong>{formatUsd(agent.clearedByPayments, 2)}</strong>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Open balance</p>
@@ -75,8 +76,8 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
                 <td className="p-2">{r.supplierCode || r.supplierName || "—"}</td>
                 <td className="p-2">{fmtD(r.offloadDate)}</td>
                 <td className="p-2">{r.transporter || "—"}</td>
-                <td className="p-2 text-end">$ {fmt(r.dutyFee, 2)}</td>
-                <td className="p-2 text-end">$ {fmt(r.remainingAmount, 2)}</td>
+                <td className="p-2 text-end">{formatUsd(r.dutyFee, 2)}</td>
+                <td className="p-2 text-end">{formatUsd(r.remainingAmount, 2)}</td>
               </tr>
             ))}
             {rows.length === 0 && (

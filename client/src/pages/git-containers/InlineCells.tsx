@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -125,6 +126,7 @@ export function InlineNumberCell({
   prefix?: string;
   width?: string;
 }) {
+  const displayAmount = useDisplayUsdFormatter();
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(value ?? "");
   const mutation = useInlinePatch(id);
@@ -161,10 +163,10 @@ export function InlineNumberCell({
         setVal(value ?? "");
         setEditing(true);
       }}
-      title="Click to edit"
+      title={prefix === "$" ? "Click to edit booked USD amount" : "Click to edit"}
       className="cursor-text underline decoration-dashed underline-offset-2 decoration-muted-foreground/40 text-start"
     >
-      {num > 0 ? `${prefix}${fmt(num)}` : <span className="text-muted-foreground/50 text-xs">—</span>}
+      {num > 0 ? prefix === "$" ? displayAmount(num, 0) : `${prefix}${fmt(num)}` : <span className="text-muted-foreground/50 text-xs">—</span>}
     </button>
   );
 }

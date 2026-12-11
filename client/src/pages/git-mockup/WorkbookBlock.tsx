@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { CheckCircle2, XCircle, Building2, Layers3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtD, parseNum, getRealRowBg, groupBySupplier } from "./helpers";
@@ -38,6 +38,7 @@ const WORKBOOK_COLS = WORKBOOK_COLUMN_WIDTHS.length;
 const WORKBOOK_TOTAL_WIDTH = WORKBOOK_COLUMN_WIDTHS.reduce((sum, width) => sum + width, 0);
 
 function WorkbookDataRow({ r }: { r: EnrichedContainerApi }) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <tr
       className={cn(
@@ -139,6 +140,7 @@ export function RealWorkbookBlock({
   headerBg: string;
   headerText: string;
 }) {
+  const formatUsd = useDisplayUsdFormatter();
   const total = {
     amount: rows.reduce((s, r) => s + parseNum(r.grandTotal), 0),
     fee: rows.reduce((s, r) => s + parseNum(r.transportFee), 0),

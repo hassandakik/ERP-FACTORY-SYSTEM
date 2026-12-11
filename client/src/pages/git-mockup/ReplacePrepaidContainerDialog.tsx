@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AlertTriangle } from "lucide-react";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { ApiPreviewRow } from "@/pages/git-mockup/types";
@@ -38,6 +38,7 @@ export function ReplacePrepaidContainerDialog({
     unknown
   >;
 }) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <Dialog
       open={replaceTarget !== null}

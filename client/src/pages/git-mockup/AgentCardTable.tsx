@@ -1,4 +1,4 @@
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { ChevronsUp, ArrowUp, ArrowDown, ArrowLeftRight, XIcon } from "lucide-react";
@@ -9,6 +9,7 @@ import { AgentCardTableContent } from "./AgentCardTableContent";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function AgentCardTable(props: AgentCardTableProps) {
+  const formatUsd = useDisplayUsdFormatter();
   const {
     prepaidTransitRows,
     remainingTransitRows,
