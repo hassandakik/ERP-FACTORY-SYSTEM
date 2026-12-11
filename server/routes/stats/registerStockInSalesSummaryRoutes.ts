@@ -4,6 +4,9 @@ import { z } from "zod";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { logger } from "../../lib/logger";
 import { requirePageAccess } from "../../lib/permissionMiddleware";
+import { completeHistoryRequested, serveCompleteHistory, sendHistoryCapacityError, assertHistoryCapacity } from "../../lib/completeHistorySnapshot";
+import { withHistoryReadSnapshot } from "../../lib/withHistoryReadSnapshot";
+import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { getStockInSalesDetail } from "../../services/reports/stockInSalesDetailService";
 import {
   resolveStockInSalesLocationIds,
@@ -194,6 +197,8 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
         stockGroupIds: parsed.data.stockGroupIds,
         search: parsed.data.search || undefined,
       };
+      const complete = completeHistoryRequested(req);
+      const read = async () => {
       const [result, outboundBreakdown] = await Promise.all([
         getStockInSalesDetail({
           ...detailFilters,
@@ -201,6 +206,7 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
           stockOutPage: parsed.data.stockOutPage,
           limit: parsed.data.limit,
           exportAll: parsed.data.exportAll,
+          completeHistory: complete,
         }),
         getStockInSalesOutboundBreakdown({
           ...detailFilters,
@@ -222,10 +228,26 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
           avgProfitPerBale,
         },
       };
+      return enrichedResult;
+      };
+      if (complete) {
+        const context = await requireErpFinancialReportAccess(req, res, "sales");
+        if (!context) return;
+        if (context.assignedLocationId !== null && (locationIds.length !== 1 || locationIds[0] !== context.assignedLocationId))
+          return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
+        return await serveCompleteHistory(req, res, context, detailFilters, async () => {
+          const report = await withHistoryReadSnapshot(read);
+          const { stockIn, stockOut, adjustments, ...metadata } = report;
+          const sections = [stockIn, stockOut, adjustments];
+          if (sections.some(section => section.truncated || section.rows.length !== section.total)) throw new Error("Incomplete stock-flow snapshot");
+          assertHistoryCapacity(sections.reduce((total, section) => total + section.total, 0));
+          return { items: [...stockIn.rows.map(row => ({ section: "stockIn", row })), ...stockOut.rows.map(row => ({ section: "stockOut", row })), ...adjustments.rows.map(row => ({ section: "adjustments", row }))], metadata: { ...metadata, counts: { stockIn: stockIn.total, stockOut: stockOut.total, adjustments: adjustments.total } } };
+        });
+      }
       res.setHeader("Cache-Control", "private, no-store");
-      return res.json(enrichedResult);
+      return res.json(await read());
     } catch (error: unknown) {
-      if (locationAccessResponse(error, res)) return;
+      if (sendHistoryCapacityError(res, error) || locationAccessResponse(error, res)) return;
       logger.error("Stock in and sales detail error", {
         module: "reports",
         action: "stock-in-sales-detail",

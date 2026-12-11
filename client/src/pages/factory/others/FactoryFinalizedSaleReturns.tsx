@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import FinalizedSaleReturnImport from "./FinalizedSaleReturnImport";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export default function FactoryFinalizedSaleReturns() {
     invoices,
     detail,
     history,
+    historyQuery,
     groups,
     chosen,
     priced,
@@ -37,6 +39,11 @@ export default function FactoryFinalizedSaleReturns() {
     toggleBale,
   } = useFactoryFinalizedSaleReturnsState();
 
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
+  const filteredHistory = useMemo(() => history.filter(row => [row.invoiceNumber, row.containerNumber, row.articleCode, row.productName, row.baleReferences, row.returnedBy, row.reason, row.returnedAt, row.quantity].some(value => String(value ?? "").toLowerCase().includes(historySearch.trim().toLowerCase()))), [history, historySearch]);
+  const historyPages = Math.max(1, Math.ceil(filteredHistory.length / 100));
+  const currentHistoryPage = Math.min(historyPage, historyPages);
   return (
     <div className="space-y-5" data-testid="finalized-sale-returns">
       <div>
@@ -174,9 +181,9 @@ export default function FactoryFinalizedSaleReturns() {
       <div className="space-y-2 border-t pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">{copy.history}</h3>
-          <RowsExportMenu
-            title="Sale Returns History (latest 500 groups)"
-            rows={history}
+          {!historyQuery.isFetching && !historyQuery.isError && historyQuery.data && <RowsExportMenu
+            title="Sale Returns History"
+            rows={filteredHistory}
             columns={[
               {
                 header: copy.dateInvoice,
@@ -191,9 +198,12 @@ export default function FactoryFinalizedSaleReturns() {
             ]}
             resource="factory.customer_orders"
             data-testid="button-export-sale-returns-history"
-          />
+          />}
         </div>
-        <p className="text-xs text-muted-foreground">Latest 500 return groups at most. This table and its export are not an all-history search.</p>
+        <Input aria-label="Search return history" value={historySearch} onChange={e => { setHistorySearch(e.target.value); setHistoryPage(1); }} placeholder="Search all return history" />
+        {historyQuery.isError && <p role="alert" className="text-destructive">{historyQuery.error?.message} <Button variant="outline" size="sm" onClick={() => void historyQuery.refetch()}>Retry</Button></p>}
+        {historyQuery.isFetching && <p role="status">Loading complete return history…</p>}
+        <div className="flex flex-wrap items-center gap-2 text-xs"><span>{filteredHistory.length} matching groups · Page {currentHistoryPage} / {historyPages}</span><Button size="sm" variant="outline" disabled={currentHistoryPage <= 1} onClick={() => setHistoryPage(currentHistoryPage - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={currentHistoryPage >= historyPages} onClick={() => setHistoryPage(currentHistoryPage + 1)}>Next</Button></div>
         <div className="overflow-x-auto rounded border">
           <MobileCardsTable className="w-full min-w-[780px] text-start text-sm">
             <thead>
@@ -207,7 +217,7 @@ export default function FactoryFinalizedSaleReturns() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {history.map((row, index) => (
+              {filteredHistory.slice((currentHistoryPage - 1) * 100, currentHistoryPage * 100).map((row, index) => (
                 <tr key={row.returnBatch + row.articleCode + index}>
                   <td className="p-2">
                     {new Date(row.returnedAt).toLocaleString()}
@@ -225,7 +235,7 @@ export default function FactoryFinalizedSaleReturns() {
                   </td>
                 </tr>
               ))}
-              {history.length === 0 && (
+              {!historyQuery.isFetching && !historyQuery.isError && filteredHistory.length === 0 && (
                 <tr>
                   <td className="p-3 text-muted-foreground" colSpan={6}>
                     {copy.emptyHistory}

@@ -8,6 +8,7 @@ import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { formatNumber } from "@/lib/formatNumber";
+import { readStockFlowHistory } from "./readStockFlowHistory";
 import {
   EMPTY_METRICS,
   groupStockInRows,
@@ -54,16 +55,17 @@ export function useStockInSalesReportDetailModel() {
 
   const queryUrl = useMemo(() => {
     const query = new URLSearchParams(baseParams);
-    query.set("exportAll", "true");
     return `/api/reports/stock-in-sales/detail?${query.toString()}`;
   }, [baseParams]);
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery<DetailResponse, Error>({
-    queryKey: [queryUrl, selectedCompany?.id],
+  const { data: loaded, isLoading, isFetching, isError, error, refetch } = useQuery<DetailResponse, Error>({
+    queryKey: [queryUrl, selectedCompany?.id, "complete-history"],
+    queryFn: ({ signal }) => readStockFlowHistory(queryUrl, selectedCompany!.id, signal),
     enabled: !!selectedCompany?.id && !!startDate && !!endDate,
     staleTime: 30_000,
   });
 
+  const data = isError ? undefined : loaded;
   const groupedStockIn = useMemo(() => groupStockInRows(data?.stockIn.rows || []), [data?.stockIn.rows]);
   const groupedSales = useMemo(() => groupSalesRows(data?.stockOut.rows || []), [data?.stockOut.rows]);
   const adjustmentRows = useMemo(() => data?.adjustments?.rows || [], [data?.adjustments?.rows]);
@@ -132,18 +134,8 @@ export function useStockInSalesReportDetailModel() {
   const exportExcel = async () => {
     setIsExporting(true);
     try {
-      const exportParams = new URLSearchParams(baseParams);
-      exportParams.set("exportAll", "true");
-      const detailResponse = await fetch("/api/reports/stock-in-sales/detail?" + exportParams.toString(), {
-        credentials: "include",
-      });
-      if (!detailResponse.ok) throw new Error("Failed to load export details");
-      const exportData = (await detailResponse.json()) as DetailResponse;
-
-      // Do not download a 20,000-row truncated "complete" workbook.
-      if (exportData.stockIn.truncated || exportData.stockOut.truncated || exportData.adjustments?.truncated) {
-        throw new Error("Stock flow detail exceeds the API export limit; the workbook would be incomplete");
-      }
+      if (!data || isFetching || isError) throw new Error("Load the complete report before exporting.");
+      const exportData = data;
       const stockIn = groupStockInRows(exportData.stockIn.rows);
       const sales = groupSalesRows(exportData.stockOut.rows);
       const adjustments = exportData.adjustments?.rows || [];
