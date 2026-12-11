@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { recordDeductionSourceTx } from "../../services/payroll/advanceDeductionSources";
 import { and, eq, sql } from "drizzle-orm";
 
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -71,10 +72,18 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
           if (deductionAmount.greaterThan(remainingBalance)) {
             throw new HttpError(400, `Deduction amount cannot exceed remaining balance of ${remainingBalance}`);
           }
-          await tx.insert(salaryAdvanceDeductions).values({
+          const [recorded] = await tx.insert(salaryAdvanceDeductions).values({
             salaryAdvanceId: advanceId,
             payrollMonth: parsed.payrollMonth,
             deductionAmount: parsed.deductionAmount,
+          }).returning({ id: salaryAdvanceDeductions.id });
+          await recordDeductionSourceTx(tx, {
+            companyId,
+            employeeId: advance.employeeId,
+            deductionId: recorded.id,
+            kind: "manual",
+            evidence: "manual salary advance deduction",
+            linkedBy: String(req.session.userId ?? req.session.username ?? "user"),
           });
           const newRemainingBalance = remainingBalance.minus(deductionAmount);
           const fullyPaid = isPaidOff(newRemainingBalance);

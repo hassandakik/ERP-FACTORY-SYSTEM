@@ -59,7 +59,8 @@ export async function correctClosedOffloadCostTx(tx:DbTransaction,p:{companyId:n
  const [offload]=await tx.select().from(containerOffloads).where(eq(containerOffloads.id,offloadId)).for("update");
  if(!offload||offload.optional)sourceRefuse("An active owned offload is required.");
  const [ownedContainer]=await tx.select().from(containers).where(and(eq(containers.id,offload.containerId),eq(containers.companyId,companyId))).for("update");
- if(!ownedContainer||ownedContainer.deletedAt||ownedContainer.status!=="OFFLOADED"||!ownedContainer.offloadDate||ownedContainer.offloadDate>through)sourceRefuse("Choose an offload in the closed period.");
+ const deleted=ownedContainer?(await tx.execute(sql`SELECT deleted_at IS NOT NULL AS deleted FROM containers WHERE id=${ownedContainer.id}`)).rows[0]?.deleted===true:true;
+ if(!ownedContainer||deleted||ownedContainer.status!=="OFFLOADED"||!ownedContainer.offloadDate||ownedContainer.offloadDate>through)sourceRefuse("Choose an offload in the closed period.");
  const blocked=await tx.execute(sql`SELECT (SELECT count(*) FROM container_offloads WHERE container_id=${ownedContainer.id})<>1 OR EXISTS(SELECT 1 FROM erp_supplier_return_lines WHERE offload_id=${offloadId})
  OR EXISTS(SELECT 1 FROM intercompany_trades WHERE physical_container_id=${ownedContainer.id} AND (source_company_id=${companyId} OR destination_company_id=${companyId})) AS blocked`);
  if(blocked.rows[0]?.blocked)sourceRefuse("Multiple offloads, linked-company receipts or supplier returns require their own reviewed cost allocation.");

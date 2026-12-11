@@ -24,6 +24,7 @@ import { postErpVoucherTx, type ErpVoucherLine } from "../accounting/erp-voucher
 import type { PostingActor } from "../accounting/centralPostingEngineHelpers";
 import { ZambiaVoucherRateError } from "../accounting/zambia/zambiaVoucherRatePolicy";
 import { snapshotNativePayrollRows } from "./nativePayrollRun";
+import { recordDeductionSourceTx } from "./advanceDeductionSources";
 import { PayrollServiceError } from "./payrollServiceError";
 import { payrollPaymentLines, payrollPaymentMeta, payrollPaymentRate } from "./payrollPaymentCurrency";
 import { payrollDeductionOf, payrollItemRows, type PayrollItemInput } from "./payrollRunItems";
@@ -175,7 +176,7 @@ async function groupExpenseDebits(companyId: number, runId: number, itemsByGroup
 }
 
 /** Deduct each item's advance deduction from the employee's outstanding advances, oldest first. */
-async function applyAdvanceDeductions(tx: DbTransaction, companyId: number, payDate: string, runItems: PayrollRunItem[]) {
+async function applyAdvanceDeductions(tx: DbTransaction, companyId: number, runId: number, payDate: string, runItems: PayrollRunItem[], linkedBy: string) {
   const payMonth = payDate.substring(0, 7);
   for (const item of runItems) {
     const deductAmt = toMoney(item.deduction);
@@ -202,10 +203,24 @@ async function applyAdvanceDeductions(tx: DbTransaction, companyId: number, payD
       const newBal = MoneyDecimal.max(0, bal.minus(toDeduct));
       const fullyPaid = newBal.eq(0);
 
-      await tx.insert(salaryAdvanceDeductions).values({
+      const [recorded] = await tx.insert(salaryAdvanceDeductions).values({
         salaryAdvanceId: adv.id,
         payrollMonth: payMonth,
         deductionAmount: moneyString(toDeduct),
+        // Dated with the run's payment voucher, so dated Net Position consumes
+        // the advance on the same day the net salary is expensed.
+        createdAt: new Date(`${payDate}T12:00:00Z`),
+      }).returning({ id: salaryAdvanceDeductions.id });
+      // Permanent run/item linkage: undo and corrections never select by month.
+      await recordDeductionSourceTx(tx, {
+        companyId,
+        employeeId: item.employeeId,
+        deductionId: recorded.id,
+        kind: "payroll",
+        runId,
+        runItemId: item.id,
+        evidence: `payroll run #${runId} payment`,
+        linkedBy,
       });
       await tx
         .update(salaryAdvances)
@@ -313,7 +328,7 @@ export async function payErpPayrollRun(input: PayErpPayrollRunInput): Promise<Pa
       .set({ status: "PAID", paymentAccountId: paymentAccount, paidAt: new Date().toISOString() })
       .where(eq(erpPayrollRuns.id, runId))
       .returning();
-    await applyAdvanceDeductions(tx,companyId,payDate,orderedItems);
+    await applyAdvanceDeductions(tx,companyId,runId,payDate,orderedItems,String(input.actor.userId ?? "payroll"));
     await markWorkerDeductionsApplied(tx,companyId,runId,deductionIdsByEmployee);
     return { voucher, updated };
   });

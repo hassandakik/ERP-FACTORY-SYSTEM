@@ -1,4 +1,4 @@
-import {and,eq,isNull} from "drizzle-orm";
+import {and,eq,isNull,sql} from "drizzle-orm";
 import {bankAccounts,customers,ledgerAccounts,salesItems} from "@shared/schema";
 import type {DbTransaction} from "../../../db";
 import {toMoney} from "../../../lib/money";
@@ -24,7 +24,7 @@ export async function resolveClosedSalePayment(tx:DbTransaction,companyId:number
   if(body.isCreditSale!=null&&Boolean(body.isCreditSale)!==isCreditSale)throw new ClosedPosPriceError("Credit sale and payment account disagree");
   if(kind==="bank"){
     if(id===old.bankAccountId&&!oldCredit)return {payment:old,isCreditSale:false};
-    const [bank]=await tx.select().from(bankAccounts).where(and(eq(bankAccounts.id,id),eq(bankAccounts.companyId,companyId),eq(bankAccounts.active,true),isNull(bankAccounts.deletedAt))).limit(1);
+    const [bank]=await tx.select({id:bankAccounts.id,currency:sql<string|null>`${bankAccounts}.currency`}).from(bankAccounts).where(and(eq(bankAccounts.id,id),eq(bankAccounts.companyId,companyId),eq(bankAccounts.active,true),isNull(bankAccounts.deletedAt))).limit(1);
     if(!bank||(bank.currency??"USD")!=="USD")throw new ClosedPosPriceError("Select an active USD bank account");
     return {payment:{bankAccountId:id},isCreditSale:false};
   }

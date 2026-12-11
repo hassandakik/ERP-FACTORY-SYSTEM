@@ -7,8 +7,10 @@ import {payrollDeductionOf} from "./payrollRunItems";
 import {reviewWorkerDeductionRefund} from "./closedWorkerDeductionRefund";
 import {beginSourceCorrection,readSourceRevisions,checkSourceRevision,recordSourceRevision,MANAGEMENT_SOURCE_MODULE,sourceRefuse,type SourceActor} from "../accounting/managementSourceRevisions";
 import {companyClosedThroughTx} from "../accounting/voucherCorrection";
+import {runAdvanceDeductionsTx,type RunAdvanceDeduction} from "./advanceDeductionSources";
+import {applyAdvanceDeductionCorrectionTx,type AdvanceAllocationInput,type AdvanceDeductionEvidence} from "./closedAdvanceDeductionCorrection";
 type Item=typeof erpPayrollRunItems.$inferSelect;
-type Payload={items:Item[];paymentAccountId:number;totalNet:string;totalBase:string;delta:string;workerDeductionEvidence?:{employeeId:number;sourceIds:number[];before:string;after:string}[]};
+type Payload={items:Item[];paymentAccountId:number;totalNet:string;totalBase:string;delta:string;settlement?:"payment-account"|"net-zero";workerDeductionEvidence?:{employeeId:number;sourceIds:number[];before:string;after:string}[];advanceDeductionEvidence?:AdvanceDeductionEvidence[]};
 const groupCode=(name:string|null)=>name?.trim()?"SAL_EXP_"+name.trim().toUpperCase().replace(/[^A-Z0-9]/g,"_").substring(0,25):"SALARY_EXPENSE";
 const exact=(value:unknown)=>{if((typeof value!=="string"&&typeof value!=="number")||!/^\d+(\.\d+)?$/.test(String(value)))sourceRefuse("Enter an exact salary amount.");const n=parseMoneyInput(value);if(!n||n.lt(0)||!n.eq(n.toDecimalPlaces(2)))sourceRefuse("Salary must be non-negative USD cents.");return n;};
 export async function payrollCorrectionState(executor:DatabaseOrTransaction,companyId:number,runId:number,items:Item[]){
@@ -17,7 +19,7 @@ export async function payrollCorrectionState(executor:DatabaseOrTransaction,comp
 }
 /** Correct net pay/base salary on an existing paid run. Historical advances are retained. Run-linked one-time deductions can be refunded
  * against exact original source rows; no monthly allocation is inferred. */
-export async function correctClosedPayrollTx(tx:DbTransaction,p:{companyId:number;runId:number;actor:SourceActor;reason:string;expectedRevision:number;items:{employeeId:number;baseSalary:unknown;payrollDeduction?:unknown}[];paymentAccountId?:number}){
+export async function correctClosedPayrollTx(tx:DbTransaction,p:{companyId:number;runId:number;actor:SourceActor;reason:string;expectedRevision:number;items:{employeeId:number;baseSalary:unknown;payrollDeduction?:unknown;advanceDeduction?:unknown;advanceAllocations?:AdvanceAllocationInput[]}[];paymentAccountId?:number}){
  const {companyId,runId,actor,reason,expectedRevision}=p;
  const {through,date}=await beginSourceCorrection(tx,companyId,"payroll",runId,actor,reason,expectedRevision);
  const [run]=await tx.select().from(erpPayrollRuns).where(and(eq(erpPayrollRuns.id,runId),eq(erpPayrollRuns.companyId,companyId))).for("update");
@@ -40,9 +42,12 @@ export async function correctClosedPayrollTx(tx:DbTransaction,p:{companyId:numbe
  const entries=await tx.select().from(voucherEntries).where(and(eq(voucherEntries.companyId,companyId),eq(voucherEntries.voucherId,originalVoucher.id)));
  const originalTotal=sumMoney(original.map(i=>i.netPay));
  if(!toMoney(originalVoucher.totalAmount).eq(originalTotal)||!sumMoney(entries.filter(e=>e.ledgerAccountId===run.paymentAccountId).map(e=>toMoney(e.creditAmount).minus(e.debitAmount??0))).eq(originalTotal))sourceRefuse("Original payment and payroll rows do not balance.");
- const requested=new Map(p.items.map(i=>[i.employeeId,{base:exact(i.baseSalary),worker:i.payrollDeduction===undefined?undefined:exact(i.payrollDeduction)}]));
+ const requested=new Map(p.items.map(i=>[i.employeeId,{base:exact(i.baseSalary),worker:i.payrollDeduction===undefined?undefined:exact(i.payrollDeduction),advance:i.advanceDeduction===undefined?undefined:exact(i.advanceDeduction),allocations:i.advanceAllocations}]));
  if(requested.size!==p.items.length||requested.size!==old.length||old.some(i=>!requested.has(i.employeeId)))sourceRefuse("Keep the original employee list; enter corrected salary for every worker.");
  const workerDeductionEvidence:NonNullable<Payload["workerDeductionEvidence"]>=[];
+ const advanceDeductionEvidence:AdvanceDeductionEvidence[]=[];
+ const revision=expectedRevision+1;
+ let runRows:Map<number,RunAdvanceDeduction[]>|null=null;
  const next:Item[]=[];
  for(const i of old){
   const req=requested.get(i.employeeId)!;
@@ -53,9 +58,19 @@ export async function correctClosedPayrollTx(tx:DbTransaction,p:{companyId:numbe
    const evidence=reviewWorkerDeductionRefund(payrollDeductionOf(originalItem).toFixed(2),previous.toFixed(2),worker.toFixed(2),rows.map(r=>({id:r.id,amount:r.amount})));
    workerDeductionEvidence.push({employeeId:i.employeeId,...evidence});
   }
-  const net=base.minus(i.deduction).minus(worker);
+  const previousAdvance=toMoney(i.deduction),advance=req.advance??previousAdvance;
+  if(!advance.eq(previousAdvance)||req.allocations){
+   // Exact run/item-linked deduction rows only; legacy month-only rows must
+   // be attributed in the deduction review first.
+   runRows??=await runAdvanceDeductionsTx(tx,companyId,runId,{lock:true});
+   const originalItem=original.find(o=>o.employeeId===i.employeeId)!;
+   const rows=(runRows.get(i.employeeId)??[]).filter(r=>r.runItemId===originalItem.id);
+   if(!sumMoney(rows.map(r=>r.amount)).eq(previousAdvance))sourceRefuse("Recorded advance deductions of "+i.employeeName+" do not match the payroll; review them before correcting.");
+   advanceDeductionEvidence.push(await applyAdvanceDeductionCorrectionTx(tx,{companyId,runId,runItemId:originalItem.id,employeeId:i.employeeId,payrollMonth:run.date.slice(0,7),rows,after:advance,explicit:req.allocations,revision,date,actor,reason}));
+  }
+  const net=base.minus(advance).minus(worker);
   if(net.lt(0))sourceRefuse("Corrected salary cannot be below the reviewed deductions.");
-  next.push({...i,baseSalary:base.toFixed(2),netPay:net.toFixed(2),payrollDeduction:worker.toFixed(2)});
+  next.push({...i,baseSalary:base.toFixed(2),deduction:advance.toFixed(2),netPay:net.toFixed(2),payrollDeduction:worker.toFixed(2)});
  }
  const accountRows=await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.companyId,companyId));
  const groupIds=new Map<string,number>();
@@ -70,13 +85,16 @@ export async function correctClosedPayrollTx(tx:DbTransaction,p:{companyId:numbe
  const oldTotal=sumMoney(old.map(i=>i.netPay)),newTotal=sumMoney(next.map(i=>i.netPay));
  add(oldAccount,oldTotal);add(newAccount,newTotal.negated());
  const lines:ErpVoucherLine[]=[...byAccount].filter(([,n])=>!n.isZero()).map(([id,n])=>({ledgerAccountId:id,debit:n.gt(0)?n.toFixed(2):"0",credit:n.lt(0)?n.abs().toFixed(2):"0",narration:"Correction to payroll run #"+runId}));
- if(!lines.length){if(next.some((i,k)=>i.baseSalary!==old[k].baseSalary||!payrollDeductionOf(i).eq(payrollDeductionOf(old[k]))))sourceRefuse("Net-zero worker redistribution needs a worker-specific reviewed adjustment.");return {revision:expectedRevision,changed:false,totalNet:newTotal.toFixed(2)};}
- const revision=expectedRevision+1;
- const posted=await postErpVoucherTx(tx,{companyId,voucherType:"Journal",voucherDate:date,effectiveDate:date,currency:"USD",sourceModule:MANAGEMENT_SOURCE_MODULE,description:"Payroll correction #"+runId,lines,source:{type:"management-payroll-correction",id:companyId+":"+runId,revision},actor:{...actor,reason}});
- if(posted.replayed)sourceRefuse("Payroll correction already posted; refresh.");
- const payload:Payload={items:next,paymentAccountId:newAccount,totalNet:newTotal.toFixed(2),totalBase:sumMoney(next.map(i=>i.baseSalary)).toFixed(2),delta:newTotal.minus(oldTotal).toFixed(2),workerDeductionEvidence};
- await recordSourceRevision(tx,{companyId,kind:"payroll",id:runId,revision,originalVoucherId:originalVoucher.id,voucherId:posted.voucher.id,date,payload,actor,reason});
- return {revision,changed:true,voucherId:posted.voucher.id,date,...payload};
+ const itemChanged=advanceDeductionEvidence.some(e=>e.allocations.length>0)||next.some((i,k)=>i.baseSalary!==old[k].baseSalary||!toMoney(i.deduction).eq(old[k].deduction)||!payrollDeductionOf(i).eq(payrollDeductionOf(old[k])));
+ if(!lines.length&&!itemChanged&&newAccount===oldAccount)return {revision:expectedRevision,changed:false,totalNet:newTotal.toFixed(2)};
+ // A reviewed redistribution with no net ledger effect (e.g. between advances
+ // or between employees of the same expense group and funding account) is
+ // still a dated revision with its own evidence, just without a voucher.
+ const posted=lines.length?await postErpVoucherTx(tx,{companyId,voucherType:"Journal",voucherDate:date,effectiveDate:date,currency:"USD",sourceModule:MANAGEMENT_SOURCE_MODULE,description:"Payroll correction #"+runId,lines,source:{type:"management-payroll-correction",id:companyId+":"+runId,revision},actor:{...actor,reason}}):null;
+ if(posted?.replayed)sourceRefuse("Payroll correction already posted; refresh.");
+ const payload:Payload={items:next,paymentAccountId:newAccount,totalNet:newTotal.toFixed(2),totalBase:sumMoney(next.map(i=>i.baseSalary)).toFixed(2),delta:newTotal.minus(oldTotal).toFixed(2),settlement:posted?"payment-account":"net-zero",workerDeductionEvidence,advanceDeductionEvidence};
+ await recordSourceRevision(tx,{companyId,kind:"payroll",id:runId,revision,originalVoucherId:originalVoucher.id,voucherId:posted?.voucher.id??null,date,payload,actor,reason});
+ return {revision,changed:true,voucherId:posted?.voucher.id??null,date,...payload};
 }
 export async function readPayrollCorrectionEligibility(companyId:number,runId:number,date:string,status:string,items:Item[]){
  const through=await companyClosedThroughTx(db,companyId);

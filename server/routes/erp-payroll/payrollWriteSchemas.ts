@@ -7,7 +7,7 @@
  * strings are accepted, as callers send either.
  */
 import { z } from "zod";
-import { emptyBody, emptyQuery, stringParam, type RequestSchemas } from "../../lib/validateRequest";
+import { emptyBody, emptyQuery, idParams, stringParam, type RequestSchemas } from "../../lib/validateRequest";
 
 const numberOrString = z.union([z.number(), z.string()]);
 const money = numberOrString.nullable().optional();
@@ -136,7 +136,7 @@ export const updatePayrollRunInput = {
     ...paymentFx,
     action: z.string().nullable().optional(),
     expectedRevision: z.number().int().nonnegative().optional(),
-    correctionItems: z.array(z.strictObject({employeeId:z.number().int().positive(),baseSalary:numberOrString,payrollDeduction:numberOrString.optional()})).optional(),
+    correctionItems: z.array(z.strictObject({employeeId:z.number().int().positive(),baseSalary:numberOrString,payrollDeduction:numberOrString.optional(),advanceDeduction:numberOrString.optional(),advanceAllocations:z.array(z.strictObject({salaryAdvanceId:z.number().int().positive(),amount:numberOrString})).max(50).optional()})).optional(),
     items: z.array(payrollRunItem).nullable().optional(),
     paymentAccountId: id,
     date,
@@ -149,4 +149,41 @@ export const payrollRunActionInput = {
   params: runIdParams,
   query: emptyQuery,
   body: emptyBody,
+} satisfies RequestSchemas;
+
+/** Reviewed source of legacy salary-advance deductions (evidence only). */
+export const resolveAdvanceDeductionReviewInput = {
+  params: z.strictObject({}),
+  query: emptyQuery,
+  body: z.strictObject({
+    reason: z.string().trim().min(1).max(1000),
+    decisions: z
+      .array(
+        z.union([
+          z.strictObject({
+            deductionId: z.number().int().positive(),
+            kind: z.enum(["payroll", "manual"]),
+            runItemId: z.number().int().positive().nullable().optional(),
+          }),
+          z.strictObject({
+            kind: z.literal("missing"),
+            runItemId: z.number().int().positive(),
+            salaryAdvanceId: z.number().int().positive(),
+            amount: z.string().regex(/^\d+(\.\d{1,2})?$/),
+          }),
+        ])
+      )
+      .min(1)
+      .max(500),
+  }),
+} satisfies RequestSchemas;
+
+/** Move one deduction to the advance it actually repaid (dated pair). */
+export const reassignAdvanceDeductionInput = {
+  params: idParams,
+  query: emptyQuery,
+  body: z.strictObject({
+    targetAdvanceId: z.number().int().positive(),
+    reason: z.string().trim().min(1).max(1000),
+  }),
 } satisfies RequestSchemas;

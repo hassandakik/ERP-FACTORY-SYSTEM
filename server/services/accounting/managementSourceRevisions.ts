@@ -5,9 +5,9 @@ import {companyBusinessDate} from "./companyBusinessDate";
 import {companyClosedThroughTx,VoucherCorrectionError} from "./voucherCorrection";
 import {writeAuditEvent} from "../audit";
 export const MANAGEMENT_SOURCE_MODULE="ERP_MANAGEMENT_SOURCE_CORRECTION";
-export type ManagementSourceKind="payroll"|"container-charge";
+export type ManagementSourceKind="payroll"|"container-charge"|"container-line";
 export type SourceActor={userId:string;username:string;role:string};
-export type SourceRevision<T>={revision:number;originalVoucherId:number;voucherId:number;date:string;payload:T;reason:string};
+export type SourceRevision<T>={revision:number;originalVoucherId:number;voucherId:number|null;date:string;payload:T;reason:string};
 export function sourceRefuse(message:string):never {throw new VoucherCorrectionError(409,"MANAGEMENT_SOURCE_REVIEW_REQUIRED",message);}
 export async function readSourceRevisions<T>(executor:DatabaseOrTransaction,companyId:number,kind:ManagementSourceKind,sourceId:number):Promise<SourceRevision<T>[]>{
  const result=await executor.execute(sql`SELECT revision,original_voucher_id AS "originalVoucherId",correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason
@@ -29,10 +29,10 @@ export async function beginSourceCorrection(tx:DbTransaction,companyId:number,ki
 export function checkSourceRevision(revisions:readonly SourceRevision<unknown>[],expected:number){
  if((revisions.at(-1)?.revision??0)!==expected)throw new VoucherCorrectionError(409,"STALE_DOCUMENT","Refresh the source correction before posting.");
 }
-export async function recordSourceRevision(tx:DbTransaction,p:{companyId:number;kind:ManagementSourceKind;id:number;revision:number;originalVoucherId:number;voucherId:number;date:string;payload:object;actor:SourceActor;reason:string}){
+export async function recordSourceRevision(tx:DbTransaction,p:{companyId:number;kind:ManagementSourceKind;id:number;revision:number;originalVoucherId:number;voucherId:number|null;date:string;payload:object;actor:SourceActor;reason:string}){
  await tx.execute(sql`INSERT INTO erp_management_source_revisions(company_id,source_kind,source_id,revision,original_voucher_id,correction_voucher_id,posting_date,payload,actor_id,reason)
  VALUES(${p.companyId},${p.kind},${p.id},${p.revision},${p.originalVoucherId},${p.voucherId},${p.date}::date,${JSON.stringify(p.payload)}::jsonb,${p.actor.userId},${p.reason})`);
- await writeAuditEvent({companyId:p.companyId,userId:p.actor.userId,username:p.actor.username,action:"adjust",tableName:p.kind==="payroll"?"erp_payroll_runs":"vouchers",recordId:p.id,reason:p.reason,changes:{correction:{new:{revision:p.revision,voucherId:p.voucherId,date:p.date}},items:{new:p.payload}}},tx);
+ await writeAuditEvent({companyId:p.companyId,userId:p.actor.userId,username:p.actor.username,action:"adjust",tableName:p.kind==="payroll"?"erp_payroll_runs":p.kind==="container-line"?"purchase_orders":"vouchers",recordId:p.id,reason:p.reason,changes:{correction:{new:{revision:p.revision,voucherId:p.voucherId,date:p.date}},items:{new:p.payload}}},tx);
 }
 export async function hasManagementSourceHistory(executor:DatabaseOrTransaction= db,companyId:number,voucherId:number){
  const r=await executor.execute(sql`SELECT 1 FROM erp_management_source_revisions WHERE company_id=${companyId} AND (original_voucher_id=${voucherId} OR correction_voucher_id=${voucherId}) LIMIT 1`);

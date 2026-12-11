@@ -44,7 +44,9 @@ export async function postClosedPosPriceCorrectionTx(tx:DbTransaction,params:Upd
   const originalLines=await tx.select().from(salesItems).where(eq(salesItems.voucherId,voucherId)).for("update");
   try{
     const state=await readClosedPosPriceState(tx,original,originalLines);
-    const [revenue]=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.id,state.revenueAccountId),eq(ledgerAccounts.companyId,companyId)));
+    const revenueAccountId=state.revenueAccountId;
+    if(revenueAccountId==null)refuse("Original revenue account is unavailable");
+    const [revenue]=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.id,revenueAccountId),eq(ledgerAccounts.companyId,companyId)));
     if(!revenue||classifyAccountType(revenue.accountType,revenue.subType)!=="income")refuse("Original revenue account is not an income account");
     const plan=planClosedSaleCorrection(state,options.cancel?[]:body.items as DesiredSaleLine[]);
     const target=options.cancel?{payment:state.payment,isCreditSale:state.isCreditSale}:await resolveClosedSalePayment(tx,companyId,state.payment,state.isCreditSale,body);
@@ -53,7 +55,7 @@ export async function postClosedPosPriceCorrectionTx(tx:DbTransaction,params:Upd
     if(!changed)return {status:200,body:{voucher:original,closedPeriodCorrection:true,correctionDate:date,correctionAmount:"0.00",grandTotal:state.total,cancelled:state.cancelled,message:"Requested state already recorded; no duplicate correction posted."}};
     const actor={userId,username};
     const valued=await valueClosedSaleChanges(tx,{companyId,locationId:original.locationId,originalId:original.id,revision:state.revision,date,lines:plan.lines,canSellNegativeStock:params.canSellNegativeStock,actor});
-    const posted=await postClosedSaleLegs(tx,{original,date,revision:state.revision,oldLines:state.lines,newLines:valued,oldPayment:state.payment,newPayment:target.payment,oldCredit:state.isCreditSale,newCredit:target.isCreditSale,revenueAccountId:state.revenueAccountId,actor,delta:plan.delta});
+    const posted=await postClosedSaleLegs(tx,{original,date,revision:state.revision,oldLines:state.lines,newLines:valued,oldPayment:state.payment,newPayment:target.payment,oldCredit:state.isCreditSale,newCredit:target.isCreditSale,revenueAccountId,actor,delta:plan.delta});
     const costDelta=valued.reduce((s,l)=>s.plus(l.costDelta),toMoney(0));
     await writeAuditEvent({companyId,userId,username,action:options.cancel?"cancel":"adjust",tableName:"vouchers",recordId:original.id,recordIdentifier:original.voucherNumber,
       reason:"Closed-period POS correction; original unchanged",

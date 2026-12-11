@@ -1,3 +1,4 @@
+import { registerAdvanceDeductionReviewRoutes } from "./registerAdvanceDeductionReviewRoutes";
 import { readPayrollCorrectionEligibility } from "../../services/payroll/closedPayrollCorrection";
 /**
  * payrollRoutes: PayrollRun endpoints.
@@ -99,4 +100,5 @@ export function registerPayrollRunRoutes(app: Express) {
   });
 
   registerPayrollRunUpdateRoutes(app);
+  registerAdvanceDeductionReviewRoutes(app);
 }
