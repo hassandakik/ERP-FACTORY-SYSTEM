@@ -31,6 +31,7 @@ describe("Net Position summary", () => {
         netPos={60}
         assetPct={71}
         isPositive
+        showBalanceCalculation
         formatAmount={(value) => String(value)}
       />
     );
@@ -38,6 +39,7 @@ describe("Net Position summary", () => {
     expect(screen.getByText("100")).toBeInTheDocument();
     expect(screen.getByText("40")).toBeInTheDocument();
     expect(screen.getByText("60")).toBeInTheDocument();
+    expect(screen.getByTestId("net-position-balance-calculation")).toHaveTextContent("100 − 40 = 60");
     expect(screen.queryByTestId("net-position-calculation-evidence")).not.toBeInTheDocument();
   });
 });

@@ -1,0 +1,51 @@
+import { sql } from "drizzle-orm";
+import type { DatabaseOrTransaction } from "../../db";
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+
+type ReceiptMovement = { stockItemId: number; quantityDelta: string; valueDelta: string };
+
+/** Standard linked receipts changed the live inventory and saved canonical
+ * receipt items, but did not write a dated valuation row. Replay that verified
+ * original movement when reconstructing stock before the receipt. */
+export async function readLegacyLinkedReceiptMovementsAfter(
+  executor: DatabaseOrTransaction,
+  companyId: number,
+  locationId: number,
+  asOfDate: string
+): Promise<ReceiptMovement[]> {
+  if (companyId === GC_LSHI_MOVEMENT_COMPANY_ID) return [];
+  const result = await executor.execute<ReceiptMovement>(sql`
+    SELECT i.stock_item_id AS "stockItemId", i.quantity::text AS "quantityDelta",
+      i.value_moved::text AS "valueDelta"
+    FROM intercompany_destination_receipts r
+    JOIN companies c ON c.id=r.destination_company_id AND c.company_type='erp'
+      AND lower(trim(c.name))<>'kinshasa'
+    JOIN intercompany_destination_receipt_items i ON i.receipt_id=r.id
+    JOIN canonical_stock_movements m ON m.id=i.canonical_movement_id
+      AND m.company_id=r.destination_company_id AND m.location_id=r.location_id
+      AND m.stock_item_id=i.stock_item_id AND m.source_id=r.trade_id::text
+      AND m.movement_kind='receipt' AND m.source_type='intercompany-destination-receipt'
+      AND m.reversal_of_movement_id IS NULL AND m.quantity_delta=i.quantity
+      AND round(m.quantity_delta*m.unit_cost,2)=i.value_moved
+    JOIN intercompany_audit_events a ON a.event_key='ic-destination-stock-received:'||r.id::text
+      AND a.event_type='intercompany-destination-stock-received'
+      AND a.relationship_id=r.relationship_id AND a.payload->>'tradeId'=r.trade_id::text
+      AND a.payload->>'destinationCompanyId'=r.destination_company_id::text
+      AND a.payload->>'locationId'=r.location_id::text
+      AND a.payload->>'accountingBasis'=r.accounting_basis
+      AND a.payload->>'stockEvidenceVersion'='linked-receipt-stock-v1'
+    WHERE r.destination_company_id=${companyId} AND r.location_id=${locationId}
+      AND r.posting_date>${asOfDate}::date
+      AND NOT EXISTS (
+        SELECT 1 FROM inventory_value_movements v
+        WHERE v.company_id=r.destination_company_id AND v.location_id=r.location_id
+          AND v.stock_item_id=i.stock_item_id AND v.source_id=r.id::text
+          AND v.source_type IN ('linked-periodic-original','intercompany-receipt-settlement')
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM canonical_stock_movements reversal
+        WHERE reversal.company_id=r.destination_company_id AND reversal.reversal_of_movement_id=m.id
+      )
+  `);
+  return result.rows;
+}

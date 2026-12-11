@@ -12,6 +12,7 @@ export function NetProfitFormulaCard({
   isPositive,
   netPos,
   assetPct,
+  showBalanceCalculation = false,
 }: {
   formatAmount: (amount: number | string | null | undefined) => string;
   forUsTotal: number;
@@ -20,6 +21,7 @@ export function NetProfitFormulaCard({
   isPositive: boolean;
   netPos: number;
   assetPct: number;
+  showBalanceCalculation?: boolean;
 }) {
   return (
     <Card data-testid="card-formula" className="overflow-hidden">
@@ -83,6 +85,19 @@ export function NetProfitFormulaCard({
           </div>
         </div>
 
+        {showBalanceCalculation && (
+          <p className="border-t px-5 py-3 text-sm" data-testid="net-position-balance-calculation">
+            <span className="font-medium">
+              {data?.periodOpeningNetPosition === undefined
+                ? "What We Have − What We Owe"
+                : "Change in What We Have − Change in What We Owe"}
+            </span>
+            <span className="mt-1 block font-mono tabular-nums">
+              {formatAmount(forUsTotal)} − {onUsTotal < 0 ? `(${formatAmount(onUsTotal)})` : formatAmount(onUsTotal)}
+              {" = "}{formatAmount(netPos)}
+            </span>
+          </p>
+        )}
         <NetPositionRatioBar assetPct={assetPct} />
       </CardContent>
     </Card>

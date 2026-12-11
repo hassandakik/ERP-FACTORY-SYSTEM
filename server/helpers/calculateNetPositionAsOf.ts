@@ -65,6 +65,7 @@ export async function calculateNetPositionAsOf(
   const { classified, equity, ledgerStock, retailStock } = await classifyErpNetPosition({
     companyId,
     companyType: companyRow?.companyType,
+    companyName: companyRow?.name,
     toDate,
     companyAccounts,
     accountBalances,

@@ -3,8 +3,9 @@
  * back sales of 0.1 and 0.2 to 0.3 units on hand reports "0.6" units worth
  * "0.6" (the float path reported 0.6000000000000001).
  */
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const { execute } = vi.hoisted(() => ({ execute: vi.fn() }));
 vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const rowsFor = (table: never, distinct: boolean) => {
@@ -29,6 +30,7 @@ vi.mock("../server/db", async () => {
   };
   return {
     db: {
+      execute,
       select: () => ({ from: (table: never) => chain(rowsFor(table, false)) }),
       selectDistinct: () => ({ from: (table: never) => chain(rowsFor(table, true)) }),
       // Raw reads (posted supplier returns): none in this world.
@@ -40,6 +42,14 @@ vi.mock("../server/db", async () => {
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 
 describe("historical location inventory", () => {
+  beforeEach(() => execute.mockReset().mockResolvedValue({ rows: [] }));
+
+  it("reverses legacy linked receipts from the historical closing quantity and value", async () => {
+    execute.mockResolvedValueOnce({ rows: [{ stockItemId: 10, quantityDelta: "0.2", valueDelta: "0.2" }] });
+    const [row] = await calculateHistoricalLocationInventory(3, 9, "2026-11-30");
+    expect(row).toMatchObject({ stockItemId: 10, quantity: "0.4", totalValue: "0.4" });
+  });
+
   it("adds reversed sales back exactly", async () => {
     const [row] = await calculateHistoricalLocationInventory(3, 7, "2030-01-01");
     expect(row).toMatchObject({ stockItemId: 10, quantity: "0.6", totalValue: "0.6", averageRate: "1" });

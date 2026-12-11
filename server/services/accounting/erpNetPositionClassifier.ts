@@ -1,3 +1,4 @@
+import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import {
   classifyEquityAccounts,
   classifyNetPositionAccounts,
@@ -20,6 +21,7 @@ import {
 export interface ErpNetPositionClassifyInput {
   companyId: number;
   companyType: string | null | undefined;
+  companyName?: string | null;
   toDate: string | null;
   companyAccounts: AccountLike[];
   /** Ledger-account balances from the balance engine (netPositionLedgerBalances.ts). */
@@ -66,7 +68,14 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
   const classified = classifyNetPositionAccounts(
     accountsForClassify.filter(a => !gcAccountIds.has(a.id) && (!retailStock || !retailStock.accountIds.has(a.id))),
     accountBalances,
-    classifyOptionsFor(isSupplierPartner, ledgerStock)
+    {
+      ...classifyOptionsFor(isSupplierPartner, ledgerStock),
+      includeSupplierMigrationClearing: companyId !== 7 && companyId !== 9 && companyId !== 19 && showsErpPositionComparison({
+        id: companyId,
+        name: input.companyName,
+        companyType,
+      }),
+    }
   );
   // GC's historic pre-cutoff balance remains excluded by the owner-approved
   // management basis; the signed, posted movement since Dec 9 is a real

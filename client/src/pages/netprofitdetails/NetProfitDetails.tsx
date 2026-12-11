@@ -1,3 +1,4 @@
+import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { useState } from "react";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 import { GcLshiMovementRow, useGcLshiMovement } from "./GcLshiMovementRow";
@@ -5,7 +6,8 @@ import { getErpNetPositionAdjustments } from "./erpNetPositionAdjustments";
 import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
 import { ErpOperatingReconciliation } from "./ErpOperatingReconciliation";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,7 +61,7 @@ export default function NetProfitDetails() {
     setFxHistorySide,
     setPeriod,
     toDate,
-  } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode, roleReady);
+  } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode || selectedCompany?.id === 8, roleReady);
 
   const gcMovement = useGcLshiMovement(
     selectedCompany?.id,
@@ -67,11 +69,20 @@ export default function NetProfitDetails() {
     toDate,
     fromDate
   );
+  const queryClient = useQueryClient();
   const refreshReport = () => {
+    const comparisonQueries = {
+      predicate: ({ queryKey: [url, company] }: { queryKey: readonly unknown[] }) =>
+        company === selectedCompany?.id && typeof url === "string" &&
+        (url.startsWith("/api/reports/net-profit-statement/indirect-expenses?") || url.startsWith("/api/sales-report/summary?")),
+    };
+    queryClient.removeQueries({ ...comparisonQueries, type: "inactive" });
+    void queryClient.invalidateQueries(comparisonQueries);
     void gcMovement.refetch();
     return refetch();
   };
 
+  const [showProfitComparison, setShowProfitComparison] = useState(false);
   const [bulkGroups, setBulkGroups] = useState<{ companyId: number | undefined; open: boolean }>();
   const expansion = bulkGroups?.companyId === selectedCompany?.id ? bulkGroups : undefined;
 
@@ -126,26 +137,46 @@ export default function NetProfitDetails() {
       accounts: [...data.onUs.accounts, ...rows],
     },
   };
+  const reportedFx = differencePositionMoney(
+    adjustedReport.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,
+    adjustedReport.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0,
+  );
+  const zambiaAdjustments = selectedCompany?.id === 19 && selectedCompany.companyType === "erp" ? {
+    accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+    postedSales: data.income.accounts.find(({ code }) => code === "SALES")?.value,
+    unrealizedFx: reportedFx,
+  } : undefined;
   const grandTotal = forUsTotal + onUsTotal;
   const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
   const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
+  const beira = selectedCompany?.id === 7 && selectedCompany.companyType === "erp";
+  const showPositionComparison = showsErpPositionComparison(selectedCompany) ||
+    (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
+  const historicalStockDate = "2026-09-14";
+  // These rows document the completed Beira audit. They are not journal entries.
+  const historicalStockDifference = beira &&
+    (!fromDate || fromDate <= historicalStockDate) && (!toDate || toDate >= historicalStockDate)
+    ? 114.66
+    : 0;
+  const beiraAllTimeEvidence = beira && !fromDate && !toDate ? [
+    { label: "Offload allocation rounding · TLLU7562412", value: 0.09 },
+    { label: "Stock value difference · HS0173 and HS0085", value: 0.02 },
+    { label: "Sales cost field difference · six lines", value: -29.97 },
+  ] : [];
+
+  const stockAdjustmentTotal = beiraAllTimeEvidence.reduce(
+    (total, entry) => differencePositionMoney(total, -entry.value),
+    differencePositionMoney(adjustment, -historicalStockDifference),
+  );
   const adjustmentMemo = (
-    <div className="rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
-      <div className="flex items-center justify-between gap-2">
-        <span>Stock Adjustment ({adjustment < 0 ? "Loss" : "Gain"})</span>
-        <span
-          className={`font-mono tabular-nums font-medium ${adjustment < 0 ? "text-destructive" : "text-success-soft-foreground"}`}
-        >
-          {formatAmount(Math.abs(adjustment))}
-        </span>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {fromDate ? "Selected-period movement on or after Dec 10, 2026" : "Net movement from Dec 10, 2026"}, already
-        reflected in stock value. Not added separately to either side of Net Position.
-      </p>
+    <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
+      <span>Stock Adjustment</span>
+      <span className={`font-mono tabular-nums font-medium ${stockAdjustmentTotal < 0 ? "text-destructive" : "text-success-soft-foreground"}`}>
+        {formatAmount(Math.abs(stockAdjustmentTotal))}
+      </span>
     </div>
   );
 
@@ -163,7 +194,7 @@ export default function NetProfitDetails() {
       orderActions={orderActions}
       groupExpansion={expansion}
       informationalGroup={
-        adjustment !== 0 ? (
+        adjustment !== 0 || historicalStockDifference !== 0 ? (
           <>
             {adjustmentMemo}
             {informationalGroup}
@@ -259,10 +290,50 @@ export default function NetProfitDetails() {
         isPositive={isPositive}
         netPos={netPos}
         assetPct={assetPct}
+        showBalanceCalculation={showPositionComparison}
       />
 
-      {selectedCompany?.companyType === "erp" && roleReady && (
-        <ErpNetPositionSalesProfit companyId={selectedCompany.id} fromDate={fromDate} toDate={toDate} />
+      {roleReady && selectedCompany?.companyType === "erp" && (
+        showPositionComparison ? (
+          <details
+            className="space-y-2"
+            onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}
+          >
+            <summary className="cursor-pointer text-sm font-medium">Reconcile profit to Net Position</summary>
+            {showProfitComparison && (
+              <ErpNetPositionSalesProfit
+                companyId={selectedCompany.id}
+                fromDate={fromDate}
+                toDate={toDate}
+                reconciliation={{
+                  whatWeHave: forUsTotal,
+                  whatWeOwe: onUsTotal,
+                  zambiaAdjustments,
+                  kinshasa: selectedCompany.id === 8 ? {
+                    accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+                    salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+                    postedSales: data.income.accounts.find(({ code }) => code === "SALES_REV")?.value ?? 0,
+                    exactCost: data.erpReconciliation?.salesInventoryCost,
+                  } : undefined,
+                  jnahIncome: selectedCompany.id === 17 ? {
+                    accessMoney: data.income.accounts.find(({ code }) => code === "ACCMON")?.value ?? 0,
+                    salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+                  } : undefined,
+                  mali: selectedCompany.id === 9 ? { ledgerBasis: data.maliLedgerBasis } : undefined,
+                  historicalStockDifference,
+                  auditedStockDifferences: beiraAllTimeEvidence,
+                  assets: adjustedReport.forUs.breakdown,
+                  liabilities: adjustedReport.onUs.breakdown,
+                  beiraBasis: data.beiraReconciliationBasis,
+                  opening: data.periodOpeningNetPosition,
+                  closing: data.periodClosingNetPosition,
+                }}
+              />
+            )}
+          </details>
+        ) : (
+          <ErpNetPositionSalesProfit companyId={selectedCompany.id} fromDate={fromDate} toDate={toDate} />
+        )
       )}
 
       {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
