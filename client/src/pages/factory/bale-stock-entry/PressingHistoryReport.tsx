@@ -43,6 +43,9 @@ export default function PressingHistoryReport(props: {
     detail,
     exporting,
     filters,
+    fullReport,
+    headerFilters,
+    setHeaderFilters,
     historyExpanded,
     hourlyDay,
     invalidDates,
@@ -72,10 +75,10 @@ export default function PressingHistoryReport(props: {
     workers,
   } = usePressingHistoryReportState(props);
   async function excel() {
-    if (exporting || invalidDates) return;
+    if (exporting || invalidDates || !fullReport || report.isFetching) return;
     setExporting(true);
     try {
-      await exportPressingReport(filters, filters.mode === "condensed" ? SUMMARY_COLUMNS : DETAIL_COLUMNS);
+      await exportPressingReport(filters, filters.mode === "condensed" ? SUMMARY_COLUMNS : DETAIL_COLUMNS, undefined, fullReport);
       toast({ title: "Pressing scans exported", description: "Excel includes every matching page." });
     } catch (error) {
       toast({ title: "Export failed", description: formatError(error), variant: "destructive" });
@@ -200,7 +203,7 @@ export default function PressingHistoryReport(props: {
             )}
           </button>
           {historyExpanded && !simpleMode && (
-            <Button size="sm" variant="outline" disabled={exporting || invalidDates} onClick={() => void excel()}>
+            <Button size="sm" variant="outline" disabled={exporting || invalidDates || !fullReport || report.isFetching} onClick={() => void excel()}>
               <Download className="me-1.5 h-4 w-4" />
               {exporting ? "Exporting…" : "Export Excel"}
             </Button>
@@ -214,6 +217,8 @@ export default function PressingHistoryReport(props: {
             condensed={condensed}
             detail={detail}
             filters={filters}
+            headerFilters={headerFilters}
+            setHeaderFilters={setHeaderFilters}
             pageCount={pageCount}
             report={report}
             setFilters={setFilters}
