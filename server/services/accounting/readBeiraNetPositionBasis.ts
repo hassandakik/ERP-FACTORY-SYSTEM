@@ -25,7 +25,7 @@ export async function readBeiraNetPositionBasis(
     const balance = balances.get(account.id);
     return balance ? sum + balance.debit - balance.credit : sum;
   }, 0);
-  const clearing = accounts.find(account => account.code === "SUP-CUTOVER-13");
+  const clearing = accounts.find((account) => account.code === "SUP-CUTOVER-13");
   const balance = clearing && balances.get(clearing.id);
   return {
     opening: roundCents(result.rows[0].opening),

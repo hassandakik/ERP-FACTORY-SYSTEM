@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 8449,
+    "scannedFiles": 8455,
     "perRoot": {
-      "server": 4447,
-      "shared": 305,
+      "server": 4451,
+      "shared": 306,
       "scripts": 359,
       "migrations": 173,
-      "tests": 3162
+      "tests": 3163
     },
     "totalSites": 1499,
     "byCategory": {
@@ -12605,7 +12605,7 @@
     },
     {
       "findingId": "RSQL-0554",
-      "id": "f1a78393964cc707d3b5",
+      "id": "b091276c6608424045c4",
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "line": 98,
       "category": "assembled-sql-text",
@@ -12630,13 +12630,13 @@
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:placeholder-text",
-      "reason": "The changed query adds static latest_fx and manual_keys CTEs and a static audit JSON path. Its only interpolations are customerLinksBody(\"$1\") and noNonCustomerTarget(\"p\"), which use a literal placeholder and fixed alias/column list. Module-private readSql binds companyId and businessDate; no request data becomes SQL text."
+      "reason": "The changed query adds static latest_fx and manual_keys CTEs and a static audit JSON path, plus a static Zambia same-day cash branch in manual_keys that reads voucher_entries, ledger_accounts and audit_log through the bound $1/$2 only. Its only interpolations are customerLinksBody(\"$1\") and noNonCustomerTarget(\"p\"), which use a literal placeholder and fixed alias/column list. Module-private readSql binds companyId and businessDate; no request data becomes SQL text."
     },
     {
       "findingId": "RSQL-0555",
       "id": "a2db8bd585a3ad0fa22c",
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
-      "line": 209,
+      "line": 226,
       "category": "sql.raw",
       "sink": "drizzle sql.raw",
       "context": "readSql",

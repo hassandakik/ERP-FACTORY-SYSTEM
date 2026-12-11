@@ -15,7 +15,7 @@ import {
   vouchers,
 } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { readLegacyLinkedReceiptMovementsAfter } from "./readLegacyLinkedReceiptMovementsAfter";
+import { readLegacyLinkedReceiptMovementsAfter } from "../../services/inventory/readLegacyLinkedReceiptMovementsAfter";
 import { toMoney } from "../../lib/money";
 import {
   applyHistoricalMovement,
@@ -151,14 +151,16 @@ export async function collectLocationInventoryMovements(
 
   // Posted supplier returns remove stock outside sales/credit-note documents.
   // Reverse the exact saved relief (not the supplier credit) for dated stock.
-  const supplierReturns = (await executor.execute(sql`
+  const supplierReturns = (
+    await executor.execute(sql`
     SELECT r.stock_item_id, r.quantity::text AS quantity, r.inventory_reduction_usd::text AS inventory_reduction_usd
     FROM erp_supplier_return_lines r
     JOIN vouchers v ON v.id = r.voucher_id AND v.company_id = r.company_id
     WHERE r.company_id = ${companyId} AND r.location_id = ${locationId}
       AND v.optional = false AND v.deleted_at IS NULL
       AND COALESCE(v.effective_date, v.voucher_date) > ${cutoffDateStr}::date
-  `)).rows as unknown as { stock_item_id: number; quantity: string; inventory_reduction_usd: string }[];
+  `)
+  ).rows as unknown as { stock_item_id: number; quantity: string; inventory_reduction_usd: string }[];
   for (const line of supplierReturns) seedStockItemIds.add(line.stock_item_id);
 
   if (seedStockItemIds.size === 0)
@@ -187,7 +189,12 @@ export async function collectLocationInventoryMovements(
   }
 
   for (const line of supplierReturns) {
-    applyHistoricalMovement(inventoryMap, line.stock_item_id, toMoney(line.quantity), toMoney(line.inventory_reduction_usd));
+    applyHistoricalMovement(
+      inventoryMap,
+      line.stock_item_id,
+      toMoney(line.quantity),
+      toMoney(line.inventory_reduction_usd)
+    );
   }
 
   const salesAfterDate = await executor
@@ -216,9 +223,10 @@ export async function collectLocationInventoryMovements(
     // The persisted relief is the signed change in the cost subledger.
     // A negative relief (legacy valuation anomaly) must not become a
     // positive issue merely because the reader takes an absolute value.
-    const value = sale.valueMoved == null
-      ? exactMovementValue(sale.totalCost, qty, toMoney(sale.costPrice))
-      : toMoney(sale.valueMoved);
+    const value =
+      sale.valueMoved == null
+        ? exactMovementValue(sale.totalCost, qty, toMoney(sale.costPrice))
+        : toMoney(sale.valueMoved);
     applyHistoricalMovement(inventoryMap, sale.stockItemId, qty, value);
   }
 

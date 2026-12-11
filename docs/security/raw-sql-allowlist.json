@@ -6783,7 +6783,7 @@
       "reason": "ALTER SEQUENCE options are catalog-rendered integers from the committed manifest and the sequence identity is %I-quoted; the live values are only compared. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "f1a78393964cc707d3b5",
+      "id": "b091276c6608424045c4",
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "kind": "assembled-sql-text",
       "context": "loadNativeMovements",
@@ -6801,7 +6801,7 @@
           "validation": "assertSqlAlias validates the fixed alias and column names come only from the constant list."
         }
       ],
-      "reason": "The changed query adds static latest_fx and manual_keys CTEs and a static audit JSON path. Its only interpolations are customerLinksBody(\"$1\") and noNonCustomerTarget(\"p\"), which use a literal placeholder and fixed alias/column list. Module-private readSql binds companyId and businessDate; no request data becomes SQL text."
+      "reason": "The changed query adds static latest_fx and manual_keys CTEs and a static audit JSON path, plus a static Zambia same-day cash branch in manual_keys that reads voucher_entries, ledger_accounts and audit_log through the bound $1/$2 only. Its only interpolations are customerLinksBody(\"$1\") and noNonCustomerTarget(\"p\"), which use a literal placeholder and fixed alias/column list. Module-private readSql binds companyId and businessDate; no request data becomes SQL text."
     },
     {
       "id": "84a682e41c419c84f97a",

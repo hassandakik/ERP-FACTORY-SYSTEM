@@ -73,8 +73,10 @@ export default function NetProfitDetails() {
   const refreshReport = () => {
     const comparisonQueries = {
       predicate: ({ queryKey: [url, company] }: { queryKey: readonly unknown[] }) =>
-        company === selectedCompany?.id && typeof url === "string" &&
-        (url.startsWith("/api/reports/net-profit-statement/indirect-expenses?") || url.startsWith("/api/sales-report/summary?")),
+        company === selectedCompany?.id &&
+        typeof url === "string" &&
+        (url.startsWith(`${API.reports.netProfitIndirectExpenses.path}?`) ||
+          url.startsWith(`${API.salesReport.summary.path}?`)),
     };
     queryClient.removeQueries({ ...comparisonQueries, type: "inactive" });
     void queryClient.invalidateQueries(comparisonQueries);
@@ -139,13 +141,16 @@ export default function NetProfitDetails() {
   };
   const reportedFx = differencePositionMoney(
     adjustedReport.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,
-    adjustedReport.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0,
+    adjustedReport.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0
   );
-  const zambiaAdjustments = selectedCompany?.id === 19 && selectedCompany.companyType === "erp" ? {
-    accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
-    postedSales: data.income.accounts.find(({ code }) => code === "SALES")?.value,
-    unrealizedFx: reportedFx,
-  } : undefined;
+  const zambiaAdjustments =
+    selectedCompany?.id === 19 && selectedCompany.companyType === "erp"
+      ? {
+          accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+          postedSales: data.income.accounts.find(({ code }) => code === "SALES")?.value,
+          unrealizedFx: reportedFx,
+        }
+      : undefined;
   const grandTotal = forUsTotal + onUsTotal;
   const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
   const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
@@ -153,28 +158,34 @@ export default function NetProfitDetails() {
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
   const beira = selectedCompany?.id === 7 && selectedCompany.companyType === "erp";
-  const showPositionComparison = showsErpPositionComparison(selectedCompany) ||
-    (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
+  const showPositionComparison =
+    showsErpPositionComparison(selectedCompany) || (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
   const historicalStockDate = "2026-09-14";
   // These rows document the completed Beira audit. They are not journal entries.
-  const historicalStockDifference = beira &&
-    (!fromDate || fromDate <= historicalStockDate) && (!toDate || toDate >= historicalStockDate)
-    ? 114.66
-    : 0;
-  const beiraAllTimeEvidence = beira && !fromDate && !toDate ? [
-    { label: "Offload allocation rounding · TLLU7562412", value: 0.09 },
-    { label: "Stock value difference · HS0173 and HS0085", value: 0.02 },
-    { label: "Sales cost field difference · six lines", value: -29.97 },
-  ] : [];
+  const historicalStockDifference =
+    beira && (!fromDate || fromDate <= historicalStockDate) && (!toDate || toDate >= historicalStockDate) ? 114.66 : 0;
+  const beiraAllTimeEvidence =
+    beira && !fromDate && !toDate
+      ? [
+          { label: "Offload allocation rounding · TLLU7562412", value: 0.09 },
+          { label: "Stock value difference · HS0173 and HS0085", value: 0.02 },
+          { label: "Sales cost field difference · six lines", value: -29.97 },
+        ]
+      : [];
 
   const stockAdjustmentTotal = beiraAllTimeEvidence.reduce(
     (total, entry) => differencePositionMoney(total, -entry.value),
-    differencePositionMoney(adjustment, -historicalStockDifference),
+    differencePositionMoney(adjustment, -historicalStockDifference)
   );
   const adjustmentMemo = (
-    <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
+    <div
+      className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+      data-testid="stock-adjustment-net-position"
+    >
       <span>Stock Adjustment</span>
-      <span className={`font-mono tabular-nums font-medium ${stockAdjustmentTotal < 0 ? "text-destructive" : "text-success-soft-foreground"}`}>
+      <span
+        className={`font-mono tabular-nums font-medium ${stockAdjustmentTotal < 0 ? "text-destructive" : "text-success-soft-foreground"}`}
+      >
         {formatAmount(Math.abs(stockAdjustmentTotal))}
       </span>
     </div>
@@ -293,12 +304,10 @@ export default function NetProfitDetails() {
         showBalanceCalculation={showPositionComparison}
       />
 
-      {roleReady && selectedCompany?.companyType === "erp" && (
-        showPositionComparison ? (
-          <details
-            className="space-y-2"
-            onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}
-          >
+      {roleReady &&
+        selectedCompany?.companyType === "erp" &&
+        (showPositionComparison ? (
+          <details className="space-y-2" onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}>
             <summary className="cursor-pointer text-sm font-medium">Reconcile profit to Net Position</summary>
             {showProfitComparison && (
               <ErpNetPositionSalesProfit
@@ -309,16 +318,22 @@ export default function NetProfitDetails() {
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
                   zambiaAdjustments,
-                  kinshasa: selectedCompany.id === 8 ? {
-                    accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
-                    salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
-                    postedSales: data.income.accounts.find(({ code }) => code === "SALES_REV")?.value ?? 0,
-                    exactCost: data.erpReconciliation?.salesInventoryCost,
-                  } : undefined,
-                  jnahIncome: selectedCompany.id === 17 ? {
-                    accessMoney: data.income.accounts.find(({ code }) => code === "ACCMON")?.value ?? 0,
-                    salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
-                  } : undefined,
+                  kinshasa:
+                    selectedCompany.id === 8
+                      ? {
+                          accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+                          salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+                          postedSales: data.income.accounts.find(({ code }) => code === "SALES_REV")?.value ?? 0,
+                          exactCost: data.erpReconciliation?.salesInventoryCost,
+                        }
+                      : undefined,
+                  jnahIncome:
+                    selectedCompany.id === 17
+                      ? {
+                          accessMoney: data.income.accounts.find(({ code }) => code === "ACCMON")?.value ?? 0,
+                          salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+                        }
+                      : undefined,
                   mali: selectedCompany.id === 9 ? { ledgerBasis: data.maliLedgerBasis } : undefined,
                   historicalStockDifference,
                   auditedStockDifferences: beiraAllTimeEvidence,
@@ -333,8 +348,7 @@ export default function NetProfitDetails() {
           </details>
         ) : (
           <ErpNetPositionSalesProfit companyId={selectedCompany.id} fromDate={fromDate} toDate={toDate} />
-        )
-      )}
+        ))}
 
       {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
 

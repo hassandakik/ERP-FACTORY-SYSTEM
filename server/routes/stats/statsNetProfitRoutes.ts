@@ -1,5 +1,5 @@
-import { readMaliNetPositionBasis } from "./readMaliNetPositionBasis";
-import { readBeiraNetPositionBasis } from "./readBeiraNetPositionBasis";
+import { readMaliNetPositionBasis } from "../../services/accounting/readMaliNetPositionBasis";
+import { readBeiraNetPositionBasis } from "../../services/accounting/readBeiraNetPositionBasis";
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
 import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";
@@ -140,7 +140,14 @@ export function registerStatsNetProfitRoutes(app: Express) {
         const rebuild = (accounts: NetPositionAccount[], breakdown: { name: string; value: number }[]) => {
           const sums = new Map<string, number>();
           for (const row of accounts) sums.set(row.category, plusMoney(sums.get(row.category) ?? 0, row.value));
-          breakdown.splice(0, breakdown.length, ...[...sums].filter(([,value]) => value !== 0).map(([name,value]) => ({ name, value: round2(value) })).sort((a,b) => b.value-a.value));
+          breakdown.splice(
+            0,
+            breakdown.length,
+            ...[...sums]
+              .filter(([, value]) => value !== 0)
+              .map(([name, value]) => ({ name, value: round2(value) }))
+              .sort((a, b) => b.value - a.value)
+          );
         };
         rebuild(forUsAccounts, forUsBreakdown);
         rebuild(onUsAccounts, onUsBreakdown);
@@ -154,9 +161,20 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // inventory adjustment to the balance sheet.
       const erpReconciliation =
         req.query.reconcile === "1" && companyRecord?.companyType === "erp"
-          ? { ...await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate,
-              companyAccounts.filter(acc => expenseCategory(acc.accountType, acc.subType) && !snp1.excludedFromExpenses.has(acc.id)).map(acc => acc.id)),
-              inventoryExcludedAnomalyValue: toDate ? inventoryExcludedAnomalyValue : undefined }
+          ? {
+              ...(await readErpNetPositionReconciliation(
+                companyId,
+                toDate || businessToday,
+                !ledgerStock,
+                !toDate,
+                companyAccounts
+                  .filter(
+                    (acc) => expenseCategory(acc.accountType, acc.subType) && !snp1.excludedFromExpenses.has(acc.id)
+                  )
+                  .map((acc) => acc.id)
+              )),
+              inventoryExcludedAnomalyValue: toDate ? inventoryExcludedAnomalyValue : undefined,
+            }
           : undefined;
 
       const stockAdjustmentNet =
@@ -233,12 +251,13 @@ export function registerStatsNetProfitRoutes(app: Express) {
             })
           : undefined;
 
-      const maliLedgerBasis = companyId === 9 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
-        ? await readMaliNetPositionBasis(companyId, toDate).catch((error: unknown) => {
-            logger.warn("Mali reconciliation inputs unavailable", { error });
-            return undefined;
-          })
-        : undefined;
+      const maliLedgerBasis =
+        companyId === 9 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
+          ? await readMaliNetPositionBasis(companyId, toDate).catch((error: unknown) => {
+              logger.warn("Mali reconciliation inputs unavailable", { error });
+              return undefined;
+            })
+          : undefined;
 
       const _result = {
         totalIncome: snp1.incomeTotal,

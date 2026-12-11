@@ -120,6 +120,12 @@ export const API = {
   stats: {
     netProfit: resource("/api/stats/net-profit"),
   },
+  reports: {
+    netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),
+  },
+  salesReport: {
+    summary: resource("/api/sales-report/summary"),
+  },
   factory: {
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),
