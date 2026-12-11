@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./StockInSalesReportComparison.tsx to keep that module under the source-size cap.
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -110,7 +111,8 @@ function initialPeriodValue(params: URLSearchParams): PeriodFilterValue {
 export function useStockInSalesReportComparisonState() {
   const params = useMemo(initialParams, []);
   const { selectedCompany } = useCompany();
-  const { formatAmount, selectedCurrency, convertToDisplay } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
+  const projection = useUsdReportProjection();
   const { formatDisplayDate } = useDateFormat();
 
   const [period, setPeriod] = useState<PeriodFilterValue>(() => initialPeriodValue(params));
@@ -183,13 +185,13 @@ export function useStockInSalesReportComparisonState() {
   const formatMetric = (key: MetricKey, kind: "qty" | "money" | "rate", value: number): string => {
     if (kind === "qty") return formatNumber(value, 3);
     if (kind === "money") return value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
-    if (selectedCurrency !== "USD") {
-      const converted = convertToDisplay(value);
-      if (Number.isFinite(converted)) {
+    if (projection.currencyCode !== "USD") {
+      const converted = projection.amount(value);
+      if (converted !== null) {
         const label =
-          selectedCurrency === "CFA"
+          projection.currencyCode === "CFA"
             ? `CFA ${formatNumber(Math.abs(converted), 2)}`
-            : formatMoneyDisplay(Math.abs(converted), { currency: selectedCurrency });
+            : formatMoneyDisplay(Math.abs(converted), { currency: projection.currencyCode });
         return `${value < 0 ? "-" : ""}${label}`;
       }
     }

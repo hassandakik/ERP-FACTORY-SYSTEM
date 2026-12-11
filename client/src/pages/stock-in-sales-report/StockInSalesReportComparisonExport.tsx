@@ -1,10 +1,10 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
 import {
   METRICS,
   useStockInSalesReportComparisonState,
   type ComparisonRow,
   type ItemComparisonRow,
-  type MetricKey,
 } from "./useStockInSalesReportComparisonState";
 
 type ComparisonState = ReturnType<typeof useStockInSalesReportComparisonState>;
@@ -12,7 +12,6 @@ type ComparisonState = ReturnType<typeof useStockInSalesReportComparisonState>;
 /** Excel export of the overall, period and item comparisons, with the values formatted as the tables show them. */
 export function StockInSalesReportComparisonExport({
   data,
-  formatMetric,
   formatPeriod,
   itemMetric,
   period,
@@ -32,10 +31,11 @@ export function StockInSalesReportComparisonExport({
   | "sideBLabel"
   | "summary"
 >) {
+  const projection = useUsdReportProjection();
   if (!data) return null;
-  /** The difference cell's text: a leading "+" on gains, as the table shows it. */
-  const signedMetric = (key: MetricKey, kind: "qty" | "money" | "rate", value: number) =>
-    (value > 0 ? "+" : "") + formatMetric(key, kind, value);
+  // Preserve numeric cells and identify the unit separately for mixed measures.
+  const numericMetric = (kind: "qty" | "money" | "rate", value: number) => kind === "qty" ? value : projection.amount(value);
+  const unit = (kind: "qty" | "money" | "rate") => kind === "qty" ? "Qty" : projection.currencyCode;
   return (
     <RowsExportMenu
       title="Stock and Sales Comparison"
@@ -48,17 +48,21 @@ export function StockInSalesReportComparisonExport({
       rows={METRICS}
       columns={[
         { header: "Metric", value: (metric) => metric.label },
+        { header: "Unit", value: (metric) => unit(metric.kind) },
         {
           header: sideALabel,
-          value: (metric) => formatMetric(metric.key, metric.kind, summary.sideA[metric.key]),
+          value: (metric) => numericMetric(metric.kind, summary.sideA[metric.key]),
+              type: "number",
         },
         {
           header: sideBLabel,
-          value: (metric) => formatMetric(metric.key, metric.kind, summary.sideB[metric.key]),
+          value: (metric) => numericMetric(metric.kind, summary.sideB[metric.key]),
+              type: "number",
         },
         {
           header: "Difference (A − B)",
-          value: (metric) => signedMetric(metric.key, metric.kind, summary.difference[metric.key]),
+          value: (metric) => numericMetric(metric.kind, summary.difference[metric.key]),
+              type: "number",
         },
       ]}
       extraSheets={[
@@ -68,17 +72,21 @@ export function StockInSalesReportComparisonExport({
           columns: [
             { header: "Period", value: ({ row }) => formatPeriod(row) },
             { header: "Metric", value: ({ metric }) => metric.label },
+            { header: "Unit", value: ({ metric }) => unit(metric.kind) },
             {
               header: sideALabel,
-              value: ({ row, metric }) => formatMetric(metric.key, metric.kind, row.sideA[metric.key]),
+              value: ({ row, metric }) => numericMetric(metric.kind, row.sideA[metric.key]),
+              type: "number",
             },
             {
               header: sideBLabel,
-              value: ({ row, metric }) => formatMetric(metric.key, metric.kind, row.sideB[metric.key]),
+              value: ({ row, metric }) => numericMetric(metric.kind, row.sideB[metric.key]),
+              type: "number",
             },
             {
               header: "Difference (A − B)",
-              value: ({ row, metric }) => signedMetric(metric.key, metric.kind, row.difference[metric.key]),
+              value: ({ row, metric }) => numericMetric(metric.kind, row.difference[metric.key]),
+              type: "number",
             },
           ],
         } satisfies RowsExportSheet<{ row: ComparisonRow; metric: (typeof METRICS)[number] }>,
@@ -90,17 +98,21 @@ export function StockInSalesReportComparisonExport({
             { header: "Item", value: (row) => row.stockItemName },
             { header: "Code", value: (row) => row.stockItemCode },
             { header: "Stock Group", value: (row) => row.stockGroupName },
+            { header: "Unit", value: () => unit(selectedItemMetric.kind) },
             {
               header: sideALabel,
-              value: (row) => formatMetric(itemMetric, selectedItemMetric.kind, row.sideA[itemMetric]),
+              value: (row) => numericMetric(selectedItemMetric.kind, row.sideA[itemMetric]),
+              type: "number",
             },
             {
               header: sideBLabel,
-              value: (row) => formatMetric(itemMetric, selectedItemMetric.kind, row.sideB[itemMetric]),
+              value: (row) => numericMetric(selectedItemMetric.kind, row.sideB[itemMetric]),
+              type: "number",
             },
             {
               header: "Difference (A − B)",
-              value: (row) => signedMetric(itemMetric, selectedItemMetric.kind, row.difference[itemMetric]),
+              value: (row) => numericMetric(selectedItemMetric.kind, row.difference[itemMetric]),
+              type: "number",
             },
           ],
         } satisfies RowsExportSheet<ItemComparisonRow>,

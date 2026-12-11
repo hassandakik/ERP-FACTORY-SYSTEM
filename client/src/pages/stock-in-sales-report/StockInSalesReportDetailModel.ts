@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./StockInSalesReportDetail.tsx: state, queries and handlers for StockInSalesReportDetail.
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { useMemo, useState } from "react";
@@ -31,7 +32,8 @@ export {
 
 export function useStockInSalesReportDetailModel() {
   const { selectedCompany } = useCompany();
-  const { formatAmount, selectedCurrency, convertToDisplay } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
+  const projection = useUsdReportProjection();
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
@@ -112,12 +114,12 @@ export function useStockInSalesReportDetailModel() {
   const roundedMoney = (value: number) =>
     value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
   const rate = (value: number) => {
-    const converted = convertToDisplay(value);
-    if (selectedCurrency !== "USD" && Number.isFinite(converted)) {
+    const converted = projection.amount(value);
+    if (projection.currencyCode !== "USD" && converted !== null) {
       // Preserve Mali's existing report-rate precision rather than changing
       // CFA presentation as a side effect of introducing ZMW.
-      if (selectedCurrency === "CFA") return `CFA ${formatNumber(converted, 2)}`;
-      return formatMoneyDisplay(converted, { currency: selectedCurrency });
+      if (projection.currencyCode === "CFA") return `CFA ${formatNumber(converted, 2)}`;
+      return formatMoneyDisplay(converted, { currency: projection.currencyCode });
     }
     return `$ ${formatNumber(value, 2)}`;
   };
@@ -150,18 +152,18 @@ export function useStockInSalesReportDetailModel() {
       const summaryRows: Array<{ metric: string; value: string | number }> = [
         { metric: "Period", value: periodLabel },
         { metric: "Opening Stock Qty", value: exportData.summary.openingStockQty },
-        { metric: "Opening Stock Value", value: exportData.summary.openingStockValue },
+        { metric: "Opening Stock Value", value: projection.amount(exportData.summary.openingStockValue) ?? "" },
         { metric: "Stock In Qty", value: exportData.summary.stockInQty },
-        { metric: "Stock In Value", value: exportData.summary.stockInValue },
+        { metric: "Stock In Value", value: projection.amount(exportData.summary.stockInValue) ?? "" },
         { metric: "Stock Adjustments Net Qty", value: exportData.summary.stockAdjustmentQty },
         { metric: "Total Available Qty", value: exportData.summary.totalAvailableQty },
         { metric: "Stock Out Qty", value: exportData.summary.stockOutQty },
         { metric: "Closing Stock Qty", value: exportData.summary.closingStockQty },
-        { metric: "Closing Stock Value", value: exportData.summary.closingStockValue },
-        { metric: "Total Sales", value: exportData.summary.totalSales },
-        { metric: "Cost of Sales", value: exportData.summary.costOfSales },
-        { metric: "Gross Profit", value: exportData.summary.costProfit },
-        { metric: "Average Profit / Bale", value: exportData.summary.avgProfitPerBale },
+        { metric: "Closing Stock Value", value: projection.amount(exportData.summary.closingStockValue) ?? "" },
+        { metric: "Total Sales", value: projection.amount(exportData.summary.totalSales) ?? "" },
+        { metric: "Cost of Sales", value: projection.amount(exportData.summary.costOfSales) ?? "" },
+        { metric: "Gross Profit", value: projection.amount(exportData.summary.costProfit) ?? "" },
+        { metric: "Average Profit / Bale", value: projection.amount(exportData.summary.avgProfitPerBale) ?? "" },
       ];
       const stockInRows = stockIn.map((row) => ({
         Dates: row.dates.join(", "),
@@ -169,8 +171,8 @@ export function useStockInSalesReportDetailModel() {
         Locations: row.locations.map((entry) => entry.name + " (" + formatNumber(entry.quantity, 0) + ")").join(", "),
         Item: row.stockItemName,
         Qty: row.quantity,
-        "Avg Rate": row.avgRate,
-        Value: row.totalValue,
+        "Avg Rate": projection.amount(row.avgRate),
+        Value: projection.amount(row.totalValue),
       }));
       const adjustmentRows = adjustments.map((row) => ({
         Date: row.activityDate,
@@ -180,18 +182,18 @@ export function useStockInSalesReportDetailModel() {
         Location: row.locationName,
         Item: row.stockItemName,
         Qty: row.quantity,
-        Rate: row.unitRate,
-        Value: row.totalValue,
+        Rate: projection.amount(row.unitRate),
+        Value: projection.amount(row.totalValue),
       }));
       const salesRows = sales.map((row) => ({
         Date: row.activityDate,
         Locations: row.locations.map((entry) => entry.name + " (" + formatNumber(entry.quantity, 0) + ")").join(", "),
         Item: row.stockItemName,
         Qty: row.quantity,
-        "Avg Rate": row.avgRate,
-        Value: row.totalValue,
-        "Profit / Bale": row.profitPerBale,
-        "Total Profit": row.totalProfit,
+        "Avg Rate": projection.amount(row.avgRate),
+        Value: projection.amount(row.totalValue),
+        "Profit / Bale": projection.amount(row.profitPerBale),
+        "Total Profit": projection.amount(row.totalProfit),
       }));
       const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
       const money = {
@@ -206,10 +208,11 @@ export function useStockInSalesReportDetailModel() {
       await exportOperationalWorkbook({
         title: "Stock Flow Details",
         companyName: selectedCompany?.name,
-        currencyCode: "USD",
+        currencyCode: projection.currencyCode,
         fileName: "stock-flow-detail-" + (safeLabel || format(new Date(), "yyyy-MM-dd")) + ".xlsx",
         filters: [
           { label: "Period", value: periodLabel },
+          { label: "Monetary display currency", value: projection.currencyCode },
           { label: "Locations", value: locationIds || "All" },
           { label: "Stock groups", value: stockGroupIds || "All" },
           { label: "Search", value: search || "All" },
