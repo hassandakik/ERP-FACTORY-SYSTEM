@@ -109,15 +109,13 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
 
         const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
         const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
-        if (order.proformaIdUsed) {
+        if (order.proformaIdUsed && !ignoreProforma) {
           const capacity = await getProformaCapacitySnapshot(tx, {
             companyId,
             proformaId: order.proformaIdUsed,
             currentOrderId: orderId,
           });
-          if (!capacity) return { kind: "notFound" as const };
-          const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
-          if (!decision.allowed && !(ignoreProforma && decision.reason === "not_in_proforma")) {
+          if (!capacity || !evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading").allowed) {
             return { kind: "notFound" as const };
           }
         }

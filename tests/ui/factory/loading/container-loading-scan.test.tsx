@@ -107,29 +107,21 @@ describe("Container loading scanner", () => {
     await waitFor(() => expect(screen.queryByText("SCANNED")).toBeNull(), { timeout: 2000 });
   });
 
-  it("requires explicit confirmation of an item the proforma did not request", async () => {
+  it("asks for a second scan of an item the proforma did not request", async () => {
     let attempts = 0;
     const page = openScanner({
       api: (api) =>
         api.post(BALES, () => {
           attempts += 1;
-          return attempts <= 2 ? respond(400, { message: "Not in proforma", notInProforma: true }) : order;
+          return attempts === 1 ? respond(400, { message: "Not in proforma", notInProforma: true }) : order;
         }),
     });
     await scan(page, "REF-X");
     expect(await screen.findByText("ITEM NOT REQUESTED")).toBeInTheDocument();
-    expect(screen.getByText("Confirm the override in the scan controls")).toBeInTheDocument();
+    expect(screen.getByText("Scan again to bypass")).toBeInTheDocument();
     await scan(page, "REF-X");
     await waitFor(() =>
       expect(page.sent("POST", BALES)).toEqual([
-        { scanCode: "REF-X", locationId: 11 },
-        { scanCode: "REF-X", locationId: 11 },
-      ])
-    );
-    await page.user.click(await screen.findByTestId("button-confirm-loading-bypass"));
-    await waitFor(() =>
-      expect(page.sent("POST", BALES)).toEqual([
-        { scanCode: "REF-X", locationId: 11 },
         { scanCode: "REF-X", locationId: 11 },
         { scanCode: "REF-X", locationId: 11, allowBypassProforma: true },
       ])

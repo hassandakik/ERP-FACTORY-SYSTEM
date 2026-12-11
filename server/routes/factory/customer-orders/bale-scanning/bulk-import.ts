@@ -153,14 +153,14 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             );
 
             const capacity =
-              order.proformaIdUsed
+              order.proformaIdUsed && !ignoreProforma
                 ? await getProformaCapacitySnapshot(tx, {
                     companyId,
                     proformaId: order.proformaIdUsed,
                     currentOrderId: orderId,
                   })
                 : null;
-            if (order.proformaIdUsed && !capacity) return [];
+            if (order.proformaIdUsed && !ignoreProforma && !capacity) return [];
             const pendingByArticle = new Map<string, number>();
 
             const addedIds: number[] = [];
@@ -199,7 +199,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
                   proposedForThisArticle,
                   "per_loading"
                 );
-                if (!decision.allowed && !(ignoreProforma && decision.reason === "not_in_proforma")) continue;
+                if (!decision.allowed) continue;
                 pendingByArticle.set(normalized, proposedForThisArticle);
               }
 

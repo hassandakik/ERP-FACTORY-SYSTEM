@@ -161,15 +161,14 @@ export function useFactoryContainerLoadingScanMutations({
     },
     onError: (error: Error, variables: AddLoadingBaleInput) => {
       const handledGlobally = (error as { _handledGlobally?: boolean })?._handledGlobally === true;
-      // Rejections offer an explicit confirmation button. Repeated scanner
-      // reads must never confirm a bypass.
+      // Arm only the rejected code; a fresh second scan is required.
       if ((error as unknown as Error & { overloaded: unknown }).overloaded) {
         setPendingBypassOverloadRef(variables.scanCode);
         setPendingBypassBaleRef(null);
         setCameraScanFeedback({
           type: "warn",
           referenceNumber: variables.scanCode,
-          message: translateCameraScanMessage("loadingOverloadConfirm", language),
+          message: translateCameraScanMessage("overload", language),
         });
         setScanFlash("error");
         playScanBeep(SCAN_OVERLOAD_TONE.frequency, SCAN_OVERLOAD_TONE.durationMs);
@@ -183,7 +182,7 @@ export function useFactoryContainerLoadingScanMutations({
         setCameraScanFeedback({
           type: "warn",
           referenceNumber: variables.scanCode,
-          message: translateCameraScanMessage("loadingNotRequestedConfirm", language),
+          message: translateCameraScanMessage("notRequested", language),
         });
         setScanFlash("error");
         playScanBeep(SCAN_NOT_IN_PROFORMA_TONE.frequency, SCAN_NOT_IN_PROFORMA_TONE.durationMs);

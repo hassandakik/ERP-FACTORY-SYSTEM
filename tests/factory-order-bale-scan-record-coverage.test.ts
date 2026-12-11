@@ -183,12 +183,11 @@ describe("order bale scan, locked step", () => {
         confirmationRequired: true,
         confirmationType: "overload",
         capacity: { consumedQty: 1, requestedQty: 1 },
-        message: "Quantity exceeded (1/1). Confirm the override to add this bale.",
+        message: "Quantity exceeded (1/1). Scan again to bypass.",
       });
-      const ignored = await scan(w, orderId, `${w.tag}-A2`, { allowBypassProforma: true });
-      expect(ignored.status).toBe(400);
-      expect(ignored.body).toMatchObject({ confirmationType: "overload", overloaded: true });
       expect((await scan(w, orderId, `${w.tag}-A2`, { allowBypassOverload: true })).status).toBe(200);
+      await inStock(w, `${w.tag}-A3`);
+      expect((await scan(w, orderId, `${w.tag}-A3`, { allowBypassProforma: true })).status).toBe(200);
 
       const offProforma = await scan(w, orderId, `${w.tag}-X`);
       expect(offProforma.body).toMatchObject({ confirmationType: "not_in_proforma", notInProforma: true });
