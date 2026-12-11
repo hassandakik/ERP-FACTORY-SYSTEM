@@ -83,6 +83,24 @@ describe("read microcache coordinator", () => {
     });
   });
 
+  it("releases its LISTEN client on stop so the pool can close at shutdown", async () => {
+    const client = makeClient();
+    mocks.connect.mockResolvedValue(client);
+    const onExternalInvalidation = vi.fn();
+
+    const coordinator = startReadMicrocacheCoordinator(onExternalInvalidation);
+    await vi.waitFor(() => expect(coordinator.isReady()).toBe(true));
+
+    await coordinator.stop();
+
+    expect(coordinator.isReady()).toBe(false);
+    expect(client.release).toHaveBeenCalledWith(true);
+    // A disconnect after stop neither reconnects nor clears the cache again.
+    client.emit("end");
+    expect(mocks.connect).toHaveBeenCalledTimes(1);
+    expect(onExternalInvalidation).not.toHaveBeenCalled();
+  });
+
   it("publishes a versioned scoped payload and ignores its own echo", async () => {
     const client = makeClient();
     mocks.connect.mockResolvedValue(client);
