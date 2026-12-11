@@ -30,6 +30,7 @@ export interface LocationSales {
   totalSales: number;
   totalTransactions: number;
   totalQuantity: number;
+  nativeSales?: Partial<Record<"ZMW" | "CFA", { amount: string; usdCovered: string }>>;
 }
 
 export interface FactorySalesByCustomer {

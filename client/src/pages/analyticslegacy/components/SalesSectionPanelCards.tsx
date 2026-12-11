@@ -9,6 +9,8 @@ import { ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { useSalesSectionPanelState } from "./useSalesSectionPanelState";
 import { EmptyState } from "@/components/ui/page-state";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatLocationSalesTotal } from "../locationSalesDisplay";
 
 export function FactoryPosSalesCard({
   factoryPosSummary,
@@ -117,7 +119,6 @@ export function FactoryPosSalesCard({
 }
 
 export function SalesByLocationCard({
-  formatAmount,
   rangeEnd,
   rangeStart,
   salesData,
@@ -140,6 +141,7 @@ export function SalesByLocationCard({
   | "setSelectedLocationForDetails"
   | "setSelectedPeriod"
 >) {
+  const currency = useCurrencyContext();
   return (
     <Card className="p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -198,7 +200,7 @@ export function SalesByLocationCard({
                     <TableRow key={location.locationId}>
                       <TableCell className="font-medium">{location.locationName}</TableCell>
                       <TableCell className="text-end font-mono">{formatNumber(location.totalQuantity ?? 0)}</TableCell>
-                      <TableCell className="text-end font-mono">{formatAmount(location.totalSales)}</TableCell>
+                      <TableCell className="text-end font-mono">{formatLocationSalesTotal([location], currency)}</TableCell>
                       <TableCell className="text-end">{location.totalTransactions}</TableCell>
                       <TableCell className="text-end">
                         <Button
@@ -219,7 +221,7 @@ export function SalesByLocationCard({
                     {formatNumber(salesData.reduce((s, l) => s + (l.totalQuantity ?? 0), 0))}
                   </TableCell>
                   <TableCell className="text-end font-mono">
-                    {formatAmount(salesData.reduce((s, l) => s + l.totalSales, 0))}
+                    {formatLocationSalesTotal(salesData, currency)}
                   </TableCell>
                   <TableCell className="text-end">{salesData.reduce((s, l) => s + l.totalTransactions, 0)}</TableCell>
                   <TableCell />
@@ -247,7 +249,7 @@ export function SalesByLocationCard({
                         <span className="font-mono text-foreground">{formatNumber(location.totalQuantity ?? 0)}</span>
                       </span>
                       <span className="text-muted-foreground">
-                        Sales: <span className="font-mono text-foreground">{formatAmount(location.totalSales)}</span>
+                        Sales: <span className="font-mono text-foreground">{formatLocationSalesTotal([location], currency)}</span>
                       </span>
                       <span className="text-muted-foreground text-end">
                         Txns: <span className="text-foreground">{location.totalTransactions}</span>
@@ -270,7 +272,7 @@ export function SalesByLocationCard({
                   <span className="text-muted-foreground">
                     Sales:{" "}
                     <span className="font-mono text-foreground font-semibold">
-                      {formatAmount(salesData.reduce((s, l) => s + l.totalSales, 0))}
+                      {formatLocationSalesTotal(salesData, currency)}
                     </span>
                   </span>
                   <span className="text-muted-foreground text-end">

@@ -13,6 +13,7 @@ import { logAudit } from "./helpers/_helpers";
 import { requireAuth, requireNonPOS, checkPOSLocation } from "../auth";
 import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
+import { loadFinancialSalesLocationNativeTotals } from "./financialSalesLocationNativeTotals";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";
@@ -205,7 +206,11 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         }
       }
 
-      res.json(Array.from(salesByLocation.values()));
+      const nativeByLocation = await loadFinancialSalesLocationNativeTotals(conditions);
+      res.json(Array.from(salesByLocation.values()).map((row) => {
+        const nativeSales = nativeByLocation.get(row.locationId);
+        return nativeSales ? { ...row, nativeSales } : row;
+      }));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
