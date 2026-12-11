@@ -105,7 +105,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
   const beiraSubtotal = beiraRows.reduce((sum, row) => differencePositionMoney(sum, -row.value), 0);
   const beiraSubtotalLabel = fromDate
     ? "Change from opening balances, clearing and stock valuation"
-    : "Opening balances, clearing and stock valuation";
+    : "Opening Balance Net Position";
   const zambiaRows = zambiaAdjustments ? [
     { label: "Access Cash (indirect income)", value: zambiaAdjustments.accessCash },
     { label: "Unrealized FX gain or loss", value: zambiaAdjustments.unrealizedFx },
