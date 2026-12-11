@@ -136,3 +136,29 @@ export const employeeBonuses = pgTable(
     employeeIdx: index("employee_bonuses_employee_idx").on(t.employeeId),
   })
 );
+
+/** Permanent source of each salary-advance deduction (migration 0078):
+ * a paid payroll run item, a manual deduction or a dated correction. */
+export const salaryAdvanceDeductionSources = pgTable(
+  "salary_advance_deduction_sources",
+  {
+    deductionId: integer("deduction_id")
+      .primaryKey()
+      .references(() => salaryAdvanceDeductions.id, { onDelete: "cascade" }),
+    companyId: integer("company_id").notNull(),
+    employeeId: integer("employee_id").notNull(),
+    sourceKind: text("source_kind").notNull(),
+    payrollRunId: integer("payroll_run_id"),
+    payrollRunItemId: integer("payroll_run_item_id"),
+    correctionRevision: integer("correction_revision"),
+    correctsDeductionId: integer("corrects_deduction_id"),
+    evidence: text("evidence").notNull(),
+    linkedBy: text("linked_by").notNull(),
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    runIdx: index("salary_advance_deduction_sources_run_idx").on(t.companyId, t.payrollRunId, t.employeeId),
+  })
+);
+export type SalaryAdvanceDeductionSource = typeof salaryAdvanceDeductionSources.$inferSelect;

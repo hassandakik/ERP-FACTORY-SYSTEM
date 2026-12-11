@@ -21,6 +21,8 @@ const zeros = {
   salesRevenue: 0,
   salesCost: 0,
   salesInventoryCost: 0,
+  containerCostCorrectionEffect: 0,
+  advanceDeductionEffect: 0,
   capitalizedReceiptCharges: 0,
   linkedReceiptValuationDifference: 0,
   stockMixingAdjustment: 0,

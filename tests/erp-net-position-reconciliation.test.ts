@@ -29,13 +29,19 @@ describe("ERP Net Position operating reconciliation", () => {
       salesCostBasisDifference: 0,
       receiptValuationDifference: 0,
       inventoryExclusionEffect: 0,
+      containerCostCorrectionEffect: 0,
+      advanceDeductionEffect: 0,
       otherIncome: 2.01,
       otherBalanceSheetMovements: -1150.35,
       mixingPostingDifference: 0.01,
     });
     expect(jnahReport).toEqual(before);
-    expect(Math.round((result.operatingResult + jnah.stockMixingAdjustment + result.otherIncome +
-      result.otherBalanceSheetMovements) * 100) / 100).toBe(jnahReport.netPosition);
+    expect(
+      Math.round(
+        (result.operatingResult + jnah.stockMixingAdjustment + result.otherIncome + result.otherBalanceSheetMovements) *
+          100
+      ) / 100
+    ).toBe(jnahReport.netPosition);
   });
 
   it("supports gains, consumption, edits, and cancellations without a hard-coded adjustment", () => {
@@ -43,13 +49,22 @@ describe("ERP Net Position operating reconciliation", () => {
     const result = calculateErpOperatingBridge(revised, { ...jnahReport, netPosition: -9522.79 });
     expect(result.mixingPostingDifference).toBe(0);
     expect(result.otherBalanceSheetMovements).toBe(-1150.35);
-    expect(calculateErpOperatingBridge({ ...revised, stockMixingAdjustment: 0, postedMixingAdjustment: 0 },
-      { ...jnahReport, netPosition: -9677.79 }).otherBalanceSheetMovements).toBe(-1150.35);
+    expect(
+      calculateErpOperatingBridge(
+        { ...revised, stockMixingAdjustment: 0, postedMixingAdjustment: 0 },
+        { ...jnahReport, netPosition: -9677.79 }
+      ).otherBalanceSheetMovements
+    ).toBe(-1150.35);
   });
 
   it("reconciles the source-backed settlement expense and inventory valuation without changing Net Position", () => {
     const result = calculateErpOperatingBridge(
-      { ...jnah, offloadedUnpostedPurchaseCount: 0, inventoryCostBasisDifference: -17.85, inventoryQuantityMismatchCount: 0 },
+      {
+        ...jnah,
+        offloadedUnpostedPurchaseCount: 0,
+        inventoryCostBasisDifference: -17.85,
+        inventoryQuantityMismatchCount: 0,
+      },
       { ...jnahReport, expensesTotal: 26929.01 }
     );
     expect(result.operatingResult).toBe(-9661.95);
@@ -60,20 +75,23 @@ describe("ERP Net Position operating reconciliation", () => {
     const pending = {
       ...jnah,
       inventoryCostBasisDifference: -17.85,
-      unpostedSupplierOpeningDifference: -1132.50,
+      unpostedSupplierOpeningDifference: -1132.5,
     };
     const before = calculateErpOperatingBridge(pending, jnahReport);
     expect(before.operatingResult).toBe(-8529.45);
     expect(before.otherBalanceSheetMovements).toBe(0);
     const posted = calculateErpOperatingBridge(
       { ...pending, unpostedSupplierOpeningDifference: null, offloadedUnpostedPurchaseCount: 0 },
-      { ...jnahReport, expensesTotal: 26929.01 },
+      { ...jnahReport, expensesTotal: 26929.01 }
     );
     expect(posted.otherBalanceSheetMovements).toBe(0);
-    expect(calculateErpOperatingBridge(pending, { ...jnahReport, netPosition: -10116.44 })
-      .otherBalanceSheetMovements).toBe(50);
-    expect(calculateErpOperatingBridge({ ...pending, unpostedSupplierOpeningDifference: null }, jnahReport)
-      .otherBalanceSheetMovements).toBe(-1132.50);
+    expect(
+      calculateErpOperatingBridge(pending, { ...jnahReport, netPosition: -10116.44 }).otherBalanceSheetMovements
+    ).toBe(50);
+    expect(
+      calculateErpOperatingBridge({ ...pending, unpostedSupplierOpeningDifference: null }, jnahReport)
+        .otherBalanceSheetMovements
+    ).toBe(-1132.5);
   });
 
   it("takes the difference between dated snapshots and does not repeat cumulative mixing", () => {

@@ -7445,6 +7445,166 @@
     "fr": "Montant exact de fret invalide"
   },
   {
+    "en": "Reason for locking or reopening",
+    "ar": "سبب القفل أو إعادة الفتح",
+    "fr": "Motif du verrouillage ou de la réouverture"
+  },
+  {
+    "en": "Management accounting lock (no fiscal journal)",
+    "ar": "قفل المحاسبة الإدارية (بدون قيد إقفال مالي)",
+    "fr": "Verrouillage de la comptabilité de gestion (sans écriture de clôture fiscale)"
+  },
+  {
+    "en": "Management lock unavailable. Refresh before changing it.",
+    "ar": "القفل الإداري غير متاح. قم بالتحديث قبل تغييره.",
+    "fr": "Verrouillage de gestion indisponible. Actualisez avant de le modifier."
+  },
+  {
+    "en": "Lock through date",
+    "ar": "القفل حتى تاريخ",
+    "fr": "Verrouiller jusqu’à la date"
+  },
+  {
+    "en": "Lock period",
+    "ar": "قفل الفترة",
+    "fr": "Verrouiller la période"
+  },
+  {
+    "en": "Reopen lock",
+    "ar": "إعادة فتح القفل",
+    "fr": "Rouvrir le verrouillage"
+  },
+  {
+    "en": "No fiscal closing journal was posted.",
+    "ar": "لم يتم ترحيل أي قيد إقفال مالي.",
+    "fr": "Aucune écriture de clôture fiscale n’a été comptabilisée."
+  },
+  {
+    "en": "Management lock failed",
+    "ar": "فشل القفل الإداري",
+    "fr": "Échec du verrouillage de gestion"
+  },
+  {
+    "en": "Lock this date and all earlier financial postings? No voucher will be created.",
+    "ar": "قفل هذا التاريخ وجميع الترحيلات المالية السابقة؟ لن يتم إنشاء أي سند.",
+    "fr": "Verrouiller cette date et toutes les écritures financières antérieures ? Aucune pièce ne sera créée."
+  },
+  {
+    "en": "Reopen the management lock? Prior corrections remain immutable.",
+    "ar": "إعادة فتح القفل الإداري؟ تبقى التصحيحات السابقة غير قابلة للتعديل.",
+    "fr": "Rouvrir le verrouillage de gestion ? Les corrections antérieures restent immuables."
+  },
+  {
+    "en": "Correct closed payroll",
+    "ar": "تصحيح رواتب مغلقة",
+    "fr": "Corriger une paie clôturée"
+  },
+  {
+    "en": "Correction failed",
+    "ar": "فشل التصحيح",
+    "fr": "Échec de la correction"
+  },
+  {
+    "en": "Original account #${originalFunding}",
+    "ar": "الحساب الأصلي رقم {{0}}",
+    "fr": "Compte d’origine n° {{0}}"
+  },
+  {
+    "en": "Post correction",
+    "ar": "ترحيل التصحيح",
+    "fr": "Comptabiliser la correction"
+  },
+  {
+    "en": "Post the reviewed salary payment difference in the current period?",
+    "ar": "ترحيل فرق دفعة الراتب المراجَع في الفترة الحالية؟",
+    "fr": "Comptabiliser l’écart de paiement de salaire vérifié dans la période en cours ?"
+  },
+  {
+    "en": "Dated Container Cost Corrections",
+    "ar": "تصحيحات تكلفة الحاويات المؤرخة",
+    "fr": "Corrections datées du coût des conteneurs"
+  },
+  {
+    "en": "Salary Advances Recovered Through Deductions",
+    "ar": "سلف الرواتب المستردة عبر الاستقطاعات",
+    "fr": "Avances sur salaire récupérées par retenues"
+  },
+  {
+    "en": "Correct locked landed cost",
+    "ar": "تصحيح تكلفة الوصول المقفلة",
+    "fr": "Corriger un coût de revient verrouillé"
+  },
+  {
+    "en": "Cost correction failed",
+    "ar": "فشل تصحيح التكلفة",
+    "fr": "Échec de la correction du coût"
+  },
+  {
+    "en": "Post this landed cost correction in the current period?",
+    "ar": "ترحيل تصحيح تكلفة الوصول هذا في الفترة الحالية؟",
+    "fr": "Comptabiliser cette correction du coût de revient dans la période en cours ?"
+  },
+  {
+    "en": "${c.number} — USD ${c.amount}",
+    "ar": "{{0}} — دولار أمريكي {{1}}",
+    "fr": "{{0}} — USD {{1}}"
+  },
+  {
+    "en": "Closed-period correction saved",
+    "ar": "تم حفظ تصحيح الفترة المغلقة",
+    "fr": "Correction de période clôturée enregistrée"
+  },
+  {
+    "en": "Post correction in the current period",
+    "ar": "ترحيل التصحيح في الفترة الحالية",
+    "fr": "Comptabiliser la correction dans la période en cours"
+  },
+  {
+    "en": "Choose only the dated cost correction.",
+    "ar": "اختر تصحيح التكلفة المؤرخ فقط.",
+    "fr": "Choisissez uniquement la correction de coût datée."
+  },
+  {
+    "en": "Use Correct closed payroll; the original payment and deductions must remain intact.",
+    "ar": "استخدم تصحيح الرواتب المغلقة؛ يجب أن تبقى الدفعة الأصلية والاستقطاعات كما هي.",
+    "fr": "Utilisez Corriger une paie clôturée ; le paiement et les retenues d’origine doivent rester intacts."
+  },
+  {
+    "en": "Not authorized to manage this accounting period",
+    "ar": "غير مصرح لك بإدارة هذه الفترة المحاسبية",
+    "fr": "Non autorisé à gérer cette période comptable"
+  },
+  {
+    "en": "Correction posted in the current period; original retained.",
+    "ar": "تم ترحيل التصحيح في الفترة الحالية؛ وتم الاحتفاظ بالأصل.",
+    "fr": "Correction comptabilisée dans la période en cours ; l’original est conservé."
+  },
+  {
+    "en": "Landed cost correction —",
+    "ar": "تصحيح تكلفة الوصول —",
+    "fr": "Correction du coût de revient —"
+  },
+  {
+    "en": "Payroll correction #",
+    "ar": "تصحيح الرواتب رقم",
+    "fr": "Correction de paie n°"
+  },
+  {
+    "en": "Requested state already recorded; no duplicate correction posted.",
+    "ar": "الحالة المطلوبة مسجلة بالفعل؛ لم يتم ترحيل تصحيح مكرر.",
+    "fr": "État demandé déjà enregistré ; aucune correction en double n’a été comptabilisée."
+  },
+  {
+    "en": "Correction posted on",
+    "ar": "تم ترحيل التصحيح في",
+    "fr": "Correction comptabilisée le"
+  },
+  {
+    "en": "Closed-period corrections require the online ERP.",
+    "ar": "تتطلب تصحيحات الفترات المغلقة نظام ERP متصلًا بالإنترنت.",
+    "fr": "Les corrections de période clôturée nécessitent l’ERP en ligne."
+  },
+  {
     "en": "How profit connects to Net Position",
     "ar": "كيف يرتبط الربح بصافي المركز",
     "fr": "Lien entre le bénéfice et la position nette"

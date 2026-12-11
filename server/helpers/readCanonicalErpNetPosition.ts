@@ -24,7 +24,9 @@ export interface CanonicalErpPosition {
  * including live cash/bank FX translation. Caller supplies authorized scope. */
 export async function readCanonicalErpNetPosition(
   companyId: number,
-  asOf: string | null
+  asOf: string | null,
+  includeReconciliation = false,
+  baselineOpening = false
 ): Promise<CanonicalErpPosition> {
   let status = 200;
   let payload: unknown;
@@ -32,7 +34,12 @@ export async function readCanonicalErpNetPosition(
     method: "GET",
     path: "/api/stats/net-profit",
     session: { currentCompanyId: companyId },
-    query: { stockAdjustments: "1", ...(asOf ? { toDate: asOf } : {}) },
+    query: {
+      stockAdjustments: "1",
+      ...(includeReconciliation ? { reconcile: "1" } : {}),
+      ...(baselineOpening ? { baselineOpening: "1" } : {}),
+      ...(asOf ? { toDate: asOf } : {}),
+    },
   };
   const response: NetProfitResponse = {
     status(code) {
@@ -53,18 +60,21 @@ export async function readCanonicalErpNetPosition(
       runNetProfitPipeline(request, response)
     );
   const report = payload as CanonicalErpPosition | undefined;
-  if (
-    status >= 400 ||
-    !report ||
-    !Array.isArray(report.forUs?.accounts) ||
-    !Array.isArray(report.onUs?.accounts) ||
-    !Number.isFinite(report.forUs.total) ||
-    !Number.isFinite(report.onUs.total) ||
-    !Number.isFinite(report.netPosition)
-  ) {
+  if (status >= 400 || !isCompleteCanonicalPosition(report)) {
     throw new Error("Canonical ERP Net Position could not be calculated");
   }
   return report;
+}
+
+function isCompleteCanonicalPosition(report: CanonicalErpPosition | undefined): report is CanonicalErpPosition {
+  return (
+    !!report &&
+    Array.isArray(report.forUs?.accounts) &&
+    Array.isArray(report.onUs?.accounts) &&
+    Number.isFinite(report.forUs.total) &&
+    Number.isFinite(report.onUs.total) &&
+    Number.isFinite(report.netPosition)
+  );
 }
 
 export async function readCanonicalErpPositionPeriod(
@@ -76,7 +86,7 @@ export async function readCanonicalErpPositionPeriod(
   if (fromDate && (!toDate || fromDate > toDate)) throw new Error("Invalid Net Position period");
   const closing = await readCanonicalErpNetPosition(companyId, toDate);
   if (!fromDate) return closing;
-  const opening = await readCanonicalErpNetPosition(companyId, precedingPositionDay(fromDate));
+  const opening = await readCanonicalErpNetPosition(companyId, precedingPositionDay(fromDate), false, true);
   const forUs = {
     total: differencePositionMoney(closing.forUs.total, opening.forUs.total),
     accounts: differencePositionAccounts(closing.forUs.accounts, opening.forUs.accounts),

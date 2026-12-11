@@ -1,3 +1,4 @@
+import { ClosedOffloadCostCorrection } from "./ClosedOffloadCostCorrection";
 import { LinkedReceiptCorrectionControls } from "../LinkedReceiptCorrectionControls";
 import { offloadItemDisplayName } from "@shared/offloadItemSort";
 import { ArrowLeft } from "lucide-react";
@@ -10,6 +11,7 @@ import { OffloadDetailSuspendToggle } from "./OffloadDetailSuspendToggle";
 import { useOffloadDetailData } from "./useOffloadDetailData";
 import { useOffloadDetailTotals } from "./useOffloadDetailTotals";
 import { OffloadDetailItemsAndCharges } from "./OffloadDetailItemsAndCharges";
+import { OffloadDetailReceiptNotes } from "./OffloadDetailReceiptNotes";
 
 export default function OffloadDetail() {
   const offloadDetailData = useOffloadDetailData();
@@ -51,12 +53,11 @@ export default function OffloadDetail() {
         backButtonTestId="button-back-offload"
         meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
       >
-        {offload && !offload.linkedReceipt && recordChanges.allowed && (
+        {offload && recordChanges.allowed && <ClosedOffloadCostCorrection offload={offload} />}
+        {offload && !offload.linkedReceipt && !offload.managementCostCorrection && recordChanges.allowed && (
           <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
         )}
-        {offload?.linkedReceipt && recordChanges.allowed && (
-          <LinkedReceiptCorrectionControls offload={offload} />
-        )}
+        {offload?.linkedReceipt && recordChanges.allowed && <LinkedReceiptCorrectionControls offload={offload} />}
         <RowsExportMenu
           title={`Offload ${offload?.containerNumber ?? ""} Stock Items`}
           sheetName="Stock Items"
@@ -97,17 +98,7 @@ export default function OffloadDetail() {
         </div>
       ) : offload ? (
         <>
-          {offload.linkedReceipt && (
-            <p className="text-sm text-muted-foreground">
-              {offload.optional
-                ? (offload.linkedReceiptHold
-                  ? "This linked receipt is suspended (on hold). Its container is back in Tracking and its local charges are optional; stock is unchanged."
-                  : "This linked receipt is suspended. Its container is back in Tracking.")
-                : (offload.linkedReceiptCorrectionAvailable || offload.linkedReceiptHoldAvailable)
-                  ? "Linked goods receipt. Corrections keep the original posting in its audit history."
-                  : "Linked goods receipt. Suspend and date correction are not active yet."}
-            </p>
-          )}
+          <OffloadDetailReceiptNotes offload={offload} />
           <OffloadDetailItemsAndCharges
             offload={offload}
             copy={copy}
