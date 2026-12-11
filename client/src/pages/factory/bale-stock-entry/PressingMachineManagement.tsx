@@ -188,7 +188,7 @@ export default function PressingMachineManagement({ active }: { active: boolean 
       )}
 
       {canScan && (
-        <div className="space-y-3 rounded-2xl border border-border/70 bg-gradient-to-br from-card via-card to-sky-500/[0.045] p-3 shadow-[0_14px_38px_-28px_hsl(var(--factory-hue)_89%_48%_/_0.55)] sm:p-4">
+        <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-3 shadow-[0_14px_38px_-28px_hsl(var(--factory-hue)_89%_48%_/_0.55)] sm:p-4">
           <PressingMachineScanControls
             fullControls={fullControls}
             scanMode={scanMode}

@@ -31,8 +31,8 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
       className={cn(
         "relative isolate min-w-0 overflow-hidden rounded-2xl border p-4 shadow-sm sm:p-5",
         blue
-          ? "border-blue-500/25 bg-gradient-to-br from-blue-50 via-sky-50/60 to-blue-100/50 dark:from-[hsl(var(--factory-hue)_58%_15%)] dark:via-[hsl(var(--factory-hue)_56%_14%)] dark:to-[hsl(var(--factory-hue)_71%_19%)]"
-          : "border-violet-500/25 bg-gradient-to-br from-violet-50 via-purple-50/50 to-violet-100/60 dark:from-[hsl(var(--factory-hue)_39%_17%)] dark:via-[hsl(var(--factory-hue)_32%_15%)] dark:to-[hsl(var(--factory-hue)_47%_19%)]"
+          ? "border-blue-500/25 bg-blue-50 dark:bg-[hsl(var(--factory-hue)_58%_15%)]  "
+          : "border-violet-500/25 bg-blue-50 dark:bg-[hsl(var(--factory-hue)_39%_17%)]  "
       )}
     >
       <div
@@ -84,9 +84,7 @@ export function PeriodOverviewCard({ label, range, bales, kilograms, products, t
                     title={(product.productName || product.articleCode) + ": " + fmtNum(product.qty) + " bales"}
                     className={cn(
                       "min-w-0 flex-1 rounded-t-[3px] shadow-[0_0_12px_hsl(var(--factory-hue)_91%_60%_/_0.1)]",
-                      blue
-                        ? "bg-gradient-to-t from-blue-700 to-sky-400"
-                        : "bg-gradient-to-t from-violet-700 to-fuchsia-400"
+                      blue ? " bg-blue-700 " : " bg-blue-700 "
                     )}
                     style={{ height: Math.max(8, (product.qty / max) * 100) + "%" }}
                   />

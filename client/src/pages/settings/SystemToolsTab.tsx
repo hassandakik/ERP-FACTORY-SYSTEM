@@ -26,6 +26,7 @@ import { GroupNetPositionPage } from "./GroupNetPositionPage";
 import { OwnerSystemDiagnosticsPanel } from "./SystemDiagnosticsPanel";
 import { useLocation } from "wouter";
 import { SectionHeading, SystemToolCard, type SystemToolsTabProps, type ToolCard } from "./SystemToolsTabParts";
+import { SectionHeading as SharedSectionHeading } from "@/components/ui/section-heading";
 
 export function SystemToolsTab({ appMode, currentUser, selectedCompany, companies }: SystemToolsTabProps) {
   const { toast } = useToast();
@@ -120,7 +121,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
   const visibleCards = cards.filter((card) => isDev || !card.devOnly);
   return (
     <div className="space-y-8">
-      <header className="relative overflow-hidden rounded-2xl border border-primary/15 bg-linear-to-br from-card via-card to-primary/10 p-5 shadow-xs sm:p-6">
+      <header className="relative overflow-hidden rounded-2xl border border-primary/15 bg-card p-5 shadow-xs sm:p-6">
         <div className="pointer-events-none absolute -end-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-4">
@@ -133,7 +134,7 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
               </Badge>
             </div>
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">System Tools</h2>
+              <SharedSectionHeading>System Tools</SharedSectionHeading>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
                 Recovery, diagnostics, and financial insights for{" "}
                 <span className="font-medium text-foreground">{selectedCompany?.name || "the current company"}</span>.

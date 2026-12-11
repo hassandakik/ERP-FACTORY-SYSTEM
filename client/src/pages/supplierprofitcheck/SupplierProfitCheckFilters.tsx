@@ -32,7 +32,7 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
             <Filter className="w-3.5 h-3.5" />
             {model.statusFilterLabel}
             {model.activeStatuses.length > 0 && (
-              <Badge className="bg-amber-500 text-white ms-1 px-1.5 py-0 h-4 text-[11px]">
+              <Badge variant="warning" className="ms-1 px-1.5 py-0 h-4 text-[11px]">
                 {model.activeStatuses.length}
               </Badge>
             )}

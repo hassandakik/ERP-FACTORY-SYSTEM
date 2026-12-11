@@ -104,11 +104,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
         ) : (
           <>
             <div className="overflow-x-auto rounded-xl">
-              <Table
-                mobileLayout="cards"
-                wrapperClassName="rounded-xl border-border"
-                className="text-foreground"
-              >
+              <Table mobileLayout="cards" wrapperClassName="rounded-xl border-border" className="text-foreground">
                 <TableHeader className="bg-muted">
                   <TableRow className="border-b border-border bg-muted">
                     <ActionsTableHead className="w-8 px-3 py-2" label="Select" />
@@ -227,7 +223,7 @@ function WasteBaleGroupRow({
             className={
               group.categoryName.toUpperCase().includes("GARBAGE")
                 ? "rounded-md border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-warning-soft-foreground"
-                : "rounded-md border-blue-300 bg-blue-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-blue-900 dark:border-blue-500/40 dark:bg-blue-500/20 dark:text-blue-200"
+                : "border-transparent bg-info-soft text-info-soft-foreground rounded-md px-2 py-0.5 text-[11px] font-semibold uppercase"
             }
           >
             {group.categoryName}

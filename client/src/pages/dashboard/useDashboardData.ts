@@ -21,6 +21,10 @@ import type {
 } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { API } from "@/lib/api/endpoints";
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { useGcLshiMovement } from "../netprofitdetails/GcLshiMovementRow";
+import { getErpNetPositionAdjustments } from "../netprofitdetails/erpNetPositionAdjustments";
+import { getDashboardFinancialStatus } from "./dashboardFinancialStatus";
 
 type GlobalErrorMarker = {
   _handledGlobally?: unknown;
@@ -61,20 +65,60 @@ export function useDashboardData() {
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [importCycleExpanded, setImportCycleExpanded] = useState(false);
 
+  const useErpAdjustments = appMode === "erp" && selectedCompany?.companyType === "erp";
+  const gcMovement = useGcLshiMovement(
+    selectedCompany?.id,
+    useErpAdjustments && selectedCompany?.id === GC_LSHI_MOVEMENT_COMPANY_ID
+  );
   const {
-    data: profitData,
-    isLoading,
-    isError,
-    refetch: refetchProfit,
+    data: rawProfitData,
+    isLoading: profitLoading,
+    isError: profitError,
+    refetch: refetchBaseProfit,
   } = useQuery<ProfitData>({
-    queryKey: ["/api/stats/net-profit", selectedCompany?.id],
+    // Keep the report with adjustment data separate from old unadjusted cached responses.
+    queryKey: useErpAdjustments
+      ? ["/api/stats/net-profit", selectedCompany?.id, "dashboard-adjustments"]
+      : ["/api/stats/net-profit", selectedCompany?.id],
     queryFn: async () => {
-      const response = await modeApiRequest("GET", "/api/stats/net-profit");
+      const url = useErpAdjustments ? "/api/stats/net-profit?stockAdjustments=1" : "/api/stats/net-profit";
+      const response = await modeApiRequest("GET", url);
       if (!response.ok) throw new Error("Failed to fetch net profit");
       return await response.json();
     },
     enabled: !!selectedCompany,
+    ...(useErpAdjustments ? { staleTime: 30_000, refetchOnMount: "always" as const, refetchOnWindowFocus: true } : {}),
   });
+
+  const adjustment = useErpAdjustments && rawProfitData
+    ? getErpNetPositionAdjustments(rawProfitData, gcMovement.result?.netPayableUsd)
+    : undefined;
+  const profitData = rawProfitData && adjustment ? {
+    ...rawProfitData,
+    onUsTotal: adjustment.onUsTotal,
+    netPosition: adjustment.netPos,
+    netPositionLabel: adjustment.netPositionLabel,
+    onUs: {
+      ...rawProfitData.onUs,
+      total: adjustment.onUsTotal,
+      breakdown: [...rawProfitData.onUs.breakdown, ...adjustment.rows],
+      accounts: [...rawProfitData.onUs.accounts, ...adjustment.rows],
+    },
+  } : rawProfitData;
+  const { incomeStatus, netPositionStatus } = getDashboardFinancialStatus({
+    profitLoading,
+    profitError,
+    hasProfitData: !!rawProfitData,
+    gcRequired: gcMovement.visible,
+    gcPending: gcMovement.isPending,
+    gcAmount: gcMovement.result?.netPayableUsd,
+  });
+  const isLoading = netPositionStatus === "loading";
+  const isError = netPositionStatus === "unavailable";
+  const refetchProfit = () => {
+    void gcMovement.refetch();
+    return refetchBaseProfit();
+  };
 
   const {
     data: importCycleData,
@@ -235,6 +279,7 @@ export function useDashboardData() {
     importCycleExpanded,
     setImportCycleExpanded,
     profitData,
+    incomeStatus,
     isLoading,
     isError,
     refetchProfit,

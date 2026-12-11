@@ -73,13 +73,11 @@ function UnitActionDialog({
             {contract && <span className="text-base font-normal text-muted-foreground">— {contract.tenantName}</span>}
             {!contract && <Badge variant="secondary">Vacant</Badge>}
             {unit.isInternalLeaseProjection ? (
-              <Badge className="bg-violet-600 text-white text-xs">
+              <Badge className="text-xs">
                 Internal {unit.sourceModule === "ERP" ? "ERP" : "Factory"} lease · read only
               </Badge>
             ) : isShared ? (
-              <Badge className="bg-sky-600 text-white text-xs">
-                Shared from {unit.ownerCompanyName ?? "another company"}
-              </Badge>
+              <Badge className="text-xs">Shared from {unit.ownerCompanyName ?? "another company"}</Badge>
             ) : null}
           </DialogTitle>
         </DialogHeader>

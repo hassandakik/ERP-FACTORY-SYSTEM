@@ -14,6 +14,7 @@ import {
 } from "../pressing-scanner/pressingReportClient";
 import { ROOT, dateTime, type CorrectionEvent } from "./PressingCorrectionReviewHelpers";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 function explanation(error: unknown): string {
   return error instanceof Error ? error.message : "Could not update pressing scan";
@@ -138,26 +139,14 @@ export default function PressingCorrectionReview({
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex flex-wrap gap-2" aria-label="Pressing scan status">
-          <Button
-            type="button"
-            size="sm"
-            variant={tab === "active" ? "secondary" : "outline"}
-            aria-pressed={tab === "active"}
-            onClick={() => setTab("active")}
-          >
+        <ToggleGroup aria-label="Pressing scan status">
+          <ToggleGroupItem pressed={tab === "active"} onClick={() => setTab("active")}>
             Active scans
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={tab === "voided" ? "secondary" : "outline"}
-            aria-pressed={tab === "voided"}
-            onClick={() => setTab("voided")}
-          >
+          </ToggleGroupItem>
+          <ToggleGroupItem pressed={tab === "voided"} onClick={() => setTab("voided")}>
             Voided bales
-          </Button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
         <div className="overflow-x-auto rounded-lg border">
           <MobileCardsTable className="w-full min-w-[540px] text-sm">
             <thead className="bg-muted text-start">

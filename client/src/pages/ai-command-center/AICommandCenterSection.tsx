@@ -69,7 +69,7 @@ export function AICommandCenterSection({
           <TabsTrigger value="approvals" data-testid="tab-approvals">
             Approvals
             {approvals.length > 0 && (
-              <Badge variant="default" className="ms-2 text-[11px] px-1.5 bg-amber-500 hover:bg-amber-500">
+              <Badge variant="warning" className="ms-2 text-[11px] px-1.5">
                 {approvals.length}
               </Badge>
             )}
@@ -193,9 +193,7 @@ export function AICommandCenterSection({
             <div className="flex items-center justify-between rounded-md bg-success-soft border border-success-soft-border px-4 py-3">
               <div className="flex items-center gap-2">
                 <CheckCheck className="h-4 w-4 text-success-soft-foreground" />
-                <span className="text-sm font-medium text-success-soft-foreground">
-                  Task completed successfully
-                </span>
+                <span className="text-sm font-medium text-success-soft-foreground">Task completed successfully</span>
               </div>
               <Button
                 size="sm"

@@ -62,7 +62,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
           Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-28 rounded-2xl" />)
         ) : (
           <>
-            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-indigo-200/60 bg-indigo-50/70 p-4 shadow-sm dark:border-indigo-400/20 dark:bg-gradient-to-br dark:from-indigo-500/20 dark:to-slate-950/60">
+            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-indigo-200/60 bg-indigo-50/70 p-4 shadow-sm dark:border-indigo-400/20 dark:bg-blue-500/20 ">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300">
                 <Users className="h-5 w-5" />
               </span>
@@ -84,7 +84,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               </div>
             </div>
 
-            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4 shadow-sm dark:border-amber-400/20 dark:bg-gradient-to-br dark:from-amber-500/15 dark:to-slate-950/60">
+            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4 shadow-sm dark:border-amber-400/20 dark:bg-amber-500/15 ">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
                 <Clock className="h-5 w-5" />
               </span>
@@ -99,7 +99,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               </div>
             </div>
 
-            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 p-4 shadow-sm dark:border-emerald-400/20 dark:bg-gradient-to-br dark:from-emerald-500/15 dark:to-slate-950/60">
+            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 p-4 shadow-sm dark:border-emerald-400/20 dark:bg-emerald-500/15 ">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
                 <CheckCircle2 className="h-5 w-5" />
               </span>
@@ -115,7 +115,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
             </div>
 
             <div
-              className="flex min-h-28 min-w-0 flex-col justify-center gap-2 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm dark:border-blue-400/20 dark:bg-gradient-to-br dark:from-blue-500/10 dark:to-slate-900/80"
+              className="flex min-h-28 min-w-0 flex-col justify-center gap-2 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm dark:border-blue-400/20 dark:bg-blue-500/10 "
               data-testid="stat-projection"
             >
               <div className="flex min-w-0 items-center gap-2">

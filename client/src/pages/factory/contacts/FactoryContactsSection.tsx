@@ -96,7 +96,7 @@ export function FactoryContactsSection({
               size="sm"
               onClick={openNew}
               data-testid="button-add-contact"
-              className="gap-2 rounded-lg border border-indigo-500/40 bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-md shadow-indigo-600/20 hover:from-indigo-700 hover:to-violet-700 dark:border-violet-400/40"
+              className="gap-2 rounded-lg border border-indigo-500/40 bg-blue-600 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 dark:border-violet-400/40"
             >
               <Plus className="h-4 w-4" />
               Add Contact

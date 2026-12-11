@@ -61,7 +61,7 @@ export function ContainerTable({
               column scrolls it); the narrow row-number column slides under it. The card layout
               on phones is left alone. */}
           <Table
-            className="w-max min-w-full text-xs [&:not([data-mobile-cards])_tr>*:nth-child(2)]:sticky [&:not([data-mobile-cards])_tr>*:nth-child(2)]:start-0 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:z-20 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:shadow-[1px_0_0_hsl(var(--border))] [&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-teal-800 dark:[&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-teal-950 [&:not([data-mobile-cards])_tbody_tr>*:nth-child(2)]:bg-background"
+            className="w-max min-w-full text-xs [&:not([data-mobile-cards])_tr>*:nth-child(2)]:sticky [&:not([data-mobile-cards])_tr>*:nth-child(2)]:start-0 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:z-20 [&:not([data-mobile-cards])_tr>*:nth-child(2)]:shadow-[1px_0_0_hsl(var(--border))] [&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-violet-700 dark:[&:not([data-mobile-cards])_thead_tr>*:nth-child(2)]:bg-card [&:not([data-mobile-cards])_tbody_tr>*:nth-child(2)]:bg-background"
             wrapperClassName="overflow-visible border-0 rounded-none"
             mobileLayout="cards"
           >
@@ -88,15 +88,8 @@ export function ContainerTable({
                     const idx = virtualRows.startIndex + visibleIndex;
                     const freight = parseFloat(c.poFreight ?? "0");
                     const canEditRow = canEditTrackedContainer(c, sessionCompanyId, readOnly);
-                    const transUpper = (c.transporter ?? "").toUpperCase();
-                    const transDays = transUpper.includes("FARHAT") || transUpper.includes("CONTINENTAL") ? 11 : 14;
-                    const maxOffDate = c.borderDate
-                      ? (() => {
-                          const d = new Date(c.borderDate);
-                          d.setDate(d.getDate() + transDays);
-                          return d.toISOString().slice(0, 10);
-                        })()
-                      : null;
+                    // Use the same server-enriched date as the header filter.
+                    const maxOffDate = c.maxOffloadDate;
                     return (
                       <TableRow
                         key={c.id}

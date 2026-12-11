@@ -83,7 +83,7 @@ export function ProformaCardDetails({
   return (
     <div>
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-gradient-to-r from-violet-500/[0.06] via-card to-card px-4 py-3 dark:from-violet-500/10 sm:px-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-blue-500/[0.06] px-4 py-3 dark:bg-blue-500/10 sm:px-5">
         {canEdit && (
           <Button
             size="sm"
@@ -98,7 +98,7 @@ export function ProformaCardDetails({
         {canEdit && (
           <Button
             size="sm"
-            className="h-9 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 font-semibold text-white shadow-sm shadow-violet-500/20 hover:from-violet-500 hover:to-indigo-500"
+            className="h-9 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-sm shadow-violet-500/20 hover:bg-blue-500 "
             onClick={onAddLine}
             data-testid={`button-add-line-${proforma.id}`}
           >

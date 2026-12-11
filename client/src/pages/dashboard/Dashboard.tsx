@@ -46,6 +46,7 @@ export default function Dashboard() {
     importCycleExpanded,
     setImportCycleExpanded,
     profitData,
+    incomeStatus,
     isLoading,
     isError,
     refetchProfit,
@@ -173,11 +174,11 @@ export default function Dashboard() {
         {!isFactoryMode && (
           <DashboardKPICard
             title="Total Income"
-            value={isLoading ? "Loading..." : formatAmount(profitData?.totalIncome || 0)}
+            value={incomeStatus === "loading" ? "Loading..." : incomeStatus === "ready" && profitData ? formatAmount(profitData.totalIncome) : "Unavailable"}
             change="All income accounts combined"
-            changeType="positive"
+            changeType={incomeStatus === "ready" ? "positive" : "neutral"}
             icon={DollarSign}
-            stripeClass="bg-linear-to-r from-chart-2 via-chart-2/60 to-chart-2/20"
+            stripeClass=" bg-chart-2  "
             iconBgClass="bg-chart-2/15"
             iconFgClass="text-chart-2"
             onClick={() => setLocation(isProperties ? "/properties/net-position-details" : "/sales-report")}
@@ -186,15 +187,11 @@ export default function Dashboard() {
         )}
         <DashboardKPICard
           title="Net Position"
-          value={isLoading ? "Loading..." : formatAmount(profitData?.netPosition || 0)}
-          change={profitData?.netPositionLabel || "What we have minus what we owe"}
-          changeType={(profitData?.netPosition ?? 0) >= 0 ? "positive" : "negative"}
+          value={isLoading ? "Loading..." : isError || !profitData ? "Unavailable" : formatAmount(profitData.netPosition)}
+          change={isError ? "Financial summary incomplete" : profitData?.netPositionLabel || "What we have minus what we owe"}
+          changeType={isError || isLoading ? "neutral" : (profitData?.netPosition ?? 0) >= 0 ? "positive" : "negative"}
           icon={TrendingUp}
-          stripeClass={
-            (profitData?.netPosition ?? 0) >= 0
-              ? "bg-linear-to-r from-chart-2 via-chart-2/60 to-chart-2/20"
-              : "bg-linear-to-r from-destructive via-destructive/60 to-destructive/20"
-          }
+          stripeClass={(profitData?.netPosition ?? 0) >= 0 ? " bg-chart-2  " : " bg-destructive  "}
           iconBgClass={(profitData?.netPosition ?? 0) >= 0 ? "bg-chart-2/15" : "bg-destructive/15"}
           iconFgClass={(profitData?.netPosition ?? 0) >= 0 ? "text-chart-2" : "text-destructive"}
           onClick={() =>
@@ -220,7 +217,7 @@ export default function Dashboard() {
           }
           changeType={importCycleIsError ? "neutral" : "positive"}
           icon={importCycleIsError ? Truck : CheckCircle2}
-          stripeClass="bg-linear-to-r from-chart-2 via-chart-2/60 to-chart-2/20"
+          stripeClass=" bg-chart-2  "
           iconBgClass="bg-chart-2/15"
           iconFgClass="text-chart-2"
           onClick={!importCycleIsError && !importCycleIsLoading ? () => setImportCycleExpanded((v) => !v) : undefined}

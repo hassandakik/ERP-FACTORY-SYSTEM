@@ -7,6 +7,7 @@ import { PriceGroupsTab } from "./PriceGroupsTab";
 import { IntercompanyPosTab } from "./IntercompanyPosTab";
 import { PosSettingsTab } from "./PosSettingsTab";
 import { useCompany } from "@/contexts/CompanyContext";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const POS_SETUP_TABS = ["pos-settings", "exchange-rates", "fiscal", "price-groups", "intercompany"] as const;
 type PosSetupTab = (typeof POS_SETUP_TABS)[number];
@@ -22,10 +23,10 @@ export function PosSetupHub({ userRole }: { userRole?: string }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-2xl font-semibold flex items-center gap-2">
+        <SectionHeading>
           <ShoppingCart className="h-5 w-5" />
           POS Setup
-        </h2>
+        </SectionHeading>
         <p className="text-muted-foreground text-sm mt-1">
           Configure POS features, exchange rates, fiscal periods, price groups, and intercompany auto-transfer.
         </p>

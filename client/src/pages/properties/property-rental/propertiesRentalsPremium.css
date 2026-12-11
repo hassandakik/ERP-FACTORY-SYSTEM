@@ -30,10 +30,10 @@
   min-width: 0;
   min-height: 157px;
   display: block;
-  background: linear-gradient(135deg, var(--rent-surface), var(--stat-tint)) !important;
+  background: var(--rent-surface) !important;
   border: 1px solid var(--rent-border) !important;
   border-radius: 15px !important;
-  box-shadow: 0 6px 24px rgba(8, 18, 49, 0.05);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
   color: var(--rent-ink);
 }
 .properties-rentals-stat::after {
@@ -66,8 +66,8 @@
   --stat-tint: rgba(16, 185, 129, 0.14);
 }
 .properties-rentals-stat--collect {
-  --stat-accent: #51dadb;
-  --stat-tint: rgba(20, 184, 166, 0.14);
+  --stat-accent: #5186db;
+  --stat-tint: rgba(20, 83, 184, 0.14);
 }
 .properties-rentals-stat--owed {
   --stat-accent: #fa8a95;
@@ -129,8 +129,8 @@
   padding: 15px;
   border-radius: 14px;
   border: 1px solid var(--rent-border);
-  background: linear-gradient(135deg, var(--rent-surface), var(--mobile-stat-tint, rgba(129, 140, 248, 0.08)));
-  box-shadow: 0 5px 16px rgba(8, 18, 49, 0.05);
+  background: var(--rent-surface);
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.05);
 }
 .properties-rentals-mobile-stats > div:nth-child(1) {
   --mobile-stat-tint: rgba(135, 156, 209, 0.12);
@@ -139,7 +139,7 @@
   --mobile-stat-tint: rgba(47, 114, 238, 0.14);
 }
 .properties-rentals-mobile-stats > div:nth-child(3) {
-  --mobile-stat-tint: rgba(16, 185, 129, 0.13);
+  --mobile-stat-tint: rgba(16, 81, 185, 0.13);
 }
 .properties-rentals-mobile-stats > div:nth-child(4) {
   --mobile-stat-tint: rgba(225, 78, 100, 0.13);
@@ -148,7 +148,7 @@
   --mobile-stat-tint: rgba(221, 75, 97, 0.13);
 }
 .properties-rentals-mobile-stats > div:nth-child(6) {
-  --mobile-stat-tint: rgba(16, 185, 129, 0.14);
+  --mobile-stat-tint: rgba(16, 81, 185, 0.14);
 }
 .properties-rentals-mobile-stats dt {
   color: var(--rent-muted);

@@ -189,7 +189,11 @@ export function appendDaybookOffloadRow(
       key={rid}
       data-row-id={rid}
       data-testid={`row-offload-${o.id}`}
-      className={cn("group cursor-pointer", o.suspended && "opacity-60", selectedRowId === rid ? "bg-accent/30" : "hover:bg-muted/40")}
+      className={cn(
+        "group cursor-pointer",
+        o.suspended && "opacity-60",
+        selectedRowId === rid ? "bg-accent/30" : "hover:bg-muted/40"
+      )}
       onClick={() => setSelectedRowId(rid)}
     >
       <TableCell className="font-medium sticky start-0 bg-inherit z-10">

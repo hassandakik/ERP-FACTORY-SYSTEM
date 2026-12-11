@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { type ChristmasEffectKey } from "@/hooks/useChristmasMode";
 import { useChristmasModeSettingsCardState } from "./useChristmasModeSettingsCardState";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const EFFECT_CONTROLS = [
   {
@@ -113,10 +114,7 @@ export function ChristmasModeSettingsCard() {
                 onCheckedChange={(next) => edit({ enabled: next })}
               />
             </div>
-            <section
-              className="rounded-2xl border border-warning-soft-border bg-gradient-to-br from-violet-500/10 via-background to-emerald-500/5 p-4 shadow-sm"
-              data-testid="christmas-control-center"
-            >
+            <section className="rounded-2xl border bg-muted/40 p-4 shadow-sm" data-testid="christmas-control-center">
               <div className="mb-4 flex items-center gap-3">
                 <span className="rounded-xl border border-warning-soft-border bg-warning-soft p-2.5 text-warning-soft-foreground">
                   <Gift className="h-5 w-5" aria-hidden="true" />
@@ -159,22 +157,19 @@ export function ChristmasModeSettingsCard() {
                 <span className="flex items-center gap-2 text-sm font-semibold">
                   <Layers3 className="h-4 w-4 text-muted-foreground" /> Intensity
                 </span>
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Christmas animation intensity">
+                <ToggleGroup aria-label="Christmas animation intensity">
                   {(["subtle", "balanced", "full"] as const).map((intensity) => (
-                    <Button
+                    <ToggleGroupItem
+                      pressed={visuals.intensity === intensity}
                       key={intensity}
-                      type="button"
-                      size="sm"
-                      variant={visuals.intensity === intensity ? "default" : "outline"}
-                      aria-pressed={visuals.intensity === intensity}
                       disabled={loading || saving}
                       data-testid={`christmas-intensity-${intensity}`}
                       onClick={() => edit({ visuals: { ...visuals, intensity } })}
                     >
                       {intensity === "full" ? "Full Christmas" : intensity[0].toUpperCase() + intensity.slice(1)}
-                    </Button>
+                    </ToggleGroupItem>
                   ))}
-                </div>
+                </ToggleGroup>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
                 Balanced is the default. Scanner cameras, reduced-motion and data-saver preferences take priority over

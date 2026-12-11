@@ -311,7 +311,7 @@
   "allowScripts": {
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
-    "protobufjs@7.6.5": true,
+    "protobufjs": false,
     "puppeteer@25.14.0": true,
     "@google/genai": false,
     "core-js": false,

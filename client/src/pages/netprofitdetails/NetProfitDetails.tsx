@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 import { GcLshiMovementRow, useGcLshiMovement } from "./GcLshiMovementRow";
-import Decimal from "decimal.js";
+import { getErpNetPositionAdjustments } from "./erpNetPositionAdjustments";
 import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -107,33 +107,19 @@ export default function NetProfitDetails() {
     );
   }
 
-  // Owner-requested management-report adjustment: the loss is already in stock value.
-  // Do not post another voucher or alter the canonical accounting balances.
-  const adjustment = data.stockAdjustmentNet ?? 0;
-  const stockLoss = adjustment < 0 ? -adjustment : 0;
-  const gcAmount = gcMovement.result?.netPayableUsd;
-  const gcAvailable = gcAmount != null && Number.isFinite(gcAmount);
-  const gcPayable = gcAvailable ? gcAmount : 0;
-  const extraLiabilities = new Decimal(stockLoss).plus(gcPayable);
+  const { adjustment, gcAvailable, onUsTotal, netPos, netPositionLabel, rows } =
+    getErpNetPositionAdjustments(data, gcMovement.result?.netPayableUsd, fromDate);
   const { forUsTotal } = data;
-  const onUsTotal = new Decimal(data.onUsTotal).plus(extraLiabilities).toDecimalPlaces(2).toNumber();
-  const netPos = new Decimal(data.netPosition).minus(extraLiabilities).toDecimalPlaces(2).toNumber();
   const isPositive = netPos >= 0;
   const adjustedReport = {
     ...data,
     onUsTotal,
     netPosition: netPos,
-    netPositionLabel: extraLiabilities.isZero() ? data.netPositionLabel : fromDate
-      ? "Adjusted Net Position Change (selected period)"
-      : "Adjusted Net Position",
+    netPositionLabel,
     onUs: {
       ...data.onUs,
       total: onUsTotal,
-      accounts: [
-        ...data.onUs.accounts,
-        ...(gcAvailable && gcPayable !== 0 ? [{ name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category: "Reporting Adjustments", value: gcPayable }] : []),
-        ...(stockLoss > 0 ? [{ name: "Stock Adjustment (Loss)", code: "REPORT_STOCK_LOSS", category: "Reporting Adjustments", value: stockLoss }] : []),
-      ],
+      accounts: [...data.onUs.accounts, ...rows],
     },
   };
   const grandTotal = forUsTotal + onUsTotal;
@@ -370,7 +356,7 @@ export default function NetProfitDetails() {
       {/* SP Partner: Realized POS Profit */}
       {((data?.spPosProfit ?? 0) !== 0 || hasSpPosProfitBaseline) && (
         <Card data-testid="card-sp-pos-profit" className="overflow-hidden">
-          <div className="bg-linear-to-r from-blue-500/10 to-transparent dark:from-blue-500/15 px-5 py-4">
+          <div className="bg-blue-500/10 dark:bg-blue-500/15 px-5 py-4">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400">

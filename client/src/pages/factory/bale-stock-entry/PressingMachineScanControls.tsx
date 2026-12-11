@@ -130,7 +130,7 @@ export function PressingMachineScanControls({
             </div>
             <Button
               data-testid="button-pressing-scan"
-              className="h-11 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-5 font-semibold text-white shadow-sm hover:from-blue-500 hover:to-indigo-500"
+              className="h-11 rounded-lg bg-blue-600 px-5 font-semibold text-white shadow-sm hover:bg-blue-500 "
               disabled={!barcode.trim() || !assignment || submitting}
               onClick={() => void scanOne(barcode)}
             >
