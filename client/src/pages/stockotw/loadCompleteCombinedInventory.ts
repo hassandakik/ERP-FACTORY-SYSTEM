@@ -1,3 +1,4 @@
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import type { InventoryRow } from "./CombinedInventoryTypes";
 
 export interface CompleteInventoryPage {
@@ -12,11 +13,13 @@ export interface CompleteInventoryPage {
 export async function loadCompleteCombinedInventory(
   signal: AbortSignal,
   loadPage: (page: number, pageSize: number, signal: AbortSignal) => Promise<unknown> = async (page, pageSize, signal) => {
-    const response = await fetch(`/api/inventory?page=${page}&pageSize=${pageSize}`, { credentials: "include", signal });
+    const response = await fetch(`/api/inventory?page=${page}&pageSize=${pageSize}`, { credentials: "include", cache: "no-store", signal });
     if (!response.ok) throw new Error(`Inventory page ${page} failed`);
     return response.json();
   }
 ): Promise<CompleteInventoryPage> {
+  const snapshot = captureCompanyReadSnapshot();
+  assertCompanyReadSnapshot(snapshot);
   const pageSize = 250;
   const rows: InventoryRow[] = [];
   const ids = new Set<number>();
@@ -24,8 +27,10 @@ export async function loadCompleteCombinedInventory(
   let pageCount = 1;
   for (let page = 1; page <= pageCount; page++) {
     signal.throwIfAborted();
+    assertCompanyReadSnapshot(snapshot);
     const payload = await loadPage(page, pageSize, signal) as Partial<CompleteInventoryPage>;
     signal.throwIfAborted();
+    assertCompanyReadSnapshot(snapshot);
     if (!payload || !Array.isArray(payload.data) || typeof payload.total !== "number" ||
         !Number.isSafeInteger(payload.total) || payload.total < 0 ||
         payload.page !== page || payload.pageSize !== pageSize ||

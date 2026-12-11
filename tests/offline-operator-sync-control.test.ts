@@ -83,6 +83,12 @@ describe("Phase 10 pause / resume on the factory LAN server", () => {
     }
   });
 
+  it("requires an explicit password on every write even if the body omits it", async () => {
+    const refused = await control({ password: undefined, action: "resume", reason: "password omitted must be refused" });
+    expect(refused.status).toBe(401);
+    expect(refused.body.code).toBe("EDGE_OPERATOR_PASSWORD_INVALID");
+  });
+
   it("refuses a wrong password, a missing reason and an unknown action", async () => {
     const wrong = await control({ password: "nope", action: "pause", reason: "cloud restore in progress" });
     expect(wrong.status).toBe(401);

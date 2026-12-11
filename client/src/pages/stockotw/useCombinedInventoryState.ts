@@ -1,6 +1,9 @@
 // Extracted from ./CombinedInventory.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
 import { useEffect, useMemo, useRef } from "react";
+import { useErpCostFields } from "@/hooks/useErpCostFields";
+import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import type { CombinedInventoryProps, StockGroupSummary } from "./CombinedInventoryTypes";
 import { loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
 import { useCombinedInventoryData } from "./useCombinedInventoryData";
@@ -39,8 +42,14 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     calculateCombinedData,
   } = combinedInventoryData;
 
+  const costFields = useErpCostFields();
+  // Both inventory and container costs contribute to every derived monetary
+  // column. Until both permissions are resolved, expose quantities only.
+  const costFieldsAllowed = costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates", "container_costs");
+  const costAllowedRef = useRef(costFieldsAllowed);
+  costAllowedRef.current = costFieldsAllowed;
   const exportRequest = useRef<AbortController | null>(null);
-  useEffect(() => () => exportRequest.current?.abort(), [selectedCompany?.id, selectedCompany?.role]);
+  useEffect(() => () => exportRequest.current?.abort(), [selectedCompany?.id, selectedCompany?.role, costFieldsAllowed]);
 
   const combinedData = useMemo(() => calculateCombinedData(inventoryRows), [calculateCombinedData, inventoryRows]);
 
@@ -104,7 +113,15 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     exportRequest.current?.abort();
     const controller = new AbortController();
     exportRequest.current = controller;
+    const companySnapshot = captureCompanyReadSnapshot();
+    const includeCosts = costFieldsAllowed;
+    const assertExportScope = () => {
+      controller.signal.throwIfAborted();
+      assertCompanyReadSnapshot(companySnapshot);
+      if (includeCosts && !costAllowedRef.current) throw new Error("Inventory cost access changed; export again.");
+    };
     try {
+      assertExportScope();
       if (!selectedCompany?.id) throw new Error("Choose a company before exporting");
       if (!exportSourcesReady) {
         throw new Error("Inventory source data is still loading or unavailable; refresh before exporting");
@@ -114,6 +131,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
       // Preserve the existing whole-report/search/group export scope.
       const { data: inventoryForExport } = await loadCompleteCombinedInventory(controller.signal);
 
+      assertExportScope();
       const completeCombined = calculateCombinedData(inventoryForExport);
       const searched = search.trim()
         ? completeCombined.filter((row) => searchAny(search, row.stockItemName, row.stockItemCode))
@@ -125,15 +143,18 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
         "OTW Qty": row.otwQty,
         "In-Hand Qty": row.inHandQty,
         "Total Qty": row.totalQty,
-        "Avg Rate": Number(row.avgRate.toFixed(2)),
-        "Total Value": Number(row.combinedValue.toFixed(2)),
+        ...(includeCosts ? {
+          "Avg Rate": Number(row.avgRate.toFixed(2)),
+          "Total Value": Number(row.combinedValue.toFixed(2)),
+        } : {}),
       }));
       const fileName = isDrillMode
         ? "combined_inventory_" + (drillGroup?.stockGroupName || "group").replace(/\s+/g, "_") + ".xlsx"
         : "combined_inventory.xlsx";
       const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
-      controller.signal.throwIfAborted();
+      assertExportScope();
       await exportOperationalWorkbook({
+        assertBeforeDownload: assertExportScope,
         title: "Combined Inventory",
         fileName,
         companyName: selectedCompany.name,
@@ -153,8 +174,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
                 "OTW Qty",
                 "In-Hand Qty",
                 "Total Qty",
-                "Avg Rate",
-                "Total Value",
+                ...(includeCosts ? ["Avg Rate", "Total Value"] : []),
               ],
               types: {
                 "OTW Qty": "decimal",
@@ -197,7 +217,8 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     filterLoadError,
     loadingFullInventory,
     loadAllInventory,
-    filterScope: JSON.stringify([selectedCompany?.id, selectedGroupId, includeZero, viewMode]),
+    costFieldsAllowed,
+    filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, selectedGroupId, includeZero, viewMode, search, costFieldsAllowed]),
     isDrillMode,
     isFetchingInventory,
     isLoading,

@@ -1,0 +1,87 @@
+import React from "react";
+import { screen, within, waitFor } from "@testing-library/react";
+import type ExcelJS from "exceljs";
+import { DEFAULT_EXCEL_APPEARANCE_SETTINGS } from "@shared/universal-excel/appearanceSettings";
+import CombinedInventory from "@/pages/stockotw/CombinedInventory";
+import { renderPage, respond } from "../pageHarness";
+
+const exported = vi.hoisted(() => ({ calls: [] as ExcelJS.Workbook[] }));
+vi.mock("@/lib/excelHelper", async (original) => ({
+  ...(await original<typeof import("@/lib/excelHelper")>()),
+  writeFile: vi.fn(async (workbook: ExcelJS.Workbook) => { exported.calls.push(workbook); }),
+}));
+beforeEach(() => { exported.calls = []; });
+
+const rows = [
+  { inventoryId: 1, stockItemId: 11, stockItemName: "Cotton", stockItemCode: "C", quantity: "7", averageRate: "11", totalValue: "77", stockGroupId: 3, stockGroupName: "Bales" },
+  { inventoryId: 2, stockItemId: 12, stockItemName: "Denim", stockItemCode: "D", quantity: "3", averageRate: "42", totalValue: "126", stockGroupId: 4, stockGroupName: "Fabric" },
+];
+function open(hidden: string[] | null, data = rows) {
+  return renderPage(<CombinedInventory />, { route: "/stock-otw", role: "Normal User", api: api => api
+    .get("/api/my-erp-pages", hidden === null ? respond(500, {message:"unavailable"}) : { fullAccess: false, pageKeys: ["stock_otw"], hiddenErpCostFields: hidden })
+    .get("/api/excel-export/appearance", {appearance: DEFAULT_EXCEL_APPEARANCE_SETTINGS, companyName:"Test Co"})
+    .get("/api/containers", [])
+    .get("/api/inventory", ({query}) => {
+      const page = Number(query.get("page"));
+      const pageSize = Number(query.get("pageSize"));
+      return {data: data.slice((page-1)*pageSize,page*pageSize), page, pageSize,total: data.length,totalPages:Math.ceil(data.length/pageSize)};
+    }),
+  });
+}
+async function selectOnly(page: ReturnType<typeof open>, id:string,label:string,option:string) {
+  await page.user.click(await screen.findByTestId(id));
+  const dialog=await screen.findByRole("dialog",{name:label+" column filter"});
+  await page.user.click(within(dialog).getByRole("button",{name:"Deselect all"}));
+  await page.user.type(within(dialog).getByRole("textbox",{name:"Search "+label+" values"}),option);
+  await page.user.click(await within(dialog).findByRole("checkbox",{name:option,exact:true}));
+  await page.user.click(within(dialog).getByRole("button",{name:"Apply",exact:true}));
+}
+function cells() {
+  const values: unknown[] = [];
+  exported.calls[0].getWorksheet("Combined Inventory")!.eachRow(row => row.eachCell(cell => { values.push(cell.value); }));
+  return values;
+}
+it.each([
+  [["stock_rates"]], [["container_costs"]], [["hide_export_cost_price"]], [null],
+] as [string[] | null][])("does not expose cost filters, amounts or workbook columns when grant is restricted or unresolved: %j", async (hidden) => {
+  const page = open(hidden);
+  await screen.findByTestId("row-group-3");
+  expect(screen.queryByTestId("combined-groups-desktop-value")).toBeNull();
+  expect(screen.queryByText("$ 203")).toBeNull();
+  await page.user.click(screen.getByTestId("button-view-all"));
+  await screen.findByTestId("combined-items-desktop-name");
+  expect(screen.queryByTestId("combined-items-desktop-rate")).toBeNull();
+  expect(screen.queryByTestId("combined-items-desktop-value")).toBeNull();
+  expect(screen.queryByText("$ 126")).toBeNull();
+  await page.user.click(screen.getByTestId("button-export-excel"));
+  await waitFor(() => expect(exported.calls).toHaveLength(1));
+  expect(cells()).not.toContain("Avg Rate");
+  expect(cells()).not.toContain("Total Value");
+  expect(cells()).not.toContain(126);
+  expect(cells()).toContain("Cotton");
+  expect(cells()).toContain("Denim");
+});
+it("permits resolved cost facets and keeps complete original export after column filtering", async () => {
+  const page = open([]);
+  await screen.findByTestId("combined-groups-desktop-value");
+  await page.user.click(screen.getByTestId("button-view-all"));
+  await screen.findByTestId("combined-items-desktop-rate");
+  await selectOnly(page,"combined-items-desktop-name","Item Name","Denim");
+  expect(screen.queryAllByTestId("row-combined-11")).toHaveLength(0);
+  expect(screen.getAllByTestId("row-combined-12")).toHaveLength(2);
+  expect(screen.getByTestId("stat-total")).toHaveTextContent("10");
+  await page.user.click(screen.getByTestId("button-export-excel"));
+  await waitFor(() => expect(exported.calls).toHaveLength(1));
+  expect(cells()).toEqual(expect.arrayContaining(["Cotton","Denim","Avg Rate","Total Value",77,126]));
+});
+it("loads the complete dataset before enabling facets and includes a row beyond the preview", async () => {
+  const data=Array.from({length: 101},(_,i)=>({...rows[0],inventoryId:i+1,stockItemId:i+101,stockItemName:"Product "+(i+1)}));
+  const page=open([],data);
+  await screen.findByText("Load all inventory for filters");
+  await page.user.click(screen.getByTestId("button-view-all"));
+  expect(screen.queryByTestId("combined-items-desktop-name")).toBeNull();
+  await page.user.click(screen.getByRole("button",{name:"Load all inventory for filters"}));
+  await selectOnly(page,"combined-items-desktop-name","Item Name","Product 101");
+  expect(screen.getAllByTestId("row-combined-201")).toHaveLength(2);
+  expect(screen.queryAllByTestId("row-combined-101")).toHaveLength(0);
+});

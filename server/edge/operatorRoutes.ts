@@ -63,7 +63,8 @@ class OperatorAccessRefusal extends Error {
 }
 
 /** The signed-in user, an allowed role in the active company, and (for writes) their password again. */
-async function operatorContext(req: Request, roles: readonly string[], password?: unknown, lanConfig?: EdgeConfiguration) {
+async function operatorContext(req: Request, roles: readonly string[], options?: { write: true; password: unknown; lanConfig?: EdgeConfiguration }) {
+  const lanConfig = options?.lanConfig;
   await assertActiveCompanyAccess(req);
   const ctx = await getActiveCompanyPermissionContext(req);
   if (!roles.includes(ctx.role) || ctx.posViewOnly) throw new OperatorAccessRefusal("EDGE_OPERATOR_ROLE_REQUIRED", 403);
@@ -72,7 +73,8 @@ async function operatorContext(req: Request, roles: readonly string[], password?
   if (lanConfig && !canOperateLanSite(lanConfig, ctx.companyId, req.session.currentCompanyId)) {
     throw new OperatorAccessRefusal("EDGE_SITE_OPERATOR_SCOPE_REQUIRED", 403);
   }
-  if (password !== undefined) {
+  if (options?.write) {
+    const password = options.password;
     const user = typeof password === "string" && password.length > 0 ? await storage.getUser(userId) : undefined;
     if (!user?.password || !(await verifyPasswordBcryptOnly(String(password), user.password))) {
       throw new OperatorAccessRefusal("EDGE_OPERATOR_PASSWORD_INVALID", 401);
@@ -114,7 +116,7 @@ export function registerPhase10OperatorRoutes(app: Express, config: EdgeConfigur
       async (req, res) => {
         res.setHeader("Cache-Control", "no-store");
         try {
-          const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], req.body?.password, config);
+          const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], { write: true, password: req.body?.password, lanConfig: config });
           await recordPhase10OperatorSyncControl(pool, {
             siteId: String(config.siteId),
             companyId,
@@ -158,7 +160,7 @@ export function registerPhase10OperatorRoutes(app: Express, config: EdgeConfigur
       const console = cloudOperatorConsole();
       if (!console) return res.status(404).json({ code: "EDGE_OPERATOR_CONSOLE_DISABLED" });
       try {
-        const { userId, companyId } = await operatorContext(req, ["Admin", "Developer"], req.body?.password);
+        const { userId, companyId } = await operatorContext(req, ["Admin", "Developer"], { write: true, password: req.body?.password });
         if (companyId !== console.companyId) return res.status(403).json({ code: "EDGE_OPERATOR_COMPANY_MISMATCH" });
         return res.json(
           await decidePhase10Conflict(pool, {
