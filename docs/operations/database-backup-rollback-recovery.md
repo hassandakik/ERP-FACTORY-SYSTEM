@@ -18,7 +18,7 @@ It does not authorize a production restore, destructive migration, or manual dat
 
 The repository continuously proves the mechanics needed for recovery without touching production data:
 
-- the `backup-restore-rehearsal` job in `.github/workflows/nightly-training-audit.yml` runs a weekly disposable restore rehearsal every Sunday at 03:17 UTC, and on manual dispatch (`only: all` or `resilience-rehearsal`);
+- the `backup-restore-rehearsal` job in `.github/workflows/nightly-training-audit.yml` runs a weekly disposable restore rehearsal every Sunday at 01:17 UTC, and on manual dispatch (`only: resilience-rehearsal`);
 - each rehearsal creates a PostgreSQL custom-format dump, verifies the catalog and backup signature, restores into a fresh database, and re-runs schema checks;
 - a critical-row fingerprint is captured before backup and after restore for `companies`, `vouchers`, `voucher_entries`, `inventory`, and `ledger_accounts`, and the rehearsal fails if the counts differ;
 - restore duration is measured against a five-minute rehearsal recovery-time budget (`DR_REHEARSAL_RTO_SECONDS=300` by default in CI);

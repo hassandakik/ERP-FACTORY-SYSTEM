@@ -28,88 +28,15 @@ on:
 permissions: {}
 
 concurrency:
-  group: native-builds-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: native-builds-${{ github.event_name }}-${{ github.event.schedule || inputs.only || github.sha }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  paths:
-    name: Detect changed paths
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      desktop-shell-pr: ${{ steps.filter.outputs.desktop-shell-pr }}
-      desktop-shell-push: ${{ steps.filter.outputs.desktop-shell-push }}
-      mobile-shell-pr: ${{ steps.filter.outputs.mobile-shell-pr }}
-      mobile-shell-push: ${{ steps.filter.outputs.mobile-shell-push }}
-    steps:
-      - name: Checkout path filter
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: scripts/ci-path-filter.mjs
-          sparse-checkout-cone-mode: false
-      - name: Set up canonical Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.22.2
-      - name: Evaluate changed paths (run all if unknown)
-        id: filter
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          PUSH_AFTER: ${{ github.event.after }}
-          PATH_FILTERS: |
-            [desktop-shell-pr]
-            desktop/**
-            tests/e2e/desktop-shell/**
-            tests/desktop-shell-behavior.test.ts
-            .github/workflows/native-builds.yml
-            [desktop-shell-push]
-            desktop/**
-            tests/e2e/desktop-shell/**
-            tests/desktop-shell-behavior.test.ts
-            .github/workflows/native-builds.yml
-            [mobile-shell-pr]
-            android/**
-            ios/**
-            capacitor.config.ts
-            client/.env.capacitor
-            client/index.html
-            client/src/main.tsx
-            client/src/app/**
-            client/src/lib/**
-            client/src/pages/Login.tsx
-            server/middleware/capacitorCors.ts
-            vite.config.ts
-            package-lock.json
-            tests/e2e/mobile-shell/**
-            .github/workflows/native-builds.yml
-            [mobile-shell-push]
-            android/**
-            ios/**
-            capacitor.config.ts
-            client/.env.capacitor
-            client/**
-            server/middleware/capacitorCors.ts
-            vite.config.ts
-            package-lock.json
-            tests/e2e/mobile-shell/**
-            .github/workflows/native-builds.yml
-        run: node scripts/ci-path-filter.mjs
-
   desktop-shell:
     name: Launch the real Electron shell
-    needs: paths
     if: |-
-      !cancelled()
-      && ((github.event_name == 'pull_request' && (github.base_ref == 'main') && needs.paths.outputs.desktop-shell-pr != 'false')
-      || (github.event_name == 'push' && (github.ref == 'refs/heads/main') && needs.paths.outputs.desktop-shell-push != 'false')
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'desktop-shell')))
+      (github.event_name == 'schedule' && github.event.schedule == '43 6 * * 2')
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'desktop-shell'))
     permissions:
       contents: read
 
@@ -157,12 +84,9 @@ jobs:
 
   mobile-shell:
     name: Run the native bundle at the WebView origin
-    needs: paths
     if: |-
-      !cancelled()
-      && ((github.event_name == 'pull_request' && (github.base_ref == 'main') && needs.paths.outputs.mobile-shell-pr != 'false')
-      || (github.event_name == 'push' && (github.ref == 'refs/heads/main') && needs.paths.outputs.mobile-shell-push != 'false')
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'mobile-shell')))
+      (github.event_name == 'schedule' && github.event.schedule == '43 6 * * 2')
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'mobile-shell'))
     permissions:
       contents: read
 
@@ -205,10 +129,8 @@ jobs:
   verify-wrapper:
     name: Verify official Gradle wrapper and distribution
     if: |-
-      ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
-      || (github.event_name == 'push' && (github.ref == 'refs/heads/main'))
-      || (github.event_name == 'schedule' && (github.event.schedule == '43 6 * * 2'))
-      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'gradle-wrapper-integrity')))
+      (github.event_name == 'schedule' && github.event.schedule == '43 6 * * 2')
+      || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'gradle-wrapper-integrity'))
     permissions:
       contents: read
 

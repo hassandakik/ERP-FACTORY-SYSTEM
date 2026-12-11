@@ -146,3 +146,31 @@ test("migration test files serialize cluster-wide role creation without removing
   assert.ok(pkg.scripts["test:db:migrations"].includes("tests/db/factory-master-bale-ref-sac.node.test.mjs"));
   assert.ok(pkg.scripts["test:db:migrations"].includes("tests/db/migration-runner.node.test.mjs"));
 });
+
+test("scheduled work is staggered, native smoke is weekly, and obsolete path jobs are absent", () => {
+  const nightly = loadWorkflow("nightly-training-audit.yml");
+  const native = loadWorkflow("native-builds.yml");
+  assert.deepEqual(nightly.on.schedule.map(({ cron }) => cron), ["15 2 * * *", "17 0 * * *", "17 1 * * 0"]);
+  assert.deepEqual(Object.keys(nightly.on).sort(), ["schedule", "workflow_dispatch"]);
+  assert.ok(!Object.hasOwn(nightly.jobs, "paths"));
+  assert.equal(nightly.jobs["record-training"].strategy["max-parallel"], 4);
+  assert.ok(nightly.jobs["notify-transaction-failure"].if.includes("inputs.only == 'system-regression'"));
+  assert.ok(!Object.hasOwn(native.jobs, "paths"));
+  for (const job of ["desktop-shell", "mobile-shell", "verify-wrapper"]) {
+    assert.ok(native.jobs[job].if.includes("43 6 * * 2"), job);
+    assert.ok(native.jobs[job].if.includes("workflow_dispatch"), job);
+  }
+  assert.ok(native.jobs["build-msix"].if.includes("refs/tags/desktop-v"));
+});
+
+test("repair intake covers main smoke and certification without admitting PR runs", () => {
+  const repair = loadWorkflow("repair-intake.yml");
+  assert.deepEqual(repair.on.workflow_run.workflows, ["Security", "Main CI", "Main Certification"]);
+  const job = repair.jobs["reconcile-main-workflow"];
+  assert.ok(job.if.includes("github.event.workflow_run.head_repository.full_name == github.repository"));
+  assert.ok(!job.if.includes("pull_request"));
+  assert.ok(job.steps.every((step) => !step.uses));
+  const shell = job.steps.map((step) => step.run ?? "").join("\n");
+  assert.ok(shell.includes('Ignoring stale success on a previous main commit.'));
+  assert.ok(shell.includes('Scheduled security successes require lane-specific review'));
+});
