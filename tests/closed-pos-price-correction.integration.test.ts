@@ -174,7 +174,7 @@ describe("dated payroll and landed cost corrections",()=>{
   await withFactoryWorld(async w=>{
    await w.q("UPDATE companies SET company_type='erp' WHERE id=$1",[w.companyId]);
    const cash=await ledger(w,"CCASH","Cash"),expense=await ledger(w,"CDUTY","Expense");
-   const sup=await w.one("INSERT INTO suppliers(company_id,code,legal_name) VALUES($1,$2,'Test supplier') RETURNING id",[w.companyId,w.tag+"SUP"]);
+   const sup=await w.one("INSERT INTO suppliers(company_id,code,legal_name,email) VALUES($1,$2,'Test supplier',$2||'@example.test') RETURNING id",[w.companyId,w.tag+"SUP"]);
    const item=await w.one("INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'Cost SKU','PCS') RETURNING id",[w.companyId,w.tag+"COST"]);
    const cn=w.tag+"CNT";
    const container=await w.one("INSERT INTO containers(company_id,container_number,supplier_id,status,import_date,offload_date,items_total,charges_total,grand_total) VALUES($1,$2,$3,'OFFLOADED','2026-01-01','2026-01-15',600,0,600) RETURNING id",[w.companyId,cn,sup]);
