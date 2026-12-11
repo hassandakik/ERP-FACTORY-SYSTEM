@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFreightStatementContinuity,
   type FreightStatementVoucher,
-} from "../server/services/intercompany/freightStatementContinuity";
+} from "../server/services/intercompany/read-freight-statement/freightStatementContinuity";
 
 function line(
   id: number,
@@ -57,6 +57,10 @@ describe("Properties freight statement continuity", () => {
     expect(() =>
       buildFreightStatementContinuity({ ...base, current: "-50000.00" }),
     ).toThrow("Properties ledger");
+  });
+  it("rejects duplicated voucher identities and incorrectly scoped rows", () => {
+    expect(() => buildFreightStatementContinuity({ ...base, newRows: [...base.newRows, { ...revision, id: original[0].id }] })).toThrow("voucher identities");
+    expect(() => buildFreightStatementContinuity({ ...base, oldRows: [{ ...original[0], origin: "properties" }, original[1]] })).toThrow("voucher identities");
   });
   it("includes a signed original opening and allows a proven zero transfer with no journal", () => {
     expect(

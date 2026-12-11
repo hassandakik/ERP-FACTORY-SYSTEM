@@ -10,8 +10,8 @@ import { describe, expect, it } from "vitest";
 
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { ledger } from "./helpers/voucherReadFixture";
-import { GOLDEN_COAST_PHASE1_ACCOUNT_DEFS } from "../server/services/accounting/goldenCoastPosting";
-import { registerGoldenCoastAccountingRoutes } from "../server/routes/goldenCoastAccountingRoutes";
+import { GOLDEN_COAST_PHASE1_ACCOUNT_DEFS } from "../server/services/accounting/golden-coast-posting/goldenCoastPosting";
+import { registerGoldenCoastAccountingRoutes } from "../server/routes/golden-coast-accounting/goldenCoastAccountingRoutes";
 
 const BASE = "/api/golden-coast/accounting/phase1";
 

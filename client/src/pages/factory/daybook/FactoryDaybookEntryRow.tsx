@@ -10,7 +10,7 @@
 import { Eye, ExternalLink, Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FactoryDocumentCompareButton } from "../FactoryDocumentPriceComparison";
+import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { daybookComparisonOrderId } from "./daybookComparisonOrder";
 import { formatNumber } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
@@ -77,7 +77,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       }}
       data-testid={`button-pencil-${entry.id}`}
     >
-      <Pencil className="h-3 w-3 text-amber-500" />
+      <Pencil className="h-3 w-3 text-warning-soft-foreground" />
     </Button>
   );
 
@@ -87,7 +87,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       onClick={isBaleTransfer ? (e) => model.handleEntryClick(entry, e) : undefined}
       className={cn("bg-muted/20", isBaleTransfer && "cursor-pointer")}
     >
-      <TableCell className="sticky left-0 z-10 w-full max-w-0 overflow-hidden bg-inherit pl-16">
+      <TableCell className="sticky start-0 z-10 w-full max-w-0 overflow-hidden bg-inherit ps-16">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm" title={formatDaybookDescription(entry)}>
             {formatDaybookDescription(entry)}
@@ -104,7 +104,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
         </div>
       </TableCell>
       <TableCell />
-      <TableCell className="text-right">
+      <TableCell className="text-end">
         <div className="flex items-center justify-end gap-1">
           {showAmounts && (
             <span className="whitespace-nowrap font-mono text-sm tabular-nums">

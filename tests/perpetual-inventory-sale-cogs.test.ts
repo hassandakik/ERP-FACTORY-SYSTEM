@@ -18,7 +18,7 @@ const TEST_PREFIX = "picogs";
 const today = new Date().toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function cogsLines(saleVoucherId: number) {
   const { rows } = await pool.query(

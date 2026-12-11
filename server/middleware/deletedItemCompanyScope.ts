@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import {
@@ -93,7 +94,7 @@ export async function enforceDeletedItemCompanyScope(req: Request, res: Response
   }
 
   if (match.globalMaintenance) {
-    if (role !== "Developer") {
+    if (!hasRolePermission(role, "system.developer")) {
       return deny(
         req,
         res,

@@ -36,7 +36,7 @@
 import { db } from "../server/db";
 import { factoryContainers, factorySuppliers, auditLog } from "../shared/schema";
 import { eq, inArray, and, isNull } from "drizzle-orm";
-import { cascadeContainerCostChange } from "../server/services/factory/rawStockCostCascade";
+import { cascadeContainerCostChange } from "../server/services/factory/raw-stock-cost-cascade/rawStockCostCascade";
 
 const args = process.argv.slice(2);
 const APPLY = args.includes("--apply");

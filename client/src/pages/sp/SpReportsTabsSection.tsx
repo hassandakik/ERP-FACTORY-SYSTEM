@@ -81,20 +81,18 @@ export function SpReportsTabsSection({
 >) {
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as ReportTab)}>
-      <div className="erp-mobile-scroll-tabs pb-1">
-        <TabsList
-          data-testid="tabs-sp-reports"
-          className="w-max min-w-full sm:min-w-0 sm:w-fit"
-          aria-label="Supplier Partner reports"
-        >
-          <TabsTrigger value="profit" data-testid="tab-sp-profit">
-            <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> Profit & Loss
-          </TabsTrigger>
-          <TabsTrigger value="sales-form" data-testid="tab-sp-salesform">
-            <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Sales Form
-          </TabsTrigger>
-        </TabsList>
-      </div>
+      <TabsList
+        data-testid="tabs-sp-reports"
+
+        aria-label="Supplier Partner reports"
+      >
+        <TabsTrigger value="profit" data-testid="tab-sp-profit">
+          <BarChart3 className="h-3.5 w-3.5 me-1.5" /> Profit & Loss
+        </TabsTrigger>
+        <TabsTrigger value="sales-form" data-testid="tab-sp-salesform">
+          <FileSpreadsheet className="h-3.5 w-3.5 me-1.5" /> Sales Form
+        </TabsTrigger>
+      </TabsList>
 
       <SpReportsTabsSectionTabsContent
         completeMonth={completeMonth}

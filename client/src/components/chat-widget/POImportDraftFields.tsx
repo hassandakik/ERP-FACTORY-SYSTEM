@@ -37,7 +37,7 @@ export function POImportDraftFields({
   setSupplierId: Dispatch<SetStateAction<number | null>>;
 }) {
   return (
-    <div className="px-3 pt-2 pb-1 grid grid-cols-2 gap-x-3 gap-y-1.5">
+    <div className="px-3 pt-2 pb-1 grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-3 gap-y-1.5">
       <div>
         <p className="text-[11px] text-muted-foreground mb-0.5">PO Number</p>
         <Input
@@ -71,7 +71,7 @@ export function POImportDraftFields({
       {requiresCurrencyConfirmation && (
         <div>
           <p className="text-[11px] text-muted-foreground mb-0.5">
-            Invoice Currency {!currencyConfirmed && <span className="text-orange-500">(confirm)</span>}
+            Invoice Currency {!currencyConfirmed && <span className="text-warning-soft-foreground">(confirm)</span>}
           </p>
           <Select
             value={currencyConfirmed ? currency : ""}
@@ -92,7 +92,7 @@ export function POImportDraftFields({
       )}
       <div>
         <p className="text-[11px] text-muted-foreground mb-0.5">
-          Supplier {draft.unresolvedSupplier && <span className="text-orange-500">(not matched)</span>}
+          Supplier {draft.unresolvedSupplier && <span className="text-warning-soft-foreground">(not matched)</span>}
         </p>
         <Select value={supplierId ? String(supplierId) : ""} onValueChange={(v) => setSupplierId(Number(v))}>
           <SelectTrigger className="h-7 text-xs" data-testid="select-supplier">

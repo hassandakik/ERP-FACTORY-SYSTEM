@@ -86,13 +86,13 @@ describe("Factory supplier directory balance", () => {
 
     const owed = screen.getByTestId("text-directory-usd-equivalent-1");
     expect(owed).toHaveTextContent("-$41,627.10");
-    expect(owed).toHaveClass("text-red-600");
+    expect(owed).toHaveClass("text-destructive-soft-foreground");
     expect(screen.getByTestId("supplier-directory-balance-1")).toHaveTextContent("You owe this supplier");
 
     const overpaid = screen.getByTestId("text-directory-usd-equivalent-2");
     expect(overpaid).toHaveTextContent("$250.50");
     expect(overpaid).not.toHaveTextContent("-");
-    expect(overpaid).toHaveClass("text-green-600");
+    expect(overpaid).toHaveClass("text-success-soft-foreground");
     expect(screen.getByTestId("supplier-directory-balance-2")).toHaveTextContent("This supplier owes you");
 
     expect(screen.getByTestId("text-directory-usd-equivalent-3")).toHaveTextContent("$0.00");

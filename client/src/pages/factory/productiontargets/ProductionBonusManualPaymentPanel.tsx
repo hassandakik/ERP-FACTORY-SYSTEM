@@ -78,13 +78,13 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
               onChange={setAccountId}
               placeholder="Select paying account"
               ariaLabel="Manual bonus paying account"
-              className="w-[245px]"
+              className="w-full sm:w-[245px]"
             />
           </label>
           <label className="space-y-1 text-xs font-medium text-muted-foreground">
             Payment date
             <Input
-              className="w-[170px]"
+              className="w-full sm:w-[170px]"
               type="date"
               aria-label="Manual bonus payment date"
               value={paymentDate}
@@ -93,12 +93,12 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
           </label>
           {recordChanges.allowed && (
             <Button disabled={!canReview || hasExisting || post.isPending} onClick={() => setConfirmOpen(true)}>
-              <CheckCircle2 className="mr-2 h-4 w-4" /> Review and pay {money(total)}
+              <CheckCircle2 className="me-2 h-4 w-4" /> Review and pay {money(total)}
             </Button>
           )}
         </div>
         {!!chosen.length && !allValid && (
-          <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+          <p role="alert" className="text-xs text-warning-soft-foreground">
             Enter a positive USD amount (maximum $1,000,000) with up to two decimal places for every selected worker.
           </p>
         )}
@@ -147,7 +147,7 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
                       setReverseReason("");
                     }}
                   >
-                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reverse
+                    <RotateCcw className="me-1.5 h-3.5 w-3.5" /> Reverse
                   </Button>
                 )}
               </div>
@@ -181,7 +181,7 @@ export function ProductionBonusManualPaymentPanel({ rosterDate, workers, selecte
               Cancel
             </Button>
             <Button disabled={!canReview || hasExisting || post.isPending} onClick={() => post.mutate()}>
-              {post.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Post payment
+              {post.isPending && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />} Post payment
             </Button>
           </DialogFooter>
         </DialogContent>

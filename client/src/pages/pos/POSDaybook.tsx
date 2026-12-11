@@ -10,8 +10,12 @@ import { POSDaybookDaybookResultsSection } from "./POSDaybookDaybookResultsSecti
 import { POSDaybookDialogSection } from "./POSDaybookDialogSection";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 export default function POSDaybook() {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const {
     canEditDaybook,
     canSeeProfitCost,
@@ -74,14 +78,14 @@ export default function POSDaybook() {
   return (
     <DaybookPage className="mx-auto w-full max-w-[1560px] pb-8" data-pos-daybook="modern">
       <DaybookHeader
-        title="POS Daybook"
+        title={t("pos.pOSDaybook.posDaybook")}
         meta={
           <>
             <span>{subtitle}</span>
             {christmasSetting.data?.available === true && (
               <span className="pos-daybook-seasonal-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium">
                 <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
-                Christmas {christmasSetting.data.enabled ? "On" : "Off"}
+                {t("pos.pOSDaybook.christmas")} {christmasSetting.data.enabled ? "On" : "Off"}
               </span>
             )}
           </>
@@ -89,7 +93,7 @@ export default function POSDaybook() {
       />
 
       <DaybookKpiStrip
-        label="Sales summary"
+        label={t("pos.pOSDaybook.salesSummary")}
         items={[
           { id: "sales", label: "Sales", value: kpiValue(String(salesOnly.length)), icon: Package, tone: "count" },
           {
@@ -133,7 +137,13 @@ export default function POSDaybook() {
             ? [{ id: "type", label: kindLabels[transactionKind], onRemove: () => setTransactionKind("all") }]
             : []),
           ...(searchTerm
-            ? [{ id: "search", label: <>Search: {searchTerm}</>, onRemove: () => setTransactionSearch("") }]
+            ? [
+                {
+                  id: "search",
+                  label: <>{tNode("pos.pOSDaybook.search", { searchTerm })}</>,
+                  onRemove: () => setTransactionSearch(""),
+                },
+              ]
             : []),
         ]}
         hasActiveFilters={hasActiveFilters || headerMenus.active || !!searchTerm || transactionKind !== "all"}
@@ -141,13 +151,13 @@ export default function POSDaybook() {
         data-testid="pos-daybook-filters"
       >
         <Select value={transactionKind} onValueChange={(value) => setTransactionKind(value as typeof transactionKind)}>
-          <SelectTrigger className="daybook-filter-control w-full" aria-label="Transaction type">
+          <SelectTrigger className="daybook-filter-control w-full" aria-label={t("pos.pOSDaybook.transactionType")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="sales">Sales</SelectItem>
-            <SelectItem value="transfers">Transfers</SelectItem>
+            <SelectItem value="all">{t("pos.pOSDaybook.allTypes")}</SelectItem>
+            <SelectItem value="sales">{t("pos.pOSDaybook.sales")}</SelectItem>
+            <SelectItem value="transfers">{t("pos.pOSDaybook.transfers")}</SelectItem>
           </SelectContent>
         </Select>
       </DaybookFilterBar>
@@ -196,8 +206,8 @@ export default function POSDaybook() {
       <ConfirmDialog
         open={Boolean(optionalVoucher)}
         onOpenChange={(open) => !open && setOptionalVoucher(null)}
-        title={`Make POS ${optionalVoucher?.voucherNumber ?? ""} optional?`}
-        description="This suspends the sale from ERP accounting and POS totals and restores its sold items to the original stock location at their recorded cost. Only make a posted sale optional when it is genuinely canceled or being corrected. You can reactivate it from Optional Vouchers, subject to stock and accounting-period checks."
+        title={t("pos.pOSDaybook.makePosOptional", { voucherNumber: String(optionalVoucher?.voucherNumber ?? "") })}
+        description={t("pos.pOSDaybook.thisSuspendsTheSaleFromErp")}
         tone="warning"
         confirmText="Make POS Optional"
         loading={optionalMutation.isPending}

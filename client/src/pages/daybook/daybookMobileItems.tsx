@@ -107,7 +107,7 @@ export function buildDaybookMobileItems({
         >
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
             {formatDisplayDate(parseISO(rowDate))}
-            <span className="ml-1.5 font-normal normal-case opacity-70">
+            <span className="ms-1.5 font-normal normal-case opacity-70">
               · {dayRows.length} {dayRows.length === 1 ? "entry" : "entries"}
             </span>
           </span>
@@ -130,12 +130,12 @@ export function buildDaybookMobileItems({
           className="flex items-center gap-3 px-3 py-2.5 border-b active:bg-muted/30"
         >
           <div className="flex-1 min-w-0">
-            <Badge className="bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30 mb-1">
-              <Package className="w-3 h-3 mr-1" />
+            <Badge className="bg-warning-soft text-warning-soft-foreground border-warning-soft-border mb-1">
+              <Package className="w-3 h-3 me-1" />
               Offload
             </Badge>
             {o.suspended && (
-            <Badge variant="outline" data-testid={`badge-offload-suspended-mobile-${o.id}`} className="text-xs ml-1">
+            <Badge variant="outline" data-testid={`badge-offload-suspended-mobile-${o.id}`} className="text-xs ms-1">
               Suspended
             </Badge>
           )}
@@ -198,7 +198,7 @@ export function buildDaybookMobileItems({
             <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
               <Badge {...getVoucherTypeBadge(voucher.voucherType)}>{voucher.voucherType}</Badge>
               {isDvPendingSync && (
-                <Badge variant="outline" className="text-xs text-amber-600 dark:text-amber-400 border-amber-400">
+                <Badge variant="outline" className="text-xs text-warning-soft-foreground border-warning">
                   Pending
                 </Badge>
               )}

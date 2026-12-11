@@ -18,13 +18,13 @@ export function RawStockReplayPrepareControls({
     <div className="space-y-2 pt-2">
       {/* includeFinalizedBales toggle */}
       {(replayPreview.summary.finalizedBalesToUpdate ?? 0) > 0 && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground border rounded-md px-3 py-2 bg-amber-50 border-amber-200">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground border rounded-md px-3 py-2 bg-warning-soft border-warning-soft-border">
           <Checkbox
             id="include-finalized-bales"
             checked={m.includeFinalizedBales}
             onCheckedChange={(v) => m.setIncludeFinalizedBales(Boolean(v))}
           />
-          <label htmlFor="include-finalized-bales" className="cursor-pointer font-medium text-amber-800">
+          <label htmlFor="include-finalized-bales" className="cursor-pointer font-medium text-warning-soft-foreground">
             Also update {replayPreview.summary.finalizedBalesToUpdate} finalized bale(s) (sold / dispatched / invoiced)
           </label>
         </div>
@@ -35,7 +35,7 @@ export function RawStockReplayPrepareControls({
                       a freshly-signed token that was reviewed before clicking Apply. */}
       <div className="flex items-center justify-between gap-2">
         {selectedSupplierIds.size === 0 && (
-          <span className="text-xs text-amber-600">Select at least one supplier above to enable Prepare.</span>
+          <span className="text-xs text-warning-soft-foreground">Select at least one supplier above to enable Prepare.</span>
         )}
         {selectedSupplierIds.size > 0 &&
           (() => {
@@ -47,13 +47,13 @@ export function RawStockReplayPrepareControls({
                 selectedSupplierIds.has(s.supplierId)
             );
             return forceableSelected.length > 0 ? (
-              <span className="text-xs text-amber-600">
+              <span className="text-xs text-warning-soft-foreground">
                 ⚠ {forceableSelected.length} quantity-mismatch supplier(s) will be force-applied — rates are computed
                 from an incomplete timeline.
               </span>
             ) : null;
           })()}
-        <div className="ml-auto">
+        <div className="ms-auto">
           <Button
             size="sm"
             disabled={

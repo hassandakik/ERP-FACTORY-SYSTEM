@@ -18,7 +18,7 @@ import { vouchers } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { toMoney } from "../../lib/money";
 import { writeAuditEvent } from "../audit";
-import { RETIRED_VOUCHER_NUMBER_MARK, type VoucherRetirementActor } from "../accounting/voucherRetirement";
+import { RETIRED_VOUCHER_NUMBER_MARK, type VoucherRetirementActor } from "../accounting/voucher-retirement/voucherRetirement";
 
 export const preOffloadFreightVoucherNumber = (containerId: number) => `FACTORY-FREIGHT-${containerId}`;
 

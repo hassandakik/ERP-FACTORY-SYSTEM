@@ -1,6 +1,7 @@
 // Extracted from ./RetailStockCount.tsx to keep that module under the source-size cap.
 import { Play, ScanLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,14 +10,14 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { STATUS_LABELS, statusClass, useRetailStockCountState } from "./useRetailStockCountState";
 import { SelectContent, SelectItem, SelectTrigger, SelectValue, Select } from "@/components/ui/select";
-import { activationProps } from "@/lib/keyboardActivation";
 import { PaginationBar } from "@/components/PaginationBar";
 import {
   RetailStockCountHistoryFilter,
   reportHistoryFields,
   sessionHistoryFields,
 } from "./RetailStockCountHistoryFilters";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export function RetailStockCountSection({
   scanMutation,
@@ -24,6 +25,8 @@ export function RetailStockCountSection({
   scanText,
   setScanText,
 }: Pick<ReturnType<typeof useRetailStockCountState>, "scanMutation" | "scanRef" | "scanText" | "setScanText">) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <form
       className="flex gap-2"
@@ -34,14 +37,14 @@ export function RetailStockCountSection({
       }}
     >
       <div className="relative flex-1">
-        <ScanLine className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+        <ScanLine className="absolute start-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
         <Input
           ref={scanRef}
           autoFocus
           value={scanText}
           onChange={(event) => setScanText(event.target.value)}
-          placeholder="Scan a barcode to add one unit"
-          className="h-11 pl-10"
+          placeholder={t("retail.retailStockCountCardSection.scanABarcodeToAddOne")}
+          className="h-11 ps-10"
           data-testid="stock-count-scan"
         />
       </div>
@@ -51,7 +54,7 @@ export function RetailStockCountSection({
         className="h-11 w-11 shrink-0"
       />
       <Button type="submit" disabled={!scanText.trim() || scanMutation.isPending} data-testid="stock-count-scan-submit">
-        Count 1
+        {t("retail.retailStockCountCardSection.count1")}
       </Button>
     </form>
   );
@@ -67,10 +70,12 @@ export function RetailStockCountCardSection({
   ReturnType<typeof useRetailStockCountState>,
   "exportStockCountCsv" | "exportingCsv" | "report" | "setSelectedId"
 > & { state: ReturnType<typeof useRetailStockCountState> }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
-        <CardTitle className="text-lg">History &amp; variance</CardTitle>
+        <CardTitle className="text-lg">{t("retail.retailStockCountCardSection.historyVariance")}</CardTitle>
         <ExportButton
           kind="csv"
           size="sm"
@@ -80,7 +85,11 @@ export function RetailStockCountCardSection({
         />
       </CardHeader>
       <CardContent className="space-y-2">
-        <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Stock count report column controls">
+        <div
+          className="flex flex-wrap gap-1"
+          role="toolbar"
+          aria-label={t("retail.retailStockCountCardSection.stockCountReportColumnControls")}
+        >
           {reportHistoryFields.map((field) => (
             <RetailStockCountHistoryFilter key={field} state={state} scope="report" field={field} />
           ))}
@@ -88,64 +97,56 @@ export function RetailStockCountCardSection({
         {report && (
           <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div className="rounded-sm border p-2">
-              <div className="text-muted-foreground">Sessions</div>
+              <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.sessions")}</div>
               <strong>{report.summary.sessionCount}</strong>
             </div>
             <div className="rounded-sm border p-2">
-              <div className="text-muted-foreground">Finalized</div>
+              <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.finalized")}</div>
               <strong>{report.summary.finalizedCount}</strong>
             </div>
             <div className="rounded-sm border p-2">
-              <div className="text-muted-foreground">Net variance (units)</div>
+              <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.netVarianceUnits")}</div>
               <strong>{report.summary.varianceQuantityTotal}</strong>
             </div>
             <div className="rounded-sm border p-2">
-              <div className="text-muted-foreground">Variance value</div>
+              <div className="text-muted-foreground">{t("retail.retailStockCountCardSection.varianceValue")}</div>
               <strong>{report.summary.varianceValueTotal}</strong>
             </div>
           </div>
         )}
-        <div className="overflow-x-auto">
-          <MobileCardsTable className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs uppercase text-muted-foreground">
-                <th className="p-2">Session</th>
-                <th className="p-2">Status</th>
-                <th className="p-2">Location</th>
-                <th className="p-2 text-right">Lines</th>
-                <th className="p-2 text-right">Counted</th>
-                <th className="p-2 text-right">Variance</th>
-                <th className="p-2">Finalized</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(report?.sessions ?? []).map((entry) => (
-                <tr
-                  key={entry.id}
-                  className="cursor-pointer border-b last:border-0 hover:bg-muted/40"
-                  {...activationProps(() => setSelectedId(entry.id), { role: null })}
-                  data-no-translate
-                >
-                  <td className="p-2 font-medium">{entry.code}</td>
-                  <td className="p-2">
-                    <span className={cn("rounded-full px-2 py-0.5 text-xs", statusClass(entry.status))}>
-                      {STATUS_LABELS[entry.status] ?? entry.status}
-                    </span>
-                  </td>
-                  <td className="p-2">{entry.locationName ?? `#${entry.locationId}`}</td>
-                  <td className="p-2 text-right">{entry.lineCount}</td>
-                  <td className="p-2 text-right">{entry.countedLineCount}</td>
-                  <td className="p-2 text-right">
-                    {entry.varianceQuantityTotal} · {entry.varianceValueTotal}
-                  </td>
-                  <td className="p-2 text-xs text-muted-foreground">
-                    {entry.finalizedAt ? new Date(entry.finalizedAt).toLocaleString() : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </MobileCardsTable>
-        </div>
+        <DataTable
+          columns={[
+            { id: "session", header: "Session", className: "font-medium", cell: (entry) => entry.code },
+            {
+              id: "status",
+              header: "Status",
+              cell: (entry) => (
+                <span className={cn("rounded-full px-2 py-0.5 text-xs", statusClass(entry.status))}>
+                  {STATUS_LABELS[entry.status] ?? entry.status}
+                </span>
+              ),
+            },
+            { id: "location", header: "Location", cell: (entry) => entry.locationName ?? `#${entry.locationId}` },
+            { id: "lines", header: "Lines", align: "end", cell: (entry) => entry.lineCount },
+            { id: "counted", header: "Counted", align: "end", cell: (entry) => entry.countedLineCount },
+            {
+              id: "variance",
+              header: "Variance",
+              align: "end",
+              cell: (entry) => `${entry.varianceQuantityTotal} · ${entry.varianceValueTotal}`,
+            },
+            {
+              id: "finalized",
+              header: "Finalized",
+              className: "text-xs text-muted-foreground",
+              cell: (entry) => (entry.finalizedAt ? new Date(entry.finalizedAt).toLocaleString() : "—"),
+            },
+          ]}
+          rows={report?.sessions ?? []}
+          rowKey={(entry) => entry.id}
+          onRowClick={(entry) => setSelectedId(entry.id)}
+          rowProps={() => ({ "data-no-translate": "" })}
+        />
         {state.reportQuery.data && state.reportQuery.data.totalPages > 1 && (
           <PaginationBar
             page={state.reportPage}
@@ -169,13 +170,19 @@ export function RetailStockCountCardSection2({
 }: Pick<ReturnType<typeof useRetailStockCountState>, "selectedId" | "sessionsQuery" | "setSelectedId"> & {
   state: ReturnType<typeof useRetailStockCountState>;
 }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   return (
     <Card className="h-fit">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg">Sessions</CardTitle>
+        <CardTitle className="text-lg">{t("retail.retailStockCountCardSection.sessions")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Stock count session column controls">
+        <div
+          className="flex flex-wrap gap-1"
+          role="toolbar"
+          aria-label={t("retail.retailStockCountCardSection.stockCountSessionColumnControls")}
+        >
           {sessionHistoryFields.map((field) => (
             <RetailStockCountHistoryFilter key={field} state={state} scope="sessions" field={field} />
           ))}
@@ -186,7 +193,7 @@ export function RetailStockCountCardSection2({
             type="button"
             onClick={() => setSelectedId(entry.id)}
             className={cn(
-              "flex w-full flex-col gap-1 rounded-lg border p-3 text-left text-sm transition hover:bg-muted/40",
+              "flex w-full flex-col gap-1 rounded-lg border p-3 text-start text-sm transition hover:bg-muted/40",
               selectedId === entry.id && "border-primary"
             )}
             data-testid="stock-count-session"
@@ -201,13 +208,17 @@ export function RetailStockCountCardSection2({
               {entry.locationName ?? `#${entry.locationId}`} · {new Date(entry.createdAt).toLocaleString()}
             </span>
             <span className="text-xs text-muted-foreground">
-              {entry.countedLineCount}/{entry.lineCount} counted · variance {entry.varianceQuantityTotal}
+              {tNode("retail.retailStockCountCardSection.countedVariance", {
+                countedLineCount: entry.countedLineCount,
+                lineCount: entry.lineCount,
+                varianceQuantityTotal: entry.varianceQuantityTotal,
+              })}
             </span>
           </button>
         ))}
         {!sessionsQuery.isLoading && !(sessionsQuery.data?.items ?? []).length && (
           <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-            No stock counts yet at this location.
+            {t("retail.retailStockCountCardSection.noStockCountsYetAtThis")}
           </div>
         )}
         {sessionsQuery.data && sessionsQuery.data.totalPages > 1 && (
@@ -243,10 +254,12 @@ export function RetailStockCountSection3({
   | "setIncludeAllVariants"
   | "setLocationId"
 >) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   return (
     <div className="flex flex-wrap items-end gap-2 rounded-xl border bg-card p-4 shadow-xs">
       <div className="w-56">
-        <Label htmlFor="stock-count-location">Location</Label>
+        <Label htmlFor="stock-count-location">{t("retail.retailStockCountCardSection.location")}</Label>
         <Select
           value={locationId === "" ? "__none__" : String(locationId)}
           onValueChange={(v) => setLocationId(v !== "__none__" ? Number(v) : "")}
@@ -256,10 +269,10 @@ export function RetailStockCountSection3({
             className="mt-1 h-10 w-full text-sm"
             data-testid="stock-count-location"
           >
-            <SelectValue placeholder="Select location" />
+            <SelectValue placeholder={t("retail.retailStockCountCardSection.selectLocation")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="__none__">Select location</SelectItem>
+            <SelectItem value="__none__">{t("retail.retailStockCountCardSection.selectLocation")}</SelectItem>
             {locations.map((location) => (
               <SelectItem key={location.id} value={String(location.id)}>
                 {location.name}
@@ -275,7 +288,7 @@ export function RetailStockCountSection3({
           onChange={(event) => setIncludeAllVariants(event.target.checked)}
           data-testid="stock-count-all-variants"
         />
-        Include variants with no stock here
+        {t("retail.retailStockCountCardSection.includeVariantsWithNoStockHere")}
       </label>
       {recordChanges.canCreate("POST", "/api/pos/retail/stock-counts") && (
         <Button
@@ -283,7 +296,7 @@ export function RetailStockCountSection3({
           onClick={() => createMutation.mutate()}
           data-testid="stock-count-create"
         >
-          <Play className="mr-1 h-4 w-4" /> {createMutation.isPending ? "Creating…" : "New count"}
+          <Play className="me-1 h-4 w-4" /> {createMutation.isPending ? "Creating…" : "New count"}
         </Button>
       )}
     </div>

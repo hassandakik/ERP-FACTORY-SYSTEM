@@ -1,0 +1,193 @@
+/* Extracted from ./baleStockEntryModern.css */
+
+@layer utilities {
+  .bale-stock-entry-modern .daily-scan-modern {
+    padding-top: 2px;
+    min-width: 0;
+  }
+
+  .bale-stock-entry-modern .daily-scan-toolbar > button,
+  .bale-stock-entry-modern .daily-scan-date,
+  .bale-stock-entry-modern .daily-scan-export {
+    border: 1px solid var(--bse-line);
+    border-radius: 11px;
+    background: var(--bse-surface);
+    color: var(--bse-text);
+    box-shadow: 0 8px 22px -20px hsl(var(--factory-hue) 68% 19% / 0.5);
+    min-height: 40px;
+  }
+
+  .bale-stock-entry-modern .daily-scan-toolbar .daily-scan-date {
+    padding: 5px 12px;
+    gap: 10px;
+  }
+
+  .bale-stock-entry-modern .daily-scan-date input {
+    color: var(--bse-text);
+    color-scheme: light;
+  }
+  .dark .bale-stock-entry-modern .daily-scan-date input {
+    color-scheme: dark;
+  }
+
+  .bale-stock-entry-modern .daily-scan-scanner {
+    gap: 9px;
+    align-items: stretch;
+  }
+
+  .bale-stock-entry-modern .daily-scan-input {
+    min-width: 0;
+    height: 46px;
+    border-radius: 12px;
+    border: 1px solid hsl(var(--factory-hue) 77% 62% / 0.65);
+    background: var(--bse-surface);
+    padding-inline: 16px;
+    font-size: 14px;
+    box-shadow: inset 0 0 0 1px hsl(var(--factory-hue) 94% 68% / 0.09);
+  }
+
+  .bale-stock-entry-modern .daily-scan-input:focus-visible {
+    border-color: hsl(var(--factory-hue) 81% 66%);
+    box-shadow: 0 0 0 3px hsl(var(--factory-hue) 82% 66% / 0.16);
+  }
+
+  .bale-stock-entry-modern .daily-scan-scanner > button,
+  .bale-stock-entry-modern .daily-scan-scanner > div > button {
+    min-height: 45px;
+    border-radius: 11px;
+  }
+
+  .bale-stock-entry-modern .daily-scan-scanner .daily-scan-submit {
+    border: 1px solid hsl(var(--factory-hue) 62% 58%);
+    color: #fff;
+    background: linear-gradient(130deg, hsl(var(--factory-hue) 81% 63%), hsl(var(--factory-hue) 55% 49%));
+    box-shadow: 0 9px 22px -14px hsl(var(--factory-hue) 74% 55% / 0.8);
+    font-weight: 700;
+    padding-inline: 19px;
+  }
+  .bale-stock-entry-modern .daily-scan-scanner .daily-scan-submit:hover:not(:disabled) {
+    background: linear-gradient(130deg, hsl(var(--factory-hue) 85% 68%), hsl(var(--factory-hue) 65% 56%));
+  }
+
+  .bale-stock-entry-modern .daily-scan-success {
+    border-radius: 11px;
+    border: 1px solid rgba(15, 170, 111, 0.38);
+    background: linear-gradient(90deg, rgba(15, 190, 120, 0.15), rgba(15, 190, 120, 0.045));
+    color: #067d55;
+    padding: 11px 13px;
+  }
+  .dark .bale-stock-entry-modern .daily-scan-success {
+    color: #99f1c8;
+  }
+
+  .bale-stock-entry-modern .daily-scan-alert {
+    border-radius: 11px;
+    border: 1px solid rgba(235, 164, 27, 0.4);
+    background: linear-gradient(90deg, rgba(239, 168, 29, 0.13), rgba(238, 169, 29, 0.055));
+    color: #9a6612;
+    padding: 11px 13px;
+  }
+  .dark .bale-stock-entry-modern .daily-scan-alert {
+    color: #fbd28b;
+  }
+
+  .bale-stock-entry-modern .daily-scan-table {
+    overflow-x: auto;
+    border: 1px solid var(--bse-line);
+    border-radius: 15px;
+    background: var(--bse-surface);
+    box-shadow: var(--bse-shadow);
+  }
+  .bale-stock-entry-modern .daily-scan-table table {
+    min-width: 860px;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .bale-stock-entry-modern .daily-scan-table thead {
+    background: var(--bse-surface-alt);
+  }
+  .bale-stock-entry-modern .daily-scan-table th {
+    height: 40px;
+    color: var(--bse-subtle);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.045em;
+    font-weight: 800;
+    border-bottom: 1px solid var(--bse-line);
+    white-space: nowrap;
+  }
+  .bale-stock-entry-modern .daily-scan-table td {
+    height: 37px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    border-bottom-color: var(--bse-line);
+    color: var(--bse-text);
+    font-size: 12px;
+  }
+  .bale-stock-entry-modern .daily-scan-table tbody tr:nth-child(even) {
+    background: hsl(var(--factory-hue) 46% 63% / 0.045);
+  }
+  .bale-stock-entry-modern .daily-scan-table tbody tr:hover {
+    background: hsl(var(--factory-hue) 73% 64% / 0.09);
+  }
+  .bale-stock-entry-modern .daily-scan-table .text-muted-foreground {
+    color: var(--bse-subtle);
+  }
+  .bale-stock-entry-modern .daily-scan-table td:nth-child(2) {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bale-stock-entry-modern .daily-scan-table td:nth-child(5) {
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+  }
+  .bale-stock-entry-modern .daily-scan-table .daily-scan-status {
+    padding: 3px 10px;
+    border-radius: 7px;
+    font-weight: 700;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .bale-stock-entry-modern .daily-scan-table-completed {
+    opacity: 0.89;
+  }
+  .bale-stock-entry-modern .daily-scan-scanned-toggle {
+    padding: 7px 3px;
+    font-weight: 650;
+  }
+  .bale-stock-entry-modern .daily-scan-scanned-toggle:hover {
+    color: hsl(var(--factory-hue) 75% 62%);
+  }
+  .bale-stock-entry-modern [data-testid="panel-scan-feedback"] {
+    border-radius: 15px;
+    box-shadow: 0 18px 44px -17px rgba(0, 0, 0, 0.4);
+  }
+
+  @media (max-width: 760px) {
+    .bale-stock-entry-modern .bale-stock-entry-hero {
+      padding: 14px;
+      align-items: flex-start;
+    }
+    .bale-stock-entry-modern .bale-stock-entry-hero-art {
+      display: none;
+    }
+    .bale-stock-entry-modern .daily-scan-toolbar > .ms-auto {
+      margin-inline-start: 0;
+      width: 100%;
+      justify-content: space-between;
+    }
+    .bale-stock-entry-modern .daily-scan-toolbar .daily-scan-date {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    .bale-stock-entry-modern .daily-scan-scanner .daily-scan-submit {
+      padding-inline: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bale-stock-entry-modern * {
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

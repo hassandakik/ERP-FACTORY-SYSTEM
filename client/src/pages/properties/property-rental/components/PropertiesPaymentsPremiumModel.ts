@@ -1,5 +1,5 @@
 // Extracted from ./PropertiesPaymentsPremium.tsx
-import type { PaymentRow } from "../../RentalPaymentsLog";
+import type { PaymentRow } from "../../RentalPaymentsLogModel";
 
 export const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

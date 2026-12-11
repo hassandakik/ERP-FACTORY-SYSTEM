@@ -6,13 +6,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
+import { API } from "@/lib/api/endpoints";
 
 interface UnresolvedOpening {
   entity_type: "ledger" | "bank" | "customer" | "supplier" | "employee" | "fixedAsset";
@@ -71,8 +72,8 @@ export function HistoricalOpeningResolver() {
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/unresolved-openings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/readiness"] });
       queryClient.invalidateQueries({ queryKey: ["/api/accounts/multi-currency/cash-bank-revaluation"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ledger-accounts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+      queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
     },
     onError: (error: ClientErrorLike) => {
       toast({
@@ -142,7 +143,7 @@ export function HistoricalOpeningResolver() {
                 <TableHead>Original raw amount</TableHead>
                 <TableHead>Currency</TableHead>
                 <TableHead>Historical rate</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="text-end">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -193,8 +194,7 @@ export function HistoricalOpeningResolver() {
                       {draft.currency !== "USD" ? (
                         <div className="space-y-1">
                           <Label className="sr-only">Historical {draft.currency} per USD rate</Label>
-                          <Input
-                            type="number"
+                          <NumericInput
                             min="0.0000000001"
                             step="0.0000000001"
                             placeholder="e.g. 600"
@@ -211,13 +211,13 @@ export function HistoricalOpeningResolver() {
                         <span className="text-sm text-muted-foreground">1.0000000000</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Button
                         size="sm"
                         disabled={isSaving || invalidRate || !rowKeys.has(key)}
                         onClick={() => mutation.mutate({ row, draft })}
                       >
-                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {isSaving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                         Resolve
                       </Button>
                     </TableCell>

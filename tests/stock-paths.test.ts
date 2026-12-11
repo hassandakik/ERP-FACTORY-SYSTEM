@@ -29,18 +29,18 @@ import {
   OFFLOAD_COST_CORRECTION_FORBIDDEN_CODE,
   executeContainerOffloadLifecycle,
 } from "../server/services/containers/offload-lifecycle/execute";
-import { containerUsdRate } from "../server/services/factory/baleCostBasis";
+import { containerUsdRate } from "../server/services/factory/bale-cost-basis/baleCostBasis";
 import {
   approveImmutableStockTransferRevision,
   createImmutableStockTransferRevision,
-} from "../server/services/immutableStockTransferRevisionLifecycle";
+} from "../server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import {
   STOCK_ITEM_HAS_HISTORY_MESSAGE,
   presentStockItemHistoryTables,
   stockItemHistorySqlText,
 } from "../server/services/inventory/stockItemHistory";
-import { STOCK_DOCUMENT_NOT_RESTORABLE } from "../server/services/inventory/voucherStockReversal";
-import { STOCK_TRANSFER_IMPORT_SOURCE_MISSING } from "../server/routes/stockTransferImportPosting";
+import { STOCK_DOCUMENT_NOT_RESTORABLE } from "../server/services/inventory/voucher-stock-reversal/voucherStockReversal";
+import { STOCK_TRANSFER_IMPORT_SOURCE_MISSING } from "../server/routes/import/stockTransferImportPosting";
 import { createStockTransfer } from "../server/storage/stock-ops/transfers-create";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
@@ -53,7 +53,7 @@ const day = (offset: number) => {
 const today = day(0);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sequence = 0;
 let supplierId: number;
 

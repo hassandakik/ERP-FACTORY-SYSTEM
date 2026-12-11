@@ -5,7 +5,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db, pool } from "../server/db";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import * as schema from "../shared/schema";
-import { ARABIC_TRANSLATION_TEMPLATE_HEADERS } from "../server/services/factoryArabicTranslationWorkbook";
+import { ARABIC_TRANSLATION_TEMPLATE_HEADERS } from "../server/services/factory-arabic-translation-workbook/factoryArabicTranslationWorkbook";
 import { isXlsxCellLocked } from "./helpers/xlsxProtection";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 
@@ -13,7 +13,7 @@ const TEST_PREFIX = "xlsexp";
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let categoryId: number;
 let productId: number;
 let otherCompanyId: number;

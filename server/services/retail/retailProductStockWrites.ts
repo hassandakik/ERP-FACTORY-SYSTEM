@@ -6,8 +6,8 @@ import { retailStockMovements } from "@shared/schema/retailPos";
 import { db } from "../../db";
 import { toMoney } from "../../lib/money";
 import { trackRetailStockValueTx } from "./retailInventoryJournal";
-import { correctRetailSupplierPurchaseCostTx } from "./retailSupplierPurchaseCostCorrection";
-import { assertNoLiveSackStockTx } from "./retailSackStockGuard";
+import { correctRetailSupplierPurchaseCostTx } from "./retail-supplier-purchase-cost-correction/retailSupplierPurchaseCostCorrection";
+import { assertNoLiveSackStockTx } from "./shared/retailSackStockGuard";
 
 type RetailTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 

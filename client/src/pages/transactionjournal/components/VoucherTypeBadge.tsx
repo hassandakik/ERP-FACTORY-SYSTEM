@@ -4,10 +4,10 @@
  * Extracted from TransactionJournal.tsx during the Phase 4 god-file split.
  */
 
-import { VOUCHER_TYPE_COLORS } from "../utils";
+import { voucherTypePillClass } from "@/lib/statusColors";
 
 export function VoucherTypeBadge({ type }: { type: string }) {
-  const cls = VOUCHER_TYPE_COLORS[type] || "bg-muted text-muted-foreground";
+  const cls = voucherTypePillClass(type);
   return <span className={`inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium ${cls}`}>{type}</span>;
 }
 

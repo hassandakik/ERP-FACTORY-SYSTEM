@@ -26,7 +26,10 @@
 
   /* A page-owned scroll box (max-h + overflow) around a card table would trap the phone's
    scroll inside the page scroll; cards run their full height and the page scrolls. */
-  :is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll):has(> table[data-mobile-cards="true"]) {
+  :is(.overflow-auto, .overflow-x-auto, .overflow-y-auto, .overflow-scroll):is(
+    :has(> table[data-mobile-cards="true"]),
+    :has(> [data-table-scroll-region][data-mobile-cards="true"])
+  ) {
     max-height: none;
     overflow: visible;
   }
@@ -113,10 +116,38 @@
     overflow-wrap: anywhere;
   }
 
+  /* Desktop column caps (`max-w-[90px] truncate`) would clip a card field that has room for the
+   whole value: inside a card the value wraps instead. */
+  table[data-mobile-cards="true"] td :is(.truncate, .text-ellipsis)[class*="max-w-"] {
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   /* Label/value fields sit two per row. */
   table[data-mobile-cards="true"] [data-mobile-cell="field"] {
     flex: 1 1 calc(50% - 0.25rem);
     max-width: calc(50% - 0.25rem);
+  }
+
+  /* Author-marked cells already shown elsewhere in the card (usually folded into the title). */
+  table[data-mobile-cards="true"] [data-mobile-cell="hidden"] {
+    display: none;
+  }
+
+  /* ...and the text that stands in for them, appended to the card title from an attribute so the
+     table's own text (and its accessible name outside card mode) is unchanged. */
+  table[data-mobile-cards="true"] [data-mobile-card-suffix]::after {
+    content: attr(data-mobile-card-suffix);
+    font-weight: 400;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* Numeric-heavy tables opt into three fields per row (data-mobile-card-density="compact"). */
+  table[data-mobile-cards="true"][data-mobile-card-density="compact"] [data-mobile-cell="field"] {
+    flex: 1 1 calc(33.333% - 0.34rem);
+    max-width: calc(33.333% - 0.34rem);
   }
 
   /* Author-marked long fields (notes, descriptions, inline note inputs) span the whole card. */

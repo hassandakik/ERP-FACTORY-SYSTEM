@@ -159,7 +159,7 @@ describe("Fixed Production Planner", () => {
     expect(within(dialog).getByText(/^Last saved:/)).toBeInTheDocument();
     await page.user.click(within(dialog).getByRole("button", { name: "Unlock to Edit" }));
     await waitFor(() => expect(page.sent("POST", PLAN_URL + "/unlock")).toEqual([{ expectedRevision: 2 }]));
-    expect(await within(dialog).findByLabelText("20-ton allocation for Cyprus")).toHaveValue(8000);
+    expect(await within(dialog).findByLabelText("20-ton allocation for Cyprus")).toHaveValue("8000");
   });
 
   it("sends the saved plan image to WhatsApp", async () => {

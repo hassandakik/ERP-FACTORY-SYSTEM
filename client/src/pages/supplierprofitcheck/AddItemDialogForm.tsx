@@ -3,6 +3,7 @@ import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
 
@@ -31,15 +32,14 @@ function PriceField({
   return (
     <Field label={`${label} (optional)`}>
       <div className="relative">
-        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">$</span>
-        <Input
-          type="number"
+        <span className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">$</span>
+        <NumericInput
           min="0"
           step="0.01"
           placeholder="0.00"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="pl-6 font-mono"
+          className="ps-6 font-mono"
           data-testid={testId}
         />
       </div>
@@ -66,7 +66,7 @@ export function AddItemDialogForm({ model, reset }: { model: { model: ProfitMode
           <p className="text-xs text-muted-foreground">
             Create a new stock item that will immediately appear in this supplier's analysis.
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <Field label="Code *">
               <Input
                 placeholder="e.g. ITEM-001"
@@ -144,12 +144,12 @@ export function AddItemDialogForm({ model, reset }: { model: { model: ProfitMode
           >
             {model.addItemMutation.isPending ? (
               <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <Loader2 className="w-4 h-4 me-2 animate-spin" />
                 Adding…
               </>
             ) : (
               <>
-                <Plus className="w-4 h-4 mr-2" />
+                <Plus className="w-4 h-4 me-2" />
                 Add Item
               </>
             )}

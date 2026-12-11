@@ -1,4 +1,5 @@
-import "./production-overview-premium.css";
+import "./production-overview-premium-skin.css";
+import "./production-overview-premium-kpis.css";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { productionOverviewExport } from "./productionOverviewExport";
 import { EditMixBatchDialog } from "@/components/EditMixBatchDialog";
@@ -8,8 +9,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TabsContent } from "@/components/ui/tabs";
 import { ChevronRight, ChevronLeft, CalendarDays, Tag } from "lucide-react";
 import type { Preset } from "../types";
-import { labelled } from "../../factoryA11yProps";
+import { labelled } from "../../shared/factoryA11yProps";
 import { GRADE_COLORS, GRADE_ORDER, classifyByGrade } from "../utils";
+
+// Same grade grouping, but Wipers & Garbage is dropped so the remaining grades
+// add up to 100% of saleable production.
+const classifyByGradeExclWipers = (name: string): string => {
+  const group = classifyByGrade(name);
+  return group === "Wipers & Garbage" ? "__skip__" : group;
+};
 import { ExpandableCard } from "./ExpandableCard";
 import { CategoryProductBreakdown } from "./CategoryProductBreakdown";
 import { CategoryPieChart } from "./CategoryPieChart";
@@ -71,7 +79,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
               data-testid="button-date-prev"
               title="Previous day"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
             </Button>
 
             <Select value={preset} onValueChange={(v) => setPreset(v as Preset)}>
@@ -115,7 +123,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
               data-testid="button-date-next"
               title="Next day"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
             </Button>
 
             <RowsExportMenu
@@ -192,6 +200,14 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                   order={GRADE_ORDER}
                   colors={GRADE_COLORS}
                   testId="card-grade-pie"
+                />
+                <MiniPieChart
+                  title="Production by Grade (excl. Wipers & Garbage)"
+                  allRows={gradeRows}
+                  classifyFn={classifyByGradeExclWipers}
+                  order={GRADE_ORDER}
+                  colors={GRADE_COLORS}
+                  testId="card-grade-pie-no-wipers"
                 />
               </div>
             );

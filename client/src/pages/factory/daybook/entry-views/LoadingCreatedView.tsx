@@ -138,16 +138,16 @@ export function LoadingCreatedView({
                   <MobileCardsTable className="w-full text-sm">
                     <thead>
                       <tr className="bg-muted/40 border-b">
-                        <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                           Article
                         </th>
-                        <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                           Qty (bales)
                         </th>
-                        <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                           Price / bale
                         </th>
-                        <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                           Total
                         </th>
                       </tr>
@@ -163,11 +163,11 @@ export function LoadingCreatedView({
                               <p className="font-medium font-mono text-xs">{l.articleCode || "—"}</p>
                               {l.productName && <p className="text-xs text-muted-foreground">{l.productName}</p>}
                             </td>
-                            <td className="px-3 py-2 text-right font-mono">{qty}</td>
-                            <td className="px-3 py-2 text-right font-mono text-muted-foreground">
+                            <td className="px-3 py-2 text-end font-mono">{qty}</td>
+                            <td className="px-3 py-2 text-end font-mono text-muted-foreground">
                               {price > 0 ? formatUsd(price, 0, 2) : "—"}
                             </td>
-                            <td className="px-3 py-2 text-right font-mono font-medium">
+                            <td className="px-3 py-2 text-end font-mono font-medium">
                               {total > 0 ? formatUsd(total, 0, 2) : "—"}
                             </td>
                           </tr>
@@ -178,9 +178,9 @@ export function LoadingCreatedView({
                       <tfoot>
                         <tr className="bg-muted/50 border-t font-semibold">
                           <td className="px-3 py-2 text-xs">Total</td>
-                          <td className="px-3 py-2 text-right font-mono">{expectedBalesTotal}</td>
+                          <td className="px-3 py-2 text-end font-mono">{expectedBalesTotal}</td>
                           <td />
-                          <td className="px-3 py-2 text-right font-mono">
+                          <td className="px-3 py-2 text-end font-mono">
                             {subtotalBales > 0 ? formatUsd(subtotalBales, 0, 2) : "—"}
                           </td>
                         </tr>
@@ -201,13 +201,13 @@ export function LoadingCreatedView({
                   <MobileCardsTable className="w-full text-sm">
                     <thead>
                       <tr className="bg-muted/40 border-b">
-                        <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        <th className="text-start px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                           Item
                         </th>
-                        <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                           Bales
                         </th>
-                        <th className="text-right px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                        <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                           Weight (kg)
                         </th>
                       </tr>
@@ -226,8 +226,8 @@ export function LoadingCreatedView({
                         .map(([name, stats]) => (
                           <tr key={name} className="border-b last:border-0">
                             <td className="px-3 py-2 font-medium">{name}</td>
-                            <td className="px-3 py-2 text-right font-mono">{stats.count}</td>
-                            <td className="px-3 py-2 text-right font-mono text-muted-foreground">
+                            <td className="px-3 py-2 text-end font-mono">{stats.count}</td>
+                            <td className="px-3 py-2 text-end font-mono text-muted-foreground">
                               {formatNumber(stats.weight)}
                             </td>
                           </tr>
@@ -236,8 +236,8 @@ export function LoadingCreatedView({
                     <tfoot>
                       <tr className="bg-muted/50 border-t font-semibold">
                         <td className="px-3 py-2 text-xs">Total</td>
-                        <td className="px-3 py-2 text-right font-mono">{balesList.length}</td>
-                        <td className="px-3 py-2 text-right font-mono text-muted-foreground">
+                        <td className="px-3 py-2 text-end font-mono">{balesList.length}</td>
+                        <td className="px-3 py-2 text-end font-mono text-muted-foreground">
                           {formatNumber(
                             balesList.reduce((sum: number, b) => sum + apiNumber(b.weight ?? b.weightKg), 0)
                           )}
@@ -257,19 +257,19 @@ export function LoadingCreatedView({
                     {subtotalBales > 0 && (
                       <tr className="border-b">
                         <td className="px-3 py-2 text-muted-foreground">Subtotal (bales)</td>
-                        <td className="px-3 py-2 text-right font-mono font-medium">{formatUsd(subtotalBales, 0, 2)}</td>
+                        <td className="px-3 py-2 text-end font-mono font-medium">{formatUsd(subtotalBales, 0, 2)}</td>
                       </tr>
                     )}
                     {freightAmount > 0 && (
                       <tr className="border-b">
                         <td className="px-3 py-2 text-muted-foreground">Freight</td>
-                        <td className="px-3 py-2 text-right font-mono font-medium">{formatUsd(freightAmount, 0, 2)}</td>
+                        <td className="px-3 py-2 text-end font-mono font-medium">{formatUsd(freightAmount, 0, 2)}</td>
                       </tr>
                     )}
                     {grandTotal > 0 && (
                       <tr className="bg-muted/50 font-bold">
                         <td className="px-3 py-2">Grand Total</td>
-                        <td className="px-3 py-2 text-right font-mono">{formatUsd(grandTotal, 0, 2)}</td>
+                        <td className="px-3 py-2 text-end font-mono">{formatUsd(grandTotal, 0, 2)}</td>
                       </tr>
                     )}
                   </tbody>

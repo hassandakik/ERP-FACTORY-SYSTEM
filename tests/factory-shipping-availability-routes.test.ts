@@ -45,9 +45,17 @@ describe("shipping availability edits", () => {
       const foreign = await availability(w, "2026-07-02", await otherCompany(w));
       const before = await stored(w, id);
       const cases: [number, Record<string, unknown>, unknown][] = [
-        [id, { date: " " }, { message: "Invalid request data", field: "date" }],
-        [id, { date: "next tuesday-ish" }, { message: "Invalid request data", field: "date" }],
-        [id, { availableContainers: "abc" }, { message: "Invalid request data", field: "availableContainers" }],
+        [id, { date: " " }, { code: "REQUEST_VALIDATION_FAILED", message: "Invalid request data", field: "date" }],
+        [
+          id,
+          { date: "next tuesday-ish" },
+          { code: "REQUEST_VALIDATION_FAILED", message: "Invalid request data", field: "date" },
+        ],
+        [
+          id,
+          { availableContainers: "abc" },
+          { code: "REQUEST_VALIDATION_FAILED", message: "Invalid request data", field: "availableContainers" },
+        ],
         [id, {}, { message: "No fields to update" }],
         [foreign, { note: "mine now" }, { message: "Not found" }],
       ];

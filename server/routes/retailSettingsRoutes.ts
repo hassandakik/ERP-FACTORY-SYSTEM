@@ -27,7 +27,7 @@ import {
   listRetailPromotions,
   updateRetailPromotion,
   type RetailPromotionInput,
-} from "../services/retail/retailPromotions";
+} from "../services/retail/retail-promotions/retailPromotions";
 import { loadRetailSettings, saveRetailSettings, validateRetailSettingsPatch } from "../services/retail/retailSettings";
 import { currentUserId, requireRetailCompany } from "./pos/retailPosContext";
 

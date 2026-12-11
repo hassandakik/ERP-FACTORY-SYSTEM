@@ -17,7 +17,7 @@ import { db, pool } from "../server/db";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
 import { writeDaybookEntry as sharedDaybookWriter } from "../server/services/factory/factoryDaybookWriter";
 import { writeDaybookEntry as payrollDaybookWriter } from "../server/routes/payroll/core/_helpers";
-import { writeDaybookEntry as factoryDaybookWriter } from "../server/routes/factory/_helpers";
+import { writeDaybookEntry as factoryDaybookWriter } from "../server/routes/factory/helpers/_helpers";
 import { runWithDatabaseMaintenanceScope } from "../server/services/security/databaseScopeRuntimeContext";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { type TestContext } from "./setup";
@@ -28,7 +28,7 @@ const asMaintenance = <T>(work: () => Promise<T>) => runWithDatabaseMaintenanceS
 const fixture = setupFactoryImportsRatesFixture(PREFIX);
 const { ids } = fixture;
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let companyB: number;
 beforeAll(() => {
   ({ ctx, agent, companyB } = fixture);

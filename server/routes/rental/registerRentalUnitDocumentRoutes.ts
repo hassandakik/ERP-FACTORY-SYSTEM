@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -17,7 +18,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
 } from "../../services/security/databaseScopeRuntimeContext";
 import { mayDeleteRentalRecords } from "./rentalRoutePermissions";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import type { RentalModule } from "./shared";
 import {
   isRentalDocumentPreviewable,
@@ -68,7 +69,7 @@ async function ownedUnit(companyId: number, module: RentalModule, id: number) {
 }
 
 function mayEdit(role: string) {
-  return !isExistingRecordReadOnlyRole(role) && role !== "POS";
+  return !isExistingRecordReadOnlyRole(role) && !hasRolePermission(role, "pos.terminal");
 }
 
 async function rentalDocumentUpload(req: Request, res: Response, next: NextFunction) {

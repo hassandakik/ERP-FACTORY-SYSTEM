@@ -20,7 +20,7 @@ const TEST_PREFIX = "stkroll";
 const MISSING_STOCK_ITEM_ID = 2147483000;
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function countWhere(sql: string, params: unknown[]): Promise<number> {
   const { rows } = await pool.query(sql, params);

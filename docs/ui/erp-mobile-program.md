@@ -138,8 +138,9 @@ Record detail pages (ledger monthly and vouchers, stock item history and query, 
 supplier edit, opening/closing stock group, voucher detail) are resolved from the fixture
 company and appended unless `--routes` or `--detail-routes=false` is given; a list without
 records is reported as skipped. `--properties-company=CODE` (or `ERP_MOBILE_PROPERTIES_COMPANY`)
-adds a Properties shell sweep and `--pos-company=CODE` (or `ERP_MOBILE_POS_COMPANY`) a POS shell
-sweep; the route sets live in `scripts/lib/erp-mobile-extra-routes.mjs`.
+adds a Properties shell sweep (including the rentals and stock tabs), `--pos-company=CODE` (or
+`ERP_MOBILE_POS_COMPANY`) a POS shell sweep and `--retail-company=CODE` (or
+`ERP_MOBILE_RETAIL_COMPANY`) a Retail sweep; the route sets live in `scripts/lib/erp-mobile-extra-routes.mjs`.
 
 Viewports: 320×640, 360×780, 393×852, 412×915, 852×393 (landscape phone),
 768×1024 (tablet) and 1440×900 (desktop).

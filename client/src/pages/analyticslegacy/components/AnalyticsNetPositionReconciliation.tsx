@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { apiRequest } from "@/lib/queryClient";
 import { calculateErpOperatingBridge, differenceErpReconciliation } from "@shared/erpNetPositionReconciliation";
-import type { NetProfitData } from "../../NetProfitDetailsTypes";
+import type { NetProfitData } from "../../netprofitdetails/NetProfitDetailsTypes";
 import { formatSignedSmartCurrency } from "../accountMath";
 
 type ReconciliationRow = { label: string; value: number | null; total?: boolean };
@@ -150,7 +150,7 @@ export function AnalyticsNetPositionReconciliation({
             <TableRow key={row.label} className={row.total ? "font-semibold bg-muted/40" : undefined}>
               <TableCell className="text-sm">{row.label}</TableCell>
               <TableCell
-                className={`text-right font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}
+                className={`text-end font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}
               >
                 {row.value == null ? "—" : formatSignedSmartCurrency(row.value)}
               </TableCell>

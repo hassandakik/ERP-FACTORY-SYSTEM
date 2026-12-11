@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const writes: unknown[] = [];
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
-vi.mock("../server/routes/factory/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ writeDaybookEntry: async () => undefined }));
 // The balanced settlement journal (#2232) posts through the real engine; this
 // test covers only the container allocation arithmetic.
 vi.mock("../server/services/factory/supplierFxTransferJournal", () => ({
@@ -65,6 +65,10 @@ describe("supplier FX transfer allocation", () => {
     await handlers.get("POST /api/factory/supplier-fx-transfers")!(
       {
         session: { currentCompanyId: 7 },
+        // No request identity: the create runs in a plain transaction.
+        method: "POST",
+        path: "/api/factory/supplier-fx-transfers",
+        get: () => undefined,
         body: {
           fromSupplierId: 1,
           toSupplierId: 2,

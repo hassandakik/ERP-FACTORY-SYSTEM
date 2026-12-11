@@ -8,64 +8,64 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { Edit, Package } from "lucide-react";
 import { PAGE_SIZE } from "./utils";
 import { StockItemsHeaderFilter } from "./StockItemsHeaderFilter";
-import { useStockItemsViewState, type StockItemsModel } from "./useStockItemsViewState";
+import type { StockItemsListProps } from "./stockItemsFeatureTypes";
 import { PaginationBar } from "@/components/PaginationBar";
 
+function FilterHeaderCell({
+  field,
+  companyId,
+  filters,
+  sort,
+}: {
+  field: StockItemHeaderField;
+  companyId: number | undefined;
+  filters: StockItemsListProps["filters"];
+  sort: "ascending" | "descending" | undefined;
+}) {
+  return (
+    <TableHead className="text-start px-3 font-medium" aria-sort={sort}>
+      <StockItemsHeaderFilter key={companyId} field={field} companyId={companyId} filters={filters} surface="table" />
+    </TableHead>
+  );
+}
+
+function AliasesCell({ codes }: { codes: string[] }) {
+  if (codes.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {codes.map((code) => (
+        <Badge key={code} variant="outline" className="text-xs font-mono font-normal">
+          {code}
+        </Badge>
+      ))}
+    </div>
+  );
+}
+
 export function StockItemsViewErpListTableSection({
-  aliasMap,
-  headerModel,
-  allPageSelected,
-  currentPage,
-  debouncedSearch,
-  displayItems,
-  getCategoryName,
-  getGradeName,
-  getStockGroupName,
-  handleEditClick,
-  handleSelectAll,
-  handleSelectItem,
-  handleStockItemClick,
-  recordChangeReason,
+  page,
+  filters,
+  lookups,
+  selection,
+  rowActions,
   recordChanges,
-  selectedCompany,
-  selectedIds,
-  setCurrentPage,
-  stockCategories,
-  stockGrades,
-  totalItems,
-  totalPages,
-}: Pick<
-  ReturnType<typeof useStockItemsViewState>,
-  | "aliasMap"
-  | "allPageSelected"
-  | "currentPage"
-  | "debouncedSearch"
-  | "displayItems"
-  | "getCategoryName"
-  | "getGradeName"
-  | "getStockGroupName"
-  | "handleEditClick"
-  | "handleSelectAll"
-  | "handleSelectItem"
-  | "handleStockItemClick"
-  | "recordChangeReason"
-  | "recordChanges"
-  | "selectedCompany"
-  | "selectedIds"
-  | "setCurrentPage"
-  | "stockCategories"
-  | "stockGrades"
-  | "totalItems"
-  | "totalPages"
-> & { headerModel: StockItemsModel }) {
-  const sort = parseStockItemHeaders(headerModel.headerFilterQuery || undefined)?.sort;
+  companyId,
+}: StockItemsListProps & { companyId: number | undefined }) {
+  const { displayItems, totalItems, totalPages, aliasMap } = page;
+  const { currentPage, setCurrentPage, debouncedSearch } = filters;
+  const { openDetails: handleStockItemClick, openEdit: handleEditClick } = rowActions;
+  const recordChangeReason = recordChanges.reason ?? undefined;
+  const { selectedIds, allPageSelected, selectAll: handleSelectAll, selectItem: handleSelectItem } = selection;
+  const { stockGrades, stockCategories } = lookups;
+  const { groupName: getStockGroupName, gradeName: getGradeName, categoryName: getCategoryName } = lookups;
+  const sort = parseStockItemHeaders(filters.headerFilterQuery || undefined)?.sort;
   const sortState = (field: StockItemHeaderField) =>
     sort?.field === field ? (sort.direction === "asc" ? ("ascending" as const) : ("descending" as const)) : undefined;
   return (
     <>
       <ErpListTable
         pageKey="stock-items"
-        companyId={selectedCompany?.id}
+        companyId={companyId}
         scrollLabel="Stock items"
         wrapperClassName="stock-items-table-shell hidden md:block phone-land:hidden rounded-xl"
         minimumWidth="800px"
@@ -80,34 +80,17 @@ export function StockItemsViewErpListTableSection({
                 data-testid="checkbox-select-all"
               />
             </TableHead>
-            <TableHead className="text-left px-3 font-medium" aria-sort={sortState("name")}>
-              <StockItemsHeaderFilter key={selectedCompany?.id} field="name" model={headerModel} surface="table" />
-            </TableHead>
-            <TableHead className="text-left px-3 font-medium" aria-sort={sortState("group")}>
-              <StockItemsHeaderFilter key={selectedCompany?.id} field="group" model={headerModel} surface="table" />
-            </TableHead>
+            <FilterHeaderCell field="name" companyId={companyId} filters={filters} sort={sortState("name")} />
+            <FilterHeaderCell field="group" companyId={companyId} filters={filters} sort={sortState("group")} />
             {stockGrades.length > 0 && (
-              <TableHead className="text-left px-3 font-medium" aria-sort={sortState("grade")}>
-                <StockItemsHeaderFilter key={selectedCompany?.id} field="grade" model={headerModel} surface="table" />
-              </TableHead>
+              <FilterHeaderCell field="grade" companyId={companyId} filters={filters} sort={sortState("grade")} />
             )}
             {stockCategories.length > 0 && (
-              <TableHead className="text-left px-3 font-medium" aria-sort={sortState("category")}>
-                <StockItemsHeaderFilter
-                  key={selectedCompany?.id}
-                  field="category"
-                  model={headerModel}
-                  surface="table"
-                />
-              </TableHead>
+              <FilterHeaderCell field="category" companyId={companyId} filters={filters} sort={sortState("category")} />
             )}
-            <TableHead className="text-left px-3 font-medium" aria-sort={sortState("aliases")}>
-              <StockItemsHeaderFilter key={selectedCompany?.id} field="aliases" model={headerModel} surface="table" />
-            </TableHead>
-            <TableHead className="text-left px-3 font-medium" aria-sort={sortState("status")}>
-              <StockItemsHeaderFilter key={selectedCompany?.id} field="status" model={headerModel} surface="table" />
-            </TableHead>
-            <TableHead className="w-20 px-3 text-right font-medium">Actions</TableHead>
+            <FilterHeaderCell field="aliases" companyId={companyId} filters={filters} sort={sortState("aliases")} />
+            <FilterHeaderCell field="status" companyId={companyId} filters={filters} sort={sortState("status")} />
+            <TableHead className="w-20 px-3 text-end font-medium">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -117,9 +100,7 @@ export function StockItemsViewErpListTableSection({
                 colSpan={6 + (stockGrades.length > 0 ? 1 : 0) + (stockCategories.length > 0 ? 1 : 0)}
                 className="text-center py-12 text-muted-foreground"
               >
-                {debouncedSearch || headerModel.hasActiveFilters
-                  ? "No items match your filters"
-                  : "No stock items found"}
+                {debouncedSearch || filters.hasActiveFilters ? "No items match your filters" : "No stock items found"}
               </TableCell>
             </TableRow>
           ) : (
@@ -180,17 +161,7 @@ export function StockItemsViewErpListTableSection({
                   </TableCell>
                 )}
                 <TableCell className="px-3 py-3 max-w-[180px]" data-testid={`aliases-${item.id}`}>
-                  {(aliasMap.get(item.id) ?? []).length > 0 ? (
-                    <div className="flex flex-wrap gap-1">
-                      {(aliasMap.get(item.id) ?? []).map((code) => (
-                        <Badge key={code} variant="outline" className="text-xs font-mono font-normal">
-                          {code}
-                        </Badge>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
-                  )}
+                  <AliasesCell codes={aliasMap.get(item.id) ?? []} />
                 </TableCell>
                 <TableCell className="px-3 py-3" data-testid={`status-${item.id}`}>
                   <Badge
@@ -205,7 +176,7 @@ export function StockItemsViewErpListTableSection({
                     {item.active ? "Active" : "Inactive"}
                   </Badge>
                 </TableCell>
-                <TableCell className="px-3 py-3 text-right" onClick={(event) => event.stopPropagation()}>
+                <TableCell className="px-3 py-3 text-end" onClick={(event) => event.stopPropagation()}>
                   <ErpRecordAction
                     size="sm"
                     variant="ghost"

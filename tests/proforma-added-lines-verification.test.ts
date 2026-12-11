@@ -10,8 +10,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("../server/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 
 import { db } from "../server/db";
-import { mergeNewProformaArticles } from "../server/routes/factory/customer-orders/proformaPlan";
-import { getProformaCapacitySnapshot } from "../server/routes/factory/customer-orders/proformaCapacity";
+import { mergeNewProformaArticles } from "../server/routes/factory/customer-orders/shared/proformaPlan";
+import { getProformaCapacitySnapshot } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
 import { registerOrderVerificationSummaryRoutes } from "../server/routes/factory/customer-orders/verify-recover/verification-summary";
 import { registerFactoryCustomerProformaLineRoutes } from "../server/routes/factory/customer-proformas/lines";
 import { createProformaLoadingFixture, createRouteHarness } from "./helpers/proformaLoadingFixture";

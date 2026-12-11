@@ -1,0 +1,13 @@
+{
+  "names": {
+    "FactoryRentalPayments.tsx": "rental",
+    "FactoryStockAllocationV5CreateProforma.tsx": "stock-allocation-v5-proforma",
+    "FactoryVouchers.tsx": "ref-stock-transfer",
+    "FactoryNetPositionDetails.tsx": "factorynetposition"
+  },
+  "merge": [
+    ["FactoryLoadingDispatch.tsx", "FactoryLoadingDispatchReport.tsx"],
+    ["FactoryRentalPayments.tsx", "FactoryRentalShops.tsx", "FactoryRentalWarehouses.tsx"],
+    ["FactoryStockAllocationV5CreateProforma.tsx", "FactoryStockAllocationV5EditProforma.tsx"]
+  ]
+}

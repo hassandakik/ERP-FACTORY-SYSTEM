@@ -1,0 +1,136 @@
+/**
+ * The client's API endpoint registry: each URL the client calls is written once
+ * here, with the response type it carries. Pages use `API.<group>.<name>.path`
+ * as the request URL and as the React Query key, so a key is byte-identical to
+ * the URL the default query function fetches and to the prefixes that
+ * invalidations match.
+ *
+ * Response types come from the shared contracts: `shared/apiTypes.ts` for
+ * hand-written payloads and `Serialized<Row>` over `@shared/schema` rows for
+ * routes that return table rows. `ApiListRow` marks lists that are not yet
+ * typed more precisely; `unknown` marks a path used only as a key prefix or for
+ * writes.
+ *
+ * This module has type-only imports, so it never adds a module to the bundle
+ * and can be imported from anywhere without an import cycle.
+ * `npm run audit:client-api-urls` counts the `/api/` strings still written
+ * outside client/src/lib/api; that count may only fall.
+ */
+import type { ApiListRow, AuthMe, FactoryMyAccess, Serialized } from "@shared/apiTypes";
+import type { Company, Location } from "@shared/schema";
+
+/** A GET-able API path and the JSON its response carries. */
+export interface ApiEndpoint<TPath extends string = string, TResponse = unknown> {
+  readonly path: TPath;
+  /** Type-level only: never set at runtime. */
+  readonly response?: TResponse;
+}
+
+/** The response type an endpoint declares. */
+export type ApiResponse<TEndpoint> = TEndpoint extends ApiEndpoint<string, infer TResponse> ? TResponse : never;
+
+/** A table row as JSON, plus the fields a route adds to it. */
+export type ApiRow<TRow> = Serialized<TRow> & { [field: string]: unknown };
+
+const endpoint =
+  <TResponse>() =>
+  <TPath extends `/api/${string}`>(path: TPath): ApiEndpoint<TPath, TResponse> => ({ path });
+
+/** List endpoints not yet typed beyond the shared list-row contract. */
+const list = endpoint<ApiListRow[]>();
+/** Paths used as a key prefix or a write target; their GET shape varies by query. */
+const resource = endpoint<unknown>();
+
+export const API = {
+  auth: {
+    me: endpoint<AuthMe>()("/api/auth/me"),
+  },
+  accounts: {
+    all: list("/api/accounts/all"),
+  },
+  bankAccounts: {
+    list: list("/api/bank-accounts"),
+  },
+  companies: {
+    list: endpoint<ApiRow<Company>[]>()("/api/companies"),
+  },
+  companySettings: {
+    current: resource("/api/company-settings"),
+  },
+  containers: {
+    list: list("/api/containers"),
+  },
+  containerSales: {
+    root: resource("/api/container-sales"),
+  },
+  customers: {
+    list: list("/api/customers"),
+  },
+  daybook: {
+    root: resource("/api/daybook"),
+  },
+  employees: {
+    list: list("/api/employees"),
+  },
+  intercompanyContainerTrading: {
+    lifecycle: resource("/api/intercompany-container-trading/lifecycle"),
+  },
+  ledgerAccounts: {
+    list: list("/api/ledger-accounts"),
+    picker: list("/api/ledger-accounts?profile=picker"),
+    pickerWithHidden: list("/api/ledger-accounts?includeHidden=true&profile=picker"),
+  },
+  locations: {
+    /** Locations of the session company, each with its WhatsApp schedule settings. */
+    list: endpoint<ApiRow<Location>[]>()("/api/locations"),
+    /** The POS user's assigned shops. */
+    mine: endpoint<ApiRow<Location>[]>()("/api/my-locations"),
+  },
+  offloads: {
+    root: resource("/api/offloads"),
+  },
+  pos: {
+    customers: list("/api/pos/customers"),
+    drafts: resource("/api/pos/drafts"),
+    lastSoldPrices: resource("/api/pos/last-sold-prices"),
+    currentShift: resource("/api/pos/shifts/current"),
+  },
+  sp: {
+    stock: resource("/api/sp/stock"),
+    profitReport: resource("/api/sp/report/profit"),
+    goldenCoastPosReadiness: resource("/api/sp/golden-coast/phase6/pos-sale/readiness"),
+    goldenCoastCashTransferReadiness: resource("/api/sp/golden-coast/phase7/sales-cash-transfer/readiness"),
+  },
+  stockGroups: {
+    list: list("/api/stock-groups"),
+  },
+  stockItems: {
+    list: list("/api/stock-items"),
+    light: list("/api/stock-items/light"),
+  },
+  stockTransfers: {
+    root: resource("/api/stock-transfers"),
+  },
+  suppliers: {
+    list: list("/api/suppliers"),
+  },
+  vouchers: {
+    root: resource("/api/vouchers"),
+  },
+  factory: {
+    baleProducts: list("/api/factory/bale-products"),
+    bales: resource("/api/factory/bales"),
+    categories: list("/api/factory/categories"),
+    containers: resource("/api/factory/containers"),
+    customerOrders: resource("/api/factory/customer-orders"),
+    customers: list("/api/factory/customers"),
+    daybook: resource("/api/factory/daybook"),
+    employees: list("/api/factory/employees"),
+    mixBatches: resource("/api/factory/mix-batches"),
+    myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
+    rawStock: resource("/api/factory/raw-stock"),
+    settings: resource("/api/factory/settings"),
+    suppliers: list("/api/factory/suppliers"),
+    workers: list("/api/factory/workers"),
+  },
+} as const;

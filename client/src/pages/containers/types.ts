@@ -32,7 +32,7 @@ export interface SoldContainer {
 }
 
 /** Detail response of GET /api/containers/:id. */
-export interface LinkedContainerTrade { id:number; version:number; sourceCompanyId:number; destinationCompanyId:number; destinationPoId:number|null; destinationView:boolean; originKind?:string; received:{id:number;postingDate:string;locationId:number;landedCost?:string;localChargeTotal?:string;localChargeVoucherId?:number|null}|null }
+export interface LinkedContainerTrade { id:number; version:number; sourceCompanyId:number; destinationCompanyId:number; destinationPoId:number|null; destinationView:boolean; originKind?:string; saleAvailable?:boolean; correctionAvailable?:boolean; received:{id:number;postingDate:string;suspended?:boolean;lifecycleVersion?:number;locationId:number;landedCost?:string;localChargeTotal?:string;localChargeVoucherId?:number|null;localCharges?:{kind:"duties"|"transport"|"additional";description:string;amount:string;creditAccountId:number}[]}|null }
 export interface ContainerDetailData {
   container: Container;
   pos: (PurchaseOrder & { items: (POLineItem & { stockItemName?: string | null; stockItemCode?: string | null })[] })[];
@@ -43,7 +43,7 @@ export interface ContainerDetailData {
 
 // ─── Supplier Partner container API shapes ────────────────────────────────────
 //
-// Modelled from server/routes/sp/spContainerRoutes.ts and spLifecycleRoutes.ts.
+// Modelled from server/routes/sp/container/spContainerRoutes.ts and spLifecycleRoutes.ts.
 
 /** Row returned by GET /api/sp/containers (list). */
 export type SpContainerWithLines = SpContainer & { lines: SpContainerLine[]; totalQty: number };

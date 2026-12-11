@@ -48,7 +48,9 @@ export function PersonFormDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div className="max-h-[70vh] space-y-6 overflow-y-auto pr-1">{children}</div>
+        <div className="max-h-[70vh] space-y-6 overflow-y-auto pe-1 max-sm:max-h-none max-sm:overflow-visible">
+          {children}
+        </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} data-testid={testIds.cancel}>
             Cancel

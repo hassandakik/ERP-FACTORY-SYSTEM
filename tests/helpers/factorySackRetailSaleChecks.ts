@@ -1,10 +1,10 @@
 import { expect } from "vitest";
 import { db } from "../../server/db";
-import { changeSackContents } from "../../server/services/retail/changeSackContents";
+import { changeSackContents } from "../../server/services/retail/change-sack-contents/changeSackContents";
 import { offloadSubmittedSacks, readOffloadSource } from "../../server/services/retail/offloadSubmittedSack";
 import { previewSackSubmission } from "../../server/services/retail/planSackSubmission";
 import { readPendingSackControl } from "../../server/services/retail/readPendingSackControl";
-import { readSackProfitability } from "../../server/services/retail/readSackProfitability";
+import { readSackProfitability } from "../../server/services/retail/read-sack-profitability/readSackProfitability";
 import { submitPendingSack } from "../../server/services/retail/submitPendingSack";
 import type { FactoryWorld } from "./rolledBackFactoryApp";
 

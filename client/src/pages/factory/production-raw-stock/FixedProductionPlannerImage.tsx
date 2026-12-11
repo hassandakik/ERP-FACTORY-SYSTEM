@@ -5,6 +5,7 @@ import type {
   FixedProductionPlanRow,
   FixedProductionPlanTotals,
 } from "./fixedProductionPlannerCalculations";
+import { formatNumber } from "@/lib/format/numbers";
 
 interface PlannerImageProps {
   reportRef: RefObject<HTMLDivElement | null>;
@@ -30,7 +31,7 @@ const headerCell: CSSProperties = {
   textAlign: "center",
   height: "72px",
 };
-const fmtQty = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 3 });
+const fmtQty = (n: number) => formatNumber(n, { maximumFractionDigits: 3 });
 export function FixedProductionPlannerImage({ reportRef, rows, totals, dateLabel }: PlannerImageProps) {
   const { language } = useApplicationLanguage();
   const tr = (key: Parameters<typeof translateFixedProductionPlanner>[0]) => translateFixedProductionPlanner(key, language);

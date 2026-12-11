@@ -7,9 +7,9 @@ import { validateRequest } from "../../lib/validateRequest";
 import { deletePurchaseOrderInput } from "./purchaseOrderRouteSchemas";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { parseId } from "../../lib/parseId";
-import { sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { storage } from "../../storage";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 
 export function registerPurchaseOrderDeleteRoute(app: Express): void {
   // Delete a purchase order (Admin only)

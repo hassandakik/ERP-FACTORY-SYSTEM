@@ -1,7 +1,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { V5ProformaMobileLines } from "@/pages/factory/V5ProformaMobileLines";
+import { V5ProformaMobileLines } from "@/pages/factory/stock-allocation-v5-proforma/V5ProformaMobileLines";
 
 const row = {
   articleCode: "BALE-001",
@@ -64,7 +64,7 @@ describe("iPhone Duo Phase 2 shared proforma mobile editor", () => {
     const props = makeProps();
     render(<V5ProformaMobileLines {...props} multiplier={3} shortageCount={() => 0} />);
     expect(screen.getByText("9 bales")).toBeInTheDocument();
-    expect(screen.getByTestId("v5-create-mobile-qty-BALE-001")).toHaveValue(3);
+    expect(screen.getByTestId("v5-create-mobile-qty-BALE-001")).toHaveValue("3");
   });
 
   it("preserves edit removal, shortage notices and amount controls", () => {

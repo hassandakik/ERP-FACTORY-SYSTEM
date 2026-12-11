@@ -1,6 +1,6 @@
 /**
  * Applying an Admin FX date correction
- * (applyFxCorrection in server/services/accounting/fxRevaluationCorrection.ts).
+ * (applyFxCorrection in server/services/accounting/fx-revaluation-correction/fxRevaluationCorrection.ts).
  *
  * Same seams as tests/fx-revaluation-correction.test.ts: the database, the
  * valuation and the posting/audit services are mocked so each refusal can be
@@ -26,7 +26,7 @@ vi.mock("../server/db", () => ({
     transaction: (run: (tx: object) => Promise<unknown>) => run({ execute: mocks.txExecute }),
   },
 }));
-vi.mock("../server/services/accounting/monetaryFxValuationService", () => ({
+vi.mock("../server/services/accounting/monetary-fx/monetaryFxValuationService", () => ({
   getMonetaryFxValuation: mocks.getValuation,
 }));
 vi.mock("../server/services/accounting/companyBusinessDate", () => ({ companyBusinessDate: mocks.businessDate }));
@@ -34,14 +34,14 @@ vi.mock("../server/services/accounting/voucherCorrection", () => ({
   companyClosedThroughTx: mocks.closedThrough,
   reverseVoucherTx: mocks.reverse,
 }));
-vi.mock("../server/services/accounting/databasePostingDependencies", () => ({
+vi.mock("../server/services/accounting/database-posting-dependencies/databasePostingDependencies", () => ({
   createDatabasePostingDependencies: vi.fn(),
 }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({ postErpEntriesTx: mocks.post }));
-vi.mock("../server/services/accounting/systemAccounts", () => ({ ensureSystemAccounts: mocks.systemAccounts }));
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({ postErpEntriesTx: mocks.post }));
+vi.mock("../server/services/accounting/system-accounts/systemAccounts", () => ({ ensureSystemAccounts: mocks.systemAccounts }));
 vi.mock("../server/services/audit", () => ({ writeAuditEvent: mocks.audit }));
 
-import { applyFxCorrection, previewFxCorrection } from "../server/services/accounting/fxRevaluationCorrection";
+import { applyFxCorrection, previewFxCorrection } from "../server/services/accounting/fx-revaluation-correction/fxRevaluationCorrection";
 
 const source = {
   id: 130,
@@ -230,6 +230,36 @@ describe("applyFxCorrection", () => {
     expect(mocks.audit.mock.calls[0][0].changes.fxCorrection.new.manualUsdAdjustments).toEqual([
       { accountKind: "ledger", accountId: 10, currency: "CFA", automaticUsd: "-2.00", approvedUsd: "3.00" },
     ]);
+  });
+
+  it("replaces a same-date Zambia journal atomically with a balanced manual amount", async () => {
+    const zmwRows = [
+      { ...sourceLines[0], transaction_currency: "ZMW", historical_exchange_rate: "20.9000000000",
+        ledger_account_id: 10, bank_account_id: null, customer_id: null, base_debit_amount: "0",
+        base_credit_amount: "2.00", narration: "FX revaluation" },
+      sourceLines[1],
+    ];
+    mocks.execute.mockImplementation(async () => ({
+      rows: mocks.execute.mock.calls.length % 2 === 1 ? [source] : zmwRows,
+    }));
+    mocks.getValuation.mockResolvedValue({ ...valuation, accounts: [{ ...valuation.accounts[0],
+      nativeBalancesByCurrency: { ZMW: "209.00" }, bookClosingUsd: "10.00",
+      currentTranslatedUsd: "10.00", translationDifferenceUsd: "0.00" }] });
+    const targetDate = "2026-11-20";
+    const amountOverrides = [{ accountKind: "ledger" as const, accountId: 10, adjustmentUsd: "3.25" }];
+    const key = (await previewFxCorrection(19, 130, targetDate, amountOverrides)).preview.previewKey as string;
+    mocks.execute.mockClear();
+    await apply({ companyId: 19, targetDate, previewKey: key, amountOverrides,
+      reason: "Manual USD FX revaluation adjustment" });
+    expect(mocks.reverse).toHaveBeenCalledTimes(1);
+    expect(mocks.reverse.mock.calls[0][1]).toMatchObject({ voucherId: 130, reversalDate: targetDate });
+    expect(mocks.post.mock.calls[0][1]).toMatchObject({ companyId: 19, voucherDate: targetDate,
+      entries: [
+        { ledgerAccountId: 10, baseDebitAmount: "3.25", transactionCurrency: "ZMW",
+          transactionDebitAmount: "0", transactionCreditAmount: "0" },
+        { ledgerAccountId: 77, baseCreditAmount: "3.25", transactionCurrency: "USD" },
+      ] });
+    expect(mocks.audit.mock.calls[0][0].changes.fxCorrection.new.bookOverrideKeys).toEqual(["ledger:10"]);
   });
 
   it("adds no gain/loss line when the account adjustments offset each other", async () => {

@@ -1,4 +1,5 @@
 // Extracted from ./useContainerDetailDataModel.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -20,6 +21,7 @@ import {
 import type { ContainerDetailData, SpContainerDetailResponse } from "../containers/types";
 import { importContainerPriceFile } from "./containerDetailExports";
 import type { ContainerPriceImportPreviewRow } from "./useContainerDetailModel";
+import { API } from "@/lib/api/endpoints";
 
 export function useContainerDetailDataState(
   idProp: {
@@ -65,8 +67,8 @@ export function useContainerDetailDataState(
     }
   }, []);
 
-  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: ["/api/auth/me"] });
-  const isDeveloper = currentUser?.role === "Developer";
+  const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
+  const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");
 
   const {
     data: containerData,
@@ -87,16 +89,16 @@ export function useContainerDetailDataState(
   const [showSpOffloadDialog, setShowSpOffloadDialog] = useState(false);
 
   const { data: suppliers = [] } = useQuery<Supplier[]>({
-    queryKey: ["/api/suppliers"],
+    queryKey: [API.suppliers.list.path],
   });
 
   const { data: customers = [] } = useQuery<Customer[]>({
-    queryKey: ["/api/customers", companyId],
+    queryKey: [API.customers.list.path, companyId],
     enabled: !!companyId,
   });
 
   const { data: allLedgerAccounts = [] } = useQuery<(typeof ledgerAccountsTable.$inferSelect)[]>({
-    queryKey: ["/api/ledger-accounts", companyId],
+    queryKey: [API.ledgerAccounts.list.path, companyId],
     enabled: !!companyId,
   });
 
@@ -115,7 +117,7 @@ export function useContainerDetailDataState(
     docTypes: (typeof containerDocumentTypesTable.$inferSelect)[];
     completeness: { total: number; uploaded: number; complete: boolean };
   }>({
-    queryKey: ["/api/factory/containers", containerId, "documents"],
+    queryKey: [API.factory.containers.path, containerId, "documents"],
     queryFn: async () => {
       const res = await fetch(`/api/factory/containers/${containerId}/documents`);
       if (!res.ok) throw new Error("Failed to load documents");
@@ -131,7 +133,7 @@ export function useContainerDetailDataState(
       computedStatus?: string;
     })[]
   >({
-    queryKey: ["/api/factory/containers", containerId, "freight"],
+    queryKey: [API.factory.containers.path, containerId, "freight"],
     queryFn: async () => {
       const res = await fetch(`/api/factory/containers/${containerId}/freight`);
       if (!res.ok) throw new Error("Failed to load freight");
@@ -211,7 +213,7 @@ export function useContainerDetailDataState(
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/containers", containerId, "documents"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.containers.path, containerId, "documents"] });
       queryClient.invalidateQueries({ queryKey: [`/api/containers/${containerId}`] });
       setShowUploadDialog(false);
       setUploadDocTypeId("");

@@ -5,7 +5,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import OpeningStockSummary from "@/pages/OpeningStockSummary";
-import OpeningStockDetail from "@/pages/OpeningStockDetail";
+import OpeningStockDetail from "@/pages/opening-stock-detail/OpeningStockDetail";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import { COTTON_DEBUG, OPENING_GROUP_ITEMS, OPENING_SUMMARY } from "./stockPeriodFixtures";
 

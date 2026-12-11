@@ -2,11 +2,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { useDataToolsModel } from "./useDataToolsModel";
-
-export type Props = {
-  model: ReturnType<typeof useDataToolsModel>;
-};
 
 export function SectionHeading({
   icon: Icon,
@@ -47,7 +42,7 @@ export function ToolCard({
 }) {
   const iconStyles = {
     primary: "bg-primary/10 text-primary",
-    amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    amber: "bg-warning-soft text-warning-soft-foreground",
     blue: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
   };
 

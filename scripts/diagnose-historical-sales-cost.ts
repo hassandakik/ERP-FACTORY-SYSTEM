@@ -9,7 +9,7 @@
  * every proposal. It never writes repair runs, sales, or inventory.
  */
 import { pool } from "../server/db";
-import { diagnoseHistoricalSalesCostKey } from "../server/services/inventory/historicalSalesCostRepair";
+import { diagnoseHistoricalSalesCostKey } from "../server/services/inventory/historical-sales-cost-repair/historicalSalesCostRepair";
 
 function arg(name: string): number {
   const index = process.argv.indexOf(name);

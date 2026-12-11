@@ -15,7 +15,7 @@ import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../
 import { sqlArray } from "../../../lib/sqlArray";
 import { vouchers, voucherEntries, locations } from "@shared/schema";
 import { eq, and, or, inArray, sql, isNull, isNotNull } from "drizzle-orm";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { writeAuditEvent } from "../../../services/audit";
 import { companyClosedThrough, isDateInClosedPeriod } from "../../../services/accounting/scheduledPostingScope";
 

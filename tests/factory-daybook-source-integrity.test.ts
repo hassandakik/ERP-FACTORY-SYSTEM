@@ -14,7 +14,7 @@ import {
   SOURCE_GROUPS,
   buildPaginationIntegrityConditions,
   isRowIntegrityValid,
-} from "../server/services/factory/daybookSourceIntegrity";
+} from "../server/services/factory/daybook-source-integrity/daybookSourceIntegrity";
 
 // ── AUTO_FILL_REF_TABLE ────────────────────────────────────────────────────
 

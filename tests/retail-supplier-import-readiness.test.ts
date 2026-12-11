@@ -4,7 +4,7 @@ import {
   resolveRetailSupplierInvoiceReference,
   retailSupplierCatalogPreviewPolicy,
 } from "../client/src/pages/retail/retailSupplierImportTypes";
-import { retailSupplierPurchaseSchema } from "../server/services/retail/parseRetailSupplierPurchase";
+import { retailSupplierPurchaseSchema } from "../server/services/retail/retail-supplier-purchase/parseRetailSupplierPurchase";
 
 const requestKey = "retail-supplier-00000000-0000-4000-8000-000000000001";
 

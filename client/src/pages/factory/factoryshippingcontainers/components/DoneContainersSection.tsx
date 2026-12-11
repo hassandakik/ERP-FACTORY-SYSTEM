@@ -46,7 +46,7 @@ export function DoneContainersSection({
         data-testid="button-toggle-done"
       >
         <span className="flex items-center gap-2">
-          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
           Done / Hidden Containers
           <Badge variant="outline" className="text-xs">
             {doneTotal}
@@ -61,7 +61,7 @@ export function DoneContainersSection({
         ) : (
           <div>
             <div className="overflow-x-auto">
-              <Table mobileLayout="cards" className="text-xs">
+              <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-xs">Invoice #</TableHead>
@@ -84,7 +84,7 @@ export function DoneContainersSection({
                       <TableCell className="whitespace-nowrap">{fmtDate(r.doneAt)}</TableCell>
                       <TableCell className="whitespace-nowrap">
                         {r.whatsappSentAt ? (
-                          <span className="text-green-700 dark:text-green-400">{fmtDate(r.whatsappSentAt)}</span>
+                          <span className="text-success-soft-foreground">{fmtDate(r.whatsappSentAt)}</span>
                         ) : (
                           <span className="text-muted-foreground italic">—</span>
                         )}
@@ -98,7 +98,7 @@ export function DoneContainersSection({
                             onClick={() => onView(r.id)}
                             data-testid={`button-view-done-${r.id}`}
                           >
-                            <Eye className="h-3.5 w-3.5 mr-1" /> View
+                            <Eye className="h-3.5 w-3.5 me-1" /> View
                           </Button>
                           <Button
                             size="sm"
@@ -107,7 +107,7 @@ export function DoneContainersSection({
                             onClick={() => onRestore(r.id)}
                             data-testid={`button-restore-${r.id}`}
                           >
-                            <RotateCcw className="h-3.5 w-3.5 mr-1" /> Restore
+                            <RotateCcw className="h-3.5 w-3.5 me-1" /> Restore
                           </Button>
                           <Button
                             size="icon"

@@ -29,9 +29,10 @@ describe("Phase 7 backend-message translations", () => {
     // 5 preference and history validation phrases from Phases 5–6 bring it to 841.
     // The 9 chat, route and journal messages surfaced by the architecture
     // refactor bring the combined catalog to 850; the 11 Individual access
-    // refusals and results bring it to 861.
-    expect(backendMessagesPhase7Translations).toHaveLength(861);
-    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(861);
+    // refusals and results bring it to 861. Refusing legacy .xls uploads (audit
+    // 2.20) reworded the Excel-only message and added the .xls refusal: 862.
+    expect(backendMessagesPhase7Translations).toHaveLength(862);
+    expect(new Set(backendMessagesPhase7Translations.map((entry) => entry.en)).size).toBe(862);
 
     for (const entry of backendMessagesPhase7Translations) {
       expect(entry.en.trim()).not.toBe("");

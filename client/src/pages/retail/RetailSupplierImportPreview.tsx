@@ -2,10 +2,13 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { useMemo } from "react";
 import { AlertTriangle, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/ui/data-table";
 import type { Location } from "./retailInventoryTypes";
 import type { RetailSupplierImportRow, summarizeRetailSupplierImport } from "./retailSupplierImportDraft";
 import { catalogLabels, type CatalogPreview, type SupplierOption } from "./retailSupplierImportTypes";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { formatNumber } from "@/lib/format/numbers";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 interface RetailSupplierImportPreviewProps {
   rows: RetailSupplierImportRow[];
@@ -44,6 +47,8 @@ export function RetailSupplierImportPreview({
   showProblemsOnly,
   onToggleProblemsOnly,
 }: RetailSupplierImportPreviewProps) {
+const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const catalogByRow = useMemo(
     () => new Map((catalogPreview?.decisions ?? []).map((decision) => [decision.rowNumber, decision])),
     [catalogPreview]
@@ -90,154 +95,149 @@ export function RetailSupplierImportPreview({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="rounded-md border px-2 py-1">
-          <Package className="mr-1 inline h-4 w-4" />
-          {summary.totalRows} lines
+          <Package className="me-1 inline h-4 w-4" />
+          {tNode("retail.retailSupplierImportPreview.lines", { totalRows: summary.totalRows })}
         </span>
-        <span className="rounded-md border px-2 py-1">{summary.validRows} valid</span>
-        <span className="rounded-md border px-2 py-1">{summary.totalUnits} valid units</span>
+        <span className="rounded-md border px-2 py-1">{tNode("retail.retailSupplierImportPreview.valid", { validRows: summary.validRows })}</span>
+        <span className="rounded-md border px-2 py-1">{tNode("retail.retailSupplierImportPreview.validUnits", { totalUnits: summary.totalUnits })}</span>
         <span className="rounded-md border px-2 py-1">
-          {currency}{" "}
-          {summary.totalCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}{" "}
-          estimated cost (valid lines)
+          {tNode("retail.retailSupplierImportPreview.estimatedCostValidLines", { currency, totalCost: formatNumber(summary.totalCost, { minimumFractionDigits: 2, maximumFractionDigits: 4 }) })}
         </span>
         {summary.invalidRows > 0 && (
           <span className="text-destructive">
-            <AlertTriangle className="mr-1 inline h-4 w-4" />
-            {summary.invalidRows} invalid lines
+            <AlertTriangle className="me-1 inline h-4 w-4" />
+            {tNode("retail.retailSupplierImportPreview.invalidLines", { invalidRows: summary.invalidRows })}
           </span>
         )}
       </div>
       {rows.some((row) => row.mainImage || row.extraImages.length > 0) && (
-        <p className="text-xs text-muted-foreground">Image columns in this spreadsheet are ignored.</p>
+        <p className="text-xs text-muted-foreground">{t("retail.retailSupplierImportPreview.imageColumnsInThisSpreadsheetAre")}</p>
       )}
       {catalogChecking && (
         <p className="text-xs text-muted-foreground">
-          Checking product / variant identities against this company's catalog…
+          {t("retail.retailSupplierImportPreview.checkingProductVariantIdentitiesAgainstThis")}
         </p>
       )}
       {!purchaseRecorded && !catalogChecking && !summary.invalidRows && (
         <Button type="button" size="sm" variant="outline" onClick={onRecheckCatalog}>
-          Recheck catalog
+          {t("retail.retailSupplierImportPreview.recheckCatalog")}
         </Button>
       )}
       {catalogFailed && (
         <p role="alert" className="text-xs text-destructive">
-          Catalog check failed; supplier import cannot be confirmed without reconciling existing items.
+          {t("retail.retailSupplierImportPreview.catalogCheckFailedSupplierImportCannot")}
         </p>
       )}
       {catalogPreview && (
         <div className="space-y-1">
           <p className="text-xs font-medium">
-            Catalog: {catalogPreview.summary.newProducts} new styles · {catalogPreview.summary.newVariants} new variants
-            · {catalogPreview.summary.existingVariants} existing variants · {catalogPreview.summary.conflicts} conflicts
+            {tNode("retail.retailSupplierImportPreview.catalogNewStylesNewVariantsExisting", { newProducts: catalogPreview.summary.newProducts, newVariants: catalogPreview.summary.newVariants, existingVariants: catalogPreview.summary.existingVariants, conflicts: catalogPreview.summary.conflicts })}
           </p>
           <p className="text-xs text-muted-foreground">
-            Barcodes: {catalogPreview.barcodePlans.filter((plan) => plan.action === "reuse").length} existing retained ·{" "}
-            {catalogPreview.barcodePlans.filter((plan) => plan.action === "supplier").length} supplier codes kept ·{" "}
-            {catalogPreview.barcodePlans.filter((plan) => plan.action === "generate").length} to generate on
-            confirmation
+            {t("retail.retailSupplierImportPreview.barcodes")} {catalogPreview.barcodePlans.filter((plan) => plan.action === "reuse").length} {t("retail.retailSupplierImportPreview.existingRetained")}{" "}
+            {catalogPreview.barcodePlans.filter((plan) => plan.action === "supplier").length} {t("retail.retailSupplierImportPreview.supplierCodesKept")}{" "}
+            {catalogPreview.barcodePlans.filter((plan) => plan.action === "generate").length} {t("retail.retailSupplierImportPreview.toGenerateOnConfirmation")}
           </p>
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        Supplier: {knownSupplier?.legalName || knownSupplier?.name || "not selected"} · Location:{" "}
-        {knownLocation?.name || "not selected"} · Date: {invoiceDate || "not selected"}.
+        {tNode("retail.retailSupplierImportPreview.supplierLocationDate", { legalName: knownSupplier?.legalName || knownSupplier?.name || "not selected", name: knownLocation?.name || "not selected", invoiceDate: invoiceDate || "not selected" })}
         {purchaseRecorded ? "This purchase has been recorded." : "This is a preview until you confirm the purchase."}
       </p>
       {issueRows.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-destructive">{issueRows.length} rows need corrections</span>
+          <span className="text-xs text-destructive">{tNode("retail.retailSupplierImportPreview.rowsNeedCorrections", { count: issueRows.length })}</span>
           <Button type="button" size="sm" variant="outline" onClick={onToggleProblemsOnly}>
             {showProblemsOnly ? "Show all rows" : "Show only error rows"}
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={downloadImportErrors}>
-            Download all errors (CSV)
+            {t("retail.retailSupplierImportPreview.downloadAllErrorsCsv")}
           </Button>
         </div>
       )}
-      <div className="max-h-72 overflow-auto rounded-md border">
-        <MobileCardsTable className="w-full min-w-[900px] text-left text-xs">
-          <thead className="sticky top-0 bg-muted">
-            <tr>
+      <DataTable
+        className="text-xs"
+        minimumWidth="900px"
+        maxHeight="18rem"
+        columns={[
+          { id: "row", header: "Row", cell: (row) => row.rowNumber },
+          {
+            id: "item",
+            header: "Item / Brand",
+            cell: (row) => (
+              <>
+                <strong>{row.name || "—"}</strong>
+                <div>{row.brand}</div>
+              </>
+            ),
+          },
+          { id: "category", header: "Category", cell: (row) => row.category || "—" },
+          { id: "variant", header: "Variant", cell: (row) => `${row.color} / ${row.size || "Standard"}` },
+          { id: "qty", header: "Qty", cell: (row) => row.quantity },
+          { id: "cost", header: "Unit cost", cell: (row) => row.costPrice.toFixed(2) },
+          { id: "sell", header: "Sell price", cell: (row) => row.sellingPrice.toFixed(2) },
+          {
+            id: "barcode",
+            header: "Barcode",
+            cell: (row) => (
+              <>
+
+          {barcodeByRow.get(row.rowNumber)?.barcode || row.barcode || "Generate at confirmation"}
+          {barcodeByRow.get(row.rowNumber) && (
+            <div className="text-muted-foreground">
+              {barcodeByRow.get(row.rowNumber)?.action === "reuse"
+                ? "Existing · unchanged"
+                : barcodeByRow.get(row.rowNumber)?.action === "supplier"
+                  ? "Supplier code"
+                  : barcodeByRow.get(row.rowNumber)?.action === "conflict"
+                    ? "Barcode conflict"
+                    : "New EAN-13 (not reserved)"}
+            </div>
+          )}
+              </>
+            ),
+          },
+          {
+            id: "validation",
+            header: "Catalog / Validation",
+            phone: "wide",
+            cell: (row) => (
+              <>
+
+          {row.errors.length ||
+          catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
+            <span className="text-destructive">
               {[
-                "Row",
-                "Item / Brand",
-                "Category",
-                "Variant",
-                "Qty",
-                "Unit cost",
-                "Sell price",
-                "Barcode",
-                "Catalog / Validation",
-              ].map((col) => (
-                <th className="whitespace-nowrap px-2 py-2 font-semibold" key={col}>
-                  {col}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {previewRows.slice(0, 100).map((row) => (
-              <tr key={row.rowNumber} className="border-t align-top">
-                <td className="px-2 py-2">{row.rowNumber}</td>
-                <td className="px-2 py-2">
-                  <strong>{row.name || "—"}</strong>
-                  <div>{row.brand}</div>
-                </td>
-                <td className="px-2 py-2">{row.category || "—"}</td>
-                <td className="px-2 py-2">
-                  {row.color} / {row.size || "Standard"}
-                </td>
-                <td className="px-2 py-2">{row.quantity}</td>
-                <td className="px-2 py-2">{row.costPrice.toFixed(2)}</td>
-                <td className="px-2 py-2">{row.sellingPrice.toFixed(2)}</td>
-                <td className="px-2 py-2">
-                  {barcodeByRow.get(row.rowNumber)?.barcode || row.barcode || "Generate at confirmation"}
-                  {barcodeByRow.get(row.rowNumber) && (
-                    <div className="text-muted-foreground">
-                      {barcodeByRow.get(row.rowNumber)?.action === "reuse"
-                        ? "Existing · unchanged"
-                        : barcodeByRow.get(row.rowNumber)?.action === "supplier"
-                          ? "Supplier code"
-                          : barcodeByRow.get(row.rowNumber)?.action === "conflict"
-                            ? "Barcode conflict"
-                            : "New EAN-13 (not reserved)"}
-                    </div>
-                  )}
-                </td>
-                <td className="px-2 py-2">
-                  {row.errors.length || catalogByRow.get(row.rowNumber)?.status === "conflict" ? (
-                    <span className="text-destructive">
-                      {[
-                        ...row.errors,
-                        ...(catalogByRow.get(row.rowNumber)?.status === "conflict"
-                          ? (catalogByRow.get(row.rowNumber)?.messages ?? [])
-                          : []),
-                      ].join("; ")}
-                    </span>
-                  ) : (
-                    <span className="text-green-700 dark:text-green-400">
-                      {catalogByRow.get(row.rowNumber)
-                        ? catalogLabels[catalogByRow.get(row.rowNumber)!.status]
-                        : "Local validation passed"}
-                    </span>
-                  )}
-                  {catalogByRow.get(row.rowNumber)?.status !== "conflict" &&
-                    catalogByRow.get(row.rowNumber)?.messages.map((msg, index) => (
-                      <div key={index} className="text-muted-foreground">
-                        {msg}
-                      </div>
-                    ))}
-                </td>
-              </tr>
+                ...row.errors,
+                ...(catalogByRow.get(row.rowNumber)?.status === "conflict"
+                  ? (catalogByRow.get(row.rowNumber)?.messages ?? [])
+                  : []),
+              ].join("; ")}
+            </span>
+          ) : (
+            <span className="text-success-soft-foreground">
+              {catalogByRow.get(row.rowNumber)
+                ? catalogLabels[catalogByRow.get(row.rowNumber)!.status]
+                : "Local validation passed"}
+            </span>
+          )}
+          {catalogByRow.get(row.rowNumber)?.status !== "conflict" &&
+            catalogByRow.get(row.rowNumber)?.messages.map((msg, index) => (
+              <div key={index} className="text-muted-foreground">
+                {msg}
+              </div>
             ))}
-          </tbody>
-        </MobileCardsTable>
-      </div>
+              </>
+            ),
+          },
+        ]}
+        rows={previewRows.slice(0, 100)}
+        rowKey={(row) => row.rowNumber}
+        rowProps={() => ({ className: "align-top" })}
+      />
       {previewRows.length > 100 && (
         <p className="text-xs text-muted-foreground">
-          Displaying first 100 of {previewRows.length} {showProblemsOnly ? "problem" : "total"} rows; all rows were
-          checked. Download errors for the complete list.
+          {tNode("retail.retailSupplierImportPreview.displayingFirst100Of", { count: previewRows.length })} {showProblemsOnly ? "problem" : "total"} {t("retail.retailSupplierImportPreview.rowsAllRowsWereCheckedDownload")}
         </p>
       )}
     </div>

@@ -8,6 +8,8 @@
 import type { RefObject } from "react";
 import { formatNumber } from "@/lib/formatNumber";
 import { SafeStyle } from "@/components/SafeStyle";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 const CENTER_CELL = { textAlign: "center" as const, padding: "4px 3px", verticalAlign: "top", fontWeight: "600" };
 
@@ -42,6 +44,8 @@ function ItemsTable({
   printCurrPrefix,
   fmtPrint,
 }: Pick<PrintProps, "importedSale" | "printCurrPrefix" | "fmtPrint">) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const items = importedSale?.items ?? [];
   const totalQty = items.reduce((sum: number, item: PrintSaleItem) => sum + Number(item.quantity ?? 0), 0);
   const totalAmount = items.reduce(
@@ -69,11 +73,17 @@ function ItemsTable({
               borderRight: "2px solid black",
             }}
           >
-            Description
+            {t("pos.posImportPrintTemplate.description")}
           </th>
-          <th style={{ textAlign: "center", padding: "4px 3px", width: "12%", fontWeight: "900" }}>Qty</th>
-          <th style={{ textAlign: "center", padding: "4px 3px", width: "20%", fontWeight: "900" }}>Rate</th>
-          <th style={{ textAlign: "center", padding: "4px 3px", width: "20%", fontWeight: "900" }}>Amt</th>
+          <th style={{ textAlign: "center", padding: "4px 3px", width: "12%", fontWeight: "900" }}>
+            {t("pos.posImportPrintTemplate.qty")}
+          </th>
+          <th style={{ textAlign: "center", padding: "4px 3px", width: "20%", fontWeight: "900" }}>
+            {t("pos.posImportPrintTemplate.rate")}
+          </th>
+          <th style={{ textAlign: "center", padding: "4px 3px", width: "20%", fontWeight: "900" }}>
+            {t("pos.posImportPrintTemplate.amt")}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -130,6 +140,8 @@ export function PosImportPrintTemplate({
   exchangeRate,
   fmtPrint,
 }: PrintProps) {
+  const { t, tNode } = useModuleTranslation(posCatalog);
+
   const items = importedSale?.items ?? [];
   const totalPaid = items.reduce(
     (sum: number, item: PrintSaleItem) => sum + Number(item.quantity ?? 0) * Number(item.rate ?? 0),
@@ -180,7 +192,7 @@ export function PosImportPrintTemplate({
             marginBottom: "6px",
           }}
         >
-          POS INVOICE
+          {t("pos.posImportPrintTemplate.posInvoice")}
         </div>
 
         {/* Invoice Info */}
@@ -196,8 +208,8 @@ export function PosImportPrintTemplate({
             marginBottom: "6px",
           }}
         >
-          <span>Date: {importedSale?.saleDate}</span>
-          <span>User: {printUserName}</span>
+          <span>{tNode("pos.posImportPrintTemplate.date", { saleDate: importedSale?.saleDate })}</span>
+          <span>{tNode("pos.posImportPrintTemplate.user", { printUserName })}</span>
         </div>
 
         {/* Daily Exchange Rate - Only for Mali company */}
@@ -212,7 +224,7 @@ export function PosImportPrintTemplate({
               textAlign: "center",
             }}
           >
-            <span style={{ fontWeight: "900" }}>Daily Rate:</span> $1 ={" "}
+            <span style={{ fontWeight: "900" }}>{t("pos.posImportPrintTemplate.dailyRate")}</span> $1 ={" "}
             {isZmwReceipt
               ? lockedRate.toLocaleString(undefined, { maximumFractionDigits: 6 })
               : formatNumber(Number(importedSale?.voucher?.exchangeRate ?? 0) || exchangeRate || 0)}{" "}
@@ -231,8 +243,8 @@ export function PosImportPrintTemplate({
               border: "2px solid black",
             }}
           >
-            <div style={{ fontWeight: "900" }}>CREDIT SALE</div>
-            <div>Customer: {importedSale.customer.name}</div>
+            <div style={{ fontWeight: "900" }}>{t("pos.posImportPrintTemplate.creditSale")}</div>
+            <div>{tNode("pos.posImportPrintTemplate.customer", { name: importedSale.customer.name })}</div>
           </div>
         )}
 
@@ -251,7 +263,7 @@ export function PosImportPrintTemplate({
             justifyContent: "space-between",
           }}
         >
-          <span>TOTAL PAID:</span>
+          <span>{t("pos.posImportPrintTemplate.totalPaid")}</span>
           <span>{fmtPrint(totalPaid, printCurrPrefix)}</span>
         </div>
 
@@ -260,7 +272,8 @@ export function PosImportPrintTemplate({
           <div
             style={{ fontSize: "9pt", fontWeight: "600", marginTop: "8px", padding: "4px", border: "2px solid black" }}
           >
-            <span style={{ fontWeight: "900" }}>Note:</span> {importedSale.voucher.description}
+            <span style={{ fontWeight: "900" }}>{t("pos.posImportPrintTemplate.note")}</span>{" "}
+            {importedSale.voucher.description}
           </div>
         )}
 
@@ -275,7 +288,7 @@ export function PosImportPrintTemplate({
             borderTop: "2px solid black",
           }}
         >
-          <div>Thank you for your business!</div>
+          <div>{t("pos.posImportPrintTemplate.thankYouForYourBusiness")}</div>
         </div>
       </div>
     </div>

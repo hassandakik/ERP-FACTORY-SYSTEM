@@ -1,0 +1,104 @@
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import type { Employee } from "@shared/schema";
+import { queryClient } from "@/lib/queryClient";
+import { fetchEmployeeGroupMembers } from "@/lib/api/payrollReads";
+import type { PayrollActionEnv, PayrollMutation } from "./payrollContracts";
+import type { EmployeeGroup } from "./payrollTypes";
+
+type MembershipChange = { groupId: number; employeeId: number };
+
+/** Create-group and manage-members dialogs for employee (not worker) groups. */
+export interface EmployeeGroupsController {
+  createGroupDialogOpen: boolean;
+  setCreateGroupDialogOpen: (open: boolean) => void;
+  newGroupName: string;
+  setNewGroupName: (name: string) => void;
+  newGroupDescription: string;
+  setNewGroupDescription: (description: string) => void;
+  createGroupMutation: PayrollMutation;
+  groupMembersDialogOpen: boolean;
+  setGroupMembersDialogOpen: (open: boolean) => void;
+  selectedGroupForMembers: EmployeeGroup | null;
+  groupMembers: Employee[];
+  addWorkerToGroupMutation: PayrollMutation<MembershipChange>;
+  removeWorkerFromGroupMutation: PayrollMutation<MembershipChange>;
+}
+
+export function useEmployeeGroups(env: PayrollActionEnv): {
+  openCreateGroup: () => void;
+  openGroupMembers: (group: EmployeeGroup) => void;
+  controller: EmployeeGroupsController;
+} {
+  const [createGroupDialogOpen, setCreateGroupDialogOpen] = useState(false);
+  const [newGroupName, setNewGroupName] = useState("");
+  const [newGroupDescription, setNewGroupDescription] = useState("");
+  const [groupMembersDialogOpen, setGroupMembersDialogOpen] = useState(false);
+  const [selectedGroupForMembers, setSelectedGroupForMembers] = useState<EmployeeGroup | null>(null);
+  const membersKey = ["/api/employee-groups", selectedGroupForMembers?.id, "members"];
+
+  const createGroupMutation = useMutation({
+    mutationFn: async () =>
+      env.apiRequest("POST", "/api/employee-groups", {
+        name: newGroupName,
+        description: newGroupDescription,
+        companyId: env.companyId,
+      }),
+    onSuccess: () => {
+      env.toast({ title: "Group created" });
+      void queryClient.invalidateQueries({ queryKey: ["/api/employee-groups", env.companyId] });
+      setCreateGroupDialogOpen(false);
+      setNewGroupName("");
+      setNewGroupDescription("");
+    },
+    onError: env.showError("Save failed"),
+  });
+
+  const { data: groupMembers = [] } = useQuery<Employee[]>({
+    queryKey: membersKey,
+    queryFn: async () =>
+      selectedGroupForMembers ? ((await fetchEmployeeGroupMembers<Employee>(selectedGroupForMembers.id)) ?? []) : [],
+    enabled: !!selectedGroupForMembers,
+  });
+
+  const addWorkerToGroupMutation = useMutation({
+    mutationFn: async ({ groupId, employeeId }: MembershipChange) => {
+      env.assertCanChangeRecords();
+      return env.apiRequest("POST", `/api/employee-groups/${groupId}/members/${employeeId}`, undefined);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: membersKey }),
+    onError: env.showError("Update failed"),
+  });
+
+  const removeWorkerFromGroupMutation = useMutation({
+    mutationFn: async ({ groupId, employeeId }: MembershipChange) => {
+      env.assertCanChangeRecords();
+      return env.apiRequest("DELETE", `/api/employee-groups/${groupId}/members/${employeeId}`, undefined);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: membersKey }),
+    onError: env.showError("Update failed"),
+  });
+
+  return {
+    openCreateGroup: () => setCreateGroupDialogOpen(true),
+    openGroupMembers: (group) => {
+      setSelectedGroupForMembers(group);
+      setGroupMembersDialogOpen(true);
+    },
+    controller: {
+      createGroupDialogOpen,
+      setCreateGroupDialogOpen,
+      newGroupName,
+      setNewGroupName,
+      newGroupDescription,
+      setNewGroupDescription,
+      createGroupMutation,
+      groupMembersDialogOpen,
+      setGroupMembersDialogOpen,
+      selectedGroupForMembers,
+      groupMembers,
+      addWorkerToGroupMutation,
+      removeWorkerFromGroupMutation,
+    },
+  };
+}

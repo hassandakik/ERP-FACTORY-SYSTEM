@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useFactoryWorkersColumnMenus } from "./useFactoryWorkersColumnMenus";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { exportFileName } from "@/lib/exportFile";
 import { loadExcelExportModule } from "@/lib/loadExcelExportModule";
@@ -70,9 +71,17 @@ export function useFactoryWorkersModel() {
     uniqueNationalities,
     uniqueSalaryTypes,
     activeFilterCount,
-    clearAllFilters,
-    filteredWorkers,
+    clearAllFilters: clearRosterFilters,
+    filteredWorkers: baseFilteredWorkers,
   } = factoryWorkersHandlers;
+
+  const { columnMenus, filteredWorkers, rosterRowNumbers } = useFactoryWorkersColumnMenus(
+    baseFilteredWorkers, r.amountDue, r.statusFilter
+  );
+  const clearAllFilters = () => {
+    clearRosterFilters();
+    columnMenus.clear();
+  };
 
   const { activeCount, inactiveCount, totalSalary, totalTransport, totalAdvances, totalDueToday } = useRosterTotals(
     r.workers,
@@ -104,7 +113,7 @@ export function useFactoryWorkersModel() {
       // Missing due-today evidence stays blank; never invent a zero payable.
       const dueToday = typeof net === "number" && Number.isFinite(net) ? net : null;
       return {
-        no: idx + 1,
+        no: rosterRowNumbers.get(w.id) ?? idx + 1,
         code: w.employeeCode || "",
         name: w.fullName || "",
         position: w.position || "",
@@ -245,6 +254,8 @@ export function useFactoryWorkersModel() {
     uniqueSalaryTypes,
     activeFilterCount,
     clearAllFilters,
+    columnMenus,
+    rosterRowNumbers,
     filteredWorkers,
     activeCount,
     inactiveCount,

@@ -20,10 +20,17 @@ import { readRatchet } from "./lib/ratchets.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+// Every line terminator Unicode defines, including the file/group/record
+// separators U+001C-U+001E. Built from a string so the control characters read
+// as deliberate (no-control-regex).
+const LINE_BREAK_CLASS = "[\\n\\r\\v\\f\\x1c-\\x1e\\x85\\u2028\\u2029]";
+const LINE_BREAK = new RegExp(`\\r\\n|${LINE_BREAK_CLASS}`);
+const TRAILING_LINE_BREAK = new RegExp(`(?:\\r\\n|${LINE_BREAK_CLASS})$`);
+
 export function countPhysicalLines(content) {
   if (!content) return 0;
-  const pieces = content.split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/);
-  return pieces.length - (/(?:\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029])$/.test(content) ? 1 : 0);
+  const pieces = content.split(LINE_BREAK);
+  return pieces.length - (TRAILING_LINE_BREAK.test(content) ? 1 : 0);
 }
 
 export function classifySourceFile(file, policy) {
@@ -83,7 +90,9 @@ function contentAtRef(ref, file) {
     if (error.status === 128 && /(?:path .* does not exist|exists on disk, but not in|Path .* does not exist)/i.test(String(error.stderr))) {
       return null;
     }
-    throw new Error("Cannot read " + file + " from Git ref " + ref + ": " + String(error.stderr || error.message));
+    throw new Error("Cannot read " + file + " from Git ref " + ref + ": " + String(error.stderr || error.message), {
+      cause: error,
+    });
   }
 }
 

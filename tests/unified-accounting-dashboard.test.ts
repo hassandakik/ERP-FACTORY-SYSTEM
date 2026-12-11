@@ -21,10 +21,10 @@ vi.mock("../server/services/security/transactionCompanyScope", () => ({
 vi.mock("../server/services/accounting/companyBusinessDate", () => ({
   companyBusinessDate: (...a: unknown[]) => h.businessDate(...a),
 }));
-vi.mock("../server/services/accounting/professionalFinancialStatements", () => ({
+vi.mock("../server/services/accounting/professional-financial-statements/professionalFinancialStatements", () => ({
   professionalFinancialStatementsTx: (...a: unknown[]) => h.statements(...a),
 }));
-vi.mock("../server/services/inventory/stockValuation", () => ({
+vi.mock("../server/services/inventory/stock-valuation/stockValuation", () => ({
   companyStockValuation: (...a: unknown[]) => h.current(...a),
   companyStockValuationAsOf: (...a: unknown[]) => h.asOf(...a),
 }));
@@ -37,7 +37,7 @@ vi.mock("../server/services/accounting/perpetualInventory/cutover", async (impor
 }));
 
 import Decimal from "decimal.js";
-import { unifiedAccountingDashboardTx } from "../server/services/accounting/unifiedAccountingDashboard";
+import { unifiedAccountingDashboardTx } from "../server/services/accounting/unified-accounting-dashboard/unifiedAccountingDashboard";
 import { PERPETUAL_INVENTORY_POSTING_READY } from "../server/services/accounting/perpetualInventory/cutover";
 
 type Line = Record<string, unknown>;

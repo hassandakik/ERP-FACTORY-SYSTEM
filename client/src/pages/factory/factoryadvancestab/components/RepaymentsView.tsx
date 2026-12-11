@@ -17,13 +17,14 @@ import type { FactoryWorker } from "@shared/schema";
 import type { RepaymentRecord } from "../types";
 import { fmt } from "../utils";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { API } from "@/lib/api/endpoints";
 
 export function RepaymentsView() {
   const { formatDisplayDate } = useDateFormat();
   const [filterWorker, setFilterWorker] = useState("all");
 
   const { data: workers } = useQuery<FactoryWorker[]>({
-    queryKey: ["/api/factory/workers"],
+    queryKey: [API.factory.workers.path],
     queryFn: async () => {
       const res = await fetch("/api/factory/workers?active=true", { credentials: "include" });
       return res.json();
@@ -91,8 +92,8 @@ export function RepaymentsView() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 rounded-md bg-green-100 dark:bg-green-900/30">
-              <RotateCcw className="h-5 w-5 text-green-600 dark:text-green-400" />
+            <div className="p-2 rounded-md bg-success-soft">
+              <RotateCcw className="h-5 w-5 text-success-soft-foreground" />
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Total Repaid</p>
@@ -143,7 +144,7 @@ export function RepaymentsView() {
             { header: "Notes", value: (r) => r.notes },
           ]}
           resource="factory.payroll"
-          className="ml-auto"
+          className="ms-auto"
           data-testid="button-export-repayments"
         />
       </div>
@@ -157,7 +158,7 @@ export function RepaymentsView() {
                   <TableHead>Worker</TableHead>
                   <TableHead>Loan Date</TableHead>
                   <TableHead>Repayment Date</TableHead>
-                  <TableHead className="text-right">Amount Paid</TableHead>
+                  <TableHead className="text-end">Amount Paid</TableHead>
                   <TableHead>Cash Account</TableHead>
                   <TableHead>Notes</TableHead>
                 </TableRow>
@@ -179,7 +180,7 @@ export function RepaymentsView() {
                         {formatDate(r.advanceDate)}
                       </TableCell>
                       <TableCell data-testid={`text-repayment-date-${r.id}`}>{formatDate(r.repaymentDate)}</TableCell>
-                      <TableCell className="text-right font-mono" data-testid={`text-repayment-amount-${r.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-repayment-amount-${r.id}`}>
                         {fmt(r.amount)}
                       </TableCell>
                       <TableCell

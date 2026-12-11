@@ -15,9 +15,9 @@ const h = vi.hoisted(() => ({ pressingActive: [] as boolean[] }));
 vi.mock("@/contexts/CompanyContext", async () => (await import("./pageMocks")).companyMock);
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
   useApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
-  useOptionalApplicationLanguage: () => ({ language: "en" }),
+  useOptionalApplicationLanguage: () => ({ language: "en", t: (text: string) => text }),
 }));
-vi.mock("@/pages/factory/PressingMachineManagement", () => ({
+vi.mock("@/pages/factory/bale-stock-entry/PressingMachineManagement", () => ({
   default: ({ active }: { active: boolean }) => {
     h.pressingActive.push(active);
     return <div data-testid="pressing-scanner" data-active={String(active)} />;
@@ -25,13 +25,13 @@ vi.mock("@/pages/factory/PressingMachineManagement", () => ({
 }));
 vi.mock("@/pages/factory/bale-stock-entry/StockEntryTab", () => ({ StockEntryTab: () => <div data-testid="entry" /> }));
 vi.mock("@/pages/factory/bale-stock-entry/DailyStockSummary", () => ({ DailyStockSummary: () => null }));
-vi.mock("@/pages/StockEntryHistory", () => ({ default: () => null }));
-vi.mock("@/pages/factory/GroundScan", () => ({ default: () => null }));
-vi.mock("@/pages/factory/DailyScan", () => ({ default: () => null }));
-vi.mock("@/pages/factory/FactoryProductionTargets", () => ({ default: () => null }));
+vi.mock("@/pages/stockentryhistory/StockEntryHistory", () => ({ default: () => null }));
+vi.mock("@/pages/factory/bale-stock-entry/GroundScan", () => ({ default: () => null }));
+vi.mock("@/pages/factory/bale-stock-entry/DailyScan", () => ({ default: () => null }));
+vi.mock("@/pages/factory/bale-stock-entry/FactoryProductionTargets", () => ({ default: () => null }));
 vi.mock("@/components/LabelPrintSettings", () => ({ LabelPrintSettings: () => null }));
 
-import BaleStockEntry from "@/pages/factory/BaleStockEntry";
+import BaleStockEntry from "@/pages/factory/bale-stock-entry/BaleStockEntry";
 
 const ALL_STOCK_ENTRY_TABS = [
   "hide_tab_stockentry_entry",

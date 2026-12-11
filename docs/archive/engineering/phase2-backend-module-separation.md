@@ -11,10 +11,10 @@ This phase does not change public URLs, accounting entry direction, inventory co
 The following files are composition-only entry points:
 
 - `server/routes.ts`
-- `server/routes/authRoutes.ts`
+- `server/routes/auth/authRoutes.ts`
 - `server/routes/customerRoutes.ts`
-- `server/routes/inventoryRoutes.ts`
-- `server/routes/reportsRoutes.ts`
+- `server/routes/inventory/inventoryRoutes.ts`
+- `server/routes/reports/reportsRoutes.ts`
 - `server/routes/supplierRoutes.ts`
 - existing voucher, container, ledger, POS, factory, and rental registries
 

@@ -49,7 +49,7 @@ export function ScheduledWhatsAppMessagesTab() {
           </p>
         </div>
         <Button onClick={beginNew} data-testid="button-add-scheduled-whatsapp-message">
-          <Plus className="w-4 h-4 mr-2" /> New message
+          <Plus className="w-4 h-4 me-2" /> New message
         </Button>
       </div>
 
@@ -233,7 +233,7 @@ export function ScheduledWhatsAppMessagesTab() {
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => beginEdit(item)}>
-                    <Pencil className="w-3 h-3 mr-1" /> Edit
+                    <Pencil className="w-3 h-3 me-1" /> Edit
                   </Button>
                   <Button
                     size="sm"

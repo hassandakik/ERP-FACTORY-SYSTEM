@@ -24,17 +24,17 @@ export function KpiCard({
 }) {
   const iconColors: Record<string, string> = {
     default: "text-muted-foreground",
-    green: "text-emerald-500",
-    amber: "text-amber-500",
-    red: "text-red-500",
+    green: "text-success-soft-foreground",
+    amber: "text-warning-soft-foreground",
+    red: "text-destructive-soft-foreground",
     blue: "text-blue-500",
     purple: "text-purple-500",
   };
   const valueColors: Record<string, string> = {
     default: "text-foreground",
-    green: "text-emerald-600 dark:text-emerald-400",
-    amber: "text-amber-600 dark:text-amber-400",
-    red: "text-red-600 dark:text-red-400",
+    green: "text-success-soft-foreground",
+    amber: "text-warning-soft-foreground",
+    red: "text-destructive-soft-foreground",
     blue: "text-blue-600 dark:text-blue-400",
     purple: "text-purple-600 dark:text-purple-400",
   };

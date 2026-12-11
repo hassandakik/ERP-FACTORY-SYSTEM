@@ -111,7 +111,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
               savedSourceDifference={savedSourceDifference}
             />
             {/* Name / Date row */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Batch Name</Label>
                 <Input
@@ -162,7 +162,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
             )}
 
             {/* Totals */}
-            <div className="grid grid-cols-3 gap-4 p-4 bg-muted rounded-md">
+            <div className="grid grid-cols-1 gap-3 rounded-md bg-muted p-4 min-[480px]:grid-cols-3 sm:gap-4">
               <div>
                 <p className="text-sm text-muted-foreground">Total Weight</p>
                 <p className={`text-2xl font-bold font-mono ${belowUsed ? "text-destructive" : ""}`}>
@@ -195,7 +195,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
             </div>
 
             {hasMissingCurrentRates && (
-              <p role="alert" className="text-xs text-amber-600 dark:text-amber-400">
+              <p role="alert" className="text-xs text-warning-soft-foreground">
                 One or more suppliers have no current USD rate. The current-rate estimate is unavailable; their recorded
                 historical costs remain unchanged.
               </p>

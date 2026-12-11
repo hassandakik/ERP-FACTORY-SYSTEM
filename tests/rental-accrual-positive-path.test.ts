@@ -138,7 +138,7 @@ vi.mock("../server/db", () => ({
   db: { select: harness.select, transaction: harness.transaction },
 }));
 vi.mock("../server/lib/logger", () => ({ logger: harness.logger }));
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({ postErpVoucherTx: harness.postErpVoucherTx }));
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({ postErpVoucherTx: harness.postErpVoucherTx }));
 // Wave 18 A: each accrual voucher is audited in its posting transaction.
 vi.mock("../server/services/audit", () => ({ writeAuditEvent: harness.writeAuditEvent }));
 vi.mock("../server/services/rental/rentalPeriodService", async (importOriginal) => ({

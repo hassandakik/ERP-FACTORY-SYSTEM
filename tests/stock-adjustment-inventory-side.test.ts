@@ -34,7 +34,7 @@ const TEST_PREFIX = "sainvside";
 const PLAN = "/api/accounting/stock-adjustment-inventory-side/plan";
 const APPLY = "/api/accounting/stock-adjustment-inventory-side/apply";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let voucherSequence = 0;
 
 type EntryRow = { code: string | null; debit: string; credit: string; narration: string | null };

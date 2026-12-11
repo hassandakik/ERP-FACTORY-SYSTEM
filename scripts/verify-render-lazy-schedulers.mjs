@@ -94,7 +94,7 @@ requireDynamicImport(
 for (const [specifier, label] of [
   // Wave 18 A: the daily rental job posts through the shared due-rental service.
   ["../rental/dueRentalPosting", "rental accrual"],
-  ["../accounting/scheduledConvergenceReconciliation", "convergence reconciliation"],
+  ["../accounting/scheduled-convergence-reconciliation/scheduledConvergenceReconciliation", "convergence reconciliation"],
   ["./daily-export", "daily export"],
   ["./maintenance", "maintenance"],
   ["./net-position", "net position"],

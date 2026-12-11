@@ -1,5 +1,5 @@
 // Extracted from ./CurrencyContext.tsx
-import { createContext, ReactNode } from "react";
+import { createContext, useMemo, ReactNode } from "react";
 import { type SupportedAccountingCurrency } from "@shared/currencyCatalog";
 
 export type Currency = SupportedAccountingCurrency;
@@ -113,31 +113,49 @@ export function CurrencyContextValueProvider({
   convertToUSD: (amount: number) => number;
   children: ReactNode;
 }) {
-  return (
-    <CurrencyContext.Provider
-      value={{
-        selectedCurrency,
-        setCurrency,
-        toggleCurrency,
-        exchangeRate,
-        isLoadingRate,
-        isLoadingCompany,
-        baseCurrency,
-        displayCurrency,
-        isMultiCurrency,
-        hasExchangeRate,
-        formatAmount,
-        formatAmountRaw,
-        formatCashAmount,
-        formatTransactionAmount,
-        formatHistoricalBaseAmount,
-        formatCurrentCashTranslation,
-        formatNewTransactionPreview,
-        convertToDisplay,
-        convertToUSD,
-      }}
-    >
-      {children}
-    </CurrencyContext.Provider>
+  const value = useMemo<CurrencyContextType>(
+    () => ({
+      selectedCurrency,
+      setCurrency,
+      toggleCurrency,
+      exchangeRate,
+      isLoadingRate,
+      isLoadingCompany,
+      baseCurrency,
+      displayCurrency,
+      isMultiCurrency,
+      hasExchangeRate,
+      formatAmount,
+      formatAmountRaw,
+      formatCashAmount,
+      formatTransactionAmount,
+      formatHistoricalBaseAmount,
+      formatCurrentCashTranslation,
+      formatNewTransactionPreview,
+      convertToDisplay,
+      convertToUSD,
+    }),
+    [
+      selectedCurrency,
+      setCurrency,
+      toggleCurrency,
+      exchangeRate,
+      isLoadingRate,
+      isLoadingCompany,
+      baseCurrency,
+      displayCurrency,
+      isMultiCurrency,
+      hasExchangeRate,
+      formatAmount,
+      formatAmountRaw,
+      formatCashAmount,
+      formatTransactionAmount,
+      formatHistoricalBaseAmount,
+      formatCurrentCashTranslation,
+      formatNewTransactionPreview,
+      convertToDisplay,
+      convertToUSD,
+    ]
   );
+  return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 }

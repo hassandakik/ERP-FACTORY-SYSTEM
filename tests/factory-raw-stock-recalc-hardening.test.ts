@@ -15,11 +15,11 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "recalchard";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest; // Admin role
-let nonAdminAgent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>; // Admin role
+let nonAdminAgent: ReturnType<typeof request.agent>;
 let supplierId: number;
 
-async function createAndLoginAs(username: string, role: string): Promise<request.SuperAgentTest> {
+async function createAndLoginAs(username: string, role: string): Promise<ReturnType<typeof request.agent>> {
   const bcrypt = await import("bcryptjs");
   const hashedPassword = await bcrypt.hash("testpassword123", 10);
   const [user] = await db.insert(schema.users).values({ username, password: hashedPassword }).returning();
@@ -110,7 +110,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await cleanupFactoryTables(ctx.companyId);
   await cleanupTestData(ctx);
-  await closeTestServer(ctx);
+  await closeTestServer();
 }, 30000);
 
 describe("Raw-stock recalc admin repair hardening", () => {

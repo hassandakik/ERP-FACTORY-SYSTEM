@@ -21,7 +21,7 @@ const TEST_PREFIX = "pistock";
 const today = new Date().toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId: number;
 let sequence = 0;
 

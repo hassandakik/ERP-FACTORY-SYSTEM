@@ -10,7 +10,7 @@
 import { sql } from "drizzle-orm";
 import type { DbTransaction } from "../../db";
 import { writeAuditEvent } from "../audit";
-import { retireVouchersTx, type VoucherRetirementActor } from "../accounting/voucherRetirement";
+import { retireVouchersTx, type VoucherRetirementActor } from "../accounting/voucher-retirement/voucherRetirement";
 import { removeFactoryDaybookMirrorTx } from "../accounting/factoryDaybookMirrorRemoval";
 import { fxAgentTablesExist, getFxAgentWalletSnapshot, loadFxAgentWallets } from "./fxAgentWalletDb";
 import { refreshFactoryWalletRevaluationsTx } from "./factoryFxWalletRevaluationPosting";

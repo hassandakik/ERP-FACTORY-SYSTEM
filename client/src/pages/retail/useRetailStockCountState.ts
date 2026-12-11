@@ -1,27 +1,22 @@
 // Extracted from ./RetailStockCount.tsx to keep that module under the source-size cap.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { queryClient } from "@/lib/queryClient";
 import { getJson, type Location } from "./retailInventoryTypes";
 import {
-  createRetailStockCountSession,
   fetchRetailStockCountSession,
   fetchRetailStockCountVariance,
   pageRetailStockCountSessions,
   retailStockCountReportCsvUrl,
-  scanRetailStockCount,
-  transitionRetailStockCount,
-  updateRetailStockCountLine,
 } from "@/pages/pos/retailApi";
-import type {
-  RetailStockCountLineStatus,
-  RetailStockCountSession,
-  RetailStockCountSessionLine,
-} from "@/pages/pos/retailTypes";
+import type { RetailStockCountLineStatus, RetailStockCountSession } from "@/pages/pos/retailTypes";
+import { useRetailStockCountLineMutations, useRetailStockCountSessionMutations } from "./useRetailStockCountMutations";
+import { API } from "@/lib/api/endpoints";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 export const STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
@@ -39,21 +34,23 @@ export const LINE_STATUS_LABELS: Record<RetailStockCountLineStatus, string> = {
 };
 
 export function statusClass(status: string): string {
-  if (status === "finalized") return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
+  if (status === "finalized") return "bg-success-soft text-success-soft-foreground";
   if (status === "canceled") return "bg-muted text-muted-foreground";
   if (status === "counting") return "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300";
-  if (status === "review") return "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300";
+  if (status === "review") return "bg-warning-soft text-warning-soft-foreground";
   return "bg-muted text-foreground";
 }
 
 export function lineStatusClass(status: RetailStockCountLineStatus): string {
-  if (status === "variance") return "text-amber-700 dark:text-amber-400 font-medium";
+  if (status === "variance") return "text-warning-soft-foreground font-medium";
   if (status === "unexpected") return "text-destructive font-medium";
   if (status === "uncounted") return "text-muted-foreground";
   return "";
 }
 
 export function useRetailStockCountState() {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const { toast } = useToast();
@@ -66,7 +63,7 @@ export function useRetailStockCountState() {
       });
     } catch (error) {
       toast({
-        title: "Export failed",
+        title: t("retail.useRetailStockCountState.exportFailed"),
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
@@ -115,7 +112,7 @@ export function useRetailStockCountState() {
 
   const locationsQuery = useQuery({
     queryKey: ["retail-stock-count-locations", companyId],
-    queryFn: () => getJson<Location[]>("/api/locations"),
+    queryFn: () => getJson<Location[]>(API.locations.list.path),
     enabled: retailEnabled,
   });
   const locations = (locationsQuery.data ?? []).filter((location) => location.id > 0);
@@ -169,121 +166,19 @@ export function useRetailStockCountState() {
     enabled: retailEnabled && Boolean(companyId && selectedId && session?.status === "finalized"),
   });
 
-  const refreshAll = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["retail-stock-counts"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-stock-count-report"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-stock-count"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-stock-count-variance"] }),
-      queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-    ]);
-  };
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      createRetailStockCountSession({
-        locationId: locationId as number,
-        includeAllVariants,
-        startNow: true,
-      }),
-    onSuccess: async (created) => {
-      setSelectedId(created.id);
-      await refreshAll();
-      toast({ title: "Stock count started", description: `${created.code} · ${created.lineCount} lines snapshotted.` });
-      window.setTimeout(() => scanRef.current?.focus(), 50);
-    },
-    onError: (error) =>
-      toast({ title: "Could not start the count", description: error.message, variant: "destructive" }),
+  const { createMutation, transitionMutation, finalizeMutation } = useRetailStockCountSessionMutations({
+    session,
+    locationId,
+    includeAllVariants,
+    allowUncounted,
+    confirmVariance,
+    finalizeNotes,
+    recordChanges,
+    setSelectedId,
+    setFinalizeOpen,
+    scanRef,
   });
-
-  const transitionMutation = useMutation({
-    mutationFn: (input: { action: "start" | "review" | "recount" | "cancel" }) =>
-      transitionRetailStockCount(
-        session!.id,
-        input.action,
-        input.action === "cancel" ? { reason: "Canceled from stock count screen" } : {},
-        recordChanges
-      ),
-    onSuccess: async (_data, input) => {
-      await refreshAll();
-      toast({
-        title: `Stock count ${input.action}`,
-        description: `Stock count ${session?.code ?? "current session"} updated.`,
-      });
-    },
-    onError: (error) => toast({ title: "Action failed", description: error.message, variant: "destructive" }),
-  });
-
-  const finalizeMutation = useMutation({
-    mutationFn: () =>
-      transitionRetailStockCount(
-        session!.id,
-        "finalize",
-        {
-          allowUncounted,
-          confirmVariance,
-          notes: finalizeNotes.trim() || undefined,
-        },
-        recordChanges
-      ),
-    onSuccess: async (data) => {
-      setFinalizeOpen(false);
-      await refreshAll();
-      const movementsWritten = data.session.movementCount ?? data.session.countedLineCount;
-      toast({
-        title: "Stock count finalized",
-        description: `${movementsWritten} inventory movements were written by this count.`,
-      });
-    },
-    onError: (error) => toast({ title: "Finalize failed", description: error.message, variant: "destructive" }),
-  });
-
-  const scanMutation = useMutation({
-    mutationFn: (barcode: string) =>
-      scanRetailStockCount(session!.id, { barcode, quantity: 1, mode: "increment" }, recordChanges),
-    onSuccess: async (data) => {
-      setScanText("");
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["retail-stock-count"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-stock-counts"] }),
-      ]);
-      const entry = (data as unknown as { line?: { status?: string; unexpected?: boolean } })?.line ?? {};
-      toast({
-        title: entry.unexpected ? "Unexpected item counted" : "Counted",
-        description: entry.unexpected
-          ? "This variant was not in the snapshot — it will be reviewed as an unexpected line."
-          : "Quantity incremented by 1.",
-      });
-    },
-    onError: (error) => toast({ title: "Scan rejected", description: error.message, variant: "destructive" }),
-  });
-
-  const lineMutation = useMutation({
-    mutationFn: (input: {
-      line: RetailStockCountSessionLine;
-      countedQuantity?: number;
-      recountRequired?: boolean;
-      notes?: string;
-    }) =>
-      updateRetailStockCountLine(
-        session!.id,
-        input.line.id,
-        {
-          countedQuantity: input.countedQuantity,
-          recountRequired: input.recountRequired,
-          notes: input.notes,
-        },
-        recordChanges
-      ),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["retail-stock-count"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-stock-counts"] }),
-      ]);
-    },
-    onError: (error) =>
-      toast({ title: "Could not update the line", description: error.message, variant: "destructive" }),
-  });
+  const { scanMutation, lineMutation } = useRetailStockCountLineMutations({ session, recordChanges, setScanText });
 
   const lines = useMemo(() => session?.lines ?? [], [session]);
   const canCount = canChangeCounts && session?.status === "counting";

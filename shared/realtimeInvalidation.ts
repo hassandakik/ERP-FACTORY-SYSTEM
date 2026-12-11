@@ -1,4 +1,5 @@
 import { isRecord } from "./typeGuards";
+import { findRealtimeWriteRule } from "./realtimeWriteTopicRules";
 
 export const REALTIME_INVALIDATION_TOPICS = [
   "inventory",
@@ -12,6 +13,10 @@ export const REALTIME_INVALIDATION_TOPICS = [
   "reference",
   "communications",
   "presence",
+  "retail",
+  "properties",
+  "admin",
+  "documents",
 ] as const;
 
 export type RealtimeInvalidationTopic = (typeof REALTIME_INVALIDATION_TOPICS)[number];
@@ -124,19 +129,31 @@ function usesDedicatedRealtimeEvents(url: string): boolean {
   );
 }
 
+function isSilentWrite(url: string): boolean {
+  const rule = findRealtimeWriteRule(requestPath(url));
+  return rule !== undefined && "silent" in rule;
+}
+
 /**
  * Whether a successful API write should emit a realtime invalidation.
- * Chat/presence have dedicated realtime events and machine-cadence telemetry
- * changes no query-backed data, so neither may broadcast here.
+ * Chat/presence have dedicated realtime events, machine-cadence telemetry
+ * changes no query-backed data, and the rule table's `silent` writes
+ * (credentials, previews) change nothing another session shows.
  */
 export function shouldEmitWriteInvalidation(method: string, url: string): boolean {
-  return WRITE_METHODS.has(method) && !usesDedicatedRealtimeEvents(url) && !isRealtimeTelemetryWrite(method, url);
+  return (
+    WRITE_METHODS.has(method) &&
+    !usesDedicatedRealtimeEvents(url) &&
+    !isRealtimeTelemetryWrite(method, url) &&
+    !isSilentWrite(url)
+  );
 }
 
 /**
  * Classify a successful API write into the smallest safe realtime topic set.
- * Unknown paths intentionally return no topics, which keeps the legacy blanket
- * invalidation fallback instead of risking stale data.
+ * Unknown paths and the rule table's `blanket` entries intentionally return no
+ * topics, which keeps the legacy blanket invalidation fallback instead of
+ * risking stale data.
  */
 export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWriteInvalidation {
   const path = requestPath(url);
@@ -164,7 +181,7 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
       "/api/bank-accounts",
       "/api/fixed-assets",
       "/api/company-settings",
-      "/api/user/preferences",
+      "/api/user-preferences",
     ])
   ) {
     topics = ["reference"];
@@ -195,13 +212,7 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
   } else if (startsWithAny(path, ["/api/factory/bale-products", "/api/factory/categories"])) {
     // The three live production projections include current catalogue names and prices.
     topics = ["factory", "reference"];
-  } else if (
-    startsWithAny(path, [
-      "/api/factory/settings",
-      "/api/factory/my-access",
-      "/api/factory/users",
-    ])
-  ) {
+  } else if (startsWithAny(path, ["/api/factory/settings", "/api/factory/my-access", "/api/factory/users"])) {
     topics = ["reference"];
   } else if (startsWithAny(path, ["/api/factory/customers", "/api/factory/suppliers"])) {
     topics = ["factory", "accounting", "reference"];
@@ -231,6 +242,10 @@ export function classifyRealtimeWrite(url: string, body: unknown): RealtimeWrite
     ])
   ) {
     topics = ["communications"];
+  } else {
+    // Families outside the chain above: see shared/realtimeWriteTopicRules.ts.
+    const rule = findRealtimeWriteRule(path);
+    if (rule && "topics" in rule) topics = [...rule.topics];
   }
 
   return {

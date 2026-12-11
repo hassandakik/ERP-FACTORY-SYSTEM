@@ -7,7 +7,7 @@ import {
   claimVoucherPathRequest,
   completeVoucherPathRequest,
   voucherPathRequestFingerprint,
-} from "../server/services/accounting/voucherPathto6Boundary";
+} from "../server/services/accounting/voucher-pathto6-boundary/voucherPathto6Boundary";
 
 const describePostgres = process.env.DATABASE_URL ? describe : describe.skip;
 const companyA = 1_900_000_001;

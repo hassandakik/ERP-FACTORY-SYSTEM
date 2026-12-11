@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { generateReportSchema, reportPreviewPageSchema } from "../shared/reportBuilder/generationCommands";
 import { templateDefinitionSchema } from "../shared/reportBuilder/templateDefinition";
-import { planReportWorksheets } from "../server/services/reportBuilder/worksheetPlanner";
+import { planReportWorksheets } from "../server/services/reportBuilder/report-generation/worksheetPlanner";
 import {
   renderReportArtifact,
   verifyArtifactBytes,
   artifactDigest,
   generatedStorageKey,
-} from "../server/services/reportBuilder/generatedArtifact";
-import { readGeneratedPreview, openGeneratedPreview } from "../server/services/reportBuilder/reportPreviewReader";
+} from "../server/services/reportBuilder/automation-grant/generatedArtifact";
+import { readGeneratedPreview, openGeneratedPreview } from "../server/services/reportBuilder/report-run-read/reportPreviewReader";
 const id = "00000000-0000-4000-8000-000000000001";
 const command = {
   templateId: id,

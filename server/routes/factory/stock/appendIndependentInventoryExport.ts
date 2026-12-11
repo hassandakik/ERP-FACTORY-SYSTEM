@@ -1,6 +1,6 @@
 import type { Request } from "express";
 import type ExcelJS from "exceljs";
-import { loadRefSacReport } from "../../../services/factory/refSacReport";
+import { loadRefSacReport } from "../../../services/factory/ref-sac-report/refSacReport";
 import { appendRefSacStockWorksheet } from "../../../services/factory/refSacReportWorkbook";
 
 /** The existing ordinary-bale workbook totals stay unchanged. A separate

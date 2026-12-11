@@ -20,6 +20,7 @@ import {
   yearStart,
   yesterdayStr,
 } from "./utils";
+import { API } from "@/lib/api/endpoints";
 
 const normalizeOverviewTab = (tab: string | null) => (tab === "ledger" ? "product-comparison" : tab || "production");
 
@@ -47,7 +48,7 @@ export function useDailyProductionReport(loadProductionData = true) {
   const { data: authenticatedUser } = useQuery(authenticatedUserQueryOptions());
   const { selectedCompany } = useCompany();
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60_000,
   });

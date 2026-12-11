@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
 
@@ -61,7 +62,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
             <div className="rounded-md border p-4 bg-muted/50">
               <div className="flex justify-between items-center mb-2">
                 <span className="text-sm font-medium">Container Cost</span>
-                <span className="text-lg font-bold">{m.formatAmount(v.grandTotal)}</span>
+                <span className="text-lg font-bold">{m.formatAmount(m.linkedTrade?.received ? Number(m.linkedTrade.received.landedCost ?? v.grandTotal) + Number(m.linkedTrade.received.localChargeTotal ?? 0) : v.grandTotal)}</span>
               </div>
               <p className="text-xs text-muted-foreground">Full balance will be charged to customer</p>
             </div>
@@ -73,7 +74,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
                 <FormItem>
                   <FormLabel>Commission</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="0.00" {...field} data-testid="input-commission" />
+                    <NumericInput step="0.01" placeholder="0.00" {...field} data-testid="input-commission" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -97,7 +98,7 @@ export function ContainerErpSellDialog({ m, v }: { m: ContainerDetailErpViewMode
                     testId="select-commission-account"
                     allowClear
                   />
-                  <p className="text-xs text-muted-foreground">Leave empty to use default commission revenue account</p>
+                  <p className="text-xs text-muted-foreground">Leave empty to use the existing default commission revenue account</p>
                   <FormMessage />
                 </FormItem>
               )}

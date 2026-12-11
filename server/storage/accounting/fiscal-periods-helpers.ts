@@ -2,10 +2,10 @@
 import Decimal from "decimal.js";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
-import { softDeleteVoucherTx } from "../../services/accounting/voucherSoftDelete";
+import { softDeleteVoucherTx } from "../../services/accounting/voucher/voucherSoftDelete";
 import * as schema from "@shared/schema";
 import { CLOSED_PERIOD_LOCK_NAMESPACE } from "../../services/accounting/closedPeriodGuard";
-import { accountTypeNamesOf } from "../../services/accounting/accountClassification";
+import { accountTypeNamesOf } from "../../services/accounting/account/accountClassification";
 import { signedMasterOpening } from "../../services/accounting/balances/openingSide";
 
 export class FiscalPeriodCloseError extends Error {

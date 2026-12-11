@@ -31,8 +31,8 @@ import { OFFLOAD_BEFORE_CUTOVER_CODE } from "../server/services/containers/offlo
 import {
   applyReadinessResolution,
   planReadinessResolution,
-} from "../server/services/inventory/inventoryReadinessResolution";
-import { companyStockValuation, companyStockValuationAsOf } from "../server/services/inventory/stockValuation";
+} from "../server/services/inventory/inventory-readiness-resolution/inventoryReadinessResolution";
+import { companyStockValuation, companyStockValuationAsOf } from "../server/services/inventory/stock-valuation/stockValuation";
 import { calculateHistoricalLocationInventory } from "../server/routes/helpers/inventoryHistoryHelpers";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
@@ -49,7 +49,7 @@ const yesterday = day(-1);
 const tomorrow = day(1);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let supplierId: number;
 let sequence = 0;
 

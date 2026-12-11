@@ -35,12 +35,16 @@ function createsTableRow(source, table, camel) {
 const STOCK_BALANCE_HELPER = /\b(?:adjustInventory|reverseInventoryByExactValue|restoreInventoryByExactValue)\s*\(/;
 const STOCK_BALANCE_HELPER_MODULES = new Set([
   "server/inventoryHelper.ts",
-  "server/services/inventory/exactValueInventory.ts",
+  "server/services/inventory/value-exact-reversal/exactValueInventory.ts",
   // Wave 11 value-exact wrappers over the helpers above: like them they move a
   // balance only, and every caller posts the canonical movement journal.
-  "server/services/inventory/valueExactReversal.ts",
+  "server/services/inventory/value-exact-reversal/valueExactReversal.ts",
   "server/services/inventory/conservedStockTransfer.ts",
   "server/services/inventory/creditNoteInventory.ts",
+  // The named non-movement balance operations (valuation overwrite, stock-item
+  // merge and unmerge). They change rows without moving units; the overwrite
+  // records inventory_valuation_overrides and merges record their merge log.
+  "server/services/inventory/inventory-balance-writes/inventoryBalanceWrites.ts",
 ]);
 
 function mutatesStock(file, source) {
@@ -54,7 +58,7 @@ const REQUEST_IDENTITY =
   /\b(?:clientRequestId|resolveStockDocumentRequestId|stockDocumentIdempotencyKey|postBalancedVoucherTx|insertInfrastructureVoucherTx|insertInfrastructureVoucher|withDurableFinancialOperation|resolveFinancialOperationKey|financialOperationFingerprint)\b/;
 
 const IDENTITY_OWNING_VOUCHER_WRITERS = new Set([
-  "server/services/accounting/voucherPostingService.ts",
+  "server/services/accounting/voucher/voucherPostingService.ts",
   "server/services/accounting/infrastructureVoucherIdentity.ts",
 ]);
 
@@ -85,16 +89,16 @@ export const PHASE4_OPERATIONAL_REQUEST_BOUNDARY_WRITERS = new Set([
 
 export const PHASE5_OPERATIONAL_REQUEST_BOUNDARY_WRITERS = new Set([
   "server/routes/containers/offload/create.ts",
-  "server/routes/creditNoteRoutes.ts",
+  "server/routes/credit-note/creditNoteRoutes.ts",
   // Offline mode D4: the credit note create moved, unchanged, into this service
   // (called behind the same route boundary, and by the exactly-once PC replay).
-  "server/services/inventory/creditNoteCreate.ts",
+  "server/services/inventory/credit-note-create/creditNoteCreate.ts",
   "server/routes/factory/containers/create.ts",
   "server/routes/factory/containers/delete.ts",
   "server/routes/factory/containers/other-charges.ts",
   "server/routes/factory/containers/update.ts",
-  "server/routes/factory/customer-orders/orderChargesRoutes.ts",
-  "server/routes/factory/factoryTransporterRoutes.ts",
+  "server/routes/factory/customer-orders/order-charges/orderChargesRoutes.ts",
+  "server/routes/factory/transporter/factoryTransporterRoutes.ts",
   "server/routes/factory/raw-stock/rawStockAdjRoutes.ts",
   "server/routes/factory/raw-stock/rawStockOffloadRoutes.ts",
   "server/routes/factory/raw-stock/rawStockReverseOffloadRoute.ts",
@@ -104,21 +108,21 @@ export const PHASE5_OPERATIONAL_REQUEST_BOUNDARY_WRITERS = new Set([
   "server/routes/rental/shared/auto-transfer.ts",
   "server/routes/rental/units-contracts/contract-end.ts",
   "server/routes/rental/units-contracts/guarantees.ts",
-  "server/routes/sp/spLifecycleRoutes.ts",
-  "server/routes/sp/spOffloadLifecycleRoutes.ts",
-  "server/routes/sp/spOffloadRoutes.ts",
+  "server/routes/sp/lifecycle/spLifecycleRoutes.ts",
+  "server/routes/sp/offload-lifecycle/spOffloadLifecycleRoutes.ts",
+  "server/routes/sp/offload/spOffloadRoutes.ts",
   "server/routes/sp/spOpeningStockRoutes.ts",
   "server/routes/sp/spSalesRoutes.ts",
 ]);
 
 export const PHASE6_SPECIAL_PURPOSE_COMPLETED_WRITERS = new Set([
-  "server/routes/creditSalesImportRoutes.ts",
-  "server/routes/exchangeRateRoutes.ts",
+  "server/routes/import/creditSalesImportRoutes.ts",
+  "server/routes/auth/exchangeRateRoutes.ts",
   "server/routes/factory/docs-users/companyImportRoutes.ts",
-  "server/routes/posImportRoutes.ts",
+  "server/routes/import/posImportRoutes.ts",
   "server/routes/rental/rentalAccrualConfigRoutes.ts",
   "server/routes/sp-migration/spMigrationSetupRoutes.ts",
-  "server/routes/stockTransferImportRoutes.ts",
+  "server/routes/import/stockTransferImportRoutes.ts",
 ]);
 
 function sourceFiles(directory, collected = []) {

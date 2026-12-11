@@ -1,3 +1,5 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedReceipt";
 import { parseId } from "../../lib/parseId";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -40,7 +42,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
 
       // Check role permissions - only Admin and Owner can view purchase orders
       const userRole = req.session.currentRole;
-      if (!userRole || (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer")) {
+      if (!userRole || (!hasRolePermission(userRole, "company.privileged"))) {
         return res.status(403).json({ message: "Only Admin and Owner can view purchase orders" });
       }
 
@@ -73,7 +75,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
       // privileged role is required in the company that owns it.
       if (po.companyId !== req.session.currentCompanyId) {
         const companyRoles = await storage.getUserCompaniesWithRoles(req.session.userId!);
-        const isDeveloperAccount = companyRoles.some((entry) => entry.role === "Developer");
+        const isDeveloperAccount = companyRoles.some((entry) => hasRolePermission(entry.role, "system.developer"));
         const owningRole = companyRoles.find((entry) => Number(entry.companyId) === po.companyId)?.role;
         if (!isDeveloperAccount && !isPrivilegedRole(owningRole)) {
           return res.status(403).json({
@@ -166,7 +168,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
           .innerJoin(intercompanyImportBatchContainers,eq(intercompanyImportBatchContainers.tradeId,intercompanyTrades.id))
           .innerJoin(intercompanyImportBatches,eq(intercompanyImportBatches.id,intercompanyImportBatchContainers.batchId))
           .leftJoin(intercompanyTradeSourcePos,eq(intercompanyTradeSourcePos.tradeId,intercompanyTrades.id))
-          .leftJoin(intercompanyDestinationReceipts,eq(intercompanyDestinationReceipts.tradeId,intercompanyTrades.id))
+          .leftJoin(intercompanyDestinationReceipts,and(eq(intercompanyDestinationReceipts.tradeId,intercompanyTrades.id),activeLinkedReceipt()))
           .where(and(eq(intercompanyTrades.physicalContainerId,po.containerId),eq(intercompanyTrades.state,"active"),
             or(and(eq(intercompanyTrades.destinationCompanyId,po.companyId),eq(intercompanyTrades.destinationPoId,po.id)),
               and(eq(intercompanyTrades.sourceCompanyId,po.companyId),eq(intercompanyTradeSourcePos.sourcePoId,po.id)))));
@@ -182,7 +184,7 @@ function registerPurchaseOrderDetailRoutes(app: Express) {
           let freightContext=null;
           if(trade.originKind==="historical-po"&&po.companyId===identity.initiatingCompanyId){
             await assertTradeAccess(trade.id,identity);
-            freightContext=await withTradeScope(identity,[trade.sourceCompanyId,trade.destinationCompanyId],()=>readHistoricalFreightContext(db,{tradeId:trade.id,containerId:po.containerId,propertiesId:trade.sourceCompanyId}));
+            freightContext=await withTradeScope(identity,[trade.sourceCompanyId,trade.destinationCompanyId],()=>readHistoricalFreightContext(db,{tradeId:trade.id,containerId:po.containerId,propertiesId:trade.sourceCompanyId},true));
           }
           linkedEdit={tradeId:trade.id,version:trade.version,originKind:trade.originKind,freightContext,
             editable:po.companyId===req.session.currentCompanyId&&container?.status==="OTW"&&po.status==="Open"&&trade.receivedId===null&&

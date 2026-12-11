@@ -59,17 +59,17 @@ export function renderCompanyCards({
           : isProperties
             ? "bg-green-500"
             : isSupplierPartner
-              ? "bg-rose-500"
+              ? "bg-destructive"
               : isRetail
                 ? "bg-sky-500"
                 : "bg-indigo-500";
 
         const typeBadgeClass = isFactory
-          ? "border-orange-200 text-orange-700 bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:bg-orange-950"
+          ? "border-warning-soft-border text-warning-soft-foreground bg-warning-soft"
           : isProperties
-            ? "border-green-200 text-green-700 bg-green-50 dark:border-green-800 dark:text-green-300 dark:bg-green-950"
+            ? "border-success-soft-border text-success-soft-foreground bg-success-soft"
             : isSupplierPartner
-              ? "border-rose-200 text-rose-700 bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:bg-rose-950"
+              ? "border-destructive-soft-border text-destructive-soft-foreground bg-destructive-soft"
               : isRetail
                 ? "border-sky-200 text-sky-700 bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:bg-sky-950"
                 : "border-indigo-200 text-indigo-700 bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:bg-indigo-950";
@@ -97,7 +97,7 @@ export function renderCompanyCards({
                   <span
                     className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                       company.active
-                        ? "border-emerald-200 text-emerald-700 bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:bg-emerald-950"
+                        ? "border-success-soft-border text-success-soft-foreground bg-success-soft"
                         : "border-border text-muted-foreground bg-muted"
                     }`}
                     data-testid={`text-company-status-${company.id}`}

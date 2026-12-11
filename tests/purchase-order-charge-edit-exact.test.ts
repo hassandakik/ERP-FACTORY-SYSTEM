@@ -46,7 +46,7 @@ vi.mock("../server/auth", () => {
   const pass = (_q: unknown, _s: unknown, next: () => void) => next();
   return { requireAuth: pass, requireRole: () => pass };
 });
-vi.mock("../server/routes/_helpers", () => ({ logAudit: async () => undefined }));
+vi.mock("../server/routes/helpers/_helpers", () => ({ logAudit: async () => undefined }));
 vi.mock("../server/storage", () => ({
   storage: {
     getPurchaseOrderByIdForCompany: async () => po,
@@ -87,6 +87,8 @@ vi.mock("../server/db", async () => {
     update: (table: never) => ({ set: (values: Record<string, unknown>) => record("update", table, values) }),
     insert: (table: never) => ({ values: (values: Record<string, unknown>) => record("insert", table, values) }),
     delete: () => chain([]),
+    // The freight edit first asks whether the PO is protected cutover history; this PO is not.
+    execute: async () => ({ rows: [{ held: false }] }),
   };
   db.transaction = async (fn: (tx: unknown) => unknown) => fn(db);
   return { db };

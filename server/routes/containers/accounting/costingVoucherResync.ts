@@ -10,7 +10,7 @@ import {
   isDebitOnlyEntry as isDebitOnly,
 } from "../containerHelpers";
 import { moneyString, sumMoney, toMoney } from "../../../lib/money";
-import { usdLineAmounts } from "../../../services/factory/factoryVoucherPosting";
+import { usdLineAmounts } from "../../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { editPostedFactoryVoucherTx } from "../../../services/factory/factoryVoucherCorrection";
 import type { ResyncPoVoucherCostingArgs } from "./costingVoucherResyncTypes";
 

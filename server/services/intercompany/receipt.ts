@@ -1,7 +1,8 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { linkedReceiptStockEvidence } from "./linkedReceiptStockEvidence";
-import { postLinkedReceiptSettlementTx } from "./linkedReceiptSettlement";
-import { isHistoricalOtwTradeTx } from "./historicalOtwProvenance";
-import { withCommittedHistoricalLifecycleTx } from "./committedHistoricalLifecycleAuthority";
+import { postLinkedReceiptSettlementTx } from "./receipt/linkedReceiptSettlement";
+import { isHistoricalOtwTradeTx } from "./payment-core/historicalOtwProvenance";
+import { withCommittedHistoricalLifecycleTx } from "./historical-receipt/committedHistoricalLifecycleAuthority";
 /** Phase 5: receive linked goods into the destination ERP, never into Properties stock. */
 import {
   intercompanyAuditEvents,
@@ -11,12 +12,12 @@ import {
 import { db,type DbTransaction } from "../../db";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
 import { receiveInventoryAtValue } from "../../inventoryHelper";
-import { postErpVoucherTx } from "../accounting/erpVoucherPosting";
+import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
 import { createDatabaseStockMovementAdapter } from "../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../inventory/stockMovementIntegrityService";
-import { cents } from "./tradeRevisionMath";
-import { exactAmount } from "./cutoverAuditCore";
-import { addLinkedLocalChargesToReceipt,normalizeLinkedLocalCharges,postLinkedLocalChargesTx } from "./linkedReceiptLocalCharges";
+import { cents } from "./payment-core/tradeRevisionMath";
+import { exactAmount } from "./payment-core/cutoverAuditCore";
+import { addLinkedLocalChargesToReceipt,normalizeLinkedLocalCharges,postLinkedLocalChargesTx } from "./receipt/linkedReceiptLocalCharges";
 import { rejectEdit, type EditIdentity, withTradeScope } from "./tradeSync";
 import { loadReceivableLinkedTrade, validateLinkedReceiptInput, receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
 export { receiptFingerprint, type ReceiveIntercompanyTradeInput } from "./loadReceivableLinkedTrade";
@@ -42,14 +43,14 @@ export async function rehearseHistoricalLinkedReceiptTx(
   tx:DbTransaction,input:ReceiveIntercompanyTradeInput,actor:EditIdentity,
   trade:Awaited<ReturnType<typeof loadReceivableLinkedTrade>>["trade"]
 ){
-  if(process.env.NODE_ENV!=="test"||actor.actorRole!=="Developer")throw new Error("Historical receiving is restricted to disposable Developer rehearsals");
+  if(process.env.NODE_ENV!=="test"||!hasRolePermission(actor.actorRole, "system.developer"))throw new Error("Historical receiving is restricted to disposable Developer rehearsals");
   validateLinkedReceiptInput(input);
   if(input.tradeId!==trade.id||![trade.sourceCompanyId,trade.destinationCompanyId].includes(actor.initiatingCompanyId))
     throw new Error("Historical receipt trade/actor mismatch");
   return applyLinkedTradeReceiptTx(tx,input,actor,{trade,fingerprint:receiptFingerprint(input)},true,true);
 }
 
-async function applyLinkedTradeReceiptTx(
+export async function applyLinkedTradeReceiptTx(
   tx:DbTransaction,input:ReceiveIntercompanyTradeInput,actor:EditIdentity,
   {trade,fingerprint}:Pick<Awaited<ReturnType<typeof loadReceivableLinkedTrade>>,"trade"|"fingerprint">,
   historicalReceiptRehearsal:boolean,
@@ -57,11 +58,11 @@ async function applyLinkedTradeReceiptTx(
 ){
       const linkedTradeReceipt = await planLinkedTradeReceipt({ trade, fingerprint }, tx, input, historicalReceiptRehearsal);
       if (linkedTradeReceipt.done) return linkedTradeReceipt.value;
-      const { data, account, rows:baseRows, accountingBasis } = linkedTradeReceipt;
+      const { data, account, rows:baseRows, accountingBasis, sourceRevision } = linkedTradeReceipt;
       await assertTransactionCompanyScope(tx,data.trade.destinationCompanyId);
       const value = cents(data.imported.confirmedLandedCost ?? "0").toFixed(2);
       const charges=normalizeLinkedLocalCharges(input.localCharges);
-      const local=await postLinkedLocalChargesTx(tx,data,account.id,accountingBasis,input.postingDate,actor,charges,disposableRehearsal);
+      const local=await postLinkedLocalChargesTx(tx,data,account.id,accountingBasis,input.postingDate,actor,charges,disposableRehearsal,sourceRevision);
       const rows=addLinkedLocalChargesToReceipt(baseRows,local.total);
       const inventoryValue=cents(value).plus(local.total).toFixed(2);
       const voucher = accountingBasis==="git"?await postErpVoucherTx(tx, {
@@ -70,7 +71,7 @@ async function applyLinkedTradeReceiptTx(
         voucherDate: input.postingDate,
         sourceModule: "INTERCOMPANY_CONTAINER",
         description: "Receive canonical linked container " + data.physical.containerNumber + " into ERP stock",
-        source: { type: "ic-phase5-destination-receipt", id: data.trade.id },
+        source: { type: "ic-phase5-destination-receipt", id: data.trade.id, revision:sourceRevision },
         actor: { userId: actor.actorUserId, reason: input.reason.trim() },
         lines: [
           { ledgerAccountId: account.id, debit: value, narration: "Confirmed inventory received" },
@@ -144,7 +145,7 @@ async function applyLinkedTradeReceiptTx(
             source: {
               sourceType: "intercompany-destination-receipt",
               sourceId: String(data.trade.id),
-              idempotencyKey: "ic-destination-receipt:" + data.trade.id + ":" + row.stockItemId,
+              idempotencyKey: "ic-destination-receipt:" + data.trade.id + ":" + row.stockItemId + (sourceRevision?":"+sourceRevision:""),
             },
             actor: { userId: actor.actorUserId, reason: input.reason.trim() },
             allowNegativeStock: false,

@@ -84,13 +84,13 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
             </div>
 
             <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4 shadow-sm dark:border-amber-400/20 dark:bg-gradient-to-br dark:from-amber-500/15 dark:to-slate-950/60">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-400">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
                 <Clock className="h-5 w-5" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-muted-foreground">Pending</p>
                 <p
-                  className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums text-amber-700 dark:text-amber-400"
+                  className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums text-warning-soft-foreground"
                   data-testid="stat-pending"
                 >
                   {formatUsd(stats.pending, 2)}
@@ -99,13 +99,13 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
             </div>
 
             <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 p-4 shadow-sm dark:border-emerald-400/20 dark:bg-gradient-to-br dark:from-emerald-500/15 dark:to-slate-950/60">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-400">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
                 <CheckCircle2 className="h-5 w-5" />
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-muted-foreground">Total Paid</p>
                 <p
-                  className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums text-emerald-700 dark:text-emerald-400"
+                  className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums text-success-soft-foreground"
                   data-testid="stat-paid"
                 >
                   {formatUsd(stats.paid, 2)}
@@ -137,7 +137,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                     <SelectItem value="monthly">Monthly</SelectItem>
                   </SelectContent>
                 </Select>
-                <span className="ml-auto text-xs text-muted-foreground">Total</span>
+                <span className="ms-auto text-xs text-muted-foreground">Total</span>
               </div>
               {/* Keep the previous valid amount visible during refetches, never replace it with flashing dots. */}
               <p
@@ -161,7 +161,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
         <div className="flex gap-2 flex-wrap">
           {selectedIds.size > 0 && recordChanges.allowed && (
             <Button variant="outline" onClick={() => setBulkPayOpen(true)} data-testid="button-bulk-pay">
-              <DollarSign className="h-4 w-4 mr-2" />
+              <DollarSign className="h-4 w-4 me-2" />
               Pay {selectedIds.size} Selected
             </Button>
           )}
@@ -185,7 +185,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               onClick={() => setRunOpen(true)}
               data-testid="button-run-payroll"
             >
-              <Play className="h-4 w-4 mr-2" />
+              <Play className="h-4 w-4 me-2" />
               Run Payroll
             </Button>
           )}
@@ -250,9 +250,9 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
                   {showCompletedBatches ? (
                     <ChevronDown className="h-3.5 w-3.5" />
                   ) : (
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
                   )}
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground" />
                   {completedGroups.length} completed batch{completedGroups.length !== 1 ? "es" : ""}
                 </button>
                 {showCompletedBatches && (

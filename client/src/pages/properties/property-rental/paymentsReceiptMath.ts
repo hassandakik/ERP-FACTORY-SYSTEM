@@ -2,7 +2,7 @@
  * Presentation-only reconciliation. Payment and voucher rows are never changed.
  * All amounts use integer cents and retain the recorded (unconverted) currency.
  */
-import { hasVerifiedUsdBasis } from "@/properties/config/rentalCurrencyBasis";
+import { hasVerifiedUsdBasis } from "@/pages/properties/config/rentalCurrencyBasis";
 
 export type ReceiptRow = {
   id: number;

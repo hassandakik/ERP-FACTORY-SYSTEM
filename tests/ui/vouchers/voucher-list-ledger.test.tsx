@@ -1,11 +1,11 @@
 /**
- * Ledger vouchers (client/src/pages/LedgerVouchers.tsx): one account's postings
+ * Ledger vouchers (client/src/pages/ledger-vouchers/LedgerVouchers.tsx): one account's postings
  * for a month, with the opening balance, a running balance per line and the
  * month's totals.
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
-import LedgerVouchers from "@/pages/LedgerVouchers";
+import LedgerVouchers from "@/pages/ledger-vouchers/LedgerVouchers";
 import { renderPage, respond, type RenderPageOptions } from "../pageHarness";
 import { ledgerEntry, ledgerMonth } from "./voucherListFixtures";
 

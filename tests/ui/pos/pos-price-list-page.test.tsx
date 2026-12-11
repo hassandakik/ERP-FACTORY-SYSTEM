@@ -95,7 +95,7 @@ describe("POS price list page", () => {
     await waitFor(() => expect(page.sent("POST", "/api/stock-items/102/location-prices")).toHaveLength(1));
     expect(page.sent("POST", "/api/stock-items/102/location-prices")[0]).toEqual({
       locationId: MAIN.id,
-      sellingPrice: "29.5",
+      sellingPrice: "29.50",
     });
     expect(await screen.findByText("Price updated")).toBeInTheDocument();
   });

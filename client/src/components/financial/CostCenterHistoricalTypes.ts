@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format/numbers";
 // Extracted from ./CostCenterHistorical.tsx to keep that module under the source-size cap.
 
 export type Kind = "VOUCHER_ENTRY" | "FACTORY_DAYBOOK";
@@ -81,9 +82,6 @@ export function dateToday() {
 }
 
 export const fmt = (n: string | number | undefined) =>
-  Number(n || 0).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  formatNumber(Number(n || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const err = (e: unknown) => (e instanceof Error ? e.message : "Historical allocation operation failed");

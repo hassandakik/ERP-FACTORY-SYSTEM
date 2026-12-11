@@ -5,8 +5,9 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { getQueryFn } from "@/lib/queryClient";
 import type { BalesPage } from "./useBalesHistoryModelTypes";
+import { API } from "@/lib/api/endpoints";
 
-const endpoint = "/api/factory/bales";
+const endpoint = API.factory.bales.path;
 
 export function useBalesHistoryPage(
   companyId: number | undefined | null,

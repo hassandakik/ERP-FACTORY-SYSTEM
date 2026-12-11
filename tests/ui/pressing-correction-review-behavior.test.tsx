@@ -25,7 +25,7 @@ vi.mock("@/lib/queryClient", async (importOriginal) => ({
   apiRequest: h.apiRequest,
 }));
 
-import PressingCorrectionReview from "@/pages/factory/PressingCorrectionReview";
+import PressingCorrectionReview from "@/pages/factory/bale-stock-entry/PressingCorrectionReview";
 import { queryClient } from "@/lib/queryClient";
 
 const ROOT = "/api/factory/pressing-machines";

@@ -27,7 +27,7 @@ import {
   FACTORY_COST_SCALE,
   mixCostForPressing,
   sendFactoryCostBasisRefusal,
-} from "../../../services/factory/baleCostBasis";
+} from "../../../services/factory/bale-cost-basis/baleCostBasis";
 
 export function registerFactoryMixBatchSourceRoutes(app: Express) {
   // Assign existing (unlinked) bales to a mix batch

@@ -26,7 +26,7 @@ vi.mock("../server/services/factory/productionBonusCategoryCalculator",()=>({
   previewProductionBonusCategories:harness.preview,
 }));
 import { registerProductionBonusCategoryReviewRoutes }
-  from "../server/routes/factory/productionBonusCategoryReviewRoutes";
+  from "../server/routes/factory/staff-tracking/productionBonusCategoryReviewRoutes";
 
 function proposal():CategoryBonusDayProposal {
   return {

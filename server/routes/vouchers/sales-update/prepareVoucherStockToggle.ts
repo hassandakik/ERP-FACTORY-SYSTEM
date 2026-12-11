@@ -23,7 +23,7 @@ import {
   lineValueMoved,
   restoreIssuedValueTx,
   reverseReceivedValueTx,
-} from "../../../services/inventory/valueExactReversal";
+} from "../../../services/inventory/value-exact-reversal/valueExactReversal";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 

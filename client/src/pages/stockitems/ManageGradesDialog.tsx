@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/page-state";
 import { Check, Pencil, Plus, Tag, Trash2, X } from "lucide-react";
 import type { StockGrade } from "@/pages/stockitems/types";
 import type { UseMutationResult } from "@tanstack/react-query";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 const ICON_BUTTON = { size: "icon", variant: "ghost" } as const;
 
@@ -45,7 +46,7 @@ export function ManageGradesDialog({
           </DialogTitle>
           <DialogDescription>Add, rename, or remove stock grades.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-2 py-2 max-h-72 overflow-y-auto pr-1">
+        <div className="space-y-2 py-2 max-h-72 overflow-y-auto pe-1">
           {stockGrades.length === 0 && <EmptyState title="No grades yet. Add one below." className="min-h-0 py-4" />}
           {stockGrades.map((grade) => (
             <div key={grade.id} className="flex items-center gap-2 group">
@@ -78,7 +79,7 @@ export function ManageGradesDialog({
                     aria-label="Save"
                     data-testid={`button-save-grade-${grade.id}`}
                   >
-                    <Check className="h-4 w-4 text-green-600" />
+                    <Check className="h-4 w-4 text-success-soft-foreground" />
                   </Button>
                   <Button
                     {...ICON_BUTTON}
@@ -110,7 +111,9 @@ export function ManageGradesDialog({
                   </Button>
                   <Button
                     {...ICON_BUTTON}
-                    onClick={() => deleteGradeMutation.mutate(grade.id)}
+                    onClick={async () => {
+                      if (await confirmDestructive("Delete")) deleteGradeMutation.mutate(grade.id);
+                    }}
                     disabled={deleteGradeMutation.isPending}
                     aria-label="Delete"
                     data-testid={`button-delete-grade-${grade.id}`}

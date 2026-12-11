@@ -96,9 +96,40 @@ The current results stay on screen while the next search loads, through TanStack
   - `tests/ui/analytics/container-report-large.test.tsx`
 - The POS search, Retail Inventory, Container Loading and Pending Loadings regression tests were confirmed to fail without their fixes.
 
+## Follow-up — dispatch pages and the Pending Loadings mount (December 10, 2026)
+
+Two items from the first Phase 10 pass were closed on top of main `95bb777`: the dispatch batch scan and detail pages, which had not been measured, and the slower Pending Loadings mount.
+
+Measured with [harness/dispatch-followup.harness.tsx.txt](harness/dispatch-followup.harness.tsx.txt), same method as above (jsdom, `IntersectionObserver` stubbed so only the chunk rendered at mount intersects). Raw results: [results/dispatch-followup-before.json](results/dispatch-followup-before.json) and [results/dispatch-followup-after.json](results/dispatch-followup-after.json).
+
+| Area | Workload | Before | After |
+|---|---|---:|---:|
+| Dispatch ride scanner | 800 bales on the ride — scan-field keystroke (median / p95) | 173 / 267 ms | 3.7 / 7.7 ms |
+| Dispatch ride scanner | Page mount; bale rows mounted | 1,009 ms; 791 | 228 ms; 40 |
+| Dispatch batch detail | 850 audit scans — open Scanned Bales; rows mounted | 338 ms; 841 | 71 ms; 40 |
+| Dispatch batch detail | Add Truck Ride keystroke with Scanned Bales open (median / p95) | 98 / 160 ms | 10 / 12 ms |
+| Pending Loadings | 250 loadings — page mount to first screen (median of 5); cards mounted | 908 ms; 250 | 215 ms; 40 |
+
+The Pending Loadings "before" figure is this container's full mount on main (the change measured as 673 ms in the first pass, on a different machine). The "after" figure waits for the cards on the first screen, since the rest now mount as they near the screen.
+
+### What changed
+
+- **Dispatch ride scanner** (`/factory/dispatch-batches/:batchId/rides/:rideId/scan`). The ride's live scans, weight and value totals, and proforma progress are derived once per server response (`deriveDispatchRideScanView`; proforma lookups use a map). The scanned-bale table and the proforma sidebar are memoised components, so typing in the scan field re-renders neither, and the table's rows mount in nearby 40-row chunks with a Show all control.
+- **Dispatch batch detail** (`/factory/dispatch-batches/:id`). The Scanned Bales table is memoised on the audit response and mounts rows in chunks, so typing in the Add Truck Ride, Reopen or invoice-date fields no longer re-renders every scan.
+- **Pending Loadings.** Cards mount in nearby chunks. `DirectoryChunks` gained an optional `itemWeight`: each customer group counts as the cards it shows (one when collapsed), so a chunk closes on a whole group and one customer's group is never split. Callers that pass no weight behave exactly as before. Totals still come from every pending loading.
+- New regression tests, each confirmed to fail without its fix: `tests/ui/factory/loading/dispatch-batch-large.test.tsx` and a long-page case in `tests/ui/factory/loading/pending-loadings-large.test.tsx`.
+
+### Verification
+
+- Related suites: `tests/ui/factory/loading`, `tests/ui/properties`, and the large-list tests for Accounts, Location Inventory, Stock Allocation V5 and the Container Report: 34 files, 260 tests passed. Another 29 frontend files that render these pages or `DirectoryChunks` users passed. The one failure, `client/src/styles/factory-unified-theme-rendering.test.ts`, also fails on main without this change.
+- ESLint and Prettier: clean on every changed file. `tsc --noEmit`: no errors in changed files. The two errors it reports (`client/src/app/PropertiesRoutes.tsx`, `client/src/pages/daybook/DaybookVoucherPreview.tsx`) are on main.
+- `audit:file-lines`, `audit:ui-unification`, `audit:layering-debt` and `audit:architecture-census` report the same findings with and without this change. None names a changed file. `audit:god-files`, `audit:ux-consistency` and `audit:source-text-assertions` pass.
+- Hosted GitHub Actions did not run: every run in the repository still ends in `startup_failure`. This follow-up was merged without hosted checks, at the owner's request.
+
 ## Open items
 
-- **Phase 6 hosted checks.** Every GitHub Actions run in the repository, on main as well as on this branch and unrelated ones, has ended in `startup_failure` before a runner was assigned. The last confirmed head is `77c224f`, and run 47427114947 never got a runner. No reruns were triggered while the block persists. Once runners start, rerun the failed workflows for the revision under verification (PR Checks, E2E, Security, mutation/recorder checks, Native Builds and Domain Contracts) and leave the intentionally skipped Bots workflow alone.
-- **Backend architecture lane.** It needs the disposable PostgreSQL service that CI provides, so it was not run locally. These changes are frontend-only.
-- `scripts/verify-properties-unification.mjs` fails its first check ("posted payment deletion uses canonical authorization") on the baseline `43944b0` as well. The checks that read the files changed here pass.
-- The dispatch batch scan and detail pages were not separately measured. The dispatch list route now renders Container Loadings, which is covered above.
+- **Hosted checks.** GitHub Actions has not started a run since December 5, 2026 (re-checked December 10). Every run ends in `startup_failure` with the path `BuildFailed` and no jobs, including Dependabot's update runs, which do not use this repository's workflow files. All 12 workflow files pass `actionlint`. The cause is at the account level (Actions billing or spending limit, or the Actions policy), and only the account owner can fix it in the GitHub settings. Once runs start, rerun PR Checks on main.
+- ~~**Backend architecture lane** was not run.~~ Run locally on December 10, 2026, at main `2a3e110` against a disposable PostgreSQL 16 database (CI uses 18), migrated and verified with the CI commands and environment. 58 suites, 501 tests pass ([results/architecture-backend-lane.json](results/architecture-backend-lane.json)). The frontend lane at the same commit: 18 suites, 152 tests ([results/architecture-frontend-lane-2a3e110.json](results/architecture-frontend-lane-2a3e110.json)). Getting there needed three repairs, none in application code. (1) The frozen baseline moved from `a344f6d` to `2a3e110`, because `config/route-manifest.json` had grown with routes merged since December 6; both characterization snapshots are byte-identical. (2) The FX valuation fixture now calls routes inside the tenant database scope the request middleware sets in production, and its fake response has Express's `res.locals`. (3) The PO charge-edit test's database mock answers the protected cutover-history lookup added in #3708. Each failure came from code merged while hosted CI was down.
+- ~~`scripts/verify-properties-unification.mjs` fails its first check.~~ Fixed December 10, 2026. The safeguards were all still in place; four checks had drifted from the code. Two matched `requireAuth, requireRentalDeletePermission` as one line, but Prettier now wraps the guards onto separate lines. Two looked for code that had since been renamed or moved: the payment filters' `effectivePeriod` became `filters.period`, and the sidebar's `pinnedIconsByPath` was replaced by the shared `usePinnedOrder`, which still keys each pinned icon by its route. The checks now ignore line breaks between guards and read the current code. Each one was confirmed to fail when its safeguard is removed. All 27 pass. The script is not run in CI, only through `npm run verify:properties-unification`.
+- ~~The dispatch batch scan and detail pages were not separately measured.~~ Measured and fixed in the follow-up above.
+- ~~The Pending Loadings mount is about 115 ms slower after the memo change.~~ Fixed in the follow-up above: cards mount in nearby chunks.

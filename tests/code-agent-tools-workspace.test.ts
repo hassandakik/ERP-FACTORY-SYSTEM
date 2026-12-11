@@ -1,7 +1,8 @@
 /**
  * The AI coding agent's sandboxed workspace tools against the real
  * repository: path traversal rejection, file reads with truncation, bare
- * filename lookup, directory listing, grep, and message parsing.
+ * filename lookup, directory listing, grep, and message parsing; and the
+ * switch that keeps the agent off on production hosts.
  */
 import fs from "fs";
 import path from "path";
@@ -17,6 +18,7 @@ import {
   resolveWorkspacePath,
   WORKSPACE_ROOT,
 } from "../server/lib/codeAgentTools";
+import { isCodeAgentEnabled, requireCodeAgentEnabled } from "../server/security/codeAgentPolicy";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -133,5 +135,29 @@ describe("message parsing", () => {
     expect(extractSearchPattern("how is voucherNumber built")).toBe("voucherNumber");
     expect(extractSearchPattern("look for x")).toBeNull();
     expect(extractSearchPattern("please fix the bug")).toBeNull();
+  });
+});
+
+describe("code agent production switch", () => {
+  it("is always off in production, and on elsewhere unless CODE_AGENT_ENABLED=0", () => {
+    expect(isCodeAgentEnabled({ NODE_ENV: "production" })).toBe(false);
+    expect(isCodeAgentEnabled({ NODE_ENV: "production", CODE_AGENT_ENABLED: "1" })).toBe(false);
+    expect(isCodeAgentEnabled({ NODE_ENV: "production", CODE_AGENT_ENABLED: "true" })).toBe(false);
+    expect(isCodeAgentEnabled({ NODE_ENV: "development" })).toBe(true);
+    expect(isCodeAgentEnabled({ NODE_ENV: "test", CODE_AGENT_ENABLED: "0" })).toBe(false);
+  });
+
+  it("answers 403 before any handler runs when the agent is off", () => {
+    vi.stubEnv("CODE_AGENT_ENABLED", "0");
+    try {
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
+      const next = vi.fn();
+      requireCodeAgentEnabled({} as never, res as never, next);
+      expect(next).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: "CODE_AGENT_DISABLED" }));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

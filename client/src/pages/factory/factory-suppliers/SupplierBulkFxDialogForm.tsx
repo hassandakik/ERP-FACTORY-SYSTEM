@@ -2,6 +2,7 @@
 import { DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
@@ -60,8 +61,7 @@ export function SupplierBulkFxDialogForm({
         </div>
         <div className="space-y-1">
           <Label>Total Amount</Label>
-          <Input
-            type="number"
+          <NumericInput
             step="0.01"
             value={bulkFxForm.totalAmount}
             onChange={(e) =>
@@ -83,8 +83,7 @@ export function SupplierBulkFxDialogForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label>1 {bulkFxForm.fromCurrencyCode || "CCY"} = X USD (rate)</Label>
-          <Input
-            type="number"
+          <NumericInput
             step="0.0001"
             value={bulkFxForm.fxRateToUsd}
             onChange={(e) =>

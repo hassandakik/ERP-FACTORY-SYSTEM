@@ -9,6 +9,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { confirmAction } from "@/components/ConfirmHost";
 import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 
 type Candidate = {
   factoryCompanyId: number;
@@ -39,11 +41,13 @@ type LookupProps = {
   onReserved: (reservationId: number) => void;
 };
 export function FactorySackIntakeLookup({ suppliers, locations, ...scope }: LookupProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const view = useBaleSearch(scope);
   const { factoryAllowed, chosen, error } = view;
   return (
     <div className="space-y-3 rounded-md border p-3">
-      <h4 className="text-sm font-semibold">Find dispatched Factory bale</h4>
+      <h4 className="text-sm font-semibold">{t("retail.factorySackIntakeLookup.findDispatchedFactoryBale")}</h4>
       <BaleSearch view={view} />
       <Candidates view={view} />
       {factoryAllowed && chosen && (
@@ -149,6 +153,8 @@ function useBaleSearch({ companyId, disabled, onReserved }: Omit<LookupProps, "s
 type BaleSearchView = ReturnType<typeof useBaleSearch>;
 
 function BaleSearch({ view }: { view: BaleSearchView }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const {
     companies,
     factory,
@@ -167,7 +173,7 @@ function BaleSearch({ view }: { view: BaleSearchView }) {
     <>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm">
-          Factory company
+          {t("retail.factorySackIntakeLookup.factoryCompany")}
           <select
             className={fieldClass}
             value={factory}
@@ -178,7 +184,7 @@ function BaleSearch({ view }: { view: BaleSearchView }) {
               setChosen(null);
             }}
           >
-            <option value="">Select Factory</option>
+            <option value="">{t("retail.factorySackIntakeLookup.selectFactory")}</option>
             {companies
               .filter((c) => canUseSackFactory(c))
               .map((c) => (
@@ -189,7 +195,7 @@ function BaleSearch({ view }: { view: BaleSearchView }) {
           </select>
         </label>
         <label className="text-sm">
-          Exact bale reference
+          {t("retail.factorySackIntakeLookup.exactBaleReference")}
           <Input
             value={reference}
             disabled={locked}
@@ -220,6 +226,8 @@ function BaleSearch({ view }: { view: BaleSearchView }) {
 }
 
 function Candidates({ view }: { view: BaleSearchView }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { factoryAllowed, search, candidates, chosen, locked, setChosen } = view;
   return (
     <>
@@ -230,7 +238,7 @@ function Candidates({ view }: { view: BaleSearchView }) {
       )}
       {factoryAllowed && search && candidates.isSuccess && !candidates.data.length && (
         <p className="text-sm text-muted-foreground">
-          No unreserved, financially posted dispatch matches this bale reference.
+          {t("retail.factorySackIntakeLookup.noUnreservedFinanciallyPostedDispatchMatches")}
         </p>
       )}
       {factoryAllowed &&
@@ -240,10 +248,15 @@ function Candidates({ view }: { view: BaleSearchView }) {
             key={c.financialId + ":" + c.baleId}
             variant={chosen?.financialId === c.financialId && chosen.baleId === c.baleId ? "default" : "outline"}
             disabled={locked}
-            className="mr-2 h-auto whitespace-normal text-left"
+            className="me-2 h-auto whitespace-normal text-start"
             onClick={() => setChosen(c)}
           >
-            {c.baleReference} — {c.productName} — USD {c.payableCost} payable — Dispatch #{c.dispatchId}
+            {tNode("retail.factorySackIntakeLookup.usdPayableDispatch", {
+              baleReference: c.baleReference,
+              productName: c.productName,
+              payableCost: c.payableCost,
+              dispatchId: c.dispatchId,
+            })}
           </Button>
         ))}
     </>
@@ -256,26 +269,43 @@ function ReservationForm({
   suppliers,
   locations,
 }: Pick<LookupProps, "suppliers" | "locations"> & { view: BaleSearchView; chosen: Candidate }) {
+  const { t, tNode } = useModuleTranslation(retailCatalog);
+
   const { supplier, setSupplier, location, setLocation, locked, reviewed, link } = view;
   return (
     <div className="space-y-2">
-      <p className="text-sm">Factory customer: {chosen.customerName}. Select its corresponding Retail supplier.</p>
       <p className="text-sm">
-        Goods ${chosen.goodsCost} + billable charges ${chosen.billableChargeCost} − discount ${chosen.discountCost} ={" "}
-        <strong>${chosen.payableCost} payable</strong>.{" "}
-        {chosen.orderChargeFingerprint && <> Includes ${chosen.orderChargeCost} in order charges.</>} Internal Factory
-        expenses excluded.
+        {tNode("retail.factorySackIntakeLookup.factoryCustomerSelectItsCorrespondingRetail", {
+          customerName: chosen.customerName,
+        })}
+      </p>
+      <p className="text-sm">
+        {tNode("retail.factorySackIntakeLookup.goodsBillableChargesDiscount", {
+          goodsCost: chosen.goodsCost,
+          billableChargeCost: chosen.billableChargeCost,
+          discountCost: chosen.discountCost,
+        })}{" "}
+        <strong>{tNode("retail.factorySackIntakeLookup.payable", { payableCost: chosen.payableCost })}</strong>.{" "}
+        {chosen.orderChargeFingerprint && (
+          <>
+            {" "}
+            {tNode("retail.factorySackIntakeLookup.includesInOrderCharges", {
+              orderChargeCost: chosen.orderChargeCost,
+            })}
+          </>
+        )}{" "}
+        {t("retail.factorySackIntakeLookup.internalFactoryExpensesExcluded")}
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm">
-          Retail supplier
+          {t("retail.factorySackIntakeLookup.retailSupplier")}
           <select
             className={fieldClass}
             value={supplier}
             disabled={locked}
             onChange={(e) => setSupplier(e.target.value)}
           >
-            <option value="">Select supplier</option>
+            <option value="">{t("retail.factorySackIntakeLookup.selectSupplier")}</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.legalName || s.name || s.code || s.id}
@@ -284,14 +314,14 @@ function ReservationForm({
           </select>
         </label>
         <label className="text-sm">
-          Receiving location
+          {t("retail.factorySackIntakeLookup.receivingLocation")}
           <select
             className={fieldClass}
             value={location}
             disabled={locked}
             onChange={(e) => setLocation(e.target.value)}
           >
-            <option value="">Select location</option>
+            <option value="">{t("retail.factorySackIntakeLookup.selectLocation")}</option>
             {locations
               .filter((l) => l.active !== false)
               .map((l) => (

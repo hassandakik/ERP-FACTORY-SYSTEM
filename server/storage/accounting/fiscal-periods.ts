@@ -8,7 +8,7 @@ import { db, type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
 import { CLOSED_PERIOD_LOCK_NAMESPACE } from "../../services/accounting/closedPeriodGuard";
 import { assertTransactionCompanyScope } from "../../services/security/transactionCompanyScope";
-import { classifyAccountType } from "../../services/accounting/accountClassification";
+import { classifyAccountType } from "../../services/accounting/account/accountClassification";
 import { writeAuditEvent } from "../../services/audit/auditService";
 import {
   FiscalPeriodCloseError,

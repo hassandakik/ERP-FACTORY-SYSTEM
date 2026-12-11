@@ -7,14 +7,14 @@ import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rate = vi.hoisted(() => vi.fn());
-vi.mock("../server/services/accounting/zambiaVoucherRatePolicy", () => ({
+vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", () => ({
   assertApprovedZmwVoucherRate: (...a: unknown[]) => rate(...a),
 }));
 
 import {
   resolveZambiaIntercompanyAmount,
   zambiaTransferVoucherNumber,
-} from "../server/services/accounting/zambiaIntercompanyTransfer";
+} from "../server/services/accounting/zambia/zambiaIntercompanyTransfer";
 import { TransferRouteError } from "../server/routes/transfers/transferErrors";
 
 const parent = { id: 1, active: true, parentCompanyId: null, baseCurrency: "USD", displayCurrency: "USD" };

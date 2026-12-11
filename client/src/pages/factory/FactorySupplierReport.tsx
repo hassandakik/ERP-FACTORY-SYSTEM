@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { factorySupplierReportDefaultDates, isValidFactoryReportDateRange } from "@shared/factoryReportDateRange";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { API } from "@/lib/api/endpoints";
 
 export default function FactorySupplierReport() {
   const { toast } = useToast();
@@ -41,7 +42,7 @@ export default function FactorySupplierReport() {
   }, [companies, companyId]);
 
   const { data: suppliers = [], isLoading: suppliersLoading } = useQuery<CompanyOption[]>({
-    queryKey: companyQueryKey("/api/factory/suppliers", companyId),
+    queryKey: companyQueryKey(API.factory.suppliers.path, companyId),
     queryFn: async () => {
       const res = await fetch(`/api/factory/suppliers?companyId=${companyId}`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch suppliers");

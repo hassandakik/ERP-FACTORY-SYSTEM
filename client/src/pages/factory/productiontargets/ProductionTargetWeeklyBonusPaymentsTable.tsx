@@ -42,15 +42,15 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
   return (
     <div className="overflow-x-auto rounded-md border">
       <MobileCardsTable className="w-full text-sm">
-        <thead className="bg-muted/40 text-left">
+        <thead className="bg-muted/40 text-start">
           <tr>
             <th className="px-3 py-2">Select</th>
             <th className="px-3 py-2">Worker / Week</th>
-            <th className="px-3 py-2 text-right">Target / Credited</th>
-            <th className="px-3 py-2 text-right">Approved USD</th>
+            <th className="px-3 py-2 text-end">Target / Credited</th>
+            <th className="px-3 py-2 text-end">Approved USD</th>
             <th className="px-3 py-2">Review / Payment</th>
             <th className="px-3 py-2">Account / Voucher</th>
-            <th className="px-3 py-2 text-right">Correction</th>
+            <th className="px-3 py-2 text-end">Correction</th>
           </tr>
         </thead>
         <tbody>
@@ -95,10 +95,10 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                     {(r.snapshot?.categories ?? []).map((c) => c.categoryLabel + " " + c.creditedBales).join(" · ")}
                   </p>
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">
+                <td className="px-3 py-2 text-end tabular-nums">
                   {r.targetBales} / {r.creditedBales}
                 </td>
-                <td className="px-3 py-2 text-right font-semibold tabular-nums">{usd(r.approvedAmount)}</td>
+                <td className="px-3 py-2 text-end font-semibold tabular-nums">{usd(r.approvedAmount)}</td>
                 <td className="px-3 py-2">
                   <Badge variant={r.paymentStatus === "POSTED" ? "default" : "secondary"}>
                     {r.paymentStatus === "POSTED"
@@ -114,7 +114,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                   {r.paymentDate ? r.paymentDate + " · " + (r.cashAccountName ?? "") : "Not posted"}
                   {r.voucherId && <p>Voucher #{r.voucherId}</p>}
                 </td>
-                <td className="px-3 py-2 text-right">
+                <td className="px-3 py-2 text-end">
                   {recordChanges.allowed && unpaid && (
                     <Button
                       type="button"
@@ -125,7 +125,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                         setConfirmOpen(true);
                       }}
                     >
-                      <Banknote className="mr-1 h-3.5 w-3.5" /> Pay
+                      <Banknote className="me-1 h-3.5 w-3.5" /> Pay
                     </Button>
                   )}
                   {recordChanges.allowed && r.paymentStatus === "POSTED" && (
@@ -139,7 +139,7 @@ export function ProductionTargetWeeklyBonusPaymentsTable({
                         setReason("");
                       }}
                     >
-                      <RotateCcw className="mr-1 h-3.5 w-3.5" /> Reverse
+                      <RotateCcw className="me-1 h-3.5 w-3.5" /> Reverse
                     </Button>
                   )}
                 </td>

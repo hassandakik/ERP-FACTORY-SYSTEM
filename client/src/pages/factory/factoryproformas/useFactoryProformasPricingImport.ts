@@ -2,7 +2,6 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { useMutation } from "@tanstack/react-query";
 import { keyStartsWith, queryClient } from "@/lib/queryClient";
-import { utils as excelUtils, read as readExcel, writeFile as writeExcel } from "@/lib/excelHelper";
 import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
 
 export function useFactoryProformasPricingImport({
@@ -62,6 +61,7 @@ export function useFactoryProformasPricingImport({
   });
 
   const downloadProformaTemplate = async () => {
+    const { utils: excelUtils, writeFile: writeExcel } = await import("@/lib/excelHelper");
     const wb = excelUtils.book_new();
     const sampleData = [
       { "Article Code": "A001", "Product Name": "Mixed Cotton Bales", Quantity: 50, "Price Per Bale": 45.0 },
@@ -74,6 +74,7 @@ export function useFactoryProformasPricingImport({
   };
 
   const handleExcelFile = async (file: File) => {
+    const { utils: excelUtils, read: readExcel } = await import("@/lib/excelHelper");
     setExcelImportLoading(true);
     setExcelImportErrors([]);
     setExcelImportLines([]);

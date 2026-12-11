@@ -3,8 +3,8 @@ import { and, eq } from "drizzle-orm";
 import { retailStockOperations } from "@shared/schema";
 import { db } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
-import { pendingSackStoredMetadata } from "./retailPendingSackService";
-import { allocateRetailSackCost } from "./retailSackCostAllocation.mjs";
+import { pendingSackStoredMetadata } from "./retail-sack-custody/retailPendingSackService";
+import { allocateRetailSackCost } from "./retail-sack-custody/retailSackCostAllocation.mjs";
 import { z } from "zod";
 
 export const submitSackInputSchema = z.strictObject({

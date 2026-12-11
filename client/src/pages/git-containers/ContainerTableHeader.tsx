@@ -20,7 +20,7 @@ export function ContainerTableHeader({
   renderColumnHeader,
 }: Pick<ContainerTableProps, "colVis" | "renderColumnHeader">) {
   return (
-    <TableHeader className="sticky top-0 z-50 bg-violet-700 dark:bg-[#32205c]">
+    <TableHeader className="sticky top-0 z-50 bg-violet-700 dark:bg-[#20375c]">
       <TableRow className="bg-transparent! hover:bg-transparent! border-b border-violet-500/40 dark:border-violet-400/20">
         <TableHead className="w-[40px] font-bold h-9 text-white text-center">#</TableHead>
         <TableHead className="w-[110px] font-bold h-9 text-white">
@@ -38,7 +38,7 @@ export function ContainerTableHeader({
             {renderColumnHeader?.("eta") ?? "ETA DAS"}
           </TableHead>
         )}
-        {colVis.cost && <TableHead className="w-[85px] font-bold text-right h-9 text-white">Cost ($)</TableHead>}
+        {colVis.cost && <TableHead className="w-[85px] font-bold text-end h-9 text-white">Cost ($)</TableHead>}
         {colVis.freight && <TableHead className="w-[70px] font-bold text-center h-9 text-white">Freight</TableHead>}
         {colVis.truckNo && (
           <TableHead className="w-[100px] font-bold h-9 text-white">
@@ -57,10 +57,10 @@ export function ContainerTableHeader({
         {colVis.docsSent && <TableHead className="w-[100px] font-bold h-9 text-white">Docs Sent</TableHead>}
         {colVis.transporter && <TableHead className="w-[110px] font-bold h-9 text-white">Transporter</TableHead>}
         {colVis.transportFee && (
-          <TableHead className="w-[90px] font-bold text-right h-9 text-white">Trans. Fee</TableHead>
+          <TableHead className="w-[90px] font-bold text-end h-9 text-white">Trans. Fee</TableHead>
         )}
         {colVis.agent && <TableHead className="w-[90px] font-bold h-9 text-white">Agent</TableHead>}
-        {colVis.dutyFee && <TableHead className="w-[80px] font-bold text-right h-9 text-white">Duty ($)</TableHead>}
+        {colVis.dutyFee && <TableHead className="w-[80px] font-bold text-end h-9 text-white">Duty ($)</TableHead>}
         {colVis.notes && <TableHead className="w-[120px] font-bold h-9 text-white">Notes</TableHead>}
         {colVis.blDocs && <TableHead className="w-[120px] font-bold h-9 text-white">BL Docs</TableHead>}
       </TableRow>

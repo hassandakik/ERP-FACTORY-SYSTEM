@@ -4,7 +4,7 @@ import { logger } from "../../lib/logger";
 import { factoryContainers } from "../../../shared/schema";
 import { eq } from "drizzle-orm";
 import { resolveProvider } from "../../lib/trackingProviders/providerResolver";
-import { refreshFactoryContainerEta as refreshJsonCargoEta } from "../factoryJsonCargoTrackingService";
+import { refreshFactoryContainerEta as refreshJsonCargoEta } from "../factory-json-cargo-tracking/factoryJsonCargoTrackingService";
 import { normalizeJsonCargoCarrier } from "../../lib/trackingProviders/jsonCargoProvider";
 import { extractVesselIdentity, saveVesselMapping } from "../ais/vesselMapping";
 

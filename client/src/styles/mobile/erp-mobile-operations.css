@@ -38,73 +38,12 @@
       min-width: 44px;
     }
 
-    [data-erp-route] button {
-      min-width: 44px;
-    }
+    /* Button min-width lives in mobile-touch-controls.css (every shell). */
   }
 
-  /*
- * Checkboxes, radios and switches: the Phase 1 44px button floor turned them into large bordered
- * tiles. The control keeps its 44px box, which is the touch target, and a ::before draws the
- * familiar control inside it: a 20px box for checkboxes and radios, a 24px track for switches.
- * Colours follow Radix `data-state`, so checked, indeterminate and disabled states still read.
- */
-  @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
-    [data-erp-route] button:is([role="checkbox"], [role="radio"], [role="switch"]) {
-      position: relative;
-      min-height: 2.75rem;
-      min-width: 2.75rem;
-      border-color: transparent;
-      background-color: transparent;
-    }
+  /* Checkbox, radio and switch touch sizing lives in mobile-touch-controls.css (every shell). */
 
-    [data-erp-route] button:is([role="checkbox"], [role="radio"], [role="switch"]) > * {
-      position: relative;
-      z-index: 1;
-    }
-
-    [data-erp-route] button:is([role="checkbox"], [role="radio"], [role="switch"])::before {
-      content: "";
-      position: absolute;
-      inset: 50% auto auto 50%;
-      height: 1.25rem;
-      width: 1.25rem;
-      transform: translate(-50%, -50%);
-      border: 1px solid hsl(var(--primary));
-      border-radius: 0.25rem;
-    }
-
-    [data-erp-route] button[role="radio"]::before {
-      border-radius: 9999px;
-    }
-
-    [data-erp-route] button[role="checkbox"]:is([data-state="checked"], [data-state="indeterminate"])::before {
-      background-color: hsl(var(--primary));
-    }
-
-    [data-erp-route] button[role="switch"]::before {
-      height: 1.5rem;
-      width: 100%;
-      border: 0;
-      border-radius: 9999px;
-      background-color: hsl(var(--input));
-    }
-
-    [data-erp-route] button[role="switch"][data-state="checked"]::before {
-      background-color: hsl(var(--primary));
-    }
-  }
-
-  /*
- * A single-column phone grid (`grid-cols-1 sm:grid-cols-2`) whose full-width rows use a bare
- * `col-span-2` gains an implicit auto-sized second column, squeezing every field beside it.
- * Below `sm` those rows span the one explicit column instead.
- */
-  @media (max-width: 639px) {
-    html:is([data-app-shell="erp"], [data-app-shell="properties"]) .grid-cols-1 > .col-span-2 {
-      grid-column: 1 / -1;
-    }
-  }
+  /* The single-column col-span-2 fix lives in mobile-touch-controls.css (every shell). */
 
   /*
    * Settings follows the same one-row pill design as every other module.
@@ -122,15 +61,7 @@
     }
   }
 
-  /*
- * Arabic script rises to 12px on ERP phones, where the 11px floor the whole app uses for badges,
- * stat labels and Dr/Cr suffixes loses legibility.
- */
-  @media (max-width: 639px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
-    html[dir="rtl"] [data-erp-route] .text-\[11px\] {
-      font-size: 0.75rem;
-    }
-  }
+  /* The Arabic 12px floor lives in mobile-touch-controls.css (every shell). */
 
   /* Shared page-header navigation and actions are screen controls, not report content. */
   @media print {

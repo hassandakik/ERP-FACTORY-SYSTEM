@@ -1,6 +1,6 @@
 // Extracted from ./useFactoryVisibleSections.ts: the role, feature-flag and per-company grant checks.
 import { factoryPageAllowsRole, hasFactoryPageKey, resolveFactoryPage } from "@/app/factoryAccessRegistry";
-import { factoryHubTabHideKey } from "@/factory/config/navigationPresentation";
+import { factoryHubTabHideKey } from "@/pages/factory/config/navigationPresentation";
 
 export interface FactoryMyAccess {
   fullAccess: boolean;

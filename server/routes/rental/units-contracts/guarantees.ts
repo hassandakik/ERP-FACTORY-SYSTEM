@@ -20,14 +20,14 @@ import { eq, and, sql } from "drizzle-orm";
 import { propertyUnits, propertyContracts, propertyPayments } from "@shared/schema";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { guaranteeToCashInput, undoGuaranteeAsRentInput } from "../rentalWriteRouteSchemas";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { nextGuaranteeVoucherNumberTx } from "../shared/guarantee-number";
 import { shouldRunRentalAutoTransfer } from "../../../services/rental/rentalCashboxPolicy";
 import {
   erpRequestSourceId,
   postErpVoucherTx,
   sessionPostingActor as postingActor,
-} from "../../../services/accounting/erpVoucherPosting";
+} from "../../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { registerGuaranteeToStatementRoutes } from "./registerGuaranteeToStatementRoutes";
 import { registerGuaranteeToRentRoutes } from "./registerGuaranteeToRentRoutes";
 

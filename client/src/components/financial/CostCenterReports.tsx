@@ -68,7 +68,7 @@ export function CostCenterReports(props: { baseUrl: string; centers: CostCenter[
             <BarChart3 className="w-4 h-4" /> Reports, Budgets & Analytics
           </CardTitle>
           <Button size="sm" variant="ghost" title="Refresh cost center reporting" onClick={() => void refetch()}>
-            <RefreshCw className="w-4 h-4 mr-1" /> Refresh
+            <RefreshCw className="w-4 h-4 me-1" /> Refresh
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">

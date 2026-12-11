@@ -3,14 +3,15 @@ import { PageHeader } from "@/components/PageHeader";
 import { FactoryRelatedLinks } from "@/components/FactoryRelatedLinks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, UserRound } from "lucide-react";
-import FactoryCustomers from "@/pages/factory/FactoryCustomers";
-import FactorySuppliers from "@/pages/factory/FactorySuppliers";
+import FactoryCustomers from "@/pages/factory/factorycustomers/FactoryCustomers";
+import FactorySuppliers from "@/pages/factory/factory-suppliers/FactorySuppliers";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { FactoryHubAccessState, isFactoryHubAccessReady } from "./FactoryHubAccessState";
+import { API } from "@/lib/api/endpoints";
 
 type Section = "customers" | "suppliers";
 const SECTIONS = ["suppliers", "customers"] as const;
@@ -18,7 +19,7 @@ const SECTIONS = ["suppliers", "customers"] as const;
 export default function FactoryPartiesHub() {
   const { selectedCompany } = useCompany();
   const accessQuery = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
@@ -78,22 +79,20 @@ function FactoryPartiesTabs({ hidden }: { hidden: readonly string[] }) {
             links={[{ href: "/factory/contacts", label: "Contacts" }]}
           />
         </div>
-        <div className="erp-mobile-scroll-tabs border-b px-4 pt-3 pb-1 shrink-0">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory parties sections">
-            {showSuppliers && (
-              <TabsTrigger value="suppliers" data-testid="tab-parties-suppliers">
-                <UserRound className="h-4 w-4 mr-2" />
-                Suppliers
-              </TabsTrigger>
-            )}
-            {showCustomers && (
-              <TabsTrigger value="customers" data-testid="tab-parties-customers">
-                <Users className="h-4 w-4 mr-2" />
-                Customers
-              </TabsTrigger>
-            )}
-          </TabsList>
-        </div>
+        <TabsList className="border-b px-4 pt-3 shrink-0" aria-label="Factory parties sections">
+          {showSuppliers && (
+            <TabsTrigger value="suppliers" data-testid="tab-parties-suppliers">
+              <UserRound className="h-4 w-4 me-2" />
+              Suppliers
+            </TabsTrigger>
+          )}
+          {showCustomers && (
+            <TabsTrigger value="customers" data-testid="tab-parties-customers">
+              <Users className="h-4 w-4 me-2" />
+              Customers
+            </TabsTrigger>
+          )}
+        </TabsList>
 
         {showCustomers && (
           <TabsContent value="customers" className="mt-0 min-h-0 flex-1 overflow-auto p-0">

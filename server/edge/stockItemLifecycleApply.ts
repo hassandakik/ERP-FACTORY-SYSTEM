@@ -17,7 +17,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import type { PoolClient } from "pg";
 import { stockItems } from "@shared/schema";
 import type { DbTransaction } from "../db";
-import { logAudit } from "../routes/_helpers";
+import { logAudit } from "../routes/helpers/_helpers";
 import { Phase9ApplyRefusal, Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
   PHASE9_STOCK_ITEM_NAME_EXISTS_CONFLICT,

@@ -6,6 +6,7 @@
  * revision history). This file owns only the dialog frame, the summary header,
  * the profit filter chips and the footer actions.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { FxRevaluationCorrectionDialog } from "./FxRevaluationCorrectionDialog";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -28,6 +29,7 @@ import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHi
 import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
 import { VoucherDetailsDialogFooter } from "./VoucherDetailsDialogFooter";
 import { projectGcOwnerWithdrawalForDisplay } from "./voucherGcOwnerWithdrawalDisplay";
+import { API } from "@/lib/api/endpoints";
 
 const PROFIT_FILTERS = ["all", "gain", "loss", "even"] as const;
 
@@ -74,7 +76,7 @@ export function VoucherDetailsDialog({
     selectedVoucher?.voucherType === "Transfer";
 
   const { data: voucherDetail } = useQuery({
-    queryKey: ["/api/vouchers", selectedVoucher?.id, "detail-transfer"],
+    queryKey: [API.vouchers.root.path, selectedVoucher?.id, "detail-transfer"],
     queryFn: async () => {
       const res = await apiRequest("GET", `/api/vouchers/${selectedVoucher!.id}`);
       if (!res.ok) return null;
@@ -92,14 +94,18 @@ export function VoucherDetailsDialog({
     !crossCompanyPreview && company?.companyType === "retail" ? retailSaleIdFromVoucher(selectedVoucher) : null;
   const isRetailSale = retailSaleId !== null && !!company;
   const retailPurchaseId =
-    !crossCompanyPreview && company?.companyType === "retail" && user?.role !== "POS"
+    !crossCompanyPreview && company?.companyType === "retail" && !hasRolePermission(user?.role, "pos.terminal")
       ? retailPurchaseIdFromVoucher(selectedVoucher)
       : null;
-  const isPOSUser = !user || user?.role === "POS";
+  const isPOSUser = !user || hasRolePermission(user?.role, "pos.terminal");
   const isAutomaticFx =
     selectedVoucher.voucherType === "Journal" &&
-    (selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (");
-  const mayCorrectFx = !crossCompanyPreview && isAutomaticFx && (user?.role === "Admin" || user?.role === "Owner");
+    ((selectedVoucher.description ?? "").startsWith("Automatic FX revaluation (") ||
+      (selectedVoucher.description ?? "").startsWith("Corrected automatic FX revaluation for "));
+  const mayCorrectFx =
+    !crossCompanyPreview &&
+    isAutomaticFx &&
+    (hasRolePermission(user?.role, "company.admin") || hasRolePermission(user?.role, "company.owner"));
   const resolveEntryName = createEntryNameResolver(employees, ledgerAccounts, bankAccounts);
   const isInvoiceLike =
     selectedVoucher.voucherType === "Purchase" ||
@@ -139,7 +145,7 @@ export function VoucherDetailsDialog({
                   </span>
                   <p className="text-sm leading-relaxed">{selectedVoucher.description || "No description provided."}</p>
                 </div>
-                <div className="space-y-1 md:text-right">
+                <div className="space-y-1 md:text-end">
                   <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Created At</span>
                   <p className="text-sm font-mono">
                     {formatDisplayDate(selectedVoucher.createdAt)} {formatDisplayTime(selectedVoucher.createdAt)}
@@ -209,7 +215,7 @@ export function VoucherDetailsDialog({
                       poSupplierBalance={poSupplierBalance}
                       showAccountingEntries={
                         (appMode === "properties" || company?.companyType === "properties") &&
-                        user?.currentRole !== "POS"
+                        !hasRolePermission(user?.currentRole, "pos.terminal")
                       }
                       entryBalances={entryBalances}
                       isPOSUser={isPOSUser}
@@ -291,6 +297,7 @@ export function VoucherDetailsDialog({
             if (!open) onFxCorrectionClosed?.();
           }}
           voucher={selectedVoucher}
+          sameDateByDefault={company?.code === "ZM"}
         />
       )}
     </>

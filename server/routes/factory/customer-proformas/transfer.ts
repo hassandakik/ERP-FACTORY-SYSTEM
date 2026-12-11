@@ -13,6 +13,7 @@ import { customerProformas, customerProformaLines, customers } from "@shared/sch
 import { eq, and } from "drizzle-orm";
 import { validateRequest, validatedInput } from "../../../lib/validateRequest";
 import { toggleProformaLineFixedInput, transferProformaInput } from "./customerProformaRouteSchemas";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerFactoryCustomerProformaTransferRoutes(app: Express) {
   // Transfer a proforma to a different customer
@@ -33,7 +34,7 @@ export function registerFactoryCustomerProformaTransferRoutes(app: Express) {
           .select()
           .from(customerProformas)
           .where(and(eq(customerProformas.id, id), eq(customerProformas.companyId, companyId)));
-        if (!proforma) return res.status(404).json({ message: "Proforma not found" });
+        if (!proforma) return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
 
         const newCustomerId = parseInt(targetCustomerId);
         if (newCustomerId === proforma.customerId) {

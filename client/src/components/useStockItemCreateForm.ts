@@ -8,6 +8,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { insertStockItemSchema, type InsertStockItem } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import { z } from "zod";
+import { API } from "@/lib/api/endpoints";
 
 export interface StockItemCreateDialogProps {
   open: boolean;
@@ -50,7 +51,7 @@ export function useStockItemCreateForm(
 
   // Fetch stock groups
   const { data: stockGroups = [] } = useQuery<StockGroup[]>({
-    queryKey: ["/api/stock-groups"],
+    queryKey: [API.stockGroups.list.path],
     enabled: open,
   });
 
@@ -87,11 +88,11 @@ export function useStockItemCreateForm(
   // Create mutation
   const createMutation = useMutation({
     mutationFn: async (data: InsertStockItem) => {
-      return await apiRequest("POST", "/api/stock-items", data);
+      return await apiRequest("POST", API.stockItems.list.path, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       toast({
         title: "Stock Item Created",
         description: "The stock item has been created successfully.",

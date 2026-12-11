@@ -5,7 +5,7 @@ import {
   PRIORITY_SCAN_HISTORY_URL,
   fetchPriorityScanHistory,
   type PriorityScanHistoryResponse,
-} from "@/pages/factory/priorityScanHistory";
+} from "@/pages/factory/priority-scan/priorityScanHistory";
 
 const key = [PRIORITY_SCAN_HISTORY_URL, 12] as const;
 const scan = {

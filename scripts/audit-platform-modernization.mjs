@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readModuleFamily } from "./lib/readModuleFamily.mjs";
@@ -42,7 +41,7 @@ export function auditPlatformModernization() {
     "pdf-parse v2+ ships its own declarations; legacy @types/pdf-parse must not return"
   );
 
-  const route = read("server/routes/chatbotPoImportRoutes.ts");
+  const route = read("server/routes/chatbot/chatbotPoImportRoutes.ts");
   check(
     "pdf-parse v2 API",
     route.includes('const { PDFParse } = await import("pdf-parse")') &&
@@ -86,7 +85,7 @@ export function auditPlatformModernization() {
     cordovaAndroidVersion: "14.0.1",
   };
   const androidMismatches = Object.entries(androidExpected).filter(([key, expected]) => {
-    const actual = capture(vars, new RegExp(`${key}\\s*=\\s*['\"]?([^'\"\\s]+)`));
+    const actual = capture(vars, new RegExp(`${key}\\s*=\\s*['"]?([^'"\\s]+)`));
     return actual !== expected;
   });
   check(
@@ -124,7 +123,7 @@ export function auditPlatformModernization() {
   );
 
   const podfile = read("ios/App/Podfile");
-  const iosTarget = Number(capture(podfile, /platform\s+:ios,\s*['\"]([0-9.]+)['\"]/));
+  const iosTarget = Number(capture(podfile, /platform\s+:ios,\s*['"]([0-9.]+)['"]/));
   check(
     "iOS deployment target",
     Number.isFinite(iosTarget) && iosTarget >= 15,

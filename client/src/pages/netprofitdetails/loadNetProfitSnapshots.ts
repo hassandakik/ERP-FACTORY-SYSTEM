@@ -1,7 +1,7 @@
 import type { QueryFunctionContext } from "@tanstack/react-query";
 import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { getQueryFn } from "@/lib/queryClient";
-import type { NetProfitData } from "../NetProfitDetailsTypes";
+import type { NetProfitData } from "./NetProfitDetailsTypes";
 
 const readReport = getQueryFn<NetProfitData>({ on401: "throw" });
 
@@ -16,7 +16,7 @@ export async function loadNetProfitSnapshots(
   assertCompanyReadSnapshot(scope);
   context.signal.throwIfAborted();
   const fetchSnapshot = (date: string) => {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ stockAdjustments: "1" });
     if (includeReconciliation) params.set("reconcile", "1");
     if (date) params.set("toDate", date);
     const url = "/api/stats/net-profit" + (params.size ? `?${params}` : "");

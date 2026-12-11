@@ -1,6 +1,6 @@
 /**
  * End Dispatch / reopen lifecycle routes
- * (server/routes/factory/customer-orders/loadingDispatchLifecycleRoutes.ts)
+ * (server/routes/factory/customer-orders/loading-dispatch-lifecycle/loadingDispatchLifecycleRoutes.ts)
  * over HTTP in one rolled-back factory company per test, driven through the
  * real truck-dispatch workflow (dispatchFlowFixture): malformed ids, unknown
  * and another company's loadings and trips, every close refusal (role,

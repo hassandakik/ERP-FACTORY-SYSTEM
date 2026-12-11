@@ -3,21 +3,21 @@ import { retailStockOperations } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { MoneyDecimal } from "../../lib/money";
 import { assertTransactionCompanyScope } from "../security/transactionCompanyScope";
-import { lockSackReceiptNamespaceTx } from "./retailSackReceiptReferenceGuard";
-import { readOffloadSource } from "./retailSackOffloadSource";
-import { readSubmittedSack } from "./retailSackBatchModel";
-import { verifySackCustodyTx } from "./retailSackCustody";
-import { savedSackSaleAllocationSchema } from "./retailSackPosEvidence";
-import { assertPriorSackOffloadsTx } from "./assertPriorSackOffloadsTx";
-import { assertSubmittedSackAssetTx } from "./assertSubmittedSackAssetTx";
-import { ensureRetailAccountingSettingsTx } from "./retailAccountingSettingsService";
+import { lockSackReceiptNamespaceTx } from "./retail-sack-custody/retailSackReceiptReferenceGuard";
+import { readOffloadSource } from "./retail-sack-custody/retailSackOffloadSource";
+import { readSubmittedSack } from "./retail-sack-custody/retailSackBatchModel";
+import { verifySackCustodyTx } from "./retail-sack-custody/retailSackCustody";
+import { savedSackSaleAllocationSchema } from "./retail-sack-custody/retailSackPosEvidence";
+import { assertPriorSackOffloadsTx } from "./retail-sack-custody/assertPriorSackOffloadsTx";
+import { assertSubmittedSackAssetTx } from "./retail-sack-custody/assertSubmittedSackAssetTx";
+import { ensureRetailAccountingSettingsTx } from "./retail-accounting-settings/retailAccountingSettingsService";
 import {
   planSackPosSale,
   applySackPosRangeChanges,
   bookedSackPieceCost,
   type AvailableRange,
   type SaleRange,
-} from "./retailSackPosAllocation.mjs";
+} from "./retail-sack-custody/retailSackPosAllocation.mjs";
 
 export async function lockSackPosCompanyTx(tx: DbTransaction, companyId: number) {
   await assertTransactionCompanyScope(tx, companyId);

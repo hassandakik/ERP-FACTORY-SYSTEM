@@ -9,7 +9,7 @@ import {
   Trash2,
   UsersRound,
 } from "lucide-react";
-import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/properties/config/rentalPaymentPresentation";
+import { rentalPaymentDateLabel, mayOfferRentalPaymentDelete } from "@/pages/properties/config/rentalPaymentPresentation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
@@ -103,12 +103,12 @@ function PropertiesPaymentRow({ p, onDelete }: { p: PaymentRow; onDelete?: Delet
       </td>
       <td data-label="Notes" className="properties-payments-notes">
         {p.sourceModule === "ERP" && (
-          <Badge variant="outline" className="mr-1 text-[10px]">
+          <Badge variant="outline" className="me-1 text-[11px]">
             ERP source
           </Badge>
         )}
         {p.readOnly && (
-          <Badge variant="outline" className="mr-1 text-[10px]">
+          <Badge variant="outline" className="me-1 text-[11px]">
             Voucher-only guarantee receipt
           </Badge>
         )}
@@ -258,7 +258,11 @@ export function PropertiesPaymentsPremium({
               title={totalRecords === 0 ? "No payments recorded yet." : "No payments match the current filters."}
             />
           ) : (
-            <MobileCardsTable className="properties-payments-table" data-testid="table-prop-rental-payments">
+            <MobileCardsTable
+              data-mobile-card-density="compact"
+              className="properties-payments-table"
+              data-testid="table-prop-rental-payments"
+            >
               <thead>
                 <tr>
                   <th scope="col">Date</th>

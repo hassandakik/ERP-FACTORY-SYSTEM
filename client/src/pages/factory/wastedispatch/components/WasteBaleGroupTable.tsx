@@ -21,7 +21,7 @@ import { fmt, fmtKg } from "../utils";
 import type { useWasteDispatchModel } from "../useWasteDispatchModel";
 import type { WasteBale } from "../optimizedTypes";
 import { SearchField } from "@/components/ui/search-field";
-import { ActionsTableHead } from "../../ActionsTableHead";
+import { ActionsTableHead } from "../../shared/ActionsTableHead";
 
 type WasteDispatchModel = ReturnType<typeof useWasteDispatchModel>;
 
@@ -51,18 +51,18 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
   } = model;
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white shadow-sm dark:border-slate-700/70 dark:bg-slate-900/80">
-      <CardHeader className="border-b border-slate-200 px-4 pb-3 pt-4 dark:border-slate-700/70 sm:px-5">
+    <Card className="overflow-hidden rounded-2xl border-border bg-white shadow-sm dark:bg-slate-900/80">
+      <CardHeader className="border-b border-border px-4 pb-3 pt-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning-soft-foreground">
               <Boxes className="h-5 w-5" />
             </div>
             <CardTitle className="text-base font-bold tracking-tight sm:text-lg">Available Waste Bales</CardTitle>
             {!summaryLoading && (
               <Badge
                 variant="outline"
-                className="border-orange-300 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-300"
+                className="border-warning-soft-border bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-soft-foreground"
               >
                 {summaryTotals.bales} bales · {summaryPagination.total} products
               </Badge>
@@ -74,7 +74,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
               value={search}
               onValueChange={setSearch}
               wrapperClassName="min-w-0 flex-1 sm:w-56 sm:flex-none"
-              className="h-9 rounded-lg border-slate-300 bg-slate-50 text-xs focus-visible:ring-orange-500 dark:border-slate-600 dark:bg-slate-950/50"
+              className="h-9 rounded-lg border-border bg-muted text-xs focus-visible:ring-orange-500"
               data-testid="input-search-bales"
             />
             <Button
@@ -85,7 +85,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
               onClick={() => selectAllMutation.mutate()}
               data-testid="button-select-all-waste"
             >
-              {selectAllMutation.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+              {selectAllMutation.isPending && <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" />}
               Select all matching
             </Button>
           </div>
@@ -106,18 +106,18 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
             <div className="overflow-x-auto rounded-xl">
               <Table
                 mobileLayout="cards"
-                wrapperClassName="rounded-xl border-slate-200 dark:border-slate-700/70"
-                className="text-slate-900 dark:text-slate-100"
+                wrapperClassName="rounded-xl border-border"
+                className="text-foreground"
               >
-                <TableHeader className="bg-slate-100 dark:bg-slate-800/95">
-                  <TableRow className="border-b border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-800/95">
+                <TableHeader className="bg-muted">
+                  <TableRow className="border-b border-border bg-muted">
                     <ActionsTableHead className="w-8 px-3 py-2" label="Select" />
                     <TableHead className="px-3 py-2 text-xs">Product</TableHead>
                     <TableHead className="px-3 py-2 text-xs">Category</TableHead>
-                    <TableHead className="px-3 py-2 text-right text-xs">Bales</TableHead>
-                    <TableHead className="px-3 py-2 text-right text-xs">Weight (kg)</TableHead>
-                    <TableHead className="px-3 py-2 text-right text-xs">Avg Rate</TableHead>
-                    <TableHead className="px-3 py-2 text-right text-xs">Total Cost</TableHead>
+                    <TableHead className="px-3 py-2 text-end text-xs">Bales</TableHead>
+                    <TableHead className="px-3 py-2 text-end text-xs">Weight (kg)</TableHead>
+                    <TableHead className="px-3 py-2 text-end text-xs">Avg Rate</TableHead>
+                    <TableHead className="px-3 py-2 text-end text-xs">Total Cost</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -125,19 +125,19 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
                     <WasteBaleGroupRow key={group.productId} group={group} model={model} />
                   ))}
 
-                  <TableRow className="border-t-2 border-orange-300 bg-orange-50/70 font-bold dark:border-orange-500/30 dark:bg-orange-500/10">
+                  <TableRow className="border-t-2 border-warning-soft-border bg-orange-50/70 font-bold dark:bg-orange-500/10">
                     <TableCell className="px-3 py-2" />
                     <TableCell className="px-3 py-2 text-xs" colSpan={2}>
                       TOTAL — {summaryPagination.total} product{summaryPagination.total !== 1 ? "s" : ""}
                     </TableCell>
-                    <TableCell className="px-3 py-2 text-right text-xs">{summaryTotals.bales}</TableCell>
-                    <TableCell className="px-3 py-2 text-right text-xs">{fmtKg(summaryTotals.weight)}</TableCell>
-                    <TableCell className="px-3 py-2 text-right text-xs text-muted-foreground">
+                    <TableCell className="px-3 py-2 text-end text-xs">{summaryTotals.bales}</TableCell>
+                    <TableCell className="px-3 py-2 text-end text-xs">{fmtKg(summaryTotals.weight)}</TableCell>
+                    <TableCell className="px-3 py-2 text-end text-xs text-muted-foreground">
                       {summaryTotals.bales > 0 && summaryTotals.cost > 0
                         ? fmt(summaryTotals.cost / summaryTotals.bales)
                         : "—"}
                     </TableCell>
-                    <TableCell className="px-3 py-2 text-right text-xs">
+                    <TableCell className="px-3 py-2 text-end text-xs">
                       {summaryTotals.cost > 0 ? fmt(summaryTotals.cost) : "—"}
                     </TableCell>
                   </TableRow>
@@ -208,7 +208,11 @@ function WasteBaleGroupRow({
         </TableCell>
         <TableCell className="cursor-pointer px-3 py-2.5" onClick={() => toggleExpandGroup(group.productId)}>
           <div className="flex items-center gap-2">
-            {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+            {isExpanded ? (
+              <ChevronDown className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
+            )}
             <span className="text-sm font-semibold tracking-tight">{group.productName}</span>
             {selectedInGroup > 0 && (
               <Badge variant="outline" className="text-xs">
@@ -222,7 +226,7 @@ function WasteBaleGroupRow({
             variant="outline"
             className={
               group.categoryName.toUpperCase().includes("GARBAGE")
-                ? "rounded-md border-orange-300 bg-orange-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-orange-900 dark:border-orange-500/40 dark:bg-orange-500/20 dark:text-orange-200"
+                ? "rounded-md border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold uppercase text-warning-soft-foreground"
                 : "rounded-md border-blue-300 bg-blue-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-blue-900 dark:border-blue-500/40 dark:bg-blue-500/20 dark:text-blue-200"
             }
           >
@@ -230,25 +234,25 @@ function WasteBaleGroupRow({
           </Badge>
         </TableCell>
         <TableCell
-          className="cursor-pointer px-3 py-2 text-right text-sm"
+          className="cursor-pointer px-3 py-2 text-end text-sm"
           onClick={() => toggleExpandGroup(group.productId)}
         >
           {group.baleCount}
         </TableCell>
         <TableCell
-          className="cursor-pointer px-3 py-2 text-right text-sm"
+          className="cursor-pointer px-3 py-2 text-end text-sm"
           onClick={() => toggleExpandGroup(group.productId)}
         >
           {fmtKg(group.totalWeight)}
         </TableCell>
         <TableCell
-          className="cursor-pointer px-3 py-2 text-right text-xs text-muted-foreground"
+          className="cursor-pointer px-3 py-2 text-end text-xs text-muted-foreground"
           onClick={() => toggleExpandGroup(group.productId)}
         >
           {group.avgRate > 0 ? fmt(group.avgRate) : "—"}
         </TableCell>
         <TableCell
-          className="cursor-pointer px-3 py-2 text-right text-sm font-medium"
+          className="cursor-pointer px-3 py-2 text-end text-sm font-medium"
           onClick={() => toggleExpandGroup(group.productId)}
         >
           {group.totalCost > 0 ? fmt(group.totalCost) : "—"}
@@ -274,25 +278,25 @@ function WasteBaleGroupRow({
         bales.map((bale) => (
           <TableRow
             key={bale.id}
-            className={`cursor-pointer text-xs transition-colors ${selected.has(bale.id) ? "bg-orange-100/70 dark:bg-orange-500/15" : "bg-slate-50/80 hover:bg-orange-50 dark:bg-slate-800/50 dark:hover:bg-slate-800"}`}
+            className={`cursor-pointer text-xs transition-colors ${selected.has(bale.id) ? "bg-orange-100/70 dark:bg-orange-500/15" : "bg-slate-50/80 hover:bg-warning-soft dark:bg-slate-800/50 dark:hover:bg-slate-800"}`}
             onClick={() => toggleBale(bale)}
             data-testid={`row-bale-${bale.id}`}
           >
-            <TableCell className="px-3 py-1.5 pl-5" onClick={(event) => event.stopPropagation()}>
+            <TableCell className="px-3 py-1.5 ps-5" onClick={(event) => event.stopPropagation()}>
               <BaleCheckbox bale={bale} checked={selected.has(bale.id)} onToggle={toggleBale} />
             </TableCell>
-            <TableCell className="px-3 py-1.5 pl-8" colSpan={2}>
+            <TableCell className="px-3 py-1.5 ps-8" colSpan={2}>
               <div className="flex items-center gap-2">
                 <span className="font-mono font-semibold text-primary">{bale.referenceNumber}</span>
                 <span className="text-muted-foreground">{bale.locationName}</span>
               </div>
             </TableCell>
-            <TableCell className="px-3 py-1.5 text-right">1</TableCell>
-            <TableCell className="px-3 py-1.5 text-right">{fmtKg(bale.weightKg)}</TableCell>
-            <TableCell className="px-3 py-1.5 text-right text-muted-foreground">
+            <TableCell className="px-3 py-1.5 text-end">1</TableCell>
+            <TableCell className="px-3 py-1.5 text-end">{fmtKg(bale.weightKg)}</TableCell>
+            <TableCell className="px-3 py-1.5 text-end text-muted-foreground">
               {bale.totalCost > 0 ? fmt(bale.totalCost) : "—"}
             </TableCell>
-            <TableCell className="px-3 py-1.5 text-right">{bale.totalCost > 0 ? fmt(bale.totalCost) : "—"}</TableCell>
+            <TableCell className="px-3 py-1.5 text-end">{bale.totalCost > 0 ? fmt(bale.totalCost) : "—"}</TableCell>
           </TableRow>
         ))}
     </Fragment>

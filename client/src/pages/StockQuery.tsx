@@ -13,8 +13,9 @@ import { ErpListFilters, ErpListTable, ErpListPagination, formatErpNumber, useEr
 import { erpRequestUrl, erpCompanyDataKey } from "@/erp-core/erpData";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { activationProps } from "@/lib/keyboardActivation";
-import { StockQueryHeaderFilter } from "./StockQueryHeaderFilter";
+import { StockQueryHeaderFilter } from "./stock-query/StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
+import { API } from "@/lib/api/endpoints";
 
 interface StockItem {
   id: number;
@@ -101,7 +102,7 @@ export default function StockQuery() {
     isError: factoryError,
     refetch: refetchFactory,
   } = useQuery<FactoryBaleProduct[]>({
-    queryKey: ["/api/factory/bale-products"],
+    queryKey: [API.factory.baleProducts.path],
     enabled: isFactory,
   });
 
@@ -212,7 +213,7 @@ export default function StockQuery() {
           >
             <TableHeader className="sticky top-0 z-30 bg-muted">
               <TableRow className="h-11 bg-muted/40 border-b">
-                <TableHead className="text-left px-4 font-medium w-32">
+                <TableHead className="text-start px-4 font-medium w-32">
                   <StockQueryHeaderFilter
                     field="code"
                     encoded={headerFilters}
@@ -222,7 +223,7 @@ export default function StockQuery() {
                     surface="table"
                   />
                 </TableHead>
-                <TableHead className="text-left px-4 font-medium">
+                <TableHead className="text-start px-4 font-medium">
                   <StockQueryHeaderFilter
                     field="name"
                     encoded={headerFilters}
@@ -232,7 +233,7 @@ export default function StockQuery() {
                     surface="table"
                   />
                 </TableHead>
-                <TableHead className="text-left px-4 font-medium w-24">
+                <TableHead className="text-start px-4 font-medium w-24">
                   <StockQueryHeaderFilter
                     field="status"
                     encoded={headerFilters}

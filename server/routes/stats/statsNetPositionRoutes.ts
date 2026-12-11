@@ -4,7 +4,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS, requireRole } from "../../auth";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { getClientDate } from "../../lib/dateUtils";
 import { buildNetPositionExcel } from "./buildNetPositionExcel";
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";

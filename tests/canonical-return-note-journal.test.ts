@@ -14,7 +14,7 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "canonret";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function noteJournalRows(sourceType: string) {
   const { rows } = await pool.query(

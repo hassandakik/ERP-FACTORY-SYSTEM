@@ -4,14 +4,15 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
-import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { systemSettings } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { encryptToken } from "./_helpers";
 import { z } from "zod";
+import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // The handler answers its own 400 when neither field is given.
@@ -28,7 +29,7 @@ export function registerChatbotGithubSettingsRoutes(app: Express) {
   app.get("/api/chatbot/github-settings", requireAuth, requireCodeAgentEnabled, requireNonPOS, async (req, res) => {
     try {
       const userRole = req.session.currentRole;
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
         return res.status(403).json({ message: "Access denied" });
       }
 
@@ -66,7 +67,7 @@ export function registerChatbotGithubSettingsRoutes(app: Express) {
     async (req, res) => {
       try {
         const userRole = req.session.currentRole;
-        if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+        if (!hasRolePermission(userRole, "company.privileged")) {
           return res.status(403).json({ message: "Only Admin/Developer users can configure GitHub settings" });
         }
 

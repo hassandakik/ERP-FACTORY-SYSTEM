@@ -108,7 +108,7 @@ export function selectDeepReadRoutes(
   return routes;
 }
 
-async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<request.SuperAgentTest> {
+async function authenticatedAgent(ctx: TestContext, prefix: string): Promise<ReturnType<typeof request.agent>> {
   const agent = request.agent(ctx.app);
   const login = await agent.post("/api/auth/login").send({
     username: `${prefix}_testuser`,
@@ -188,8 +188,8 @@ function queryVariants(ctx: TestContext): QueryVariant[] {
 describe("deep backend read/query variant sweep", () => {
   let erpCtx: TestContext;
   let factoryCtx: TestContext;
-  let erpAgent: request.SuperAgentTest;
-  let factoryAgent: request.SuperAgentTest;
+  let erpAgent: ReturnType<typeof request.agent>;
+  let factoryAgent: ReturnType<typeof request.agent>;
   let routes: DeepReadRoute[] = [];
 
   beforeAll(async () => {

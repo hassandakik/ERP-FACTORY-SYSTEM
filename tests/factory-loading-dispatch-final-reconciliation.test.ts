@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareFactoryLoadingDispatch } from "../server/routes/factory/customer-orders/loadingDispatchComparison";
+import { compareFactoryLoadingDispatch } from "../server/routes/factory/customer-orders/loading-dispatch-order-reconciliation-data/loadingDispatchComparison";
 
 const loaded = [1, 2, 3].map((baleId) => ({
   orderBaleId: 100 + baleId,

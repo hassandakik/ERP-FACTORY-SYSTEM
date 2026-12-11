@@ -169,7 +169,7 @@ export function selectSweepablePaths(manifest: SerializedRouteManifest): string[
 }
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 const failures: SweepFailure[] = [];
 let sweptPaths: string[] = [];
 const observed: Record<string, SweptResponse> = {};

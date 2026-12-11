@@ -9,7 +9,7 @@ import { db, pool } from "../server/db";
 import { companies, retailProductVariants, retailVariantInventory, retailStockOperations, voucherEntries, vouchers } from "../shared/schema";
 import { toMoney } from "../server/lib/money";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
-import { correctRetailSupplierPurchaseCostTx } from "../server/services/retail/retailSupplierPurchaseCostCorrection";
+import { correctRetailSupplierPurchaseCostTx } from "../server/services/retail/retail-supplier-purchase-cost-correction/retailSupplierPurchaseCostCorrection";
 import { retailInventoryReconciliationTx } from "../server/services/retail/retailInventoryJournal";
 
 const companyId = 22;

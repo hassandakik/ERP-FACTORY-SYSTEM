@@ -252,11 +252,11 @@ function CompanyExcelAppearanceSettings({ company }: Props) {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setDraft({ ...DEFAULT_EXCEL_APPEARANCE_SETTINGS })}>
-                <RotateCcw className="h-4 w-4 mr-2" />
+                <RotateCcw className="h-4 w-4 me-2" />
                 {copy.restore}
               </Button>
               <Button variant="outline" disabled={previewing} onClick={() => void downloadPreview()}>
-                <Download className="h-4 w-4 mr-2" />
+                <Download className="h-4 w-4 me-2" />
                 {copy.download}
               </Button>
             </div>

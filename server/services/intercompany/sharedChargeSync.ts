@@ -20,8 +20,8 @@ import {
   requireUnreceived,
   validateRequestKey,
 } from "./tradeSync";
-import { cents, fullPoCost } from "./tradeRevisionMath";
-import { releaseEditOverallocationTx } from "./paymentAllocationCore";
+import { cents, fullPoCost } from "./payment-core/tradeRevisionMath";
+import { releaseEditOverallocationTx } from "./payment-core/paymentAllocationCore";
 import {
   CODES,
   hasSharedChargeGrant,

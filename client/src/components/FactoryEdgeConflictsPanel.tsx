@@ -114,7 +114,7 @@ export function FactoryEdgeConflictsPanel() {
       ) : (
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-left text-muted-foreground">
+            <tr className="text-start text-muted-foreground">
               <th className="font-medium">{t("edge.conflicts.stream")}</th>
               <th className="font-medium">{t("edge.conflicts.sequence")}</th>
               <th className="font-medium">{t("edge.conflicts.code")}</th>
@@ -130,7 +130,7 @@ export function FactoryEdgeConflictsPanel() {
                 <td className="font-mono">{record.stream}</td>
                 <td className="font-mono">{record.sequence}</td>
                 <td className="font-mono">{record.code}</td>
-                <td className="space-x-1 text-right">
+                <td className="space-x-1 text-end">
                   {record.canApprove && (
                     <Button
                       size="sm"

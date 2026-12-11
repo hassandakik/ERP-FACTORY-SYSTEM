@@ -20,7 +20,7 @@ vi.mock("../server/services/payroll/productionBonusPayrollService", () => ({
   prepareProductionBonusesForPayroll: async () => undefined,
   getProductionBonusTotalsForPayrollIds: async () => new Map([[1, h.d.totals]]),
 }));
-vi.mock("../server/routes/factory/_helpers", () => ({ checkFactoryAdmin: () => true }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ checkFactoryAdmin: () => true }));
 vi.mock("../server/db", () => ({ db: {} }));
 
 import { getTableName } from "drizzle-orm";

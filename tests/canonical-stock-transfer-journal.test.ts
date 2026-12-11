@@ -12,14 +12,14 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
 import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from "./setup";
 import { db, pool } from "../server/db";
-import { loadDatabaseStockTransferDocuments } from "../server/services/inventory/databaseStockTransferConvergenceAdapter";
-import { loadDatabaseCanonicalStockTransferEvidence } from "../server/services/inventory/databaseCanonicalStockTransferEvidence";
-import { mergeStockTransferConvergenceEvidence } from "../server/services/inventory/databaseStockTransferConvergenceAdapter";
+import { loadDatabaseStockTransferDocuments } from "../server/services/inventory/database-stock-convergence-snapshots/databaseStockTransferConvergenceAdapter";
+import { loadDatabaseCanonicalStockTransferEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/databaseCanonicalStockTransferEvidence";
+import { mergeStockTransferConvergenceEvidence } from "../server/services/inventory/database-stock-convergence-snapshots/databaseStockTransferConvergenceAdapter";
 
 const TEST_PREFIX = "canonjrnl";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function journalRows(companyId: number) {
   const { rows } = await pool.query(

@@ -39,9 +39,9 @@ function Metric({
 }) {
   const tones = {
     blue: ["border-blue-500/35", "bg-blue-500/15 text-blue-600 dark:text-blue-300"],
-    emerald: ["border-emerald-500/35", "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"],
-    amber: ["border-amber-500/35", "bg-amber-500/15 text-amber-600 dark:text-amber-300"],
-    rose: ["border-rose-500/35", "bg-rose-500/15 text-rose-600 dark:text-rose-300"],
+    emerald: ["border-success-soft-border", "bg-success-soft text-success-soft-foreground"],
+    amber: ["border-warning-soft-border", "bg-warning-soft text-warning-soft-foreground"],
+    rose: ["border-destructive-soft-border", "bg-destructive-soft text-destructive-soft-foreground"],
     violet: ["border-violet-500/35", "bg-violet-500/15 text-violet-600 dark:text-violet-300"],
     cyan: ["border-cyan-500/35", "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"],
   } as const;
@@ -98,7 +98,7 @@ export function ShippingDashboardOverview({
   return (
     <div className="space-y-3">
       <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-r from-blue-50 via-slate-50 to-violet-50 p-3.5 dark:from-[hsl(var(--factory-hue)_63%_14%)] dark:via-[hsl(var(--factory-hue)_53%_13%)] dark:to-[hsl(var(--factory-hue)_49%_17%)] sm:p-4">
-        <div className="pointer-events-none absolute -right-6 -top-10 h-28 w-64 rounded-full bg-blue-500/10 blur-2xl" />
+        <div className="pointer-events-none absolute -end-6 -top-10 h-28 w-64 rounded-full bg-blue-500/10 blur-2xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20">
@@ -141,7 +141,7 @@ export function ShippingDashboardOverview({
                 onClick={onOpenInvoicing}
                 data-testid="button-shipping-open-invoicing"
               >
-                <ClipboardList className="mr-1.5 h-4 w-4" /> Add Order
+                <ClipboardList className="me-1.5 h-4 w-4" /> Add Order
               </Button>
             )}
           </div>

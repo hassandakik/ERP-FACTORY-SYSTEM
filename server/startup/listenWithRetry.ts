@@ -2,9 +2,9 @@
  * Port listening and graceful shutdown wiring.
  *
  * Opens the listening port once migrations have completed, retries after a
- * zombie EADDRINUSE holder is killed, and closes the DB pool on SIGTERM /
- * SIGINT so zero-downtime deploys don't leave zombie connections.
- * Extracted from server/index.ts; behaviour is unchanged.
+ * zombie EADDRINUSE holder is killed, and closes the DB pool on shutdown so
+ * zero-downtime deploys don't leave zombie connections. The pool closes only
+ * after in-flight requests drain (see registerGracefulShutdown).
  */
 import type { Server } from "node:http";
 import { pool } from "../db";
@@ -50,26 +50,41 @@ export function listenWithRetry(server: Server, port: number, onListening: () =>
   doListen();
 }
 
+type ShutdownHookRegistry = (name: string, hook: () => Promise<void>) => void;
+
+/** Stop background work and close the DB pool. Runs once requests have drained. */
+async function closeBackgroundWorkAndPool(): Promise<void> {
+  // No background sweep may start against a pool that is being closed.
+  stopStockTransferOrderWaWorkers();
+  try {
+    // Remote-support command audits are batched off the request path, so a
+    // pending batch must land before the pool goes away.
+    await flushRemoteSupportCommandAudits();
+  } catch (e: unknown) {
+    logger.warn("[Shutdown] remote support audit flush error:", { error: getErrorMessage(e) });
+  }
+  try {
+    await pool.end();
+    logger.info("[Shutdown] DB pool closed cleanly.");
+  } catch (e: unknown) {
+    logger.warn("[Shutdown] DB pool close error:", { error: getErrorMessage(e) });
+  }
+}
+
 export function registerGracefulShutdown(): void {
-  // Graceful shutdown: close DB pool so zero-downtime deploys don't leave
-  // zombie connections that exhaust max_connections on the next instance.
+  // Production loads server/runtimeLifecycleGuard.mjs, which owns SIGTERM and
+  // SIGINT: it drains HTTP requests first and then runs this cleanup. Closing
+  // the pool from a second signal handler would cut off those requests.
+  const registerHook = (globalThis as { __erpRegisterShutdownHook?: ShutdownHookRegistry }).__erpRegisterShutdownHook;
+  if (typeof registerHook === "function") {
+    registerHook("background-work-and-db-pool", closeBackgroundWorkAndPool);
+    return;
+  }
+  // Without the lifecycle guard (development entry points, tests) keep a
+  // direct handler so the pool still closes.
   const shutdown = async (signal: string) => {
     logger.info(`[Shutdown] ${signal} received — closing DB pool...`);
-    // No background sweep may start against a pool that is being closed.
-    stopStockTransferOrderWaWorkers();
-    try {
-      // Remote-support command audits are batched off the request path, so a
-      // pending batch must land before the pool goes away.
-      await flushRemoteSupportCommandAudits();
-    } catch (e: unknown) {
-      logger.warn("[Shutdown] remote support audit flush error:", { error: getErrorMessage(e) });
-    }
-    try {
-      await pool.end();
-      logger.info("[Shutdown] DB pool closed cleanly.");
-    } catch (e: unknown) {
-      logger.warn("[Shutdown] DB pool close error:", { error: getErrorMessage(e) });
-    }
+    await closeBackgroundWorkAndPool();
     process.exit(0);
   };
   process.on("SIGTERM", () => shutdown("SIGTERM"));

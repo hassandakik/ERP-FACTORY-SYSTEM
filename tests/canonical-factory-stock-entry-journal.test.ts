@@ -15,7 +15,7 @@ import { pool } from "../server/db";
 const TEST_PREFIX = "canonfse";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let productId: number;
 
 async function entryJournalRows(companyId: number) {

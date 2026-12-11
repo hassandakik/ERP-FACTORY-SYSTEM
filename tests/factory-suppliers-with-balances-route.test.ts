@@ -64,7 +64,7 @@ function paidOf(row: SupplierBalance): number {
 }
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let seq = 0;
 
 async function makeSupplier(name: string): Promise<number> {

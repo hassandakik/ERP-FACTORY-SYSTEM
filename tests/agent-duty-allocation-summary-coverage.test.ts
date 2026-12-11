@@ -58,6 +58,8 @@ describe("buildAgentsForCompany", () => {
       await container(`${t} Beta`, "150", "Offloaded");
       await container(`${t} Beta`, "70", "OTW", "T 123 ABC");
       await container(`${t} Beta`, "30", "OTW", "  ");
+      await container(`${t} Beta`, "40", "OTW", "—");
+      await container(`${t} Beta`, "50", "OTW");
       // FIFO partial: global exact name, 250 Dr against 300 + 200 offloaded.
       const partialLedger = await ledger(`${t} partial acct`, "250", "Dr");
       await mapping(`${t} Gamma`, null, partialLedger);
@@ -90,7 +92,7 @@ describe("buildAgentsForCompany", () => {
         ledgerAccountId: exceedLedger,
         ledgerBalance: -1000,
         openBalance: 1000,
-        containerDutyTotal: 250,
+        containerDutyTotal: 340,
         offloadedDutyTotal: 150,
         warnings: ["ledger_exceeds_containers"],
       });

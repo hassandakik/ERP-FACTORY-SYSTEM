@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { logger } from "../../lib/logger";
-import { getMonetaryFxValuation } from "../../services/accounting/monetaryFxValuationService";
-import { applyCurrentBalanceSheetFxOverlay } from "../../services/accounting/monetaryFxReportOverlay";
+import { getMonetaryFxValuation } from "../../services/accounting/monetary-fx/monetaryFxValuationService";
+import { applyCurrentBalanceSheetFxOverlay } from "../../services/accounting/monetary-fx-report-overlay/monetaryFxReportOverlay";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";

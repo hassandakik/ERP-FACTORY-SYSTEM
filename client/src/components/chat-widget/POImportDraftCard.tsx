@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { ShoppingCart, X, Upload, Loader2, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { POImportDraft, POImportResult, PODraftLine } from "./chatWidgetTypes";
@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { POImportSuccessSummary } from "./POImportSuccessSummary";
 import { POImportDraftFields } from "./POImportDraftFields";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function POImportDraftCard({
   draft,
@@ -51,7 +52,7 @@ export function POImportDraftCard({
   const [currency, setCurrency] = useState(draft.currency);
   const [currencyConfirmed, setCurrencyConfirmed] = useState(false);
   const fmt = (n: number | string) =>
-    parseFloat(String(n)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    formatNumber(parseFloat(String(n)), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const [supplierId, setSupplierId] = useState<number | null>(draft.supplierId);
   const [poNumber, setPoNumber] = useState(draft.poNumber);
@@ -105,20 +106,21 @@ export function POImportDraftCard({
 
   return (
     <div
-      className="mt-2 rounded-md border border-orange-500/30 bg-orange-500/5 overflow-hidden"
+      className="mt-2 rounded-md border border-warning-soft-border bg-warning-soft overflow-hidden"
       data-testid="po-import-draft-card"
     >
-      <div className="px-3 py-2 bg-orange-500/10 flex items-center justify-between gap-2">
+      <div className="px-3 py-2 bg-warning-soft flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShoppingCart className="h-4 w-4 text-orange-600 dark:text-orange-400 shrink-0" />
-          <span className="text-sm font-semibold text-orange-700 dark:text-orange-400">PO Import Preview</span>
+          <ShoppingCart className="h-4 w-4 text-warning-soft-foreground shrink-0" />
+          <span className="text-sm font-semibold text-warning-soft-foreground">PO Import Preview</span>
           {unresolvedCount > 0 && (
-            <Badge variant="outline" className="text-[11px] px-1.5 text-orange-600 border-orange-400">
+            <Badge variant="outline" className="text-[11px] px-1.5 text-warning-soft-foreground border-warning">
               {unresolvedCount} unresolved
             </Badge>
           )}
         </div>
         <Button
+          aria-label="Dismiss"
           variant="ghost"
           size="icon"
           className="h-5 w-5"
@@ -160,9 +162,9 @@ export function POImportDraftCard({
           <div className="border-t mt-1">
             <div className="grid grid-cols-[1fr_48px_56px_60px] gap-x-1 px-3 py-1 bg-muted/40 text-[11px] text-muted-foreground font-medium">
               <span>Item</span>
-              <span className="text-right">Qty</span>
-              <span className="text-right">Rate</span>
-              <span className="text-right">Total</span>
+              <span className="text-end">Qty</span>
+              <span className="text-end">Rate</span>
+              <span className="text-end">Total</span>
             </div>
             <div className="divide-y max-h-52 overflow-y-auto">
               {lines.map((line, i) => (
@@ -172,17 +174,17 @@ export function POImportDraftCard({
                       <span className="text-xs truncate" title={line.stockItemName || line.rawName}>
                         {line.stockItemName || line.rawName}
                       </span>
-                      <span className="text-xs text-right">{parseFloat(line.qty).toLocaleString()}</span>
-                      <span className="text-xs text-right">{fmt(line.rate)}</span>
-                      <span className="text-xs text-right font-medium">{fmt(line.lineTotal)}</span>
+                      <span className="text-xs text-end">{parseFloat(line.qty).toLocaleString()}</span>
+                      <span className="text-xs text-end">{fmt(line.rate)}</span>
+                      <span className="text-xs text-end font-medium">{fmt(line.lineTotal)}</span>
                     </div>
                   ) : (
                     <div>
                       <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-xs text-orange-600 dark:text-orange-400 truncate">
+                        <span className="text-xs text-warning-soft-foreground truncate">
                           {line.rawName} {line.rawCode ? `(${line.rawCode})` : ""}
                         </span>
-                        <span className="text-xs text-right shrink-0">{fmt(line.lineTotal)}</span>
+                        <span className="text-xs text-end shrink-0">{fmt(line.lineTotal)}</span>
                       </div>
                       <Select value="" onValueChange={(v) => resolveItem(i, Number(v))}>
                         <SelectTrigger className="h-6 text-[11px]" data-testid={`select-item-${i}`}>
@@ -227,8 +229,7 @@ export function POImportDraftCard({
                             ? "Other"
                             : key.charAt(0).toUpperCase() + key.slice(1)}
                       </p>
-                      <Input
-                        type="number"
+                      <NumericInput
                         min="0"
                         step="0.01"
                         value={charges[key]}
@@ -261,17 +262,17 @@ export function POImportDraftCard({
               </span>
             </div>
             {unresolvedCount > 0 && (
-              <p className="text-[11px] text-orange-600 dark:text-orange-400 mb-2">
+              <p className="text-[11px] text-warning-soft-foreground mb-2">
                 {unresolvedCount} item(s) still need to be mapped before importing.
               </p>
             )}
             {!supplierId && (
-              <p className="text-[11px] text-orange-600 dark:text-orange-400 mb-2">
+              <p className="text-[11px] text-warning-soft-foreground mb-2">
                 Please select a supplier before importing.
               </p>
             )}
             {importError && (
-              <p className="text-[11px] text-red-600 dark:text-red-400 mb-2 bg-red-50 dark:bg-red-950/30 rounded-sm px-2 py-1.5">
+              <p className="text-[11px] text-destructive-soft-foreground mb-2 bg-destructive-soft rounded-sm px-2 py-1.5">
                 {importError}
               </p>
             )}
@@ -284,11 +285,11 @@ export function POImportDraftCard({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-3 w-3 mr-1 animate-spin" /> Importing...
+                  <Loader2 className="h-3 w-3 me-1 animate-spin" /> Importing...
                 </>
               ) : (
                 <>
-                  <Upload className="h-3 w-3 mr-1" /> Import PO
+                  <Upload className="h-3 w-3 me-1" /> Import PO
                 </>
               )}
             </Button>

@@ -28,6 +28,15 @@ export async function getAllEmployeeGroups(companyId: number): Promise<EmployeeG
   }));
 }
 
+/** One employee of the given company, or undefined when the id belongs elsewhere. */
+export async function getEmployeeInCompany(id: number, companyId: number): Promise<schema.Employee | undefined> {
+  const [employee] = await db
+    .select()
+    .from(schema.employees)
+    .where(and(eq(schema.employees.id, id), eq(schema.employees.companyId, companyId)));
+  return employee;
+}
+
 type GroupType = "Employee" | "Worker";
 
 function groupScope(id: number, companyId: number, groupType?: GroupType) {

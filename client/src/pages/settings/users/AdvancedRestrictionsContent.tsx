@@ -26,7 +26,7 @@ export function AdvancedRestrictionsContent({
             onClick={() => setPageAccess((prev) => new Set([...prev, ...ALL_ERP_PAGES.map((p) => p.key)]))}
             data-testid="button-erp-pages-all"
           >
-            <Check className="h-3 w-3 mr-1" />
+            <Check className="h-3 w-3 me-1" />
             All
           </Button>
           <Button
@@ -41,7 +41,7 @@ export function AdvancedRestrictionsContent({
             }
             data-testid="button-erp-pages-none"
           >
-            <X className="h-3 w-3 mr-1" />
+            <X className="h-3 w-3 me-1" />
             None
           </Button>
         </div>
@@ -70,7 +70,7 @@ export function AdvancedRestrictionsContent({
                   </Badge>
                 )}
               </div>
-              <div className="ml-6 grid grid-cols-1 md:grid-cols-2 gap-1">
+              <div className="ms-6 grid grid-cols-1 md:grid-cols-2 gap-1">
                 {groupPages.map((page) => (
                   <div key={page.key} className="flex items-center gap-2">
                     <Checkbox

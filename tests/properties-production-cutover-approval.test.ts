@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { productionOtwDatabase, productionOtwTarget } from "../server/services/intercompany/propertiesProductionCutoverApproval";
+import { productionOtwDatabase, productionOtwTarget } from "../server/services/intercompany/historical-receipt/propertiesProductionCutoverApproval";
 
 const env = {
   NODE_ENV: "production",

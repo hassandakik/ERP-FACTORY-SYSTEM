@@ -18,12 +18,12 @@
 | POS sale summary | client/src/pages/pos/hooks/usePosInvoiceActions.ts | Dakzo report; existing #/Item/Qty/Rate/Amount and filename |
 | POS sale details | client/src/pages/pos/hooks/usePosInvoiceActions.ts | Dakzo report; existing sale line metrics; cost-derived P/L columns only for privileged active roles |
 | POS price-list export | client/src/pages/pos/pospricelist/usePosPriceListModel.ts | Dakzo report in single-location mode; **first-row, re-importable** in all-locations mode; price-list import template/download logic remains unchanged |
-| Combined Inventory | client/src/pages/CombinedInventory.tsx | Dakzo report; retrieves all inventory pages explicitly before export rather than the page's 100-row preview; validates pagination count, errors and company context; retains group/search filters |
+| Combined Inventory | client/src/pages/stockotw/CombinedInventory.tsx | Dakzo report; retrieves all inventory pages explicitly before export rather than the page's 100-row preview; validates pagination count, errors and company context; retains group/search filters |
 | ERP Daybook summary + detailed | client/src/pages/daybook/exportDaybook.ts | Opt-in Dakzo reports; same file/sheet names and export row contents |
-| Supplier Ledger | client/src/pages/Suppliers.tsx | Opt-in Dakzo report; existing export permission gate and ledger values, same filename |
+| Supplier Ledger | client/src/pages/suppliers/Suppliers.tsx | Opt-in Dakzo report; existing export permission gate and ledger values, same filename |
 | Detailed Sales Report | client/src/pages/salesreportlegacy/exportExcel.ts | Dakzo report; 14 columns, numeric USD values and original percentage scale; red negative/green positive P/L cells maintained |
-| Stock In & Sales summary | client/src/pages/StockInSalesReport.tsx | Dakzo report; original grouped period rows, columns and summary values |
-| Stock Flow detail | client/src/pages/StockInSalesReportDetail.tsx | Dakzo four-sheet export: Summary, Container Stock In, Stock Adjustments, Sales; authoritative summary and aggregated details; explicitly fails instead of saving truncated responses |
+| Stock In & Sales summary | client/src/pages/stock-in-sales-report/StockInSalesReport.tsx | Dakzo report; original grouped period rows, columns and summary values |
+| Stock Flow detail | client/src/pages/stock-in-sales-report/StockInSalesReportDetail.tsx | Dakzo four-sheet export: Summary, Container Stock In, Stock Adjustments, Sales; authoritative summary and aggregated details; explicitly fails instead of saving truncated responses |
 
 ## Shared adapter and authorization changes
 

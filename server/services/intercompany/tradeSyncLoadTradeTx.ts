@@ -1,4 +1,6 @@
-import { hasCommittedHistoricalLifecycleAuthority } from "./committedHistoricalLifecycleAuthority";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { hasCommittedHistoricalLifecycleAuthority } from "./historical-receipt/committedHistoricalLifecycleAuthority";
+import { activeLinkedReceipt } from "./activeLinkedReceipt";
 // Extracted from ./tradeSync.ts to keep that module under the source-size cap.
 import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
@@ -26,9 +28,9 @@ import {
   getCompanyRequestRuntimeContext,
   runWithCompanyRequestRuntimeContext,
 } from "../security/companyRequestRuntimeContext";
-import { cents, fullPoCost, requireCostEqual } from "./tradeRevisionMath";
+import { cents, fullPoCost, requireCostEqual } from "./payment-core/tradeRevisionMath";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
-import { isHistoricalOtwTradeTx,verifyHistoricalOtwManifestTx } from "./historicalOtwProvenance";
+import { isHistoricalOtwTradeTx,verifyHistoricalOtwManifestTx } from "./payment-core/historicalOtwProvenance";
 
 export class IntercompanyEditError extends Error {
   constructor(
@@ -103,7 +105,7 @@ export async function requireMembership(identity: EditIdentity) {
   ) {
     rejectEdit("Owner, Admin or Developer permission is required", "IC_EDIT_FORBIDDEN", 403);
   }
-  if (actorRole !== "Developer") {
+  if (!hasRolePermission(actorRole, "system.developer")) {
     const [membership] = await db
       .select()
       .from(userCompanyRoles)
@@ -153,7 +155,7 @@ export async function loadTradeTx(tx: DbTransaction, tradeId: number, lock = tru
     tx.select().from(purchaseOrders).where(eq(purchaseOrders.id, trade.destinationPoId)),
     tx.select().from(intercompanyTradeLineLinks).where(eq(intercompanyTradeLineLinks.tradeId, trade.id)),
     tx.select().from(intercompanyImportBatchContainers).where(eq(intercompanyImportBatchContainers.tradeId, trade.id)),
-    tx.select().from(intercompanyDestinationReceipts).where(eq(intercompanyDestinationReceipts.tradeId, trade.id)),
+    tx.select().from(intercompanyDestinationReceipts).where(and(eq(intercompanyDestinationReceipts.tradeId, trade.id), activeLinkedReceipt())),
   ]);
   if (!physical || !policy || !dest || !imported || !sourceLinks.length) rejectEdit("Trade documents are incomplete");
   const [batch] = await tx.select().from(intercompanyImportBatches).where(eq(intercompanyImportBatches.id, imported.batchId));

@@ -18,7 +18,7 @@ import {
   unifiedReleasePolicyTx,
   unifiedReleaseReadinessTx,
   UNIFIED_PHASES,
-} from "../server/services/accounting/unifiedRolloutService";
+} from "../server/services/accounting/unified-rollout/unifiedRolloutService";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const SHA = "a".repeat(40);

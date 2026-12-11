@@ -60,10 +60,30 @@ describe("native application identity", () => {
   });
 
   it("shows the same product name on both platforms", () => {
-    expect(capacitorConfig.appName).toBe("ERP Warehouse");
+    // The web app, its PWA manifest and the stores all say Dakzo Systems.
+    expect(capacitorConfig.appName).toBe("Dakzo Systems");
     expect(plistValue(infoPlist, "CFBundleDisplayName")).toBe(capacitorConfig.appName);
     const strings = read("android/app/src/main/res/values/strings.xml");
     expect(strings.match(/<string name="app_name">([^<]*)<\/string>/)?.[1]).toBe(capacitorConfig.appName);
+    expect(strings.match(/<string name="title_activity_main">([^<]*)<\/string>/)?.[1]).toBe(capacitorConfig.appName);
+    const manifest = JSON.parse(read("client/public/manifest.json")) as { name: string };
+    expect(capacitorConfig.appName).toBe(manifest.name);
+  });
+
+  it("versions both native apps from package.json", () => {
+    const version = (JSON.parse(read("package.json")) as { version: string }).version;
+    const [major, minor, patch] = version.split(".").map(Number);
+    const buildNumber = String(major * 10000 + minor * 100 + patch);
+
+    expect(gradle.match(/versionName\s+"([^"]+)"/)?.[1]).toBe(version);
+    expect(gradle.match(/versionCode\s+(\d+)/)?.[1]).toBe(buildNumber);
+    const marketing = [...pbxproj.matchAll(/MARKETING_VERSION = ([^;]+);/g)].map((match) => match[1]);
+    const build = [...pbxproj.matchAll(/CURRENT_PROJECT_VERSION = ([^;]+);/g)].map((match) => match[1]);
+    expect(marketing.length).toBeGreaterThan(0);
+    expect([...new Set(marketing)]).toEqual([version]);
+    expect([...new Set(build)]).toEqual([buildNumber]);
+    expect(plistValue(infoPlist, "CFBundleShortVersionString")).toBe("$(MARKETING_VERSION)");
+    expect(plistValue(infoPlist, "CFBundleVersion")).toBe("$(CURRENT_PROJECT_VERSION)");
   });
 });
 
@@ -109,10 +129,19 @@ describe("native web payload wiring", () => {
 describe("Android manifest", () => {
   it("requests only the permissions the app uses", () => {
     expect(attributeValues(manifest, "uses-permission", "android:name").sort()).toEqual([
+      "android.permission.CAMERA",
       "android.permission.INTERNET",
       "android.permission.USE_BIOMETRIC",
       "android.permission.USE_FINGERPRINT",
     ]);
+  });
+
+  it("lets barcode scanning and photos use the camera without excluding camera-less devices", () => {
+    const camera = elements(manifest, "uses-feature").find((element) =>
+      /android:name="android\.hardware\.camera"/.test(element)
+    );
+    expect(camera).toBeTruthy();
+    expect(camera).toMatch(/android:required="false"/);
   });
 
   it("exports only the launcher activity", () => {
@@ -149,9 +178,25 @@ describe("saved sign-in credentials", () => {
   });
 });
 
+describe("hardware Back button", () => {
+  it("registers the App plugin, which delivers backButton events, in both native projects", () => {
+    expect((JSON.parse(read("package.json")) as { dependencies: Record<string, string> }).dependencies).toHaveProperty(
+      "@capacitor/app"
+    );
+    expect(read("android/capacitor.settings.gradle")).toContain(":capacitor-app");
+    expect(read("android/app/capacitor.build.gradle")).toContain("project(':capacitor-app')");
+    expect(read("ios/App/Podfile")).toContain("pod 'CapacitorApp'");
+  });
+});
+
 describe("iOS Info.plist", () => {
   it("explains Face ID use, which iOS requires before the biometric prompt", () => {
     expect(plistValue(infoPlist, "NSFaceIDUsageDescription")?.trim().length).toBeGreaterThan(10);
+  });
+
+  it("explains camera and photo library use, which iOS requires before getUserMedia or a photo picker", () => {
+    expect(plistValue(infoPlist, "NSCameraUsageDescription")?.trim().length).toBeGreaterThan(10);
+    expect(plistValue(infoPlist, "NSPhotoLibraryUsageDescription")?.trim().length).toBeGreaterThan(10);
   });
 
   it("does not relax App Transport Security", () => {

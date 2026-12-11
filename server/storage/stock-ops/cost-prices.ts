@@ -6,7 +6,7 @@ import type { StockTransferItem, StockAdjustmentItem } from "@shared/schema";
 import { getStockItemByCodeOrAlias } from "../inventory";
 import { moneyString, parseMoneyInput, toMoney } from "../../lib/money";
 import { lockInventoryRow } from "../inventoryRowLock";
-import { recordInventoryValuationOverride } from "../../services/inventory/recordInventoryValuationOverride";
+import { setInventoryValuationTx } from "../../services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { writeAuditEvent } from "../../services/audit/auditService";
 import {
   assertNoInventoryCutoverTx,
@@ -61,32 +61,21 @@ export async function updateCostPricesByBarcode(
           // inventory.quantity is numeric(15,3) NOT NULL, so it always parses.
           const quantity = toMoney(inventory.quantity);
           const newTotalValue = quantity.times(averageRate).toDecimalPlaces(2).toFixed(2);
-          await tx
-            .update(schema.inventory)
-            .set({
-              averageRate,
-              totalValue: newTotalValue,
-              lastUpdated: new Date(),
-            })
-            .where(eq(schema.inventory.id, inventory.id));
-          // This overwrite has no stock movement, so record the exact before
-          // and after valuation as evidence for historical cost replay.
-          await recordInventoryValuationOverride(tx, {
+          // This overwrite has no stock movement, so the exact before and after
+          // valuation is recorded as evidence for historical cost replay.
+          await setInventoryValuationTx(tx, {
             companyId,
             locationId,
             stockItemId: stockItem.id,
-            inventoryId: inventory.id,
-            sourceType: "location-cost-price-import",
             before: {
+              id: inventory.id,
               quantity: inventory.quantity,
               averageRate: inventory.average_rate,
               totalValue: inventory.total_value,
             },
-            after: {
-              quantity: inventory.quantity,
-              averageRate,
-              totalValue: newTotalValue,
-            },
+            averageRate,
+            totalValue: newTotalValue,
+            overrideSourceType: "location-cost-price-import",
           });
           await writeAuditEvent(
             {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
-import { allocateRetailSackCost } from "../server/services/retail/retailSackCostAllocation.mjs";
+import { allocateRetailSackCost } from "../server/services/retail/retail-sack-custody/retailSackCostAllocation.mjs";
 import {
   readSackLocationInventory,
   listSackInventoryOptions,

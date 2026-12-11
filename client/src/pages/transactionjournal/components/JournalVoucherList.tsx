@@ -33,25 +33,25 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
         {/* Phone landscape is wider than md; the rows restack as cards there too. */}
         <Table mobileLayout="cards" className="overflow-hidden rounded-xl text-sm">
           <TableHeader className="bg-slate-100/90 dark:bg-white/[0.055]">
-            <TableRow className="border-b border-slate-200 dark:border-white/10">
-              <TableHead className="w-[110px] text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            <TableRow className="border-b border-border dark:border-white/10">
+              <TableHead className="w-[110px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 Date
               </TableHead>
-              <TableHead className="w-[150px] text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              <TableHead className="w-[150px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 Company
               </TableHead>
-              <TableHead className="w-[160px] text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              <TableHead className="w-[160px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 Type
               </TableHead>
-              <TableHead className="text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              <TableHead className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 Description
               </TableHead>
               {!hideAmounts && (
-                <TableHead className="w-[130px] text-right text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                <TableHead className="w-[130px] text-end text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                   Amount
                 </TableHead>
               )}
-              <TableHead className="w-[120px] text-center text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              <TableHead className="w-[120px] text-center text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                 Actions
               </TableHead>
             </TableRow>
@@ -100,7 +100,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                       >
                         <TableCell
                           colSpan={hideAmounts ? 5 : 6}
-                          className="py-1.5 pl-6 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400"
+                          className="py-1.5 ps-6 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"
                         >
                           {voucherGroupLabel(v.voucherType)}
                         </TableCell>
@@ -109,9 +109,9 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                     <TableRow
                       key={v.id}
                       data-testid={`row-voucher-${v.id}`}
-                      className={`border-b border-slate-100 transition-colors hover:bg-violet-50/60 dark:border-white/[0.06] dark:hover:bg-violet-400/[0.08] ${isHidden && model.showHidden ? "opacity-50" : ""}`}
+                      className={`border-b border-border transition-colors hover:bg-violet-50/60 dark:border-white/[0.06] dark:hover:bg-violet-400/[0.08] ${isHidden && model.showHidden ? "opacity-50" : ""}`}
                     >
-                      <TableCell className="whitespace-nowrap py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      <TableCell className="whitespace-nowrap py-2.5 text-xs font-medium text-muted-foreground">
                         {fmtDate(v.voucherDate)}
                       </TableCell>
                       <TableCell>
@@ -136,15 +136,15 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="max-w-xs py-2.5 text-sm text-slate-700 dark:text-slate-300">
+                      <TableCell className="max-w-xs py-2.5 text-sm text-foreground">
                         <div className="flex items-center gap-1 truncate">
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
                           <span className="truncate">{v.description || v.narration || "—"}</span>
                         </div>
                       </TableCell>
                       {!hideAmounts && (
-                        <TableCell className="py-2.5 text-right font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
-                          <span className="text-xs text-muted-foreground mr-1">{v.currency}</span>
+                        <TableCell className="py-2.5 text-end font-mono text-sm font-semibold tabular-nums text-foreground dark:text-white">
+                          <span className="text-xs text-muted-foreground me-1">{v.currency}</span>
                           {formatAmount(v.totalAmount)}
                         </TableCell>
                       )}
@@ -176,7 +176,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
         <CardTitle className="text-base font-bold tracking-tight">
           Transactions
           {!model.isLoading && (
-            <span className="ml-2 text-sm font-normal text-muted-foreground">
+            <span className="ms-2 text-sm font-normal text-muted-foreground">
               {model.totalVouchers.toLocaleString()} total
             </span>
           )}
@@ -184,7 +184,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 gap-1.5 rounded-lg text-xs text-slate-600 hover:bg-violet-50 hover:text-violet-700 dark:text-slate-300 dark:hover:bg-violet-400/10"
+          className="h-8 gap-1.5 rounded-lg text-xs text-muted-foreground hover:bg-violet-50 hover:text-violet-700 dark:hover:bg-violet-400/10"
           onClick={model.toggleHideAmounts}
           title={hideAmounts ? "Show amounts" : "Hide amounts"}
           data-testid="button-toggle-hide-amounts"
@@ -195,7 +195,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
         <Button
           variant={showHidden ? "secondary" : "outline"}
           size="sm"
-          className="h-8 gap-1.5 rounded-lg border-slate-200 bg-white/80 text-xs text-slate-600 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-300"
+          className="h-8 gap-1.5 rounded-lg border-border bg-white/80 text-xs text-muted-foreground dark:border-white/15 dark:bg-white/[0.04]"
           onClick={() => model.setShowHidden((v) => !v)}
           disabled={hiddenRowIds.size === 0}
           title={
@@ -209,7 +209,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
         >
           {showHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
           {showHidden ? "Showing hidden" : "Show hidden"}
-          {hiddenRowIds.size > 0 && <Badge className="ml-1 text-xs">{hiddenRowIds.size}</Badge>}
+          {hiddenRowIds.size > 0 && <Badge className="ms-1 text-xs">{hiddenRowIds.size}</Badge>}
         </Button>
         {hiddenRowIds.size > 0 && (
           <Button
@@ -258,7 +258,7 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
             <p className="mt-1 text-sm text-muted-foreground">{message}</p>
           </div>
           <Button variant="outline" onClick={() => model.refetch()} data-testid="button-journal-retry">
-            <RefreshCw className="mr-2 h-4 w-4" />
+            <RefreshCw className="me-2 h-4 w-4" />
             Retry
           </Button>
         </CardContent>

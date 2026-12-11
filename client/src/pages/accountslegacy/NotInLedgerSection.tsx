@@ -57,8 +57,8 @@ export function NotInLedgerSection({
             <TableHead>Date</TableHead>
             <TableHead>Reference</TableHead>
             <TableHead>Description</TableHead>
-            <TableHead className="text-right">Debit</TableHead>
-            <TableHead className="text-right">Credit</TableHead>
+            <TableHead className="text-end">Debit</TableHead>
+            <TableHead className="text-end">Credit</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -69,10 +69,10 @@ export function NotInLedgerSection({
               </TableCell>
               <TableCell className="font-mono text-sm">{row.voucherNumber}</TableCell>
               <TableCell className="text-sm">{row.voucherDescription}</TableCell>
-              <TableCell className="text-right font-mono text-sm">
+              <TableCell className="text-end font-mono text-sm">
                 {Number(row.debitAmount) ? formatAmount(Number(row.debitAmount)) : ""}
               </TableCell>
-              <TableCell className="text-right font-mono text-sm">
+              <TableCell className="text-end font-mono text-sm">
                 {Number(row.creditAmount) ? formatAmount(Number(row.creditAmount)) : ""}
               </TableCell>
             </TableRow>
@@ -81,7 +81,7 @@ export function NotInLedgerSection({
             <TableCell colSpan={3} className="text-sm font-semibold">
               Total not yet in the ledger
             </TableCell>
-            <TableCell colSpan={2} className="text-right font-mono text-sm font-semibold">
+            <TableCell colSpan={2} className="text-end font-mono text-sm font-semibold">
               {formatAmount(Number(data.total))}
             </TableCell>
           </TableRow>

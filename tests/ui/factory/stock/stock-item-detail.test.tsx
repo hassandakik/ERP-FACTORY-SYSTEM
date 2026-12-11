@@ -7,7 +7,7 @@ import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { exportOperationalWorkbook as ExportWorkbook } from "@/lib/operationalExcelExport";
-import FactoryStockItemDetail from "@/pages/factory/FactoryStockItemDetail";
+import FactoryStockItemDetail from "@/pages/factory/stock-item-detail/FactoryStockItemDetail";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const exportWorkbook = vi.hoisted(() => vi.fn<typeof ExportWorkbook>());

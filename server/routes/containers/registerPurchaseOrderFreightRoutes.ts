@@ -15,7 +15,7 @@ import { toMoney } from "../../lib/money";
 import { runWithVerifiedPoParentScope } from "../../services/security/parentCompanyPostingScope";
 import { assertLegacyPurchasingRepairAllowed, purchasingEnrollment } from "../../services/intercompany/propertiesPurchasingPolicy";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
-import { usdLineAmounts } from "../../services/factory/factoryVoucherPosting";
+import { usdLineAmounts } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import {
   editPostedFactoryVoucherTx,
   sendVoucherCorrectionRefusal,

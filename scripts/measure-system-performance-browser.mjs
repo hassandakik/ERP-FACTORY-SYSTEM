@@ -95,7 +95,7 @@ async function signIn(page) {
   const session = await page.evaluate(async () => {
     let r = await fetch("/api/user/companies");
     if (!r.ok) throw Error("company list " + r.status);
-    let company = (await r.json()).find((x) => x.companyCode === "PHASE9-FACTORY");
+    const company = (await r.json()).find((x) => x.companyCode === "PHASE9-FACTORY");
     if (!company) throw Error("test factory absent");
     r = await fetch("/api/auth/set-company", {
       method: "POST",

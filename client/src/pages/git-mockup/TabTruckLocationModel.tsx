@@ -1,4 +1,5 @@
 // Extracted from ./TabTruckLocation.tsx: state, queries and handlers for TabTruckLocation.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { cn } from "@/lib/utils";
 import { useMemo, useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -36,7 +37,7 @@ function CompanyModeSelector({
 }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>button]:h-auto max-sm:[&>button]:whitespace-normal max-sm:[&>button]:py-2">
-      <span className="mr-1 hidden text-xs font-medium text-muted-foreground sm:inline">Viewing</span>
+      <span className="me-1 hidden text-xs font-medium text-muted-foreground sm:inline">Viewing</span>
       <Button
         size="sm"
         variant={companyMode === "session" ? "default" : "outline"}
@@ -48,7 +49,7 @@ function CompanyModeSelector({
         onClick={() => setCompanyMode("session")}
         data-testid="btn-truck-mode-session"
       >
-        <Building2 className="mr-1.5 h-3.5 w-3.5" />
+        <Building2 className="me-1.5 h-3.5 w-3.5" />
         My Company
       </Button>
       {!restrictedViewer && (
@@ -63,7 +64,7 @@ function CompanyModeSelector({
           onClick={() => setCompanyMode("all")}
           data-testid="btn-truck-mode-all"
         >
-          <Layers3 className="mr-1.5 h-3.5 w-3.5" />
+          <Layers3 className="me-1.5 h-3.5 w-3.5" />
           All Accessible Companies
         </Button>
       )}
@@ -105,7 +106,7 @@ export function useTabTruckLocationModel() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
   const role = viewer?.currentRole ?? viewer?.role;
-  const isTester = role === "ERP Tester";
+  const isTester = hasRolePermission(role, "restricted.erp_tester");
   const isViewer = isExistingRecordReadOnlyRole(role);
   const restrictedViewer = isTester || isViewer;
   const [selectedMode, setCompanyMode] = useState<CompanyViewMode>("session");
@@ -118,12 +119,12 @@ export function useTabTruckLocationModel() {
 
   const companyMode = restrictedViewer ? "session" : selectedMode;
   const reportScope = JSON.stringify([viewer?.id, role, companyId, companyMode]);
-  const queryUrl = gitContainersUrl({ allCompanies: companyMode === "all", includeOffloaded: true });
+  const queryUrl = gitContainersUrl({ allCompanies: companyMode === "all" });
 
   const { data, isPending, isError, isFetching, error, refetch } = useQuery<GitContainersResponse>({
     queryKey: [queryUrl, reportScope],
     enabled: !!viewer && companyId !== undefined,
-    staleTime: 60_000,
+    staleTime: 0,
     retry: 1,
   });
 

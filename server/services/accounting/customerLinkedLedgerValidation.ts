@@ -1,7 +1,7 @@
 import type { DbTransaction } from "../../db";
 import { and, eq, inArray } from "drizzle-orm";
 import { customers } from "@shared/schema";
-import type { VoucherEntryInsertFields } from "./accountingTypes";
+import type { VoucherEntryInsertFields } from "./account/accountingTypes";
 import { PostingValidationError } from "./centralPostingEngine";
 
 export interface CustomerLedgerPair {

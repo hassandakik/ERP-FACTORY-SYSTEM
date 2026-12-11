@@ -21,7 +21,7 @@ import {
   validatedInput,
   type RequestSchemas,
 } from "../../lib/validateRequest";
-import { loadSaleResponse } from "../../services/retail/retailSaleService";
+import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import { requireRetailCompany } from "./retailPosContext";
 import { registerRetailCustomerLookupRoutes } from "./registerRetailCustomerLookupRoutes";
 import { registerRetailCustomerHistoryRoutes } from "./registerRetailCustomerHistoryRoutes";

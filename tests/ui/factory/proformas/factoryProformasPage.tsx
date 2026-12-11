@@ -1,7 +1,7 @@
 /** Mount the Factory Proformas list (Invoicing → Proformas) for one customer's proformas. */
 import React from "react";
 import { screen, within } from "@testing-library/react";
-import FactoryProformas from "@/pages/factory/FactoryProformas";
+import FactoryProformas from "@/pages/factory/factory-proformas/FactoryProformas";
 import type { Customer, Proforma, ProformaLine } from "@/pages/factory/factoryproformas/types";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../../pageHarness";
 

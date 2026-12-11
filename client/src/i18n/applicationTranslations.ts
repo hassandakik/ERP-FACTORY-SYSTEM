@@ -1,4 +1,5 @@
 import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
+import { formatMessage, type MessageParams, type PluralBaseKey } from "@shared/i18n/messageFormat";
 
 export const applicationEnglishTranslations = {
   "pos.modern.createSale": "Create a new sales transaction",
@@ -329,6 +330,10 @@ export const applicationEnglishTranslations = {
   "offlineDelivery.verifyScope": "Verify your current account and company before viewing or delivering saved vouchers.",
   "offlineDelivery.noRequests": "No durable voucher requests for this account.",
   "offlineDelivery.panelLabel": "Offline write delivery",
+  "realtime.disconnected":
+    "Live updates disconnected. Reconnecting… Screens may not show other people's latest changes.",
+  "document.staleEdit":
+    "Someone else saved this document after you opened it. Reload it to see their changes, then make your edit again.",
   "offlineMode.title": "Offline mode on this laptop",
   "offlineMode.intro":
     "Entries that work offline are saved here, encrypted, and sent to the cloud when the connection is back. Each is applied once; anything the cloud disagrees with waits for your decision.",
@@ -384,6 +389,7 @@ export const applicationEnglishTranslations = {
   "offlineMode.kind.stock.quick-adjust.v1": "Stock adjustment",
   "offlineMode.kind.stock.transfer.v1": "Stock transfer",
   "offlineMode.kind.stock.item-create.v1": "New stock item",
+  "offlineMode.kind.posCashPilot": "New same-day USD cash sales without a shift",
   "offlineMode.kind.pos.sale.v1": "POS sale",
   "offlineMode.unavailable.existing-record":
     "Changing or deleting existing records: the cloud's current version is needed so nothing is overwritten.",
@@ -689,7 +695,24 @@ export async function loadApplicationTranslationCatalog(language: ApplicationLan
   return promise;
 }
 
-export function translateApplicationText(key: ApplicationTranslationKey, language: ApplicationLanguage): string {
-  if (language === "en") return applicationEnglishTranslations[key] ?? key;
-  return loadedCatalogs[language]?.[key] ?? applicationEnglishTranslations[key] ?? key;
+/** A catalog key, or the base of a plural family (`x.items` for `x.items_one` / `x.items_other`). */
+export type ApplicationMessageKey = ApplicationTranslationKey | PluralBaseKey<ApplicationTranslationKey>;
+
+function lookupApplicationTemplate(key: string, language: ApplicationLanguage): string | undefined {
+  const catalog: Readonly<Record<string, string>> | undefined =
+    language === "en" ? applicationEnglishTranslations : loadedCatalogs[language];
+  return catalog?.[key];
+}
+
+/**
+ * Translate a catalog key. `params` fills `{name}` placeholders; a numeric
+ * `params.count` selects the plural form (see shared/i18n/messageFormat.ts).
+ * A language whose catalog is not loaded yet falls back to English.
+ */
+export function translateApplicationText(
+  key: ApplicationMessageKey,
+  language: ApplicationLanguage,
+  params?: MessageParams
+): string {
+  return formatMessage(lookupApplicationTemplate, key, language, params);
 }

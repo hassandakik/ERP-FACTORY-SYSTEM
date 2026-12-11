@@ -153,7 +153,7 @@ export function RemoteMouseControllerOverlay() {
             />
           </button>
         </div>
-        <p className="text-[11px] leading-relaxed text-slate-400">
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
           {t("ERP tab only")} · {t("Only safe search, filter and explicitly approved fields can be edited.")}
         </p>
         {passwordOpen && !combinedEnabled && (
@@ -184,7 +184,7 @@ export function RemoteMouseControllerOverlay() {
             </div>
           </form>
         )}
-        {statusLabel ? <p className="text-[11px] text-slate-400">{statusLabel}</p> : null}
+        {statusLabel ? <p className="text-[11px] text-muted-foreground">{statusLabel}</p> : null}
         {error ? (
           <p className="text-xs text-red-300" role="alert">
             {error}
@@ -224,7 +224,7 @@ export function RemoteMouseControllerOverlay() {
             disabled={busy}
             data-testid="button-disable-remote-mouse"
           >
-            {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Square className="mr-1 h-3 w-3" />}
+            {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <Square className="me-1 h-3 w-3" />}
             {t("Stop mouse")}
           </Button>
         ) : (
@@ -235,7 +235,7 @@ export function RemoteMouseControllerOverlay() {
             disabled={busy}
             data-testid="button-enable-remote-mouse"
           >
-            {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <LockKeyhole className="mr-1 h-3 w-3" />}
+            {busy ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <LockKeyhole className="me-1 h-3 w-3" />}
             {t("Enable")}
           </Button>
         )}

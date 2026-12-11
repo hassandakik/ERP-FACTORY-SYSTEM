@@ -2,7 +2,7 @@
 import { db, sql } from "./reportShardSupport";
 import { toMoney } from "../../../lib/money";
 import type { DataQueryContext } from "../types";
-import { defaultOpeningSide } from "../../../services/accounting/accountClassification";
+import { defaultOpeningSide } from "../../../services/accounting/account/accountClassification";
 export { runPhase5ProfitByLocation, runPhase5CashFlowSummary } from "./financialStatementReportCases2Helpers";
 
 export async function runPhase5DailyReport({

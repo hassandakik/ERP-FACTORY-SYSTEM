@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { getSessionUserId } from "../lib/requestContext";
 import { screenFeedStoreKey } from "../screenFeedStore";
-import { isRemoteSupportEnabled, recordRemoteSupportMetric } from "../services/remoteSupportRuntime";
+import { isRemoteSupportEnabled, recordRemoteSupportMetric } from "../services/remote-support-runtime/remoteSupportRuntime";
 
 const FAST_MAX_FRAME_SIZE = 900_000;
 const LEGACY_MAX_FRAME_SIZE = 1_500_000;

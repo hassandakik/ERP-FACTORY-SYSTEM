@@ -72,7 +72,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   onClick={() => model.setShowRestoreDeletedDialog(true)}
                   data-testid="button-restore-deleted"
                 >
-                  <ArchiveRestore className="h-3.5 w-3.5 mr-1" />
+                  <ArchiveRestore className="h-3.5 w-3.5 me-1" />
                   {model.restoreDeletedMutation.isPending ? "Restoring…" : result.legacyMissingRecord ? "Recover Missing Bale" : baleInfo?.archivedRecord ? "Recover Deleted Record" : "Restore to Stock"}
                 </Button>
               )}
@@ -82,11 +82,11 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-9 rounded-lg border-amber-400/60 bg-amber-50/70 font-medium hover:bg-amber-100 dark:border-amber-500/50 dark:bg-amber-500/10 dark:hover:bg-amber-500/20"
+                  className="h-9 rounded-lg border-warning-soft-border bg-amber-50/70 font-medium hover:bg-warning-soft dark:bg-amber-500/10"
                   onClick={openSwap}
                   data-testid="button-swap-bale"
                 >
-                  <ArrowLeftRight className="h-3.5 w-3.5 mr-1 text-amber-500" />
+                  <ArrowLeftRight className="h-3.5 w-3.5 me-1 text-warning-soft-foreground" />
                   Swap Bale
                 </Button>
               )}
@@ -98,19 +98,19 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                   onClick={() => model.setShowReturnToStockDialog(true)}
                   data-testid="button-return-to-stock"
                 >
-                  <Undo2 className="h-3.5 w-3.5 mr-1 text-blue-500" />
+                  <Undo2 className="h-3.5 w-3.5 me-1 text-blue-500" />
                   Return to Stock
                 </Button>
               )}
               <Button
                 size="sm"
                 variant="outline"
-                className="h-9 rounded-lg border-slate-300 bg-white/70 font-medium dark:border-slate-500/50 dark:bg-slate-900/50"
+                className="h-9 rounded-lg border-border bg-white/70 font-medium dark:bg-slate-900/50"
                 disabled={!baleInfo || !!baleInfo.archivedRecord || baleInfo.status === "LOST"}
                 onClick={openProductChange}
                 data-testid="button-change-product"
               >
-                <Pencil className="h-3.5 w-3.5 mr-1" />
+                <Pencil className="h-3.5 w-3.5 me-1" />
                 Change Product
               </Button>
               <Button
@@ -121,7 +121,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
                 onClick={() => model.setShowDeleteDialog(true)}
                 data-testid="button-delete-bale-everywhere"
               >
-                <Trash2 className="h-3.5 w-3.5 mr-1" />
+                <Trash2 className="h-3.5 w-3.5 me-1" />
                 Delete Bale
               </Button>
             </div>

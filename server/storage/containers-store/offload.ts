@@ -1,4 +1,4 @@
-import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
 import { eq, and, isNull } from "drizzle-orm";

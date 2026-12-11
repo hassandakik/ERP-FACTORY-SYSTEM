@@ -24,6 +24,7 @@ import { Loader2, AlertTriangle, RotateCcw } from "lucide-react";
 import type { MergeLogEntry } from "../types";
 import { MergeHistoryTable } from "./MergeHistoryTable";
 import { RestoreMergedItemDialog } from "./RestoreMergedItemDialog";
+import { API } from "@/lib/api/endpoints";
 
 export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
   const { toast } = useToast();
@@ -59,8 +60,8 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       toast({ title: "Unmerge complete", description: data.message });
       setUnmergeTarget(null);
       queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     } catch (err) {
       toast({ title: "Unmerge failed", description: getErrorDetails(err).message, variant: "destructive" });
     } finally {
@@ -81,8 +82,8 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       toast({ title: "Item restored", description: data.message });
       setHistoricalRestoreTarget(null);
       queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs/historical"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
     } catch (err) {
       toast({ title: "Restore failed", description: getErrorDetails(err).message, variant: "destructive" });
     } finally {
@@ -141,7 +142,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
               <AlertDialogAction onClick={handleUnmerge} disabled={isUnmerging} data-testid="button-unmerge-confirm">
                 {isUnmerging ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
                     Unmerging…
                   </>
                 ) : (
@@ -209,7 +210,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
             <AlertDialogAction onClick={handleUnmerge} disabled={isUnmerging} data-testid="button-unmerge-confirm">
               {isUnmerging ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Unmerging…
                 </>
               ) : (
@@ -264,7 +265,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
             >
               {isHistoricalRestoring ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Restoring…
                 </>
               ) : (

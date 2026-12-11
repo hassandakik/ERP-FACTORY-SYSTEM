@@ -14,6 +14,8 @@
  */
 import { db, type BrowserOperationRecord, type BrowserOperationState } from "../db";
 import { offlineError } from "./offlineError";
+import { OFFLINE_POS_CASH_ENABLED } from "../featureFlags";
+import { isOfflinePosCashInput, OFFLINE_POS_SALE_KIND } from "@shared/offlinePosCashPolicy";
 import { validateOfflinePayload } from "./operationContract";
 import { supportedOfflineKind } from "./offlineCoverage";
 import {
@@ -97,6 +99,22 @@ export async function saveBrowserOperation(
   const input = vetInput(kind, rawInput);
   const write = supportedOfflineKind(kind)!;
   const hash = await inputHash(kind, input);
+  const stableSaleId =
+    OFFLINE_POS_CASH_ENABLED && kind === OFFLINE_POS_SALE_KIND
+      ? isOfflinePosCashInput(input)
+        ? String(input.clientSaleId)
+        : null
+      : undefined;
+  if (stableSaleId === null) throw offlineError("OFFLINE_UNSAFE_PAYLOAD");
+  if (stableSaleId) {
+    const previous = await db.browserOperations.get(stableSaleId);
+    if (previous) {
+      if (previous.companyId !== actor.companyId || previous.userId !== actor.userId || previous.inputHash !== hash) {
+        throw offlineError("OFFLINE_UNSAFE_PAYLOAD");
+      }
+      return { record: previous, duplicate: true };
+    }
+  }
   const recent = (await listBrowserOperations(actor, UNSYNCED_STATES)).find(
     (record) => record.kind === kind && record.inputHash === hash && now - record.createdAt < DUPLICATE_WINDOW_MS
   );
@@ -105,7 +123,7 @@ export async function saveBrowserOperation(
   const { deviceId, localRef, key } = await allocateLocalRef(actor);
   const sealed = await seal(key, input);
   const record: BrowserOperationRecord = {
-    id: crypto.randomUUID(),
+    id: stableSaleId ?? crypto.randomUUID(),
     companyId: actor.companyId,
     userId: actor.userId,
     deviceId,

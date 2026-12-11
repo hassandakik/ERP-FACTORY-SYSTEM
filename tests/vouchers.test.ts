@@ -8,7 +8,7 @@ import * as schema from "../shared/schema";
 const TEST_PREFIX = "vchtest";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 
 async function loginAsTestUser() {
   const loginRes = await agent.post("/api/auth/login").send({

@@ -15,7 +15,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 const TEST_PREFIX = "p3facrd";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let factoryCompanyId: number;
 let supplierId: number;
 let containerId: number;

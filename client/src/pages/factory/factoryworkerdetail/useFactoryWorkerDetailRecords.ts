@@ -4,6 +4,8 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { FactoryBale, FactoryWorkerAdvance, FactoryWorkerDocument } from "@shared/schema";
 import type { CashAccount } from "./types";
 import type { useFactoryWorkerDetailContext } from "./useFactoryWorkerDetailContext";
+import { API } from "@/lib/api/endpoints";
+import { apiGet } from "@/lib/api/request";
 
 export function useFactoryWorkerDetailRecords(
   { selectedCompany, workerId }: Pick<ReturnType<typeof useFactoryWorkerDetailContext>, "selectedCompany" | "workerId">,
@@ -12,18 +14,17 @@ export function useFactoryWorkerDetailRecords(
   baleQueryString: string
 ) {
   const { data: bales, isLoading: balesLoading } = useQuery<FactoryBale[]>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "bales", startDate, endDate),
-    queryFn: async () => {
-      const url = `/api/factory/workers/${workerId}/bales${baleQueryString ? `?${baleQueryString}` : ""}`;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch bales");
-      return res.json();
-    },
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "bales", startDate, endDate),
+    // The detail screen needs only the summary columns of each bale.
+    queryFn: () =>
+      apiGet<FactoryBale[]>(`/api/factory/workers/${workerId}/bales`, {
+        query: { ...Object.fromEntries(new URLSearchParams(baleQueryString)), profile: "worker-bales-summary" },
+      }),
     enabled: !!workerId && Boolean(selectedCompany?.id),
   });
 
   const { data: documents, isLoading: docsLoading } = useQuery<FactoryWorkerDocument[]>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "documents"),
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "documents"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/documents`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch documents");
@@ -33,7 +34,7 @@ export function useFactoryWorkerDetailRecords(
   });
 
   const { data: workerAdvances, isLoading: advancesLoading } = useQuery<FactoryWorkerAdvance[]>({
-    queryKey: companyQueryKey("/api/factory/workers", selectedCompany?.id, workerId, "advances"),
+    queryKey: companyQueryKey(API.factory.workers.path, selectedCompany?.id, workerId, "advances"),
     queryFn: async () => {
       const res = await fetch(`/api/factory/workers/${workerId}/advances`, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch advances");

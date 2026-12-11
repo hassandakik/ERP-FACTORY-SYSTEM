@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AuthMe } from "@shared/apiTypes";
+import { API } from "@/lib/api/endpoints";
 
 export interface LocationInventoryHeaderProps {
   posUser?: AuthMe;
@@ -113,7 +114,9 @@ export function useLocationInventoryHeaderState({
     } finally {
       sendLockRef.current = false;
       setSendMode(null);
-      await queryClient.invalidateQueries({ queryKey: ["/api/locations", selectedLocation.id, "whatsapp-deliveries"] });
+      await queryClient.invalidateQueries({
+        queryKey: [API.locations.list.path, selectedLocation.id, "whatsapp-deliveries"],
+      });
     }
   };
 
@@ -137,15 +140,15 @@ export function useLocationInventoryHeaderState({
       label: "Negative stock",
       value: negativeCount,
       icon: AlertCircle,
-      tone: "border-rose-200/80 bg-rose-50/80 text-rose-700 dark:border-rose-400/30 dark:bg-rose-500/10 dark:text-rose-100",
-      iconTone: "bg-rose-100 text-rose-700 dark:bg-rose-600/35 dark:text-rose-100",
+      tone: "border-rose-200/80 bg-rose-50/80 text-destructive-soft-foreground dark:border-rose-400/30 dark:bg-rose-500/10",
+      iconTone: "bg-destructive-soft text-destructive-soft-foreground",
     },
     {
       label: "WhatsApp linked",
       value: linkedGroupsCount,
       icon: Link2,
-      tone: "border-amber-200/80 bg-amber-50/80 text-amber-700 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-100",
-      iconTone: "bg-amber-100 text-amber-700 dark:bg-amber-600/30 dark:text-amber-100",
+      tone: "border-amber-200/80 bg-amber-50/80 text-warning-soft-foreground dark:border-amber-400/30 dark:bg-amber-500/10",
+      iconTone: "bg-warning-soft text-warning-soft-foreground",
     },
     {
       label: "Reports enabled",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocateLinkedBales, targetBonusIsValidDate, targetBonusValidRange } from "../server/services/factory/targetBonusReview";
+import { allocateLinkedBales, targetBonusIsValidDate, targetBonusValidRange } from "../server/services/factory/target-bonus-review/targetBonusReview";
 
 describe("Production Targets bonus review validation", () => {
   it("splits 14 linked bales as 7 + 7, and 15 as 8 + 7 with no fractions", () => {

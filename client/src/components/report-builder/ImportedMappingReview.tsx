@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import type { TemplateDefinition, TemplateWorksheet } from "@shared/reportBuilder/templateDefinition";
 import { importReviewReady, missingImportSamples } from "@shared/reportBuilder/importReview";
 import type { EditorCommand } from "./editorModel";
@@ -67,8 +68,7 @@ function SampleSourceInputs({ editing, width }: { editing: DraftEditing; width: 
       </label>
       <label>
         First original column number
-        <Input
-          type="number"
+        <NumericInput
           min={1}
           max={512}
           value={draft.sourceColumn}

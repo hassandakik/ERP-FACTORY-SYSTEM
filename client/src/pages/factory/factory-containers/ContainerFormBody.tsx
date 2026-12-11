@@ -79,7 +79,7 @@ export function ContainerFormBody({
     setOtherChargeLines((prev) => prev.map((l, i) => (i === idx ? { ...l, [field]: value } : l)));
 
   return (
-    <div className="max-h-[62vh] overflow-y-auto space-y-6 pr-1">
+    <div className="max-h-[62vh] overflow-y-auto space-y-6 pe-1 max-sm:max-h-none max-sm:overflow-visible">
       {/* ── Section 1: Basic ───────────────────────────────────────────── */}
       <div className="space-y-3">
         <div className="flex items-center gap-2">
@@ -205,7 +205,7 @@ export function ContainerFormBody({
           </div>
         )}
         {brokerMismatch && (
-          <div className="rounded-md border border-yellow-400/60 bg-yellow-50 dark:bg-yellow-950/30 px-3 py-2 text-sm text-yellow-800 dark:text-yellow-300 flex items-start gap-2">
+          <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground flex items-start gap-2">
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>
               This supplier belongs to{" "}

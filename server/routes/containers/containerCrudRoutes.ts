@@ -1,3 +1,4 @@
+import { activeLinkedReceipt } from "../../services/intercompany/activeLinkedReceipt";
 import { linkedReceiptEffectiveSql } from "../../services/intercompany/linkedReceiptEffectiveSql";
 import { linkedReceiptEffectiveDate, linkedReceiptEffectiveSuspended, linkedReceiptEffectiveVersion } from "../../services/intercompany/linkedReceiptEffectiveFields";
 import { parseId } from "../../lib/parseId";
@@ -6,7 +7,7 @@ import type { Express } from "express";
 import { db } from "../../db";
 import { storage } from "../../storage";
 import { requireAuth, requireRole, requireNonPOS } from "../../auth";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import {
   stockItems,
   containers,
@@ -17,10 +18,11 @@ import {
   stockCategories,
   intercompanyTrades,
   intercompanyDestinationReceipts,
-  intercompanyImportBatchContainers,intercompanyImportBatches,
+  intercompanyImportBatchContainers,intercompanyImportBatches, intercompanyAuditEvents,
 } from "@shared/schema";
 import { companyScopedSuppliers } from "@shared/schema/supplierCompanyScope";
 import { eq, and, or, sql } from "drizzle-orm";
+import { testCutoverTarget } from "../../services/intercompany/propertiesTestCutoverAuthority";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 import { containerDetailVisibilityCondition } from "../../lib/containerDetailVisibilityCondition";
 import { registerContainerListCreateRoutes } from "./registerContainerListCreateRoutes";
@@ -58,7 +60,8 @@ export function registerContainerCrudRoutes(app: Express) {
           ON r.trade_id=t.id AND r.destination_company_id=t.destination_company_id
         CROSS JOIN LATERAL (${sql.raw(linkedReceiptEffectiveSql)}) effective
         WHERE effective.state='active' AND t.physical_container_id=${containers.id} AND t.source_company_id=${containers.companyId}
-          AND (t.source_company_id=${companyId} OR t.destination_company_id=${companyId}) AND t.state='active')`:undefined;
+          AND (t.source_company_id=${companyId} OR t.destination_company_id=${companyId}) AND t.state='active'
+          AND NOT EXISTS (SELECT 1 FROM intercompany_audit_events rev WHERE rev.event_type='intercompany-linked-receipt-reversed' AND rev.event_key='ic-linked-receipt-reversed:'||r.id))`:undefined;
 
       const rows = await db
         .select({
@@ -95,7 +98,10 @@ export function registerContainerCrudRoutes(app: Express) {
   });
 
   // Get container details with POs, line items, and charges
-  app.get("/api/containers/:id", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/containers/:id", requireAuth, requireNonPOS, async (req, res, next) => {
+    // The all-containers Excel export is registered later (containerDocumentsRoutes);
+    // without this it answered 400 "Invalid id" here and could never be reached.
+    if (req.params.id === "export-all") return next();
     try {
       const containerId = parseId(req.params.id);
       if (containerId === null) return res.status(400).json({ message: "Invalid id" });
@@ -116,7 +122,7 @@ export function registerContainerCrudRoutes(app: Express) {
       }
 
       const linked = hasTradeTable
-        ? await db.select({id:intercompanyTrades.id,version:intercompanyTrades.version,
+        ? await db.select({id:intercompanyTrades.id,version:intercompanyTrades.version,relationshipId:intercompanyTrades.relationshipId,
             sourceCompanyId:intercompanyTrades.sourceCompanyId,destinationCompanyId:intercompanyTrades.destinationCompanyId,
             destinationPoId:intercompanyTrades.destinationPoId})
           .from(intercompanyTrades).where(and(eq(intercompanyTrades.physicalContainerId,containerId),
@@ -141,9 +147,19 @@ export function registerContainerCrudRoutes(app: Express) {
         .innerJoin(intercompanyTrades, and(eq(intercompanyTrades.id,intercompanyDestinationReceipts.tradeId),
           eq(intercompanyTrades.destinationCompanyId,intercompanyDestinationReceipts.destinationCompanyId),
           eq(intercompanyTrades.relationshipId,intercompanyDestinationReceipts.relationshipId)))
-        .where(and(eq(intercompanyDestinationReceipts.tradeId,trade.id),eq(intercompanyDestinationReceipts.destinationCompanyId,trade.destinationCompanyId))).limit(1))[0]:undefined;
+        .where(and(eq(intercompanyDestinationReceipts.tradeId,trade.id),eq(intercompanyDestinationReceipts.destinationCompanyId,trade.destinationCompanyId),activeLinkedReceipt()))
+        .orderBy(sql`${intercompanyDestinationReceipts.id} DESC`).limit(1))[0]:undefined;
+      const receiptAudit=trade&&receipt&&destinationView?(await db.select({payload:intercompanyAuditEvents.payload}).from(intercompanyAuditEvents)
+        .where(and(eq(intercompanyAuditEvents.eventKey,"ic-destination-stock-received:"+receipt.id),
+          eq(intercompanyAuditEvents.eventType,"intercompany-destination-stock-received"),
+          eq(intercompanyAuditEvents.relationshipId,trade.relationshipId),eq(intercompanyAuditEvents.sourceCompanyId,trade.sourceCompanyId))).limit(1))[0]:undefined;
+      const localCharges=(receiptAudit?.payload as {localCharges?:unknown}|undefined)?.localCharges;
+      const sold=trade&&receipt?(await db.select({id:intercompanyAuditEvents.id}).from(intercompanyAuditEvents).where(and(
+        eq(intercompanyAuditEvents.eventKey,"ic-linked-container-sold:"+trade.id),eq(intercompanyAuditEvents.eventType,"intercompany-linked-container-sold"),
+        eq(intercompanyAuditEvents.relationshipId,trade.relationshipId),eq(intercompanyAuditEvents.sourceCompanyId,trade.sourceCompanyId),
+        sql`${intercompanyAuditEvents.payload}->>'receiptId'=${String(receipt.id)}`)).limit(1)).length===1:false;
       const visibleContainer={...container,...(destinationView?{supplierId:pos[0].supplierId}:{}),
-        ...(receipt && !receipt.suspended?{status:"OFFLOADED",offloadDate:receipt.postingDate}:{})};
+        ...(receipt && !receipt.suspended?{status:sold?"SOLD":"OFFLOADED",offloadDate:receipt.postingDate}:{})};
       const charges = await storage.getChargesByContainer(containerId);
 
       // Get line items for all POs
@@ -170,7 +186,11 @@ export function registerContainerCrudRoutes(app: Express) {
         pos: posWithItems,
         charges,
         offloadId,
-        ...(trade?{linkedTrade:{...trade,originKind:origin,received:receipt?{id:receipt.id,postingDate:receipt.postingDate,suspended:receipt.suspended,lifecycleVersion:receipt.lifecycleVersion,locationId:receipt.locationId,landedCost:receipt.landedCost,...(destinationView?{localChargeTotal:receipt.localChargeTotal,localChargeVoucherId:receipt.localChargeVoucherId}:{})}:null,destinationView}}:{}),
+        ...(trade?{linkedTrade:{...trade,originKind:origin,
+          // Sale and exact correction apply to an active (not suspended) unsold historical receipt.
+          ...(destinationView&&receipt&&!receipt.suspended&&!sold&&origin==="historical-po"&&testCutoverTarget()?{saleAvailable:true,correctionAvailable:true}:{}),
+          received:receipt?{id:receipt.id,postingDate:receipt.postingDate,suspended:receipt.suspended,lifecycleVersion:receipt.lifecycleVersion,locationId:receipt.locationId,landedCost:receipt.landedCost,
+            ...(destinationView?{localChargeTotal:receipt.localChargeTotal,localChargeVoucherId:receipt.localChargeVoucherId,localCharges:Array.isArray(localCharges)?localCharges:undefined}:{})}:null,destinationView}}:{}),
       });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

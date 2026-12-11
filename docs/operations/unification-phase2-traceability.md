@@ -13,7 +13,7 @@ Status: **In progress, not certified.** This document records direct source find
 | ERP container offload | `server/services/containers/offload-lifecycle/execute.ts` | Keep offload, charge posting, valuation and transactional callback together. Never make a parallel new posting engine. |
 | Factory raw-stock container receipts | `server/routes/factory/raw-stock/rawStockOffloadRoutesTx.ts` | First receipt may post financial entries. A continuation changes physical stock without repeating financial charges and retains its first locked rate. |
 | Factory trip dispatch | PR #3338 and `shared/schema/factory/dispatch-financials.ts` | Reconcile the unified PR before changing dispatch; preserve trip finalized vouchers, snapshot and invoice linkage. |
-| Stock adjustment reconciliation | `server/services/accounting/convergenceReconciliation.ts` | Preserve adjustment history and source evidence; report discrepancies instead of silently repairing historical vouchers. |
+| Stock adjustment reconciliation | `server/services/accounting/convergence/convergenceReconciliation.ts` | Preserve adjustment history and source evidence; report discrepancies instead of silently repairing historical vouchers. |
 
 ## Implemented on this branch
 

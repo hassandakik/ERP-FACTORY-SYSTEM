@@ -3,8 +3,8 @@ import { db } from "../../db";
 import { companies } from "@shared/schema";
 import { accountSearchSchema, type AccountPickerCompany } from "@shared/reportBuilder/accountGroups";
 import { parseCommand } from "./templateAccess";
-import { accountPickerContext, requireBrowse, type AccountPickerGrant } from "./accountPickerAccess";
-import { readPickerAccounts } from "./accountPickerCatalog";
+import { accountPickerContext, requireBrowse, type AccountPickerGrant } from "./shared/accountPickerAccess";
+import { readPickerAccounts } from "./shared/accountPickerCatalog";
 
 /** Company choices are restricted to trusted tenant scope and permission grant.
  * No app-mode whitelist: source-specific grants determine actual availability.

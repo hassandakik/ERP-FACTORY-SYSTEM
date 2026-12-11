@@ -24,11 +24,13 @@ export interface ActiveJournalEdit {
   built: ReturnType<typeof buildManualJournalPostingRequest>;
   counterpart: Awaited<ReturnType<typeof findIntercompanyCounterpart>>;
   actor: { userId: string | null | undefined; username: string | null | undefined };
+  /** The version the editor loaded (voucherEditVersion.ts); omitted by replays. */
+  versionCheck?: { expectedVersion: string | undefined; route: string };
 }
 
 export async function updateActiveJournalTx(
   tx: DbTransaction,
-  { companyId, voucherId, built, counterpart, actor }: ActiveJournalEdit
+  { companyId, voucherId, built, counterpart, actor, versionCheck }: ActiveJournalEdit
 ) {
   await tx.execute(sql`
   SELECT id FROM vouchers
@@ -53,6 +55,7 @@ export async function updateActiveJournalTx(
     companyId,
     newVoucherDate: built.request.voucher.voucherDate,
     newEffectiveDate: built.request.voucher.effectiveDate ?? null,
+    versionCheck,
   });
 
   const oldEntries = await tx.select().from(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));

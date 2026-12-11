@@ -13,8 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, Upload, Check, X, FileSpreadsheet, FileDown } from "lucide-react";
-import { utils, writeFile, readFile } from "@/lib/excelHelper";
 import type { BulkMergePairRow, BulkMergeResult } from "../types";
+import { API } from "@/lib/api/endpoints";
 
 export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const { toast } = useToast();
@@ -26,6 +26,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   const [isRunning, setIsRunning] = useState(false);
 
   async function downloadTemplate() {
+    const { utils, writeFile } = await import("@/lib/excelHelper");
     const wb = utils.book_new();
     const ws = utils.aoa_to_sheet([
       ["old_code", "keep_code"],
@@ -37,6 +38,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
   }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const { readFile, utils } = await import("@/lib/excelHelper");
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
@@ -71,8 +73,8 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Bulk merge failed");
       setResults(data.results ?? []);
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stock-items/light"] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.list.path] });
+      queryClient.invalidateQueries({ queryKey: [API.stockItems.light.path] });
       const succeeded = (data.results as BulkMergeResult[]).filter((r) => r.status === "success").length;
       toast({ title: `Bulk merge done — ${succeeded} of ${data.results.length} merged` });
     } catch (err) {
@@ -98,7 +100,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={downloadTemplate} data-testid="button-bulk-merge-template">
-          <FileDown className="h-4 w-4 mr-2" />
+          <FileDown className="h-4 w-4 me-2" />
           Download Template
         </Button>
         <Button
@@ -107,7 +109,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           onClick={() => fileInputRef.current?.click()}
           data-testid="button-bulk-merge-upload"
         >
-          <Upload className="h-4 w-4 mr-2" />
+          <Upload className="h-4 w-4 me-2" />
           Upload Excel File
         </Button>
         <input
@@ -163,7 +165,7 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={handleRun} disabled={isRunning} data-testid="button-bulk-merge-run">
-              {isRunning && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {isRunning && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
               {isRunning ? "Merging…" : `Merge ${parsedRows.length} pair${parsedRows.length !== 1 ? "s" : ""}`}
             </Button>
             <Button variant="outline" onClick={reset} disabled={isRunning} data-testid="button-bulk-merge-reset">
@@ -177,13 +179,13 @@ export function BulkMergeStockItemsCard({ embedded }: { embedded?: boolean }) {
         <div className="space-y-3">
           <div className="flex flex-wrap gap-3 text-sm">
             <span className="flex items-center gap-1.5">
-              <Check className="h-4 w-4 text-green-600" />
+              <Check className="h-4 w-4 text-success-soft-foreground" />
               <span>
                 <strong>{succeeded}</strong> merged
               </span>
             </span>
             <span className="flex items-center gap-1.5">
-              <X className="h-4 w-4 text-yellow-600" />
+              <X className="h-4 w-4 text-warning-soft-foreground" />
               <span>
                 <strong>{skipped}</strong> skipped
               </span>

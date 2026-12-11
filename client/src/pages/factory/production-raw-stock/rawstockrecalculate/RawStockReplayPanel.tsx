@@ -45,7 +45,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <ShieldCheck className="h-4 w-4 text-success-soft-foreground" />
               Confirm Historical Cost Replay
             </DialogTitle>
             <DialogDescription className="text-xs space-y-2 pt-1">
@@ -62,7 +62,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                     <span> (including {m.preparedReplayToken.scope.finalizedBales} finalized bale(s))</span>
                   )}
                   {m.preparedReplayToken.scope.blockedBatches > 0 && (
-                    <span className="text-amber-600">
+                    <span className="text-warning-soft-foreground">
                       {" "}
                       — {m.preparedReplayToken.scope.blockedBatches} batch(es) blocked from correction
                     </span>
@@ -165,7 +165,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
+              <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
               Confirm: Recompute Supplier Rates
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -175,7 +175,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
               moment of each offload.
               <br />
               <br />
-              <span className="text-amber-700 dark:text-amber-400 font-medium">
+              <span className="text-warning-soft-foreground font-medium">
                 If you accidentally clicked this, close the dialog and use "History &amp; Rates → Restore from Audit
                 Log" instead.
               </span>
@@ -194,9 +194,9 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Supplier</TableHead>
-                        <TableHead className="text-right">Current rate</TableHead>
-                        <TableHead className="text-right">→ New rate</TableHead>
-                        <TableHead className="text-right">Δ</TableHead>
+                        <TableHead className="text-end">Current rate</TableHead>
+                        <TableHead className="text-end">→ New rate</TableHead>
+                        <TableHead className="text-end">Δ</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -207,10 +207,10 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
                           return (
                             <TableRow key={r.supplierId}>
                               <TableCell className="text-sm font-medium">{r.supplierName}</TableCell>
-                              <TableCell className="text-right font-mono text-xs">${r.oldRate.toFixed(6)}</TableCell>
-                              <TableCell className="text-right font-mono text-xs">${r.newRate.toFixed(6)}</TableCell>
+                              <TableCell className="text-end font-mono text-xs">${r.oldRate.toFixed(6)}</TableCell>
+                              <TableCell className="text-end font-mono text-xs">${r.newRate.toFixed(6)}</TableCell>
                               <TableCell
-                                className={`text-right font-mono text-xs ${delta > 0 ? "text-red-500" : "text-emerald-500"}`}
+                                className={`text-end font-mono text-xs ${delta > 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
                               >
                                 {delta > 0 ? "+" : ""}
                                 {delta.toFixed(6)}
@@ -233,7 +233,7 @@ export function RawStockReplayPanel({ rawStock }: RawStockReplayPanelProps) {
 
               {/* DEFECT 13 FIX: Apply button removed — deprecated, use Historical Replay. */}
               <div className="flex justify-end gap-2 pt-2">
-                <p className="text-xs text-amber-700 dark:text-amber-400 mr-auto mt-1 font-medium">
+                <p className="text-xs text-warning-soft-foreground me-auto mt-1 font-medium">
                   Applying is deprecated — use <strong>Historical Cost Replay</strong> instead.
                 </p>
                 <Button

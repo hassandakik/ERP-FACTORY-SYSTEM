@@ -27,19 +27,24 @@ function respond(
     statusCode = 200,
     body = {},
     headers = {},
+    session = { currentCompanyId: 42 },
+    onRequest,
   }: {
     method: string;
     url: string;
     statusCode?: number;
     body?: unknown;
     headers?: Record<string, string>;
+    session?: Record<string, unknown> | undefined;
+    onRequest?: (session: Record<string, unknown> | undefined) => void;
   }
 ) {
-  const req = { method, originalUrl: url, url, body, headers, session: { currentCompanyId: 42 } } as unknown as Request;
+  const req = { method, originalUrl: url, url, body, headers, session } as unknown as Request;
   const res = Object.assign(new EventEmitter(), { statusCode }) as unknown as Response;
   const next = vi.fn();
   middleware(req, res, next);
   expect(next).toHaveBeenCalledOnce();
+  onRequest?.(session);
   (res as unknown as EventEmitter).emit("finish");
 }
 
@@ -73,5 +78,51 @@ describe("registerWriteInvalidationSignal", () => {
     respond(middleware, { method: "POST", url: "/api/stock-transfers", headers });
 
     expect(broadcast.mock.calls.map(([, options]) => options.excludeRealtimeClientId)).toEqual(["tab-1", null]);
+  });
+
+  it("sends a company-less write such as a company switch only to the user's own sockets", () => {
+    const middleware = mountedMiddleware();
+    respond(middleware, {
+      method: "POST",
+      url: "/api/auth/set-company",
+      session: {},
+      onRequest: (session) => Object.assign(session ?? {}, { userId: 7 }),
+    });
+
+    expect(broadcast).toHaveBeenCalledOnce();
+    const [, options] = broadcast.mock.calls[0];
+    expect(options).toEqual({ userIds: ["7"], excludeRealtimeClientId: null });
+    expect(options).not.toHaveProperty("companyId");
+  });
+
+  it("uses the company the write selected when the session has one by the end", () => {
+    const middleware = mountedMiddleware();
+    respond(middleware, {
+      method: "POST",
+      url: "/api/auth/set-company",
+      session: {},
+      onRequest: (session) => Object.assign(session ?? {}, { userId: 7, currentCompanyId: 5 }),
+    });
+
+    expect(broadcast.mock.calls[0][1]).toEqual({ companyId: 5, excludeRealtimeClientId: null });
+  });
+
+  it("never broadcasts a write that has neither a company nor a user", () => {
+    const middleware = mountedMiddleware();
+    respond(middleware, { method: "POST", url: "/api/auth/set-company", session: {} });
+
+    expect(broadcast).not.toHaveBeenCalled();
+  });
+
+  it("does not broadcast a login, which changes no data another session shows", () => {
+    const middleware = mountedMiddleware();
+    respond(middleware, {
+      method: "POST",
+      url: "/api/auth/login",
+      session: {},
+      onRequest: (session) => Object.assign(session ?? {}, { userId: 7, currentCompanyId: 5 }),
+    });
+
+    expect(broadcast).not.toHaveBeenCalled();
   });
 });

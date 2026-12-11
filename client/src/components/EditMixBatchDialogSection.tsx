@@ -2,7 +2,7 @@
 import { formatNumber } from "@/lib/formatNumber";
 import { Layers, Package, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -42,7 +42,7 @@ export function EditMixBatchDialogSection({
       {historicalSourcesLocked && (
         <p
           role="status"
-          className="text-xs text-amber-600 dark:text-amber-400"
+          className="text-xs text-warning-soft-foreground"
           data-testid="mix-batch-completed-source-lock"
         >
           Completed batch: source quantities are review-only until historical output and accounting reconciliation
@@ -62,7 +62,7 @@ export function EditMixBatchDialogSection({
           disabled={historicalSourcesLocked}
           data-testid="button-source-type-supplier"
         >
-          <Package className="h-3 w-3 mr-1" /> Supplier Stock
+          <Package className="h-3 w-3 me-1" /> Supplier Stock
         </Button>
         <Button
           type="button"
@@ -76,11 +76,11 @@ export function EditMixBatchDialogSection({
           disabled={historicalSourcesLocked}
           data-testid="button-source-type-batch"
         >
-          <Layers className="h-3 w-3 mr-1" /> Existing Batch
+          <Layers className="h-3 w-3 me-1" /> Existing Batch
         </Button>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-3">
         {addSourceType === "supplier" ? (
           <Select value={selectedSourceId} disabled={historicalSourcesLocked} onValueChange={handleSourceIdChange}>
             <SelectTrigger data-testid="select-supplier-source">
@@ -125,8 +125,7 @@ export function EditMixBatchDialogSection({
           </Select>
         )}
 
-        <Input
-          type="number"
+        <NumericInput
           placeholder="Weight (kg)"
           value={weightInput}
           onChange={(e) => setWeightInput(e.target.value)}
@@ -141,7 +140,7 @@ export function EditMixBatchDialogSection({
           disabled={historicalSourcesLocked || !selectedSourceId || !weightInput || selectedSourceId === "__none__"}
           data-testid="button-add-source"
         >
-          <Plus className="h-4 w-4 mr-2" /> Add
+          <Plus className="h-4 w-4 me-2" /> Add
         </Button>
       </div>
     </div>

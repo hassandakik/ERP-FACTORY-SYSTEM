@@ -12,8 +12,8 @@
  */
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import WipersReEntry from "@/pages/factory/WipersReEntry";
-import { useWipersReEntryState } from "@/pages/factory/useWipersReEntryState";
+import WipersReEntry from "@/pages/factory/wipersreentry/WipersReEntry";
+import { useWipersReEntryState } from "@/pages/factory/wipersreentry/useWipersReEntryState";
 import type { FactoryBaleProduct } from "@shared/schema";
 import {
   COMPANY_A,

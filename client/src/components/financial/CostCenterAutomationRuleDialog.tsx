@@ -197,7 +197,7 @@ export function CostCenterAutomationRuleDialog({
                 variant="outline"
                 onClick={() => setForm((p) => ({ ...p, splits: [...p.splits, { costCenterId: "", percent: "" }] }))}
               >
-                <Plus className="h-4 w-4 mr-1" /> Add Split
+                <Plus className="h-4 w-4 me-1" /> Add Split
               </Button>
               <span className={"text-sm " + (percentTotal.gt(100) ? "text-destructive" : "text-muted-foreground")}>
                 Allocated {percentTotal.toFixed(4)}% · Unallocated{" "}

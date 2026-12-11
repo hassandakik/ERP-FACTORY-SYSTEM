@@ -7,6 +7,7 @@ import { containerSales, containers, customers } from "@shared/schema";
 import { parsePositiveInt } from "../../lib/listPagination";
 import { enrichContainerListOffloadingCost } from "../../services/containers/enrichContainerListOffloadingCost";
 import { projectLinkedContainerList } from "../../services/containers/projectLinkedContainerList";
+import { linkedDestinationSaleExists, linkedSaleSupplier } from "../../services/containers/linkedContainerSaleRead";
 import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
 
 const DEFAULT_PAGE_SIZE = 250;
@@ -81,7 +82,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
             sql`EXISTS (SELECT 1 FROM intercompany_trades trade WHERE trade.physical_container_id = "containers"."id" AND trade.source_company_id = "containers"."company_id" AND trade.destination_company_id = ${companyId} AND trade.state = 'active')`
           )
         : eq(containers.companyId, companyId);
-      const condition = and(ownOrLinked, ne(containers.status, "SOLD"));
+      const condition = and(ownOrLinked, ne(containers.status, "SOLD"), hasTradeTable ? sql`NOT (${linkedDestinationSaleExists(companyId)})` : undefined);
       const [countRows, items] = await Promise.all([
         db
           .select({ total: sql<number>`count(*)::int` })
@@ -118,7 +119,9 @@ export function registerContainerListPaginationRoutes(app: Express): void {
       const companyId = req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const { page, limit, offset } = parsePagination(req);
-      const condition = and(eq(containers.companyId, companyId), eq(containers.status, "SOLD"));
+      const hasTradeTable = await hasIntercompanyTradesTable();
+      const ownSold = and(eq(containers.companyId, companyId), eq(containers.status, "SOLD"));
+      const condition = hasTradeTable ? or(ownSold, linkedDestinationSaleExists(companyId)) : ownSold;
       const [countRows, items] = await Promise.all([
         db
           .select({ total: sql<number>`count(*)::int` })
@@ -128,8 +131,8 @@ export function registerContainerListPaginationRoutes(app: Express): void {
           .select({
             containerId: containers.id,
             containerNumber: containers.containerNumber,
-            supplierId: containers.supplierId,
-            status: containers.status,
+            supplierId: hasTradeTable ? linkedSaleSupplier(companyId) : containers.supplierId,
+            status: sql<string>`'SOLD'`,
             importDate: containers.importDate,
             itemsTotal: containers.itemsTotal,
             chargesTotal: containers.chargesTotal,
@@ -145,7 +148,7 @@ export function registerContainerListPaginationRoutes(app: Express): void {
             notes: containerSales.notes,
           })
           .from(containers)
-          .innerJoin(containerSales, eq(containers.id, containerSales.containerId))
+          .innerJoin(containerSales, and(eq(containers.id, containerSales.containerId),eq(containerSales.companyId,companyId)))
           .innerJoin(customers, eq(containerSales.customerId, customers.id))
           .where(condition)
           .orderBy(desc(containerSales.saleDate), desc(containerSales.id))

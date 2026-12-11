@@ -24,7 +24,6 @@ import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { WorkflowDialog } from "@/components/ui/workflow-dialog";
 
 /**
  * Phase 4 contract for forms and dialogs, checked on rendered output. `useErpPhoneLayout` falls
@@ -145,17 +144,6 @@ describe("Mobile responsiveness Phase 4 forms and dialogs", () => {
     expect(dialog().className).toContain("-translate-x-1/2");
     expect(dialog().className).toContain("zoom-in-95");
     expect(screen.getByTestId("footer").className).not.toContain("sticky");
-  });
-
-  it("renders workflow dialogs with a scrolling body", () => {
-    render(
-      <WorkflowDialog open onOpenChange={() => {}} title="Post voucher" description="Review before posting">
-        <p>body</p>
-      </WorkflowDialog>
-    );
-
-    expect(screen.getByText("body").closest("[data-dialog-body]")).not.toBeNull();
-    expect(screen.getByRole("dialog").className).toContain("var(--app-viewport-height)");
   });
 
   it("makes confirmation dialogs phone safe", () => {

@@ -7,6 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { type Company, type LedgerAccount } from "@shared/schema";
 import type { SettingsIntercompanyPosConfig } from "./settingsTypes";
 import { useCompany } from "@/contexts/CompanyContext";
+import { API } from "@/lib/api/endpoints";
 
 export function useIntercompanyPosTabState() {
   const { toast } = useToast();
@@ -19,12 +20,12 @@ export function useIntercompanyPosTabState() {
 
   // All companies (for dest company dropdown)
   const { data: allCompanies = [] } = useQuery<Company[]>({
-    queryKey: ["/api/companies"],
+    queryKey: [API.companies.list.path],
   });
 
   // Current company accounts (source interco account)
   const { data: srcAccounts = [] } = useQuery<LedgerAccount[]>({
-    queryKey: ["/api/ledger-accounts", selectedCompany?.id],
+    queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id],
   });
 
   const [destCompanyId, setDestCompanyId] = useState<string>("");

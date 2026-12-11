@@ -10,6 +10,7 @@ import { selectAccountsArray, type AccountsAllPayload } from "@/lib/accountsAllP
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { transactionsIncludingCustomerMemo } from "./agentStatementMath";
 import type { Account, Transaction } from "./agentStatementMath";
+import { API } from "@/lib/api/endpoints";
 
 /** The toast callable shape used by the mutation callbacks. */
 type ToastFn = (props: { title?: string; description?: string; variant?: "default" | "destructive" }) => void;
@@ -34,7 +35,7 @@ export function useAgentLedger(
   const isFactory = useAppMode() === "factory";
   // Agent Ledger is a posted-transaction statement. Use book USD rather than
   // the current-rate FX display, which cannot reconcile with journal rows.
-  const accountsUrl = isFactory ? "/api/factory/agents/accounts" : "/api/accounts/all";
+  const accountsUrl = isFactory ? "/api/factory/agents/accounts" : API.accounts.all.path;
   const accountsQueryUrl = isFactory ? accountsUrl : `${accountsUrl}?balanceBasis=book`;
   const pinnedUrl = isFactory ? "/api/factory/agents/pinned" : "/api/agent-accounts";
   const statementPrefix = isFactory ? "/api/factory/agents" : "/api/accounts";

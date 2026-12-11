@@ -11,6 +11,7 @@ import {
 import type { Voucher, DaybookRow } from "./types";
 import { collectCompleteDaybookRows } from "@/lib/completeErpDaybookRows";
 import { apiRequest } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
 
 interface DaybookFilterState {
   voucherType: string;
@@ -90,7 +91,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       options.headerFilters,
     ]
   );
-  const endpoint = "/api/daybook";
+  const endpoint = API.daybook.root.path;
   const queryUrl = useMemo(() => canonicalApiUrl(endpoint, queryParams), [endpoint, queryParams]);
 
   const query = useQuery<PaginatedVoucherResponse | Voucher[]>({
@@ -163,7 +164,7 @@ export function usePaginatedDaybookVouchers(options: UsePaginatedDaybookVouchers
       }
       throw new Error("Too many matching vouchers to export at once; narrow the date range");
     }
-    const exportUrl = canonicalApiUrl("/api/vouchers", {
+    const exportUrl = canonicalApiUrl(API.vouchers.root.path, {
       ...queryParams,
       headerFilters: undefined,
       hideHistoricalOtw: undefined,

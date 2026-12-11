@@ -6,7 +6,7 @@
 import React from "react";
 import { screen, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
-import Daybook from "@/pages/Daybook";
+import Daybook from "@/pages/daybook/Daybook";
 import { ADMIN, daybookApi, entry, ledgerBalances, page, voucher } from "./daybookFixtures";
 
 async function openDetails(v: ReturnType<typeof voucher>, entries: unknown[], balances: Record<number, string> = {}) {

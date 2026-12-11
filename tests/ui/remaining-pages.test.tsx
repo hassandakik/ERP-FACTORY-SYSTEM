@@ -38,19 +38,19 @@ interface PageCase {
 }
 
 const PAGES: PageCase[] = [
-  { name: "AccountTransfer", load: () => import("@/pages/AccountTransfer"), landmark: "combobox-from-account" },
+  { name: "AccountTransfer", load: () => import("@/pages/account-transfer/AccountTransfer"), landmark: "combobox-from-account" },
   {
     name: "AccountingCreate",
-    load: () => import("@/pages/AccountingCreate"),
+    load: () => import("@/pages/accountingcreate/AccountingCreate"),
     landmark: "select-entity-mobile",
     // Create forms derive the active company (#2465); no seeded rows are listed.
     sweep: true,
   },
-  { name: "Accounts", load: () => import("@/pages/Accounts"), landmark: "button-account-groups", sweep: true },
-  { name: "AnalyticsLegacy", load: () => import("@/pages/AnalyticsLegacy"), landmark: "select-analytics-section" },
+  { name: "Accounts", load: () => import("@/pages/accounts/Accounts"), landmark: "button-account-groups", sweep: true },
+  { name: "AnalyticsLegacy", load: () => import("@/pages/analytics/AnalyticsLegacy"), landmark: "select-analytics-section" },
   {
     name: "BarcodeLookup",
-    load: () => import("@/pages/BarcodeLookup"),
+    load: () => import("@/pages/barcodelookup/BarcodeLookup"),
     landmark: "button-toggle-search-mode",
     sweep: true,
   },
@@ -60,10 +60,10 @@ const PAGES: PageCase[] = [
     landmark: "period-filter-closing-stock",
     sweep: true,
   },
-  { name: "Containers", load: () => import("@/pages/Containers"), landmark: "button-export-dropdown", sweep: true },
+  { name: "Containers", load: () => import("@/pages/containers-page/Containers"), landmark: "button-export-dropdown", sweep: true },
   {
     name: "ContainersPage",
-    load: () => import("@/pages/ContainersPage"),
+    load: () => import("@/pages/containers-page/ContainersPage"),
     landmark: "button-export-dropdown",
     sweep: true,
   },
@@ -73,7 +73,7 @@ const PAGES: PageCase[] = [
     landmark: "page-convergence-reconciliation",
     sweep: true,
   },
-  { name: "GITMockup", load: () => import("@/pages/GITMockup"), landmark: "tab-git-detail" },
+  { name: "GITMockup", load: () => import("@/pages/git-mockup/GITMockup"), landmark: "tab-git-detail" },
   {
     name: "InventoryHub",
     load: () => import("@/pages/InventoryHub"),
@@ -88,19 +88,19 @@ const PAGES: PageCase[] = [
     showsRows: true,
     sweep: true,
   },
-  { name: "OffloadItemSearch", load: () => import("@/pages/OffloadItemSearch"), landmark: "input-item-search" },
-  { name: "SalesReport", load: () => import("@/pages/SalesReport"), landmark: "button-export-dropdown", sweep: true },
+  { name: "OffloadItemSearch", load: () => import("@/pages/stock-hub/OffloadItemSearch"), landmark: "input-item-search" },
+  { name: "SalesReport", load: () => import("@/pages/sales-report/SalesReport"), landmark: "button-export-dropdown", sweep: true },
   {
     name: "SalesReportLegacy",
-    load: () => import("@/pages/SalesReportLegacy"),
+    load: () => import("@/pages/sales-report/SalesReportLegacy"),
     landmark: "button-export-dropdown",
     sweep: true,
   },
-  { name: "SalesToolsHub", load: () => import("@/pages/SalesToolsHub"), landmark: "tab-transfers", sweep: true },
-  { name: "Settings", load: () => import("@/pages/Settings"), landmark: "button-add-user", sweep: true },
+  { name: "SalesToolsHub", load: () => import("@/pages/sales-tools-hub/SalesToolsHub"), landmark: "tab-transfers", sweep: true },
+  { name: "Settings", load: () => import("@/pages/settings/Settings"), landmark: "button-add-user", sweep: true },
   {
     name: "SmartStockTransferOrderPage",
-    load: () => import("@/pages/SmartStockTransferOrderPage"),
+    load: () => import("@/pages/stock-transfer-order/SmartStockTransferOrderPage"),
     landmark: "select-destination",
     sweep: true,
   },
@@ -113,21 +113,21 @@ const PAGES: PageCase[] = [
   },
   {
     name: "StockInSalesReport",
-    load: () => import("@/pages/StockInSalesReport"),
+    load: () => import("@/pages/stock-in-sales-report/StockInSalesReport"),
     landmark: "button-back-stock-in-sales",
     sweep: true,
   },
-  { name: "StockItemHistory", load: () => import("@/pages/StockItemHistory"), landmark: "period-filter", sweep: true },
+  { name: "StockItemHistory", load: () => import("@/pages/stock-item-history/StockItemHistory"), landmark: "period-filter", sweep: true },
   { name: "StockQuery", load: () => import("@/pages/StockQuery"), landmark: "input-stock-search", showsRows: true },
   {
     name: "SupplierProfitCheck",
-    load: () => import("@/pages/SupplierProfitCheck"),
+    load: () => import("@/pages/supplierprofitcheck/SupplierProfitCheck"),
     landmark: "button-import-excel",
     sweep: true,
   },
   {
     name: "TrackingHub",
-    load: () => import("@/pages/TrackingHub"),
+    load: () => import("@/pages/hub/TrackingHub"),
     landmark: "tab-tracking-containers-otw",
     sweep: true,
   },
@@ -140,7 +140,7 @@ const PAGES: PageCase[] = [
   },
   {
     name: "FactoryAdvancesTab",
-    load: () => import("@/pages/factory/FactoryAdvancesTab"),
+    load: () => import("@/pages/factory/workers-hub/FactoryAdvancesTab"),
     landmark: "subtab-advances",
     factory: true,
     sweep: true,
@@ -154,13 +154,13 @@ const PAGES: PageCase[] = [
   },
   {
     name: "FactoryBaleTracking",
-    load: () => import("@/pages/factory/FactoryBaleTracking"),
+    load: () => import("@/pages/factory/bale-tracking/FactoryBaleTracking"),
     landmark: "factory-bale-tracking-page",
     factory: true,
   },
   {
     name: "FactoryContainerTracking",
-    load: () => import("@/pages/factory/FactoryContainerTracking"),
+    load: () => import("@/pages/factory/production-intel-hub/FactoryContainerTracking"),
     landmark: "input-tracking-search",
     factory: true,
     showsRows: true,
@@ -174,41 +174,41 @@ const PAGES: PageCase[] = [
   },
   {
     name: "FactoryCustomers",
-    load: () => import("@/pages/factory/FactoryCustomers"),
+    load: () => import("@/pages/factory/factorycustomers/FactoryCustomers"),
     landmark: "button-add-customer",
     factory: true,
   },
   {
     name: "FactoryDashboard",
-    load: () => import("@/pages/factory/FactoryDashboard"),
+    load: () => import("@/pages/factory/dashboard/FactoryDashboard"),
     landmark: "input-date",
     factory: true,
     sweep: true,
   },
   {
     name: "FactoryEmployeesHub",
-    load: () => import("@/pages/factory/FactoryEmployeesHub"),
+    load: () => import("@/pages/factory/payroll-hub/FactoryEmployeesHub"),
     landmark: "tabs-employees-section",
     factory: true,
     sweep: true,
   },
   {
     name: "FactoryImport",
-    load: () => import("@/pages/factory/FactoryImport"),
+    load: () => import("@/pages/factory/factoryimport/FactoryImport"),
     landmark: "factory-import-page",
     factory: true,
     sweep: true,
   },
   {
     name: "FactoryInvoiceDetail",
-    load: () => import("@/pages/factory/FactoryInvoiceDetail"),
+    load: () => import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail"),
     landmark: "button-back-to-list",
     factory: true,
     sweep: true,
   },
   {
     name: "FactoryInvoiceDetailBilingual",
-    load: () => import("@/pages/factory/FactoryInvoiceDetailBilingual"),
+    load: () => import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetailBilingual"),
     landmark: "button-bilingual-document-actions",
     factory: true,
     sweep: true,
@@ -222,7 +222,7 @@ const PAGES: PageCase[] = [
   },
   {
     name: "FactoryKpis",
-    load: () => import("@/pages/factory/FactoryKpis"),
+    load: () => import("@/pages/factory/kpis/FactoryKpis"),
     landmark: "period-filter-dropdown",
     factory: true,
     sweep: true,
@@ -236,7 +236,7 @@ const PAGES: PageCase[] = [
   },
   {
     name: "FactoryMixOptimizer",
-    load: () => import("@/pages/factory/FactoryMixOptimizer"),
+    load: () => import("@/pages/factory/production-intel-hub/FactoryMixOptimizer"),
     landmark: "select-trigger-target-product",
     factory: true,
     sweep: true,
@@ -250,7 +250,7 @@ const PAGES: PageCase[] = [
   },
   {
     name: "FactoryPayrollTab",
-    load: () => import("@/pages/factory/FactoryPayrollTab"),
+    load: () => import("@/pages/factory/workers-hub/FactoryPayrollTab"),
     landmark: "stat-workers",
     factory: true,
     sweep: true,
@@ -265,7 +265,7 @@ const PAGES: PageCase[] = [
   },
   {
     name: "FactorySupplierHub",
-    load: () => import("@/pages/factory/FactorySupplierHub"),
+    load: () => import("@/pages/factory/supplier-hub/FactorySupplierHub"),
     landmark: "tab-supplier-hub-report",
     factory: true,
   },
@@ -399,7 +399,7 @@ describe("Accounts Overview — account groups link", () => {
   // The Accounts Overview is shared by ERP and Factory; its Account groups
   // button must stay inside the current workspace's routes.
   it.each([
-    { label: "ERP", load: () => import("@/pages/Accounts"), factory: false, target: "/account-groups" },
+    { label: "ERP", load: () => import("@/pages/accounts/Accounts"), factory: false, target: "/account-groups" },
     {
       label: "Factory",
       load: () => import("@/pages/factory/FactoryAccounts"),

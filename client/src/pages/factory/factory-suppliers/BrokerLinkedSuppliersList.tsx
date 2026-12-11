@@ -61,7 +61,7 @@ export function BrokerLinkedSuppliersList({
             action={
               canAddLinkedSupplier ? (
                 <Button variant="outline" size="sm" onClick={onAddLinkedSupplier}>
-                  <Plus className="h-3.5 w-3.5 mr-1.5" />
+                  <Plus className="h-3.5 w-3.5 me-1.5" />
                   Add Linked Supplier
                 </Button>
               ) : undefined
@@ -80,7 +80,7 @@ export function BrokerLinkedSuppliersList({
                     <GitBranch className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <button
                       onClick={() => openChildStatement(child.id)}
-                      className="font-semibold hover:underline text-left"
+                      className="font-semibold hover:underline text-start"
                       data-testid={`link-child-statement-${child.id}`}
                     >
                       {child.name}
@@ -97,7 +97,7 @@ export function BrokerLinkedSuppliersList({
                       {child.totalContainers} container{child.totalContainers !== 1 ? "s" : ""}
                     </span>
                     {child.pendingContainers > 0 && (
-                      <span className="flex items-center gap-1 text-amber-500">
+                      <span className="flex items-center gap-1 text-warning-soft-foreground">
                         <Clock className="h-3.5 w-3.5" />
                         {child.pendingContainers} OTW
                       </span>
@@ -119,7 +119,7 @@ export function BrokerLinkedSuppliersList({
                       data-testid={`button-manage-supplier-link-${child.id}`}
                       className="text-xs"
                     >
-                      <ArrowRightLeft className="h-3.5 w-3.5 mr-1" />
+                      <ArrowRightLeft className="h-3.5 w-3.5 me-1" />
                       Change Broker / Unlink
                     </Button>
                   )}
@@ -133,7 +133,7 @@ export function BrokerLinkedSuppliersList({
                       data-testid={`button-assign-containers-${child.id}`}
                       className="text-xs"
                     >
-                      <Package className="h-3.5 w-3.5 mr-1" />
+                      <Package className="h-3.5 w-3.5 me-1" />
                       Assign Containers
                     </Button>
                   )}
@@ -164,16 +164,17 @@ export function BrokerLinkedSuppliersList({
                       title="Record Payment"
                       data-testid={`button-pay-child-${child.id}`}
                     >
-                      <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      <DollarSign className="h-4 w-4 text-success-soft-foreground" />
                     </Button>
                   )}
                   <Button
+                    aria-label="Statement"
                     variant="ghost"
                     size="icon"
                     onClick={() => openChildStatement(child.id)}
                     data-testid={`button-view-child-statement-${child.id}`}
                   >
-                    <ChevronRight className="h-5 w-5" />
+                    <ChevronRight className="h-5 w-5 rtl:-scale-x-100" />
                   </Button>
                 </div>
               </div>

@@ -10,8 +10,8 @@ const TEST_PREFIX = "retailw2cpt";
 const describeWithDatabase = process.env.DATABASE_URL ? describe : describe.skip;
 
 let app: Awaited<ReturnType<typeof setupTestApp>>;
-let cashier: request.SuperAgentTest;
-let manager: request.SuperAgentTest;
+let cashier: ReturnType<typeof request.agent>;
+let manager: ReturnType<typeof request.agent>;
 let companyId = 0;
 let locationId = 0;
 let brandId = 0;
@@ -52,7 +52,7 @@ async function purgeFixture(): Promise<void> {
   }
 }
 
-async function login(username: string, password: string): Promise<request.SuperAgentTest> {
+async function login(username: string, password: string): Promise<ReturnType<typeof request.agent>> {
   const agent = request.agent(app);
   const response = await agent.post("/api/auth/login").send({ username, password });
   expect(response.status).toBe(200);

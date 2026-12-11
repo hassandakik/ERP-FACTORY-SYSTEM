@@ -4,7 +4,7 @@
  * audit row. The row content is the one the after-commit audit used to write.
  */
 import type { DbTransaction } from "../../../db";
-import { logAudit } from "../../../routes/_helpers";
+import { logAudit } from "../../../routes/helpers/_helpers";
 import { recordVoucherEditAuditTx } from "../../accounting/voucherCorrection";
 import { salesItems, stockItems, vouchers } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";

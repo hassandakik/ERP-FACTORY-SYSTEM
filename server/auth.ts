@@ -1,11 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 import { logDenied } from "./authDenialLog";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { db } from "./db";
 import { userLocations } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
 import { enforceRuntimeSession } from "./services/security/sessionEnforcementAdapter";
 import { hydrateActiveCredentialVersion } from "./services/security/credentialVersionService";
 import { isOwnerProtectedDeleteRequest, authorizeExplicitCompanyScope } from "./authHelpers";
+import { apiError } from "@shared/i18n/serverMessages";
 export { canDelete, canModifyDate } from "./authHelpers";
 
 function rejectInvalidSession(
@@ -70,12 +72,12 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
     const role = req.session.currentRole;
     if (!role) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json(apiError("AUTH_REQUIRED"));
     }
 
     // Owners may delete normal operational records (including bales), but
     // voucher and account deletion remains protected centrally.
-    if (role === "Owner" && isOwnerProtectedDeleteRequest(req.method, req.path)) {
+    if (hasRolePermission(role, "company.owner") && isOwnerProtectedDeleteRequest(req.method, req.path)) {
       logDenied({
         userId: req.session.userId ?? null,
         username: req.session.username ?? null,
@@ -154,20 +156,20 @@ export function requireRole(...roles: string[]) {
   return Object.assign(
     async (req: Request, res: Response, next: NextFunction) => {
       if (!req.user || !req.user.role) {
-        return res.status(401).json({ message: "Unauthorized" });
+        return res.status(401).json(apiError("AUTH_REQUIRED"));
       }
 
       // ERP Tester can exercise Manager-level operational routes, but never Admin/Owner/Developer routes.
       // Settings and administrative APIs are independently blocked by blockErpTesterSettings.
       if (
-        req.user.role === "Developer" ||
+        hasRolePermission(req.user.role, "system.developer") ||
         roles.includes(req.user.role) ||
-        (req.user.role === "ERP Tester" && roles.includes("Manager"))
+        (hasRolePermission(req.user.role, "restricted.erp_tester") && roles.includes("Manager"))
       ) {
         return next();
       }
 
-      return res.status(403).json({ message: "Forbidden" });
+      return res.status(403).json(apiError("ROLE_FORBIDDEN"));
     },
     { [REQUIRED_ROLES_METADATA]: Object.freeze([...roles]) as readonly string[] }
   );
@@ -176,10 +178,10 @@ export function requireRole(...roles: string[]) {
 export async function checkPOSLocation(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user?.role) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json(apiError("AUTH_REQUIRED"));
     }
 
-    if (req.user.role !== "POS") {
+    if (!hasRolePermission(req.user.role, "pos.terminal")) {
       return next();
     }
 

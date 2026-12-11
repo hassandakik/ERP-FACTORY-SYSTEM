@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertStoredPairedCashOwnershipTx } from "../../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherSalesUpdateRoutes: VoucherOptionalUpdate endpoints.
@@ -17,7 +18,7 @@ import {
   assertNotIntercompanyTransferLeg,
   sendIntercompanyTransferLegRefusal,
 } from "../../../services/accounting/intercompanyTransferLegGuard";
-import { syncEmployeeBalancesFromEntries } from "../../_helpers";
+import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
 import type Decimal from "decimal.js";
 import { vouchers, voucherEntries } from "@shared/schema";
@@ -35,7 +36,7 @@ import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../
 import {
   assertStoredVoucherLinesValidTx,
   replacementErrorStatus,
-} from "../../../services/accounting/voucherEntryReplacement";
+} from "../../../services/accounting/voucher/voucherEntryReplacement";
 
 const toggleOptionalInput = {
   params: z.strictObject({ id: stringParam }),
@@ -82,7 +83,7 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
 
         // Only Admin and Owner can toggle optional status
         const userRole = req.session.currentRole;
-        if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+        if (!hasRolePermission(userRole, "company.privileged")) {
           return res.status(403).json({
             message: "Only Admin and Owner can toggle optional status",
           });

@@ -9,7 +9,7 @@ import { validateRequest } from "../../lib/validateRequest";
 import { rentalActionInput } from "./rentalWriteRouteSchemas";
 import { and, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { propertyMonthlyLedger } from "@shared/schema";
-import { retireVouchersTx, sessionRetirementActor } from "../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
 import { createRentalLogTag } from "./correctedLedgerRowNarrations";
 import { prepareRentalReaccrue } from "./prepareRentalReaccrue";
 import { sweepDanglingRentalAccruals } from "./sweepDanglingRentalAccruals";

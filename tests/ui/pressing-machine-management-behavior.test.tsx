@@ -36,24 +36,24 @@ vi.mock("@/pages/factory/pressing-scanner/usePressingOfflineSync", () => ({
     return { submit: h.submit, retryNow: h.retryNow, snapshot: h.snapshot };
   },
 }));
-vi.mock("@/pages/factory/ContinuousPressingScanner", () => ({
+vi.mock("@/pages/factory/bale-stock-entry/ContinuousPressingScanner", () => ({
   ContinuousPressingScanner: (props: Record<string, unknown>) => {
     h.scannerProps.push(props);
     return <div data-testid="camera-scanner" />;
   },
 }));
-vi.mock("@/pages/factory/PressingHistoryReport", () => ({
+vi.mock("@/pages/factory/bale-stock-entry/PressingHistoryReport", () => ({
   default: (props: { companyId: number; userId: string }) => (
     <div data-testid="history-report">{`${props.companyId}:${props.userId}`}</div>
   ),
 }));
-vi.mock("@/pages/factory/PressingWorkerTotals", () => ({ default: () => <div data-testid="worker-totals" /> }));
-vi.mock("@/pages/factory/PressingHourlyTargets", () => ({ default: () => <div data-testid="hourly-targets" /> }));
-vi.mock("@/pages/factory/PressingOfflineQueueStatus", () => ({
+vi.mock("@/pages/factory/bale-stock-entry/PressingWorkerTotals", () => ({ default: () => <div data-testid="worker-totals" /> }));
+vi.mock("@/pages/factory/bale-stock-entry/PressingHourlyTargets", () => ({ default: () => <div data-testid="hourly-targets" /> }));
+vi.mock("@/pages/factory/bale-stock-entry/PressingOfflineQueueStatus", () => ({
   default: () => <div data-testid="offline-queue-status" />,
 }));
 
-import PressingMachineManagement from "@/pages/factory/PressingMachineManagement";
+import PressingMachineManagement from "@/pages/factory/bale-stock-entry/PressingMachineManagement";
 import { queryClient } from "@/lib/queryClient";
 
 const ASSIGNMENT = { assignmentId: 3, machineId: 4, machineCode: "PRESSING-SCAN", machineName: "Pressing Scan" };

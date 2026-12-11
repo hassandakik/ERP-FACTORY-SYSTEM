@@ -1,4 +1,4 @@
-import LedgerMonthlySummary from "@/pages/LedgerMonthlySummary";
+import LedgerMonthlySummary from "@/pages/ledger-monthly-summary/LedgerMonthlySummary";
 
 export default function PropertiesLedgerMonthly() {
   return <LedgerMonthlySummary />;

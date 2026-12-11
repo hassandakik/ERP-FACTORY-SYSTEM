@@ -7,7 +7,7 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../_stockReservationHelper";
+import { syncProformaReservations, isFactoryV2Company, computeFreeToPromise } from "../stock-allocation-v2/_stockReservationHelper";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { customerProformas, customerProformaLines, insertCustomerProformaLineSchema } from "@shared/schema";
@@ -17,6 +17,7 @@ import { createProformaLineInput, deleteProformaLineInput } from "./customerProf
 import { registerProformaLineUpdateRoute, proformaInCompany } from "./registerProformaLineUpdateRoute";
 import { loadProformaPriceDefaults } from "./proformaPriceDefaults";
 import { normalizeFactoryPriceCode, resolveFactoryProformaPricing } from "@shared/factoryPriceFallback";
+import { apiError } from "@shared/i18n/serverMessages";
 
 export function registerFactoryCustomerProformaLineRoutes(app: Express) {
   app.post(
@@ -31,7 +32,7 @@ export function registerFactoryCustomerProformaLineRoutes(app: Express) {
         const [proforma] = await db.select().from(customerProformas)
           .where(and(eq(customerProformas.id, parsed.proformaId), eq(customerProformas.companyId, companyId)));
         if (!proforma) {
-          return res.status(404).json({ message: "Proforma not found" });
+          return res.status(404).json(apiError("PROFORMA_NOT_FOUND"));
         }
 
         const [existingLine] = await db

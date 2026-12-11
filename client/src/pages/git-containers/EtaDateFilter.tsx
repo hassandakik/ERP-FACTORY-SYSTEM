@@ -177,7 +177,7 @@ export function EtaDateFilter({ value, onChange, allEtaDates, hasContainersWithN
           data-testid={testId ?? "select-filter-eta"}
         >
           <span className="truncate">{label}</span>
-          <ChevronDown className="h-3 w-3 shrink-0 ml-1 opacity-50" />
+          <ChevronDown className="h-3 w-3 shrink-0 ms-1 opacity-50" />
         </Button>
       </PopoverTrigger>
 
@@ -280,7 +280,7 @@ function Row({
             onToggleExpand?.();
           }}
         >
-          {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+          {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />}
         </button>
       ) : (
         <span className="w-3 shrink-0" />

@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { RentalModule } from "@/properties/config/rentalModulePolicy";
+import type { RentalModule } from "@/pages/properties/config/rentalModulePolicy";
 import {
   RENTAL_SECTIONS,
   RENTAL_SECTION_DEFINITIONS,
   rentalSectionHref,
   type RentalSection,
-} from "@/properties/config/rentalSections";
+} from "@/pages/properties/config/rentalSections";
 
 type RentalsHubProps = {
   module: RentalModule;
@@ -46,19 +46,17 @@ export function RentalsHub({
       {(showTabs || tools) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {showTabs ? (
-            <div className="erp-mobile-scroll-tabs w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain pb-1 sm:w-auto">
-              <TabsList className="w-max min-w-full sm:w-fit sm:min-w-0" aria-label="Rental sections">
-                {visible.map((section) => {
-                  const { label, icon: Icon } = RENTAL_SECTION_DEFINITIONS[section];
-                  return (
-                    <TabsTrigger key={section} value={section} data-testid={`tab-${prefix}-rentals-${section}`}>
-                      <Icon className="mr-2 h-4 w-4" aria-hidden="true" />
-                      {label}
-                    </TabsTrigger>
-                  );
-                })}
-              </TabsList>
-            </div>
+            <TabsList className="min-w-0 overflow-x-auto overscroll-x-contain sm:w-auto" aria-label="Rental sections">
+              {visible.map((section) => {
+                const { label, icon: Icon } = RENTAL_SECTION_DEFINITIONS[section];
+                return (
+                  <TabsTrigger key={section} value={section} data-testid={`tab-${prefix}-rentals-${section}`}>
+                    <Icon className="me-2 h-4 w-4" aria-hidden="true" />
+                    {label}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
           ) : (
             <span />
           )}

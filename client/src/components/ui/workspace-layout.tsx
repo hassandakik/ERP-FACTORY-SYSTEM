@@ -1,65 +1,10 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
-import { PageShell, PageActions } from "@/components/ui/page-shell";
-
-export function WorkspacePage({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <PageShell layout="workspace" className={className} {...props} />;
-}
-
-export function WorkspaceSection({ className, ...props }: React.HTMLAttributes<HTMLElement>) {
-  return <section className={cn("min-w-0 space-y-3", className)} {...props} />;
-}
-
-export function WorkspaceSectionHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn("flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3", className)}
-      {...props}
-    />
-  );
-}
-
-export function WorkspaceToolbar({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-end sm:gap-2",
-        "*:min-w-0 [&_input]:w-full sm:[&_input]:w-auto",
-        "**:[[role=combobox]]:w-full sm:**:[[role=combobox]]:w-auto",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-export function WorkspaceToolbarGroup({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn("flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end", "*:min-w-0", className)}
-      {...props}
-    />
-  );
-}
+import { PageActions } from "@/components/ui/page-shell";
 
 export function WorkspaceActions({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <PageActions layout="responsive" className={className} {...props} />;
-}
-
-export function ResponsiveTableFrame({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "min-w-0 overflow-x-auto overscroll-x-contain rounded-lg border bg-card scrollbar-gutter-stable",
-        className
-      )}
-      tabIndex={0}
-      role="region"
-      aria-label="Scrollable data table"
-      {...props}
-    />
-  );
 }
 
 export function FormActionBar({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import PartiesHub from "@/pages/PartiesHub";
-import Customers from "@/pages/Customers";
-import Suppliers from "@/pages/Suppliers";
+import PartiesHub from "@/pages/parties-hub/PartiesHub";
+import Customers from "@/pages/parties-hub/Customers";
+import Suppliers from "@/pages/suppliers/Suppliers";
 import FactoryPartiesHub from "@/pages/factory/FactoryPartiesHub";
 import { renderWithProviders } from "./helpers";
 import { factoryFullAccess, pageState, resetPageState } from "./pageMocks";

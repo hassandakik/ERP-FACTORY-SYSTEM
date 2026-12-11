@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertStoredPairedCashOwnershipTx } from "../../services/retail/sackPairedCashPostingGuard";
 /**
  * voucherEntryRoutes: VoucherEntryWrite endpoints.
@@ -23,10 +24,10 @@ import {
   linkCustomerLedgerTargets,
   replacementErrorStatus,
   storedEntriesAsAmountInput,
-} from "../../services/accounting/voucherEntryReplacement";
+} from "../../services/accounting/voucher/voucherEntryReplacement";
 import { syncStockAdjustmentInventoryTx } from "../../services/accounting/perpetualInventory/stockAdjustments";
 import { stockVoucherTypeRefusal } from "../../services/accounting/stockVoucherTypes";
-import { logAudit } from "../_helpers";
+import { logAudit } from "../helpers/_helpers";
 import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import { assertPostingLedgerLeavesTx } from "../../services/accounting/postableLedgerAccountPolicy";
 
@@ -103,9 +104,9 @@ export function registerVoucherEntryWriteRoutes(app: Express) {
       }
 
       // Admin and Owner can create entries for all vouchers
-      if (userRole !== "Admin" && userRole !== "Owner" && userRole !== "Developer") {
+      if (!hasRolePermission(userRole, "company.privileged")) {
         // Manager can only create entries for today's vouchers
-        if (userRole === "Manager") {
+        if (hasRolePermission(userRole, "company.manager")) {
           const voucherDate = new Date(voucher.voucherDate);
           const today = new Date();
           today.setHours(0, 0, 0, 0);

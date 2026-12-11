@@ -4,11 +4,12 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { parseId } from "../../../lib/parseId";
 import { db } from "../../../db";
+import { sendBoundedList } from "../../../lib/sqlListPage";
 import { requireAuth, requireRole } from "../../../auth";
 import { writeAuditEvent } from "../../../services/audit/auditService";
 import { assertStockImportAllowedTx, sendStockImportRefusal } from "../../../services/factory/stockImportPolicy";
 import { factoryBaleImportBatches, factoryBales, factoryBaleSequences } from "@shared/schema";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql, count } from "drizzle-orm";
 import { lineAmount, MoneyDecimal, toMoney } from "../../../lib/money";
 
 import { validateRequest } from "../../../lib/validateRequest";
@@ -168,13 +169,18 @@ export function registerBaleImportBatchRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
-      const batches = await db
-        .select()
-        .from(factoryBaleImportBatches)
-        .where(eq(factoryBaleImportBatches.companyId, companyId))
-        .orderBy(desc(factoryBaleImportBatches.createdAt));
-
-      res.json(batches);
+      const scope = eq(factoryBaleImportBatches.companyId, companyId);
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(factoryBaleImportBatches)
+            .where(scope)
+            .orderBy(desc(factoryBaleImportBatches.createdAt), desc(factoryBaleImportBatches.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(factoryBaleImportBatches).where(scope))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching bale import batches:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -192,13 +198,18 @@ export function registerBaleImportBatchRoutes(app: Express) {
       if (batchId === null) return res.status(400).json({ message: "Invalid id" });
       if (isNaN(batchId)) return res.status(400).json({ message: "Invalid batch id" });
 
-      const bales = await db
-        .select()
-        .from(factoryBales)
-        .where(and(eq(factoryBales.companyId, companyId), eq(factoryBales.importBatchId, batchId)))
-        .orderBy(asc(factoryBales.referenceNumber));
-
-      res.json(bales);
+      const inBatch = and(eq(factoryBales.companyId, companyId), eq(factoryBales.importBatchId, batchId));
+      return await sendBoundedList(req, res, {
+        rows: (limit, offset) =>
+          db
+            .select()
+            .from(factoryBales)
+            .where(inBatch)
+            .orderBy(asc(factoryBales.referenceNumber), asc(factoryBales.id))
+            .limit(limit)
+            .offset(offset),
+        count: async () => (await db.select({ n: count() }).from(factoryBales).where(inBatch))[0]?.n ?? 0,
+      });
     } catch (error: unknown) {
       logger.error("Error fetching bales for batch:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

@@ -15,9 +15,9 @@ const assert = (condition, message) => {
 };
 
 const bulkRename = read("client/src/pages/settings/BulkRenameTab.tsx");
-const ledgerRoutes = read("server/routes/ledgerRoutes.ts");
+const ledgerRoutes = read("server/routes/ledger/ledgerRoutes.ts");
 const accounts = read("client/src/pages/accountslegacy/useAccountsLegacyModel.ts");
-const proforma = read("client/src/pages/factory/ProformaAddLine.tsx");
+const proforma = read("client/src/pages/factory/proforma-add-line/ProformaAddLine.tsx");
 const locationQueries = read("client/src/pages/location-inventory/useLocationInventoryQueries.ts");
 const locationRoutes = read("server/routes/location/locationInventoryRoutes.ts");
 const loginHistory = read("client/src/pages/settings/LoginHistoryTab.tsx");

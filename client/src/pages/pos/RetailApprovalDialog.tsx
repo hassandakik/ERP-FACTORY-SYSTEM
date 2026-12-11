@@ -11,6 +11,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { approvalReasonLabel } from "./retailTypes";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
 /**
  * Manager sign-off for a discount above the company limit or a manual price override.
@@ -32,6 +34,8 @@ export function RetailApprovalDialog({
   onClose: () => void;
   onApprove: (username: string, password: string) => void;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
@@ -41,7 +45,7 @@ export function RetailApprovalDialog({
     <Dialog open onOpenChange={(value) => !value && onClose()}>
       <DialogContent data-testid="retail-approval-dialog">
         <DialogHeader>
-          <DialogTitle>Manager approval required</DialogTitle>
+          <DialogTitle>{t("pos.retailApprovalDialog.managerApprovalRequired")}</DialogTitle>
           <DialogDescription>
             {reasons.length
               ? reasons.map(approvalReasonLabel).join(" · ")
@@ -50,7 +54,7 @@ export function RetailApprovalDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label htmlFor="retail-approval-username">Manager username</Label>
+            <Label htmlFor="retail-approval-username">{t("pos.retailApprovalDialog.managerUsername")}</Label>
             <Input
               id="retail-approval-username"
               autoFocus
@@ -61,7 +65,7 @@ export function RetailApprovalDialog({
             />
           </div>
           <div>
-            <Label htmlFor="retail-approval-password">Manager password</Label>
+            <Label htmlFor="retail-approval-password">{t("pos.retailApprovalDialog.managerPassword")}</Label>
             <Input
               id="retail-approval-password"
               type="password"
@@ -75,7 +79,7 @@ export function RetailApprovalDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("pos.retailApprovalDialog.cancel")}
           </Button>
           <Button
             disabled={!username.trim() || !password || pending}

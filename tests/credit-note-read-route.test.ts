@@ -1,5 +1,5 @@
 /**
- * GET /api/credit-notes/:id (server/routes/registerCreditNoteReadRoutes.ts)
+ * GET /api/credit-notes/:id (server/routes/credit-note/registerCreditNoteReadRoutes.ts)
  * through the real app, one rolled-back transaction per test.
  *
  * Pinned: a malformed id is 400, a missing or other-company voucher is 404 and
@@ -7,10 +7,11 @@
  * first bank line, else the first Cash/Bank ledger line, else none. Each line's
  * inventory cost is the average rate at its own location, else the item's
  * average rate at its fullest location, else the latest container offload
- * rate, else 0.
+ * rate, else 0. Those lookups take one query per source, not one per line.
  */
 import { describe, expect, it } from "vitest";
 
+import { recordWorldQueries } from "./helpers/recordWorldQueries";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { item, ledger, line, nextSeq, otherCompany, voucher } from "./helpers/voucherReadFixture";
 
@@ -102,7 +103,13 @@ describe("GET /api/credit-notes/:id", () => {
       await offloadedAt(w, unknown, ["0"]);
       for (const stockItemId of [here, elsewhere, offloaded, unknown]) await noteItem(w, id, stockItemId);
 
-      const res = await read(w, id);
+      let res = await read(w, id);
+      const issued = await recordWorldQueries(w.client, async () => {
+        res = await read(w, id);
+      });
+      // One read per source however many lines the note has.
+      const reads = (table: string) => issued.filter((sql) => new RegExp(`from "${table}"`, "i").test(sql)).length;
+      expect([reads("inventory"), reads("container_offload_items"), reads("ledger_accounts")]).toEqual([1, 1, 1]);
       expect(res.status).toBe(200);
       expect(res.body.voucher).toMatchObject({ id, voucherType: "Credit Note", totalAmount: "200.00" });
       expect([res.body.cashAccountId, res.body.cashAccountType]).toEqual([till, "ledger"]);

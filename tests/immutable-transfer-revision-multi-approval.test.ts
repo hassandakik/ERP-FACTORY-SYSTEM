@@ -15,7 +15,7 @@ import {
 import {
   approveImmutableStockTransferRevision,
   createImmutableStockTransferRevision,
-} from "../server/services/immutableStockTransferRevisionLifecycle";
+} from "../server/services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 
 const PREFIX = `immutable-multi-approval-${Date.now()}`;
 let companyId = 0;

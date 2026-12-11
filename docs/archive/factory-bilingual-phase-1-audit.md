@@ -109,7 +109,7 @@ The manifest uses unique file ownership and identifies the critical catalog, imp
 ### Catalog and editing
 
 - `server/routes/factory/factoryProductsRoutes.ts`
-- `client/src/pages/BaleProducts.tsx`
+- `client/src/pages/baleproducts/BaleProducts.tsx`
 - `client/src/components/CreateBaleProductDialog.tsx`
 - merge and product-image pages
 - legacy/shared bale product routes

@@ -1,5 +1,5 @@
 /**
- * Ticket notification worker (server/services/ticketNotifications.ts) against
+ * Ticket notification worker (server/services/scheduler/ticketNotifications.ts) against
  * the real database: outbox materialisation, in-app delivery, and the
  * at-most-once email / WhatsApp sends with their refusal paths (feature flag
  * off, no consent, channel not configured, provider failure, stale claims).
@@ -40,8 +40,8 @@ vi.mock("../server/db", async (importOriginal) => {
 });
 
 import { pool } from "../server/db";
-import { enqueueTicketOverdueReminders, runTicketNotificationTick } from "../server/services/ticketNotifications";
-import { ticketDestinationUrl } from "../server/services/ticketNotificationPolicy";
+import { enqueueTicketOverdueReminders, runTicketNotificationTick } from "../server/services/scheduler/ticketNotifications";
+import { ticketDestinationUrl } from "../server/services/scheduler/ticketNotificationPolicy";
 
 const TAG = `tnc${Date.now().toString(36)}`;
 const ENV_KEYS = [
@@ -227,6 +227,33 @@ describe("ticket notification worker", () => {
     // support_tickets.id comes back from node-postgres as a bigint string; the deep link
     // must still be appended.
     expect(text).toContain(`https://erp.example.test/tickets?ticketId=${ticketId}`);
+  });
+
+  it("e-mails and WhatsApps the recipient in their saved language", async () => {
+    await setWhatsApp(true);
+    await pool.query(
+      "INSERT INTO user_language_preferences(user_id,preferred_language) VALUES($1,'ar') ON CONFLICT (user_id) DO UPDATE SET preferred_language='ar'",
+      [users.assignee]
+    );
+    try {
+      const ticketId = await addTicket();
+      await addEvent(ticketId, "ticket_created", users.creator);
+      await tick();
+      const number = `${TAG}-${ticketSeq}`;
+      const [, text] = providers.sendWhatsAppTextToChatId.mock.calls[0] as unknown as [string, string];
+      expect(text).toContain(`تم إسناد التذكرة ${number} إليك.`);
+      expect(text).toContain(`https://erp.example.test/tickets?ticketId=${ticketId}`);
+      const mail = (providers.sendMail.mock.calls[0] as unknown as [{ subject: string; text?: string }])[0];
+      expect(mail.subject).toBe(`التذكرة ${number}`);
+      // The in-app row stays English: it is stored once and read later.
+      const inbox = await pool.query("SELECT title FROM notifications WHERE entity_id=$1 AND company_id=$2", [
+        ticketId,
+        companyId,
+      ]);
+      expect(inbox.rows[0].title).toBe(`Ticket ${number}`);
+    } finally {
+      await pool.query("DELETE FROM user_language_preferences WHERE user_id=$1", [users.assignee]);
+    }
   });
 
   it("builds deep links from numeric or bigint-string ids and refuses anything else", () => {

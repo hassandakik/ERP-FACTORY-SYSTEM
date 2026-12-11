@@ -23,7 +23,7 @@ import { requireAuth } from "../../auth";
 import { db } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
-import { loadSaleResponse } from "../../services/retail/retailSaleService";
+import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
 import {
   retailSalesHistoryHeaderContract,

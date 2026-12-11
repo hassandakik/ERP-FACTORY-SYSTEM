@@ -1,29 +1,37 @@
+import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/payment-core/phase2ReviewEvidence";
+import bcrypt from "bcryptjs";
+import supertest from "supertest";
+import { rolledBackApp } from "./helpers/rolledBackFactoryApp";
+import { readPropertiesCutoverOtw } from "../server/services/accounting/erp-net-position-otw/readPropertiesCutoverOtw";
+import { companyStockValue } from "../server/services/inventory/stock-valuation/stockValuation";
+import { holdLinkedReceiptTx } from "../server/services/intercompany/holdLinkedReceiptTx";
+import { adjustInventory } from "../server/inventoryHelper";
+import { loadLinkedPeriodicSuspensionPlanTx } from "../server/services/intercompany/loadLinkedPeriodicSuspensionPlanTx";
 import { applyInitialLinkedReceiptCorrectionTx } from "../server/services/intercompany/applyInitialLinkedReceiptCorrectionTx";
 import { bindLinkedReceiptCorrectionAdapters } from "../server/services/intercompany/linkedReceiptCorrectionAdapters";
 import { restoreLinkedReceiptTx } from "../server/services/intercompany/restoreLinkedReceiptTx";
-import { buildPhase2ParentReview, buildPhase2SupplierReview, buildPhase2CreditReview } from "../server/services/intercompany/phase2ReviewEvidence";
-import { describe,expect,it } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 import { and,eq,inArray,sql } from "drizzle-orm";
 import { companies,containers,intercompanyImportBatches,intercompanyImportBatchContainers,intercompanyPaymentAllocations,
   intercompanyTradeLineLinks,intercompanyAuditEvents,intercompanyDestinationReceipts,intercompanyDestinationReceiptItems,intercompanyTradeCancellations,inventory,poLineItems,purchaseOrders,vouchers } from "@shared/schema";
 import { db } from "../server/db";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { createIntercompanyTradeWorld } from "./helpers/intercompanyTradeFixture";
-import { collectCutoverDocuments } from "../server/services/intercompany/collectCutoverDocuments";
-import { collectCutoverCompanyControls } from "../server/services/intercompany/collectCutoverCompanyControls";
-import { analyzeCutoverEvidence } from "../server/services/intercompany/analyzeCutoverEvidence";
-import { auditDigest,BASELINE_VERSION } from "../server/services/intercompany/cutoverAuditCore";
-import type { CutoverBaseline } from "../server/services/intercompany/supplierTransferPlan";
-import { prepareHistoricalOtwPlan,type HistoricalOtwRequest } from "../server/services/intercompany/prepareHistoricalOtwPlan";
-import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/applyHistoricalOtwRehearsalTx";
+import { collectCutoverDocuments } from "../server/services/intercompany/capture-cutover-baseline/collectCutoverDocuments";
+import { collectCutoverCompanyControls } from "../server/services/intercompany/payment-core/collectCutoverCompanyControls";
+import { analyzeCutoverEvidence } from "../server/services/intercompany/capture-cutover-baseline/analyzeCutoverEvidence";
+import { auditDigest,BASELINE_VERSION } from "../server/services/intercompany/payment-core/cutoverAuditCore";
+import type { CutoverBaseline } from "../server/services/intercompany/payment-core/supplierTransferPlan";
+import { prepareHistoricalOtwPlan,type HistoricalOtwRequest } from "../server/services/intercompany/payment-core/prepareHistoricalOtwPlan";
+import { applyHistoricalOtwRehearsalTx } from "../server/services/intercompany/payment-core/applyHistoricalOtwRehearsalTx";
 import { loadTradeTx } from "../server/services/intercompany/tradeSyncLoadTradeTx";
-import { historicalOtwKey } from "../server/services/intercompany/historicalOtwProvenance";
+import { historicalOtwKey } from "../server/services/intercompany/payment-core/historicalOtwProvenance";
 import { rehearseHistoricalLinkedReceiptTx } from "../server/services/intercompany/receipt";
 import { rehearseHistoricalCancellationTx } from "../server/services/intercompany/cancel";
-import { rehearseHistoricalLinkedTradeEditTx } from "../server/services/intercompany/historicalLinkedTradeEdit";
+import { rehearseHistoricalLinkedTradeEditTx } from "../server/services/intercompany/historical-linked-trade-edit/historicalLinkedTradeEdit";
 import { rehearseHistoricalMirroredPaymentTx } from "../server/services/intercompany/confirmMirroredPayment";
 import { rehearseHistoricalPaymentReversalTx } from "../server/services/intercompany/paymentSync";
-import { assertOriginalVoucherEvidence } from "../server/services/intercompany/assertOriginalVoucherEvidence";
+import { assertOriginalVoucherEvidence } from "../server/services/intercompany/payment-core/assertOriginalVoucherEvidence";
 import { assertTransactionCompanyScope } from "../server/services/security/transactionCompanyScope";
 
 describe("Historical OTW conversion disposable database rehearsal",()=>{
@@ -32,8 +40,8 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
     ["direct-git","cancel"],["periodic-supplier","cancel"],["periodic-freight","cancel"],
     ["direct-git","adjust-receive"],["periodic-supplier","adjust-receive"],["periodic-freight","adjust-receive"],
     ["direct-git","charge-receive"],["periodic-supplier","charge-receive"],["periodic-freight","charge-receive"],
-    ["periodic-supplier","payment-reverse"],
-    ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],
+    ["periodic-supplier","payment-reverse"],["periodic-supplier","identity-receive"],
+    ["direct-git","local-receive"],["periodic-supplier","local-receive"],["periodic-freight","local-receive"],["periodic-supplier","shortage-plan"],["periodic-supplier","old-hold-stock"],
   ] as const)("preserves original canonical IDs, accounting basis and freight creditor (%s / %s)",async(mode,operation)=>{
     await withRolledBackPool(async client=>{
       const w=await createIntercompanyTradeWorld(client);
@@ -136,7 +144,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         // Receipt is a separate lifecycle operation on the same canonical PO.
         // It must not recreate external liability or invent a periodic GIT journal.
         let verifiedTrade=(await loadTradeTx(tx,trade.tradeId,false)).trade;
-        let expectedCost="100.00",expectedQty=1;
+        let expectedCost="100.00",expectedQty=1,expectedStockItemId=w.stockItemId;
         if(operation==="payment-reverse"){
           const actor=w.identity(erp,"Developer");
           const paymentInput={relationshipId:w.relationshipId,requestKey:w.tag+"-new-cash",paymentDate:"2026-06-10",currency:"USD" as const,transactionAmount:"40.00",historicalRate:"1",
@@ -208,6 +216,61 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           }
           await assertOriginalVoucherEvidence(tx,baseline,ids);
         }
+        if(operation==="identity-receive"){
+          const charges={freight:"20.00",surcharge:"0.00",fumigation:"0.00",documentCharges:"0.00",discount:"0.00",otherCharges:"0.00"};
+          const base={tradeId:trade.tradeId,postingDate:"2026-06-10",reason:"Reviewed historical correction",documentEvidence:"Verified supplier correction and full unpaid freight document",
+            confirmedNewSupplierAdjustment:true as const,lines:[{lineLinkId:link.id,quantity:"1",rate:goods.toFixed(2),itemName:"Bales"}],charges};
+          const edit=async(suffix:string,companyId:number,patch:Partial<Parameters<typeof rehearseHistoricalLinkedTradeEditTx>[1]>)=>{
+            const input={...base,...patch,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-identity-"+suffix,supplierAdjustmentReference:w.tag+"-doc-"+suffix};
+            const result=await rehearseHistoricalLinkedTradeEditTx(tx,input,w.identity(companyId,"Developer"),verifiedTrade);
+            expect(await rehearseHistoricalLinkedTradeEditTx(tx,input,w.identity(companyId,"Developer"),verifiedTrade)).toMatchObject({revisionId:result.revisionId,replayed:true});
+            verifiedTrade=(await loadTradeTx(tx,trade.tradeId,false)).trade;
+            return result;
+          };
+          const creditor=await w.ledger(properties,"OTW-NEW-FREIGHT","Liability");
+          const creditor2=await w.ledger(properties,"OTW-NEW-FREIGHT-2","Liability");
+          expect(await edit("initial-freight",erp,{})).toMatchObject({landedCost:"120.00"});
+          const invalid={...base,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-invalid-creditor",supplierAdjustmentReference:w.tag+"-invalid-doc",
+            freightPayerChange:{creditor:{payer:"parent" as const,accountId:sourceCash},confirmedUnpaidFreight:true as const}};
+          await expect(tx.transaction(nested=>rehearseHistoricalLinkedTradeEditTx(nested,invalid,w.identity(properties,"Developer"),verifiedTrade))).rejects.toThrow(/eligible Properties freight liability/i);
+          expect(await edit("supplier-to-agent",erp,{freightPayerChange:{creditor:{payer:"parent",accountId:creditor},confirmedUnpaidFreight:true}})).toMatchObject({landedCost:"120.00"});
+          const balance=async(kind:string,id:number)=>{
+            await assertTransactionCompanyScope(tx,properties);
+            const controls=await collectCutoverCompanyControls(tx,properties,"2026-06-20");
+            return controls.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00";
+          };
+          const targetSupplierId=result.supplierResults.results[0].targetSupplierId;
+          expect(await balance("ledger",creditor)).toBe("-20.00");
+          expect(await balance("supplier",targetSupplierId)).toBe("-30.00");
+          expect(await edit("agent-to-agent",properties,{freightPayerChange:{creditor:{payer:"parent",accountId:creditor2},confirmedUnpaidFreight:true}})).toMatchObject({landedCost:"120.00"});
+          expect(await balance("ledger",creditor)).toBe("0.00");
+          expect(await balance("ledger",creditor2)).toBe("-20.00");
+          const moreFreight={...charges,freight:"25.00"};
+          expect(await edit("increase",erp,{charges:moreFreight})).toMatchObject({landedCost:"125.00"});
+          expect(await balance("ledger",creditor2)).toBe("-25.00");
+          expect(await balance("supplier",targetSupplierId)).toBe("-30.00");
+          expect(await edit("return-supplier",properties,{charges:moreFreight,freightPayerChange:{creditor:{payer:"supplier",accountId:null},confirmedUnpaidFreight:true}})).toMatchObject({landedCost:"125.00"});
+          expect(await balance("ledger",creditor2)).toBe("0.00");
+          expect(await balance("supplier",targetSupplierId)).toBe("-55.00");
+          const current=await loadTradeTx(tx,trade.tradeId,false);
+          const sourceStock=current.source[0].lines[0].stockItemId;
+          await assertTransactionCompanyScope(tx,erp);
+          const nextErpStock=await w.one("INSERT INTO stock_items(company_id,code,name,uom) SELECT $1,$2,'Corrected Bales',uom FROM stock_items WHERE id=$3 RETURNING id",[erp,w.tag+"-CORRECTED",w.stockItemId]);
+          await assertTransactionCompanyScope(tx,properties);
+          const nextSourceStock=await w.one("INSERT INTO stock_items(company_id,code,name,uom) SELECT $1,$2,'Corrected Bales',uom FROM stock_items WHERE id=$3 RETURNING id",[properties,w.tag+"-CORRECTED",sourceStock]);
+          await expect(tx.transaction(nested=>nested.update(poLineItems).set({stockItemId:nextSourceStock,itemName:"Corrected Bales"}).where(eq(poLineItems.id,link.sourceLineId))))
+            .rejects.toMatchObject({cause:expect.objectContaining({message:expect.stringContaining("synchronized editing workflow")})});
+          const originalLink={...base.lines[0],itemName:"Corrected Bales",replacementStockItemId:nextErpStock};
+          expect(await edit("article",erp,{charges:moreFreight,lines:[originalLink]})).toMatchObject({landedCost:"125.00"});
+          const corrected=await loadTradeTx(tx,trade.tradeId,false);
+          expect(corrected.source[0].lines[0]).toMatchObject({id:link.sourceLineId,stockItemId:nextSourceStock,itemName:"Corrected Bales"});
+          expect(corrected.destination.lines[0]).toMatchObject({id:lineId,stockItemId:nextErpStock,itemName:"Corrected Bales"});
+          expect(await balance("supplier",targetSupplierId)).toBe("-55.00");
+          await w.q("SET CONSTRAINTS properties_historical_identity_revision_chain IMMEDIATE");
+          await w.q("SET CONSTRAINTS properties_historical_identity_revision_chain DEFERRED");
+          expectedCost="125.00";expectedStockItemId=nextErpStock;
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+        }
         if(operation==="cancel"){
           const cancellationInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,requestKey:w.tag+"-cancel",
             postingDate:"2026-06-20",reason:"Cancel only the new internal resale",
@@ -233,16 +296,178 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
           await assertOriginalVoucherEvidence(tx,baseline,ids);
           return;
         }
-        const localCharge=operation==="local-receive"?"20.00":"0.00";
+        const shortageTest=operation==="shortage-plan"||operation==="old-hold-stock";
+        const withLocalCharges=operation==="local-receive"||shortageTest;
+        const localCharge=withLocalCharges?"20.00":"0.00";
         const finalInventory=(Number(expectedCost)+Number(localCharge)).toFixed(2);
         // Subsidiary duties/transporter agents use Loans ledgers in production.
-        const localAccount=operation==="local-receive"?await w.ledger(erp,"OTW-LOCAL-AGENT",mode==="periodic-supplier"?"Loans":"Liability"):null;
+        const localAccount=withLocalCharges?await w.ledger(erp,"OTW-LOCAL-AGENT",mode==="periodic-supplier"?"Loans":"Liability"):null;
         const receiptInput={tradeId:trade.tradeId,expectedVersion:verifiedTrade.version,
           requestKey:w.tag+"-receipt",postingDate:"2026-06-20",locationId,inventoryAccountId,
           arrivalEvidence:"Verified physical arrival for historical receipt test",reason:"Verified stock receipt",
           confirmPhysicalArrival:true,confirmNoAdditionalUnpostedCharges:true,
           ...(localAccount===null?{}:{localCharges:[{kind:"duties" as const,description:"Duties",amount:"8.50",creditAccountId:localAccount},{kind:"transport" as const,description:"Transport",amount:"11.50",creditAccountId:localAccount}]})};
         const receiver=w.identity(erp,"Developer");
+        if(shortageTest) {
+          await assertTransactionCompanyScope(tx,erp);
+          await adjustInventory(tx,locationId,expectedStockItemId,-1,erp,25,"disposable-shortage-plan");
+          const [pre]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),
+            eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
+          expect(pre).toMatchObject({quantity:"-1.000",totalValue:"-25.00"});
+          const posted=await rehearseHistoricalLinkedReceiptTx(tx,{...receiptInput,allowStockVariance:true},receiver,verifiedTrade);
+          await assertTransactionCompanyScope(tx,erp);
+          const { plan }=await loadLinkedPeriodicSuspensionPlanTx(tx,{companyId:erp,receiptId:posted.receiptId});
+          expect(plan).toMatchObject([{stockItemId:expectedStockItemId,quantity:"1.000",grossValue:"120.00",
+            inventoryValue:"25.00",settlementVariance:"95.00",shortageAdded:"1.000",
+            after:{quantity:"-1.000",totalValue:"-25.00",costMemory:"25.0000000"}}]);
+          const charges=async()=> (await tx.execute<{optional:boolean}>(sql`
+            SELECT v.optional FROM public.vouchers v JOIN public.intercompany_receipt_local_charge_vouchers c
+              ON c.voucher_id=v.id AND c.destination_company_id=v.company_id
+            WHERE c.trade_id=${trade.tradeId} AND c.destination_company_id=${erp} ORDER BY c.position
+          `)).rows;
+          expect(await charges()).toEqual([{optional:false},{optional:false}]);
+          await w.q("SET CONSTRAINTS ALL IMMEDIATE");
+          await w.q("SET CONSTRAINTS ALL DEFERRED");
+          await w.q("UPDATE companies SET parent_company_id=$1 WHERE id=$2",[properties,erp]);
+          await w.q("INSERT INTO system_settings(key,value) VALUES('parentCompanyId',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[String(properties)]);
+          await w.q("INSERT INTO company_settings(company_id,parent_credit_account_id) VALUES($1,$2) ON CONFLICT(company_id) DO UPDATE SET parent_credit_account_id=excluded.parent_credit_account_id",[erp,w.accounts.destinationPayableAccountId]);
+          await tx.execute(sql`
+            INSERT INTO public.properties_purchasing_enrollments
+              (erp_company_id,properties_company_id,relationship_id,new_child_credit_account_id,
+              new_parent_receivable_account_id,cutover_digest,effective_date)
+            SELECT ${erp},${properties},id,destination_payable_account_id,source_receivable_account_id,
+              ${baseline.digest},'2026-06-02'::date FROM public.intercompany_relationship_policies
+            WHERE id=${w.relationshipId}
+          `);
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-20",tx)).additionalUsd).toBe("0.00");
+          const priorVersion=operation==="old-hold-stock"?2:1;
+          if(operation==="old-hold-stock") {
+            // Simulate the event left by the older status-only action, without
+            // fabricating stock movement evidence or changing the real receipt.
+            await tx.insert(intercompanyAuditEvents).values({
+              eventKey:`ic-linked-receipt-lifecycle:${posted.receiptId}:2`,relationshipId:w.relationshipId,
+              sourceCompanyId:properties,actorUserId:w.userId,eventType:"intercompany-linked-receipt-lifecycle",
+              sourceReference:String(containerId),payload:{mode:"hold",state:"suspended",version:2,action:"suspend",
+                destinationCompanyId:erp,receiptId:posted.receiptId,tradeId:trade.tradeId,stock:[],journals:[],
+                originalPostingDate:"2026-06-20",heldPostingDate:"2026-06-20",postingDate:null,optionalVoucherIds:[]},
+            });
+            const [{ dbName }]=await w.q<{dbName:string}>('SELECT current_database() AS "dbName"');
+            vi.stubEnv("PROPERTIES_TEST_CUTOVER_ENABLE","COMMIT_ISOLATED_TEST_ONLY");
+            vi.stubEnv("PROPERTIES_TEST_CUTOVER_DATABASE",dbName);
+            vi.stubEnv("PROPERTIES_TEST_CUTOVER_SOURCE_DATABASE","unconnected_production_placeholder");
+            vi.stubEnv("PROPERTIES_PRODUCTION_OTW_ENABLE",undefined);
+            try {
+              await tx.insert(intercompanyAuditEvents).values({eventKey:w.tag+"-test-commit",relationshipId:w.relationshipId,
+                sourceCompanyId:properties,actorUserId:w.userId,sourceReference:w.tag,eventType:"properties-isolated-test-cutover-committed",
+                payload:{committed:true,database:dbName,productionActivationAuthorized:false,
+                  otwSummary:{containers:[{tradeId:trade.tradeId,containerId,destinationPoId:poId,
+                    sourcePoId:verifiedTrade.originalSupplierPoId,manifestDigest:trade.manifestDigest}]}}});
+              const password="sandbox-linked-receipt-password";
+              await w.q("UPDATE users SET password=$1 WHERE id=$2",[await bcrypt.hash(password,4),w.userId]);
+              const [{username}]=await w.q<{username:string}>("SELECT username FROM users WHERE id=$1",[w.userId]);
+              const agent=supertest.agent(await rolledBackApp());
+              const login=await agent.post("/api/auth/login").set("X-Forwarded-For","10.77.29.55").send({username,password});
+              expect(login.status,login.text).toBe(200);
+              const selected=await agent.post("/api/auth/set-company").send({companyId:erp});
+              expect(selected.status,selected.text).toBe(200);
+              const route=`/api/offloads/-${posted.receiptId}/toggle-optional`;
+              const operation={clientRequestId:w.tag+"-suspend-http",linkedReceipt:{
+                action:"suspend",expectedVersion:2,expectedPostingDate:"2026-06-20",reason:"Complete previous stock hold"}};
+              const held=await agent.post(route).send(operation);
+              expect(held.status,held.text).toBe(200);
+              expect(held.body).toMatchObject({state:"suspended",version:3,stockApplied:true,replayed:false});
+              const again=await agent.post(route).send(operation);
+              expect(again.status,again.text).toBe(200);
+              expect(again.body).toMatchObject({replayed:true});
+              await assertTransactionCompanyScope(tx,erp);
+              const [afterHold]=await tx.select().from(inventory).where(eq(inventory.id,pre.id));
+              expect(afterHold).toMatchObject({quantity:"-1.000",totalValue:"-25.00"});
+              expect(await charges()).toEqual([{optional:true},{optional:true}]);
+              const back=await agent.post(route).send({clientRequestId:w.tag+"-restore-http",
+                linkedReceipt:{...operation.linkedReceipt,action:"restore",expectedVersion:3}});
+              expect(back.status,back.text).toBe(200);
+              expect(back.body).toMatchObject({state:"active",version:4,stockApplied:true});
+              await assertTransactionCompanyScope(tx,erp);
+              const snapshot=async()=>({
+                inventory:(await tx.select().from(inventory).where(eq(inventory.id,pre.id)))[0],
+                moves:(await w.q("SELECT * FROM canonical_stock_movements WHERE company_id=$1 AND stock_item_id=$2 ORDER BY id",[erp,expectedStockItemId])),
+                ledger:(await w.q("SELECT ve.* FROM voucher_entries ve JOIN intercompany_receipt_local_charge_vouchers c ON c.voucher_id=ve.voucher_id WHERE c.trade_id=$1 ORDER BY ve.id",[trade.tradeId])),
+              });
+              const before=await snapshot();
+              const change={
+                clientRequestId:w.tag+"-redate-http",
+                linkedReceipt:{action:"correct-date",expectedVersion:4,expectedPostingDate:"2026-06-20",
+                  postingDate:"2026-06-21",reason:"Correct the offload and linked charge dates"},
+              };
+              const dated=await agent.post(route).send(change);
+              expect(dated.status,dated.text).toBe(200);
+              expect(dated.body).toMatchObject({state:"active",version:5,postingDate:"2026-06-21",replayed:false});
+              expect((await agent.post(route).send(change)).body).toMatchObject({version:5,replayed:true});
+              await assertTransactionCompanyScope(tx,erp);
+              const updated=await w.q<{date:string;effective:string;optional:boolean}>(
+                "SELECT v.voucher_date::date::text AS date,v.effective_date::date::text AS effective,v.optional FROM vouchers v JOIN intercompany_receipt_local_charge_vouchers c ON c.voucher_id=v.id WHERE c.trade_id=$1 ORDER BY c.position",
+                [trade.tradeId]);
+              expect(updated).toEqual(Array(2).fill({date:"2026-06-21",effective:"2026-06-21",optional:false}));
+              expect(await snapshot()).toEqual(before);
+              const readback=await agent.get(`/api/offloads/-${posted.receiptId}`);
+              expect(readback.status,readback.text).toBe(200);
+              expect(readback.body).toMatchObject({offloadedAt:"2026-06-21",linkedReceiptLifecycleVersion:5});
+              const voucherIds=dated.body.voucherIds as number[];
+              expect(voucherIds).toHaveLength(2);
+              const dayRows=async(day:string)=>{
+                const response=await agent.get("/api/daybook").query({startDate:day,endDate:day,page:1,limit:100});
+                expect(response.status,response.text).toBe(200);
+                return response.body.items.filter((row:{_type:string;data:{id:number}})=>
+                  (row._type==="offload" && row.data.id===-posted.receiptId) ||
+                  (row._type==="voucher" && voucherIds.includes(row.data.id)));
+              };
+              expect(await dayRows("2026-06-20")).toHaveLength(0);
+              expect(await dayRows("2026-06-21")).toHaveLength(3);
+              const stale=await agent.post(route).send({...change,clientRequestId:w.tag+"-stale-date",
+                linkedReceipt:{...change.linkedReceipt,postingDate:"2026-06-22"}});
+              expect(stale.status,stale.text).toBe(409);
+              await assertTransactionCompanyScope(tx,erp);
+              expect((await w.q("SELECT posting_date::text AS day FROM intercompany_destination_receipts WHERE id=$1",[posted.receiptId]))[0])
+                .toEqual({day:"2026-06-20"});
+              expect(await snapshot()).toEqual(before);
+              await expect(tx.transaction(async savepoint=>{
+                await savepoint.execute(sql`UPDATE public.vouchers SET voucher_date='2026-06-22'
+                  WHERE id=${voucherIds[0]} AND company_id=${erp}`);
+              })).rejects.toThrow();
+              const suspendAgain=await agent.post(route).send({clientRequestId:w.tag+"-suspend-stays-redated",
+                linkedReceipt:{action:"suspend",expectedVersion:5,expectedPostingDate:"2026-06-21",reason:"Verify suspension after date correction"}});
+              expect(suspendAgain.status,suspendAgain.text).toBe(200);
+              expect(suspendAgain.body).toMatchObject({heldPostingDate:"2026-06-21",version:6});
+              expect((await agent.get(`/api/offloads/-${posted.receiptId}`)).body)
+                .toMatchObject({offloadedAt:"2026-06-21",optional:true});
+              const restoreAgain=await agent.post(route).send({clientRequestId:w.tag+"-restore-stays-redated",
+                linkedReceipt:{action:"restore",expectedVersion:6,expectedPostingDate:"2026-06-21",reason:"Verify restore retains corrected date"}});
+              expect(restoreAgain.status,restoreAgain.text).toBe(200);
+              expect(restoreAgain.body).toMatchObject({postingDate:"2026-06-21",version:7});
+              return;
+            } finally { vi.unstubAllEnvs(); }
+          }
+          const suspended=await holdLinkedReceiptTx(tx,{companyId:erp,receiptId:posted.receiptId,
+            expectedVersion:priorVersion,action:"suspend",businessDate:"2026-06-21",actor:{userId:w.userId,reason:"Test exact suspension"}});
+          expect(suspended).toMatchObject({state:"suspended",version:priorVersion+1,stockApplied:true});
+          const takeStock=async()=> (await tx.select().from(inventory).where(eq(inventory.id,pre.id)))[0];
+          expect(await takeStock()).toMatchObject({quantity:"-1.000",totalValue:"-25.00"});
+          expect(await charges()).toEqual([{optional:true},{optional:true}]);
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-20",tx)).additionalUsd).toBe("0.00");
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-21",tx)).additionalUsd).toBe("100.00");
+          expect(await companyStockValue(tx,erp,"2026-06-21")).toBe("0.00");
+          await expect(holdLinkedReceiptTx(tx,{companyId:erp,receiptId:posted.receiptId,
+            expectedVersion:priorVersion+1,action:"suspend",businessDate:"2026-06-21",actor:{userId:w.userId,reason:"Duplicate stock suspension"}})).rejects.toThrow();
+          const restored=await holdLinkedReceiptTx(tx,{companyId:erp,receiptId:posted.receiptId,
+            expectedVersion:priorVersion+1,action:"restore",businessDate:"2026-06-22",actor:{userId:w.userId,reason:"Verify exact restore"}});
+          expect(restored).toMatchObject({state:"active",version:priorVersion+2,stockApplied:true});
+          expect(await takeStock()).toMatchObject({quantity:"0.000",totalValue:"0.00"});
+          expect(await charges()).toEqual([{optional:false},{optional:false}]);
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-21",tx)).additionalUsd).toBe("100.00");
+          expect((await readPropertiesCutoverOtw(erp,"2026-06-22",tx)).additionalUsd).toBe("0.00");
+          await assertOriginalVoucherEvidence(tx,baseline,ids);
+          return;
+        }
         const posted=await rehearseHistoricalLinkedReceiptTx(tx,receiptInput,receiver,verifiedTrade);
         expect(posted).toMatchObject({tradeId:trade.tradeId,landedCost:expectedCost,localChargeTotal:localCharge,inventoryValue:finalInventory,replayed:false});
         await assertTransactionCompanyScope(tx,erp);
@@ -309,10 +534,17 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         else expect(receipt.receiptVoucherId).toBeNull();
         const items=await tx.select().from(intercompanyDestinationReceiptItems).where(eq(intercompanyDestinationReceiptItems.receiptId,receipt.id));
         expect(items).toHaveLength(1);
-        expect(items[0]).toMatchObject({stockItemId:w.stockItemId,quantity:expectedQty.toFixed(3),landedValue:finalInventory,valueMoved:finalInventory});
-        const [receivedStock]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),eq(inventory.locationId,locationId),eq(inventory.stockItemId,w.stockItemId)));
+        expect(items[0]).toMatchObject({stockItemId:expectedStockItemId,quantity:expectedQty.toFixed(3),landedValue:finalInventory,valueMoved:finalInventory});
+        const [receivedStock]=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
         expect(Number(receivedStock.quantity)).toBe(expectedQty);
         expect(Number(receivedStock.totalValue)).toBe(Number(finalInventory));
+        if (mode !== "direct-git") {
+          const { plan } = await loadLinkedPeriodicSuspensionPlanTx(tx, { companyId: erp, receiptId: receipt.id });
+          expect(plan).toMatchObject([{ stockItemId: expectedStockItemId, quantity: expectedQty.toFixed(3),
+            inventoryValue: finalInventory, after: { quantity: "0.000", totalValue: "0.00" } }]);
+          const [unchanged] = await tx.select().from(inventory).where(eq(inventory.id, receivedStock.id));
+          expect(unchanged).toEqual(receivedStock);
+        }
         await w.q("SET CONSTRAINTS ic_destination_receipt_sum, ic_destination_receipt_item_sum IMMEDIATE");
         const final=await collectCutoverCompanyControls(tx,erp,"2026-06-20");
         const finalBalance=(kind:string,id:number)=>final.ledger.find(l=>l.kind===kind&&l.id===id)?.historicalBaseClosing??"0.00";
@@ -335,7 +567,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         expect(suspended).toMatchObject({state:"suspended",version:2});
         expect(suspended.journals).toHaveLength(Number(mode==="direct-git")+(localAccount!==null?2:0));
         const afterSuspend=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),
-          eq(inventory.locationId,locationId),eq(inventory.stockItemId,w.stockItemId)));
+          eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
         expect(afterSuspend).toHaveLength(0);
         const restored=await restoreLinkedReceiptTx(tx,{
           companyId:erp,receiptId:receipt.id,expectedVersion:2,postingDate:"2026-06-22",actor:correctionActor,
@@ -343,7 +575,7 @@ describe("Historical OTW conversion disposable database rehearsal",()=>{
         expect(restored).toMatchObject({state:"active",postingDate:"2026-06-22"});
         expect(restored.journals).toHaveLength(suspended.journals.length);
         const afterRestore=await tx.select().from(inventory).where(and(eq(inventory.companyId,erp),
-          eq(inventory.locationId,locationId),eq(inventory.stockItemId,w.stockItemId)));
+          eq(inventory.locationId,locationId),eq(inventory.stockItemId,expectedStockItemId)));
         expect(afterRestore[0]).toMatchObject({quantity:receivedStock.quantity,totalValue:receivedStock.totalValue,averageRate:receivedStock.averageRate});
         await assertOriginalVoucherEvidence(tx,baseline,ids);
       });

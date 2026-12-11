@@ -1,6 +1,8 @@
 // Extracted from ./ShippingAvailabilityTable.tsx
+import { confirmDestructive } from "@/components/ConfirmHost";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Archive, Check, Trash2, X } from "lucide-react";
 import { useShippingAvailabilityTableState } from "./useShippingAvailabilityTableState";
@@ -70,8 +72,7 @@ export function ShippingAvailabilityTableContent({
               />
             </TableCell>
             <TableCell>
-              <Input
-                type="number"
+              <NumericInput
                 min="0"
                 value={editing.availableContainers}
                 onChange={(e) => setEditing({ ...editing, availableContainers: e.target.value })}
@@ -109,7 +110,7 @@ export function ShippingAvailabilityTableContent({
                   disabled={saveMutation.isPending}
                   {...named("Save", `button-avail-save-${row.id}`)}
                 >
-                  <Check className="h-3.5 w-3.5 text-green-600" />
+                  <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
                 </Button>
                 <Button
                   size="icon"
@@ -148,14 +149,14 @@ export function ShippingAvailabilityTableContent({
                     title="Archive this availability row"
                     data-testid={`button-avail-archive-${row.id}`}
                   >
-                    <Archive className="h-3.5 w-3.5 mr-1" /> Archive
+                    <Archive className="h-3.5 w-3.5 me-1" /> Archive
                   </Button>
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
-                      deleteMutation.mutate(row.id);
+                      if (await confirmDestructive("Delete")) deleteMutation.mutate(row.id);
                     }}
                     disabled={deleteMutation.isPending}
                     {...named("Delete", `button-avail-delete-${row.id}`)}
@@ -192,8 +193,7 @@ export function ShippingAvailabilityTableContent({
             />
           </TableCell>
           <TableCell>
-            <Input
-              type="number"
+            <NumericInput
               min="0"
               value={newRow.availableContainers}
               onChange={(e) => setNewRow({ ...newRow, availableContainers: e.target.value })}
@@ -232,7 +232,7 @@ export function ShippingAvailabilityTableContent({
                 disabled={addMutation.isPending || !newRow.date || !newRow.shippingCompany.trim()}
                 {...named("Save", "button-new-avail-save")}
               >
-                <Check className="h-3.5 w-3.5 text-green-600" />
+                <Check className="h-3.5 w-3.5 text-success-soft-foreground" />
               </Button>
               <Button
                 size="icon"

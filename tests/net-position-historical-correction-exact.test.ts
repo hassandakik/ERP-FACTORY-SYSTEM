@@ -5,7 +5,7 @@
  * This test is authored, not executed, per owner request.
  */
 import { describe, expect, it } from "vitest";
-import { replayHistoricalRawEvents } from "../server/services/factory/netPositionHistoricalInventory";
+import { replayHistoricalRawEvents } from "../server/services/factory/netpositionhistoricalinventory/netPositionHistoricalInventory";
 
 describe("historical Net Position exact-money correction", () => {
   it("rounds 10 kg @ $0.35 less 3.3 consumed kg to $2.35, not $2.34", () => {

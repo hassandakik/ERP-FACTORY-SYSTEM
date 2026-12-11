@@ -7,13 +7,13 @@
 import Decimal from "decimal.js";
 import type { DbTransaction } from "../../../db";
 import type { SalesItemRow, VoucherRow } from "./posEditSaleTypes";
-import { salesItems, voucherEntries } from "@shared/schema";
+import { salesItems } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
 import { firstRow, resultRows } from "../../../lib/queryResult";
 import { inventoryQuantity, inventoryUnitCost, toInventoryDecimal } from "../../../lib/inventoryMath";
 import { createDatabaseStockMovementAdapter } from "../../inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
-import { saleLineValuesTx } from "../../inventory/valueExactReversal";
+import { saleLineValuesTx } from "../../inventory/value-exact-reversal/valueExactReversal";
 
 const canonicalStockMovementAdapter = createDatabaseStockMovementAdapter();
 const ZERO = new Decimal(0);
@@ -270,7 +270,7 @@ export async function reverseOriginalSaleInventory(
   return subLedgerDelta;
 }
 
+/** Removes the old sale lines; the voucher lines are rewritten by rebuildSaleAccountingEntries. */
 export async function clearOldSaleRecords(tx: DbTransaction, voucherId: number): Promise<void> {
   await tx.delete(salesItems).where(eq(salesItems.voucherId, voucherId));
-  await tx.delete(voucherEntries).where(eq(voucherEntries.voucherId, voucherId));
 }

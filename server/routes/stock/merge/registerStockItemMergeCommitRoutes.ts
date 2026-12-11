@@ -2,13 +2,8 @@
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
-import {
-  addInventoryValues,
-  divideInventoryValues,
-  inventoryMoney,
-  inventoryQuantity,
-  inventoryUnitCost,
-} from "../../../lib/inventoryMath";
+import { addInventoryValues, inventoryMoney } from "../../../lib/inventoryMath";
+import { mergeInventoryItemRowsTx } from "../../../services/inventory/inventory-balance-writes/inventoryBalanceWrites";
 import { db } from "../../../db";
 import { requireAuth, requireNonPOS } from "../../../auth";
 import {
@@ -107,34 +102,7 @@ export function registerStockItemMergeCommitRoutes(app: Express) {
         // because `req` was `any`.
         let mergeSnapshotAfter: Record<string, unknown> = {};
         await db.transaction(async (tx) => {
-          const keptMap = new Map(keptInvBefore.map((r) => [r.locationId, r]));
-
-          for (const dupRow of dupInvBefore) {
-            const locId = dupRow.locationId;
-            const keptRow = keptMap.get(locId);
-            if (!keptRow) {
-              await tx
-                .update(inventory)
-                .set({ stockItemId: keptId, lastUpdated: new Date() })
-                .where(and(eq(inventory.stockItemId, duplicateId), eq(inventory.locationId, locId)));
-            } else {
-              const combinedQty = addInventoryValues(keptRow.quantity, dupRow.quantity);
-              const combinedValue = addInventoryValues(keptRow.totalValue, dupRow.totalValue);
-              const combinedRate = divideInventoryValues(combinedValue, combinedQty);
-              await tx
-                .update(inventory)
-                .set({
-                  quantity: inventoryQuantity(combinedQty),
-                  totalValue: inventoryMoney(combinedValue),
-                  averageRate: inventoryUnitCost(combinedRate),
-                  lastUpdated: new Date(),
-                })
-                .where(and(eq(inventory.stockItemId, keptId), eq(inventory.locationId, locId)));
-              await tx
-                .delete(inventory)
-                .where(and(eq(inventory.stockItemId, duplicateId), eq(inventory.locationId, locId)));
-            }
-          }
+          await mergeInventoryItemRowsTx(tx, { companyId, keptId, duplicateId });
 
           const dupAliases = await tx
             .select()

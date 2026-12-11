@@ -9,7 +9,10 @@ import { searchAny } from "@shared/searchNormalization";
 import { db } from "../db";
 import { fetchSpGitContainers } from "./spGitTracking";
 import { hasIntercompanyTradesTable } from "./intercompanyTradeAvailability";
-import { containers, companies, suppliers } from "../../shared/schema";
+import { containers, companies, suppliers, intercompanyTrades, intercompanyDestinationReceipts } from "../../shared/schema";
+import { activeLinkedReceipt } from "../services/intercompany/activeLinkedReceipt";
+import { linkedReceiptEffectiveDate } from "../services/intercompany/linkedReceiptEffectiveFields";
+import { hasLinkedOffloadReadSchema } from "../services/intercompany/linked-offload-read-model/linkedOffloadReadModel";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   ACTIVE_STATUSES,
@@ -132,6 +135,27 @@ export async function fetchActiveContainers(
     inArray(containers.status, statusFilter),
   ];
   if (opts.containerId) conditions.push(eq(containers.id, opts.containerId));
+
+  // A linked offload does not change the physical owner's container row.
+  // Use the same receipt lifecycle as Daybook so a suspended or reversed
+  // offload returns to Tracking without changing inventory or vouchers.
+  if (!opts.includeOffloaded && hasTradeTable && await hasLinkedOffloadReadSchema()) {
+    const trade = intercompanyTrades;
+    const receipt = intercompanyDestinationReceipts;
+    conditions.push(sql`NOT EXISTS (
+      SELECT 1 FROM ${trade}
+      INNER JOIN ${receipt}
+        ON ${receipt.tradeId} = ${trade.id}
+        AND ${receipt.relationshipId} = ${trade.relationshipId}
+        AND ${receipt.destinationCompanyId} = ${trade.destinationCompanyId}
+      WHERE ${trade.physicalContainerId} = ${containers.id}
+        AND ${trade.sourceCompanyId} = ${containers.companyId}
+        AND ${trade.state} = 'active'
+        AND (${inArray(trade.sourceCompanyId, companyIds)} OR ${inArray(trade.destinationCompanyId, companyIds)})
+        AND ${activeLinkedReceipt()}
+        AND ${linkedReceiptEffectiveDate} IS NOT NULL
+    )`);
+  }
 
   const erpRows =
     opts.containerId !== undefined && opts.containerId < 0

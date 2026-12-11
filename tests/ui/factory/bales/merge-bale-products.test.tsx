@@ -4,7 +4,7 @@
  * failures offer a retry and an empty search says so.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import MergeBaleProducts from "@/pages/factory/MergeBaleProducts";
+import MergeBaleProducts from "@/pages/factory/merge-bale-products/MergeBaleProducts";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { FACTORY_AXE } from "../invoices/factoryTestKit";
 

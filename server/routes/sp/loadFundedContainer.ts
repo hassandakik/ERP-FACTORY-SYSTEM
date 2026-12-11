@@ -14,7 +14,7 @@ import {
   type GoldenCoastPhase8FundedContainerState,
   type GoldenCoastPhase8PostingAccount,
   type GoldenCoastPhase8RoleAccounts,
-} from "../../services/accounting/goldenCoastContainerOffload";
+} from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { requireSpCompany } from "./spHelpers";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import { GoldenCoastPhase8RouteError } from "./spGoldenCoastRouteSupport";

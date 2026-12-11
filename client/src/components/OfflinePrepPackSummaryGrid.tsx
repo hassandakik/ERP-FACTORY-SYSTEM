@@ -17,13 +17,13 @@ export function OfflinePrepPackSummaryGrid({ packs, readiness }: { packs: PrepPa
             <CardContent className="p-3 flex flex-col gap-1">
               <div className="flex items-center gap-1.5">
                 <Icon
-                  className={`h-3.5 w-3.5 ${ok ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}`}
+                  className={`h-3.5 w-3.5 ${ok ? "text-success-soft-foreground" : "text-muted-foreground"}`}
                 />
                 <span className="text-xs font-medium">{pack.label.split(" (")[0]}</span>
               </div>
               <div className="text-xs text-muted-foreground">
                 {ok ? (
-                  <span className="text-green-700 dark:text-green-400 font-medium">
+                  <span className="text-success-soft-foreground font-medium">
                     {summary.count.toLocaleString()} records
                   </span>
                 ) : (

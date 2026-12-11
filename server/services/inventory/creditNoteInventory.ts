@@ -32,15 +32,12 @@
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
-import { voucherEntries } from "@shared/schema";
-
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpHandlers";
 import { adjustInventory } from "../../inventoryHelper";
-import { MoneyDecimal, toMoney, type MoneyInput } from "../../lib/money";
+import { toMoney, type MoneyInput } from "../../lib/money";
 import { firstRow } from "../../lib/queryResult";
-import { systemAccountIdsTx } from "../accounting/perpetualInventory/linkedJournal";
-import { lineValueMoved, restoreIssuedValueTx, reverseReceivedValueTx } from "./valueExactReversal";
+import { lineValueMoved, restoreIssuedValueTx, reverseReceivedValueTx } from "./value-exact-reversal/valueExactReversal";
 
 export type NoteType = "Credit Note" | "Debit Note";
 
@@ -129,36 +126,4 @@ export async function reverseNoteLineInventoryTx(
     sourceVoucherId: params.voucherId,
   };
   return params.noteType === "Credit Note" ? reverseReceivedValueTx(tx, reversal) : restoreIssuedValueTx(tx, reversal);
-}
-
-/**
- * Posts the revaluation line of a note: the document value (Σ quantity ×
- * inventory cost) minus what the sub-ledger moved, on the side that balances
- * the note's Inventory lines. Nothing for a zero difference.
- */
-export async function postNoteRevaluationTx(
-  tx: DbTransaction,
-  params: {
-    companyId: number;
-    noteType: NoteType;
-    voucherId: number;
-    documentValue: Decimal;
-    subLedgerValue: Decimal;
-    entryAmounts: (debit: Decimal.Value, credit: Decimal.Value) => Record<string, string>;
-  }
-): Promise<void> {
-  const difference = params.documentValue.minus(params.subLedgerValue).toDecimalPlaces(2);
-  if (difference.isZero()) return;
-  const code = params.noteType === "Credit Note" ? "COGS" : "INVENTORY_REVALUATION";
-  const accountId = (await systemAccountIdsTx(tx, params.companyId, [code])).get(code)!;
-  const zero = new MoneyDecimal(0);
-  // A credit note debits Inventory: a shortfall of the sub-ledger is a debit
-  // here; a debit note credits Inventory: a shortfall is a credit here.
-  const debitSide = params.noteType === "Credit Note" ? difference.isPositive() : difference.isNegative();
-  await tx.insert(voucherEntries).values({
-    voucherId: params.voucherId,
-    ledgerAccountId: accountId,
-    ...params.entryAmounts(debitSide ? difference.abs() : zero, debitSide ? zero : difference.abs()),
-    narration: `Stock value difference - ${params.noteType}`,
-  });
 }

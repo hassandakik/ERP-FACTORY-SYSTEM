@@ -33,7 +33,7 @@ const harness = vi.hoisted(() => {
 
 vi.mock("../server/db", () => ({ db: harness.db }));
 vi.mock("../server/lib/logger", () => ({ logger: { error: harness.loggerError } }));
-vi.mock("../server/services/smartTransferPerformance", () => ({
+vi.mock("../server/services/shared/smartTransferPerformance", () => ({
   roundNumber: (value: number, digits = 2) => Number(value.toFixed(digits)),
 }));
 vi.mock("drizzle-orm", () => ({
@@ -87,7 +87,7 @@ import {
   getSmartTransferFeedbackSummary,
   recordSmartTransferImportFeedback,
   resetSmartTransferFeedback,
-} from "../server/services/smartTransferFeedback";
+} from "../server/services/smart-transfer-feedback/smartTransferFeedback";
 
 describe("smart transfer feedback behavior", () => {
   beforeEach(() => {

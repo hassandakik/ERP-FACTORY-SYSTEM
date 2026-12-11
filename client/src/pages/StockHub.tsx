@@ -6,10 +6,10 @@ import { useHubQueryState } from "@/hooks/use-hub-query-state";
 // Load only the selected Stock tab. These screens have sizable independent
 // import, Excel, container and inventory dependencies; downloading all four
 // before the first tab renders delays Properties and ERP navigation.
-const StockItems = lazy(() => import("@/pages/StockItems"));
+const StockItems = lazy(() => import("@/pages/stock-hub/StockItems"));
 const StockQuery = lazy(() => import("@/pages/StockQuery"));
-const OffloadItemSearch = lazy(() => import("@/pages/OffloadItemSearch"));
-const StockOTW = lazy(() => import("@/pages/StockOTW"));
+const OffloadItemSearch = lazy(() => import("@/pages/stock-hub/OffloadItemSearch"));
+const StockOTW = lazy(() => import("@/pages/stockotw/StockOTW"));
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 
@@ -43,16 +43,14 @@ export default function StockHub({ access }: { access?: ErpFeatureAccess }) {
       onValueChange={(value) => setTab(value as (typeof TAB_VALUES)[number])}
       className="stock-hub-shell min-w-0"
     >
-      <div className="stock-hub-tabs erp-mobile-scroll-tabs mb-5 pb-1">
-        <TabsList className="stock-hub-tab-list w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Stock sections">
-          {visibleTabs.map(({ value, label, icon: Icon }) => (
-            <TabsTrigger key={value} value={value} className="stock-hub-tab" data-testid={`tab-stock-${value}`}>
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
+      <TabsList className="mb-5" aria-label="Stock sections">
+        {visibleTabs.map(({ value, label, icon: Icon }) => (
+          <TabsTrigger key={value} value={value} data-testid={`tab-stock-${value}`}>
+            <Icon className="h-4 w-4 shrink-0" />
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
       <TabsContent value="items" className="m-0">
         <Suspense
           fallback={

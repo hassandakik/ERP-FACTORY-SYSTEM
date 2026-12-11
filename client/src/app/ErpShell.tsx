@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Suspense, lazy, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
@@ -14,6 +15,7 @@ import { AppTopBar } from "@/components/AppTopBar";
 import { ErpMobileBottomNav } from "@/components/ErpMobileBottomNav";
 import { useVisualViewportMetrics } from "@/hooks/use-visual-viewport-metrics";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { CommandPalette } from "@/components/CommandPalette";
 import { SkipLink } from "@/components/ui/responsive-accessibility";
 import { WorkspaceRouteBoundary } from "@/components/ui/workspace-route-boundary";
@@ -80,7 +82,8 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
               <AppSidebar user={user} onLogout={handleLogout} />
               <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 <OfflineBanner />
-                {user.role === "View Only" && (
+                <RealtimeStatusIndicator />
+                {hasRolePermission(user.role, "restricted.view_only") && (
                   <div
                     role="status"
                     data-testid="erp-view-only-banner"
@@ -90,7 +93,7 @@ export function ErpShell({ user, hasErpAccess, handleLogout, leaveConfirmDialog 
                     information, but creating, editing, importing, posting and deleting are disabled.
                   </div>
                 )}
-                {user.role === "Create Only" && (
+                {hasRolePermission(user.role, "restricted.create_only") && (
                   <div
                     role="status"
                     data-testid="erp-create-only-banner"

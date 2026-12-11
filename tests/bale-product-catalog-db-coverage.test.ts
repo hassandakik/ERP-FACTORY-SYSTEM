@@ -1,6 +1,6 @@
 /**
  * Bale product catalogue, categories and pending barcodes
- * (server/routes/baleProductRoutes.ts) through the real app and storage, one
+ * (server/routes/bale/baleProductRoutes.ts) through the real app and storage, one
  * rolled-back transaction per test.
  *
  * Pinned: validation and conflict refusals write nothing; product edits and

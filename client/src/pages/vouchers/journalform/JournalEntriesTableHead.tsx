@@ -5,10 +5,10 @@ export function JournalEntriesTableHead() {
   return (
     <thead className="bg-muted/40">
       <tr className="h-9">
-        <th className={`text-left ${HEADING} w-[10%]`}>DR/CR</th>
-        <th className={`text-left ${HEADING} w-[35%]`}>Account</th>
-        <th className={`text-right ${HEADING} w-[20%]`}>Amount</th>
-        <th className={`text-left ${HEADING} w-[28%]`}>Narration</th>
+        <th className={`text-start ${HEADING} w-[10%]`}>DR/CR</th>
+        <th className={`text-start ${HEADING} w-[35%]`}>Account</th>
+        <th className={`text-end ${HEADING} w-[20%]`}>Amount</th>
+        <th className={`text-start ${HEADING} w-[28%]`}>Narration</th>
         <th className="w-[7%]">
           <span className="sr-only">Remove</span>
         </th>

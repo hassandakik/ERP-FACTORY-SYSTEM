@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "wouter";
-import FactoryDocumentPriceComparison from "./FactoryDocumentPriceComparison";
+import FactoryDocumentPriceComparison from "./document-price-comparison/FactoryDocumentPriceComparison";
 import { PageHeader } from "@/components/PageHeader";
-import FactoryProformas from "@/pages/factory/FactoryProformas";
-import FactoryInvoices from "@/pages/factory/FactoryInvoices";
-import FactoryContainerLoadingScan from "@/pages/factory/FactoryContainerLoadingScan";
-import FactoryPendingLoadings from "@/pages/factory/FactoryPendingLoadings";
-import FactoryPriorityScan from "@/pages/factory/FactoryPriorityScan";
+import FactoryProformas from "@/pages/factory/factory-proformas/FactoryProformas";
+import FactoryInvoices from "@/pages/factory/factoryinvoices/FactoryInvoices";
+import FactoryContainerLoadingScan from "@/pages/factory/factorycontainerloadingscan/FactoryContainerLoadingScan";
+import FactoryPendingLoadings from "@/pages/factory/pendingloadings/FactoryPendingLoadings";
+import FactoryPriorityScan from "@/pages/factory/priority-scan/FactoryPriorityScan";
 import { FileText, Truck } from "lucide-react";
 import type { FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -17,6 +17,7 @@ import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translatePriorityScanText } from "@/i18n/priorityScanTranslations";
+import { API } from "@/lib/api/endpoints";
 
 type InvoicingTab = "proformas" | "invoices" | "loadings" | "pending" | "priority";
 type TabDef = { key: InvoicingTab; label: string };
@@ -31,7 +32,7 @@ export default function FactoryInvoicing() {
   const priorityScanLabel = translatePriorityScanText("priorityScan", language);
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
     staleTime: 5 * 60000,
   });
@@ -50,9 +51,9 @@ export default function FactoryInvoicing() {
   const showLoadings = !hidden.includes("hide_invoicing_loadings_tab");
 
   const { data: settings } = useQuery({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
+      const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     staleTime: 60000,
@@ -89,9 +90,18 @@ export default function FactoryInvoicing() {
 
   if (!accessReady) return <LoadingSkeleton variant="page" className="p-4" />;
 
-  if (Number.isSafeInteger(compareId) && compareId > 0 &&
-    ((compareKind === "proforma" && showProformas) || (compareKind === "invoice" && showInvoices))) {
-    return <FactoryDocumentPriceComparison key={`${selectedCompany?.id}:${compareKind}:${compareId}`} kind={compareKind} id={compareId} />;
+  if (
+    Number.isSafeInteger(compareId) &&
+    compareId > 0 &&
+    ((compareKind === "proforma" && showProformas) || (compareKind === "invoice" && showInvoices))
+  ) {
+    return (
+      <FactoryDocumentPriceComparison
+        key={`${selectedCompany?.id}:${compareKind}:${compareId}`}
+        kind={compareKind}
+        id={compareId}
+      />
+    );
   }
 
   const loadingSelected = activeTab === "loadings" || activeTab === "pending";
@@ -142,28 +152,21 @@ export default function FactoryInvoicing() {
             />
           </div>
         </div>
-        <div className="erp-mobile-scroll-tabs px-4 pb-2">
-          <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Factory sections">
-            {tabs.map((tab) => {
-              const isActive = tab.key === "loadings" ? loadingSelected : activeTab === tab.key;
-              return (
-                <PillTabButton
-                  key={tab.key}
-                  selected={isActive}
-                  className={
-                    isActive && pendingSelected
-                      ? "bg-blue-600 font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-500 hover:text-white dark:bg-blue-600 dark:text-white"
-                      : undefined
-                  }
-                  data-testid={`tab-${tab.key}`}
-                  onClick={() => setActiveTab(tab.key)}
-                >
-                  {tab.label}
-                </PillTabButton>
-              );
-            })}
-          </TabsList>
-        </div>
+        <TabsList className="px-4 pb-2" aria-label="Factory sections">
+          {tabs.map((tab) => {
+            const isActive = tab.key === "loadings" ? loadingSelected : activeTab === tab.key;
+            return (
+              <PillTabButton
+                key={tab.key}
+                selected={isActive}
+                data-testid={`tab-${tab.key}`}
+                onClick={() => setActiveTab(tab.key)}
+              >
+                {tab.label}
+              </PillTabButton>
+            );
+          })}
+        </TabsList>
       </div>
 
       <div className="flex-1 overflow-auto min-h-0">

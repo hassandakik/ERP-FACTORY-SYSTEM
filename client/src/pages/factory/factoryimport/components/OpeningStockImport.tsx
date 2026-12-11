@@ -93,8 +93,8 @@ export function OpeningStockImport() {
         <CardContent className="pt-6">
           <div className="flex flex-col items-center gap-4">
             {result.imported > 0 ? (
-              <div className="h-14 w-14 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                <CheckCircle2 className="h-7 w-7 text-green-600 dark:text-green-400" />
+              <div className="h-14 w-14 rounded-full bg-success-soft flex items-center justify-center">
+                <CheckCircle2 className="h-7 w-7 text-success-soft-foreground" />
               </div>
             ) : (
               <div className="h-14 w-14 rounded-full bg-destructive/10 flex items-center justify-center">
@@ -166,14 +166,14 @@ export function OpeningStockImport() {
               }}
               data-testid="button-back-opening"
             >
-              <X className="h-4 w-4 mr-1" /> Cancel
+              <X className="h-4 w-4 me-1" /> Cancel
             </Button>
             <Button
               onClick={() => importMutation.mutate(csvData)}
               disabled={importMutation.isPending}
               data-testid="button-confirm-import-opening"
             >
-              {importMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              {importMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
               Import {csvData.length} Records
             </Button>
           </div>

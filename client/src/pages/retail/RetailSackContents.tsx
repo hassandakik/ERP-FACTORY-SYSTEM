@@ -5,33 +5,36 @@ import { SpreadsheetContents, SavedContents } from "./RetailSackContentsPreview"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { SackContentsView } from "./useSackContents";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
 export function RetailSackContents(props: ContentsProps) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const view = useSackContents(props);
   const { record, rows, quantity, average, error, notice } = view;
   return (
     <div className="space-y-4 rounded-lg border p-4">
       <div>
-        <h4 className="font-semibold">Sack items</h4>
+        <h4 className="font-semibold">{t("retail.retailSackContents.sackItems")}</h4>
         <p className="text-sm text-muted-foreground">
-          Record the physical pieces inside this sack. Saving contents does not add sellable stock or post another
-          supplier credit.
+          {t("retail.retailSackContents.recordThePhysicalPiecesInsideThis")}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-sm">
         <div className="rounded border p-2">
-          Item rows <strong className="block">{rows.length.toLocaleString()}</strong>
+          {t("retail.retailSackContents.itemRows")} <strong className="block">{rows.length.toLocaleString()}</strong>
         </div>
         <div className="rounded border p-2">
-          Total pieces <strong className="block">{quantity.toLocaleString()}</strong>
+          {t("retail.retailSackContents.totalPieces")} <strong className="block">{quantity.toLocaleString()}</strong>
         </div>
         <div className="rounded border p-2">
-          Sack cost{" "}
+          {t("retail.retailSackContents.sackCost")}{" "}
           <strong className="block">
             {record.currency} {record.totalCost}
           </strong>
         </div>
         <div className="rounded border p-2">
-          Average cost / piece (USD){" "}
+          {t("retail.retailSackContents.averageCostPieceUsd")}{" "}
           <strong className="block">{record.contentsPreview?.averageCost ?? average ?? "—"}</strong>
         </div>
       </div>
@@ -52,6 +55,8 @@ export function RetailSackContents(props: ContentsProps) {
   );
 }
 function ManualContents({ view }: { view: SackContentsView }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { edit, form, setForm, busy, editLocked, valid, saveItem, update, setEdit, setEditVersion } = view;
   const changeText = (field: Exclude<keyof typeof form, "imageUrls">, value: string) =>
     setForm((previous) => ({ ...previous, [field]: value }));
@@ -71,7 +76,7 @@ function ManualContents({ view }: { view: SackContentsView }) {
           </label>
         ))}
         <label className="text-sm">
-          Quantity
+          {t("retail.retailSackContents.quantity")}
           <Input
             inputMode="numeric"
             disabled={editLocked}
@@ -80,7 +85,7 @@ function ManualContents({ view }: { view: SackContentsView }) {
           />
         </label>
         <label className="text-sm">
-          Selling price (USD)
+          {t("retail.retailSackContents.sellingPriceUsd")}
           <Input
             inputMode="decimal"
             disabled={editLocked}
@@ -104,7 +109,7 @@ function ManualContents({ view }: { view: SackContentsView }) {
               setForm(empty());
             }}
           >
-            Cancel edit
+            {t("retail.retailSackContents.cancelEdit")}
           </Button>
         )}
       </div>
@@ -112,24 +117,26 @@ function ManualContents({ view }: { view: SackContentsView }) {
   );
 }
 function ItemPhotos({ view }: { view: SackContentsView }) {
+  const { t } = useModuleTranslation(retailCatalog);
+
   const { form, setForm, editLocked, addPhoto } = view;
   return (
     <div className="flex flex-wrap gap-2 items-center">
       {form.imageUrls.map((url) => (
         <div key={url} className="flex flex-col items-center">
-          <img src={url} alt="Item photo" className="h-16 w-16 rounded object-cover" />
+          <img src={url} alt={t("retail.retailSackContents.itemPhoto")} className="h-16 w-16 rounded object-cover" />
           <Button
             size="sm"
             variant="ghost"
             disabled={editLocked}
             onClick={() => setForm((p) => ({ ...p, imageUrls: p.imageUrls.filter((v) => v !== url) }))}
           >
-            Remove
+            {t("retail.retailSackContents.remove")}
           </Button>
         </div>
       ))}
       <label className="text-sm">
-        Item photos (optional, max 4)
+        {t("retail.retailSackContents.itemPhotosOptionalMax4")}
         <Input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"

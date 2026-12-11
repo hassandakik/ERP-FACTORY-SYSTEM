@@ -19,7 +19,7 @@ import {
   validateWorkbookSelections,
   type IntercompanyImportInput,
   type WorkbookPreview,
-} from "./containerTradingWorkbook";
+} from "./container-trading-workbook/containerTradingWorkbook";
 import {
   IMPORT_LOCK,
   assertUsdPair,
@@ -41,7 +41,7 @@ export {
   validateWorkbookSelections,
   type IntercompanyImportInput,
   type WorkbookPreview,
-} from "./containerTradingWorkbook";
+} from "./container-trading-workbook/containerTradingWorkbook";
 const positive = z.number().int().positive();
 
 export const relationshipInputSchema = z.object({

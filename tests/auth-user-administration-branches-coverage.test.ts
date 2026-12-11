@@ -67,15 +67,19 @@ describe("global user accounts", () => {
   it("creates users, refusing duplicates and invalid bodies", async () => {
     await withFactoryWorld(async (w) => {
       const username = `${w.tag.toLowerCase()}_new`;
-      const created = await w.agent.post("/api/users").send({ username, password: "secret-123" });
+      const created = await w.agent.post("/api/users").send({ username, password: "secret-12345" });
       expect(created.status).toBe(201);
       expect(created.body.password).toBeUndefined();
-      expect(await bcrypt.compare("secret-123", await hashOf(w, created.body.id))).toBe(true);
+      expect(await bcrypt.compare("secret-12345", await hashOf(w, created.body.id))).toBe(true);
 
-      const duplicate = await w.agent.post("/api/users").send({ username, password: "secret-123" });
+      const duplicate = await w.agent.post("/api/users").send({ username, password: "secret-12345" });
       expect(duplicate.status).toBe(400);
       expect(duplicate.body.message).toBe("Username already exists");
       expect((await w.agent.post("/api/users").send({ password: "x" })).status).toBe(400);
+      const shortCreate = await w.agent
+        .post("/api/users")
+        .send({ username: `${username}_short`, password: "nine-char" });
+      expect(shortCreate.status).toBe(400);
       const [{ n }] = await w.q<{ n: number }>(`SELECT count(*)::int AS n FROM users WHERE username = $1`, [username]);
       expect(n).toBe(1);
     });
@@ -90,10 +94,14 @@ describe("global user accounts", () => {
       expect(renamed.body.password).toBeUndefined();
 
       const before = await hashOf(w, colleague.id);
-      const rotated = await w.agent.patch(`/api/users/${colleague.id}`).send({ password: "rotated-123" });
+      const tooShort = await w.agent.patch(`/api/users/${colleague.id}`).send({ password: "nine-char" });
+      expect(tooShort.status).toBe(400);
+      expect(tooShort.body.message).toBe("Password must be at least 10 characters.");
+      expect(await hashOf(w, colleague.id)).toBe(before);
+      const rotated = await w.agent.patch(`/api/users/${colleague.id}`).send({ password: "rotated-12345" });
       expect(rotated.status).toBe(200);
       expect(await hashOf(w, colleague.id)).not.toBe(before);
-      expect(await bcrypt.compare("rotated-123", await hashOf(w, colleague.id))).toBe(true);
+      expect(await bcrypt.compare("rotated-12345", await hashOf(w, colleague.id))).toBe(true);
 
       // Own password through the admin route keeps this session alive.
       const self = await w.agent.patch(`/api/users/${w.userId}`).send({ password: "self-rotated-1" });
@@ -102,7 +110,9 @@ describe("global user accounts", () => {
 
       const outsider = await addUser(w, "outsider", await otherCompany(w));
       const outsiderHash = await hashOf(w, outsider.id);
-      const refused = await w.agent.patch(`/api/users/${outsider.id}`).send({ active: false, password: "taken-over" });
+      const refused = await w.agent
+        .patch(`/api/users/${outsider.id}`)
+        .send({ active: false, password: "taken-over-1" });
       expect(refused.status).toBe(404);
       const [row] = await w.q<{ active: boolean }>(`SELECT active FROM users WHERE id = $1`, [outsider.id]);
       expect(row.active).toBe(true);
@@ -160,9 +170,10 @@ describe("password changes", () => {
     await withFactoryWorld(async (w) => {
       const before = await hashOf(w, w.userId);
       const bad: Array<[Record<string, unknown>, number]> = [
-        [{ newPassword: "abcdefg" }, 400],
+        [{ newPassword: "abcdefghij" }, 400],
         [{ currentPassword: PASSWORD, newPassword: "abc" }, 400],
-        [{ currentPassword: "wrong", newPassword: "abcdefg" }, 400],
+        [{ currentPassword: PASSWORD, newPassword: "nine-char" }, 400],
+        [{ currentPassword: "wrong", newPassword: "abcdefghij" }, 400],
       ];
       for (const [body, status] of bad) {
         expect((await w.agent.post("/api/user/change-password").send(body)).status).toBe(status);
@@ -170,9 +181,9 @@ describe("password changes", () => {
       expect(await hashOf(w, w.userId)).toBe(before);
       const ok = await w.agent
         .post("/api/user/change-password")
-        .send({ currentPassword: PASSWORD, newPassword: "changed-123" });
+        .send({ currentPassword: PASSWORD, newPassword: "changed-12345" });
       expect(ok.status).toBe(200);
-      expect(await bcrypt.compare("changed-123", await hashOf(w, w.userId))).toBe(true);
+      expect(await bcrypt.compare("changed-12345", await hashOf(w, w.userId))).toBe(true);
       expect((await w.agent.get("/api/auth/me")).status).toBe(200);
     });
   });
@@ -182,23 +193,23 @@ describe("password changes", () => {
       const colleague = await addUser(w, "colleague", w.companyId);
       expect((await w.agent.post(`/api/admin/reset-password/${colleague.id}`).send({})).status).toBe(400);
       expect(
-        (await w.agent.post(`/api/admin/reset-password/${colleague.id}`).send({ newPassword: "abc" })).status
+        (await w.agent.post(`/api/admin/reset-password/${colleague.id}`).send({ newPassword: "nine-char" })).status
       ).toBe(400);
-      const ok = await w.agent.post(`/api/admin/reset-password/${colleague.id}`).send({ newPassword: "reset-123" });
+      const ok = await w.agent.post(`/api/admin/reset-password/${colleague.id}`).send({ newPassword: "reset-12345" });
       expect(ok.status).toBe(200);
       expect(ok.body.message).toContain(colleague.username);
-      expect(await bcrypt.compare("reset-123", await hashOf(w, colleague.id))).toBe(true);
+      expect(await bcrypt.compare("reset-12345", await hashOf(w, colleague.id))).toBe(true);
 
       const outsider = await addUser(w, "outsider", await otherCompany(w));
       const before = await hashOf(w, outsider.id);
       expect(
-        (await w.agent.post(`/api/admin/reset-password/${outsider.id}`).send({ newPassword: "takeover-1" })).status
+        (await w.agent.post(`/api/admin/reset-password/${outsider.id}`).send({ newPassword: "takeover-12" })).status
       ).toBe(404);
       expect(await hashOf(w, outsider.id)).toBe(before);
 
       const manager = await w.agentFor("Manager");
       expect(
-        (await manager.post(`/api/admin/reset-password/${colleague.id}`).send({ newPassword: "x-123456" })).status
+        (await manager.post(`/api/admin/reset-password/${colleague.id}`).send({ newPassword: "x-12345678" })).status
       ).toBe(403);
     });
   });
@@ -208,7 +219,7 @@ describe("password changes", () => {
       await asDeveloper(w);
       const res = await w.agent
         .post(`/api/admin/reset-password/00000000-0000-0000-0000-000000000000`)
-        .send({ newPassword: "reset-123" });
+        .send({ newPassword: "reset-12345" });
       expect(res.status).toBe(404);
     });
   });

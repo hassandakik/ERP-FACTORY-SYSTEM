@@ -30,7 +30,7 @@ import { sql } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
 import type Decimal from "decimal.js";
-import { classifyVoucherLedgerExpectation } from "../voucherLedgerExpectation";
+import { classifyVoucherLedgerExpectation } from "../accounting-audit/voucherLedgerExpectation";
 import { liveVouchersOf, loadBalanceRows, type BalanceRowKind } from "../balances/ledgerBalanceEngine";
 
 export type TrialBalanceRowKind = BalanceRowKind;

@@ -1,0 +1,377 @@
+import { useState } from "react";
+import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { GcLshiMovementRow } from "./GcLshiMovementRow";
+import type { ReactNode } from "react";
+import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useQuery } from "@tanstack/react-query";
+import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
+import { ErpOperatingReconciliation } from "./ErpOperatingReconciliation";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
+import { TrendingUp } from "lucide-react";
+import { SidePanel } from "./NetPositionSidePanel";
+import { FxHistoryDialog } from "@/components/netposition/FxHistoryDialog";
+import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
+import { NetProfitDetailsPageHeaderSection, NetProfitDetailsSection } from "./NetProfitDetailsPageHeaderSection";
+import { NetProfitFormulaCard } from "./NetProfitFormulaCard";
+import { ErpCustomNetPositionView } from "./ErpCustomNetPositionView";
+import { API } from "@/lib/api/endpoints";
+
+function useNetProfitReportAccess() {
+  const { selectedCompany } = useCompany();
+  const { data: currentUser, isPending: isUserPending } = useQuery<{ role?: string; currentRole?: string; id: string }>(
+    {
+      queryKey: [API.auth.me.path],
+    }
+  );
+  const isDeveloperMode =
+    (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
+  return { selectedCompany, isDeveloperMode, roleReady: !isUserPending };
+}
+
+export default function NetProfitDetails() {
+  const { selectedCompany, isDeveloperMode, roleReady } = useNetProfitReportAccess();
+  const {
+    accountOrder,
+    clearDates,
+    data,
+    displayLayout,
+    downloadExcel,
+    error,
+    formatAmount,
+    fromDate,
+    fxHistorySide,
+    isFiltered,
+    isPending,
+    isFetching,
+    orderActions,
+    period,
+    refetch,
+    sendWhatsApp,
+    setFxHistorySide,
+    setPeriod,
+    toDate,
+  } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode, roleReady);
+
+  const [bulkGroups, setBulkGroups] = useState<{ companyId: number | undefined; open: boolean }>();
+  const expansion = bulkGroups?.companyId === selectedCompany?.id ? bulkGroups : undefined;
+
+  const reportError = error && (
+    <ErrorState
+      title="Could not load net position details"
+      description={data ? "Showing the last loaded net position for this period." : error.message}
+      actionLabel="Retry"
+      onAction={() => void refetch()}
+      actionPending={isFetching}
+    />
+  );
+  const reportControls = (
+    <>
+      <NetProfitDetailsPageHeaderSection
+        downloadExcel={downloadExcel}
+        fromDate={fromDate}
+        refetch={refetch}
+        sendWhatsApp={sendWhatsApp}
+        toDate={toDate}
+      />
+
+      <NetProfitDetailsSection clearDates={clearDates} isFiltered={isFiltered} period={period} setPeriod={setPeriod} />
+    </>
+  );
+
+  if (!data) {
+    return (
+      <div className="space-y-5 w-full sm:p-4 md:p-6">
+        {reportControls}
+        {isPending ? (
+          <LoadingState title="Loading net position details…" />
+        ) : (
+          reportError || <EmptyState title="No net position details available" />
+        )}
+      </div>
+    );
+  }
+
+  const { forUsTotal, onUsTotal, netPosition: netPos } = data;
+  const isPositive = netPos >= 0;
+  const grandTotal = forUsTotal + onUsTotal;
+  const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
+  const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
+  const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
+  const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
+
+  const adjustment = data.stockAdjustmentNet ?? 0;
+  const adjustmentMemo = (
+    <div className="rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
+      <div className="flex items-center justify-between gap-2">
+        <span>Stock Adjustment ({adjustment < 0 ? "Loss" : "Gain"})</span>
+        <span
+          className={`font-mono tabular-nums font-medium ${adjustment < 0 ? "text-destructive" : "text-success-soft-foreground"}`}
+        >
+          {formatAmount(adjustment)}
+        </span>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {fromDate ? "Selected-period movement on or after Dec 10, 2026" : "Net movement from Dec 10, 2026"}, already
+        reflected in stock value. Not a separate asset or liability.
+      </p>
+    </div>
+  );
+
+  const assetsPanel = (informationalGroup?: ReactNode) => (
+    <SidePanel
+      id="assets"
+      onFxClick={setFxHistorySide}
+      title="What We Have"
+      subtitle={`${data?.forUs.accounts?.length || 0} asset accounts`}
+      side="asset"
+      total={forUsTotal}
+      accounts={data?.forUs.accounts || []}
+      formatAmount={formatAmount}
+      displayLayout={displayLayout}
+      orderActions={orderActions}
+      groupExpansion={expansion}
+      informationalGroup={
+        adjustment > 0 ? (
+          <>
+            {adjustmentMemo}
+            {informationalGroup}
+          </>
+        ) : (
+          informationalGroup
+        )
+      }
+    />
+  );
+  const showGcMovement =
+    selectedCompany?.companyType === "erp" && selectedCompany.id === GC_LSHI_MOVEMENT_COMPANY_ID && roleReady;
+  const liabilitiesPanel = (informationalGroup?: ReactNode) => (
+    <SidePanel
+      id="liabilities"
+      onFxClick={setFxHistorySide}
+      title="What We Owe"
+      subtitle={`${data?.onUs.accounts?.length || 0} liability accounts`}
+      side="liability"
+      total={onUsTotal}
+      accounts={data?.onUs.accounts || []}
+      formatAmount={formatAmount}
+      displayLayout={displayLayout}
+      orderActions={orderActions}
+      groupExpansion={expansion}
+      informationalGroup={
+        showGcMovement || adjustment < 0 ? (
+          <>
+            {showGcMovement && <GcLshiMovementRow companyId={selectedCompany.id} asOf={toDate} />}
+            {adjustment < 0 && adjustmentMemo}
+            {informationalGroup}
+          </>
+        ) : (
+          informationalGroup
+        )
+      }
+    />
+  );
+
+  return (
+    <div className="space-y-5 w-full sm:p-4 md:p-6">
+      {reportControls}
+      {reportError}
+      {data && (
+        <div className="flex justify-end">
+          <Button size="sm" variant="outline" onClick={() => setFxHistorySide("gain")}>
+            FX Gain & Loss
+          </Button>
+        </div>
+      )}
+
+      {/* Only provisional totals need the warning; resolved historical rates are not news. */}
+      {data?.currency?.totalsProvisional && (
+        <Card className="border-warning-soft-border bg-warning-soft" data-testid="net-position-currency-context">
+          <CardContent className="p-4 space-y-2">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <p className="text-sm font-semibold">Currency context</p>
+              <Badge variant={data.currency.totalsProvisional ? "outline" : "secondary"}>
+                {data.currency.totalsProvisional ? "Provisional" : "Historical rates resolved"}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Native balances remain separate; historical base values use the {data.currency.rateConvention} convention.
+            </p>
+            {nativeCurrencies.length > 0 && (
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono">
+                {nativeCurrencies.map((currency) => (
+                  <span key={currency}>
+                    {currency} debit {data.currency?.nativeDebitByCurrency[currency]}
+                  </span>
+                ))}
+              </div>
+            )}
+            {data.currency.totalsProvisional && (
+              <p className="text-xs text-warning-soft-foreground" role="status">
+                {data.currency.unresolvedLegacyEntryCount} legacy foreign-currency entries remain unresolved and are
+                excluded from reliable base totals.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ── Summary hero ── */}
+      <NetProfitFormulaCard
+        formatAmount={formatAmount}
+        forUsTotal={forUsTotal}
+        data={data}
+        onUsTotal={onUsTotal}
+        isPositive={isPositive}
+        netPos={netPos}
+        assetPct={assetPct}
+      />
+
+      {selectedCompany?.companyType === "erp" && roleReady && (
+        <ErpNetPositionSalesProfit companyId={selectedCompany.id} fromDate={fromDate} toDate={toDate} />
+      )}
+
+      {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
+
+      {/* ── Assets + Liabilities side by side ── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div role="group" aria-label="Net Position group controls" className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setBulkGroups({ companyId: selectedCompany?.id, open: true })}
+          >
+            Show All
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setBulkGroups({ companyId: selectedCompany?.id, open: false })}
+          >
+            Hide All
+          </Button>
+        </div>
+        {accountOrder.canArrange && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {accountOrder.arranging ? "Drag grouped accounts or use the arrows. Saved for all users." : ""}
+            </span>
+            <Button
+              size="sm"
+              variant={accountOrder.arranging ? "default" : "outline"}
+              onClick={() => accountOrder.setArranging(!accountOrder.arranging)}
+              disabled={accountOrder.isSaving}
+              data-testid="button-arrange-net-position"
+            >
+              {accountOrder.arranging ? "Finish arranging" : "Arrange groups & accounts"}
+            </Button>
+          </div>
+        )}
+      </div>
+      {selectedCompany?.companyType === "erp" && roleReady ? (
+        <ErpInventoryReconciliation
+          key={`inventory-reconciliation-${selectedCompany.id}`}
+          companyId={selectedCompany.id}
+          day={toDate}
+          assets={assetsPanel}
+          liabilities={liabilitiesPanel}
+        />
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+          {assetsPanel()}
+          {liabilitiesPanel()}
+        </div>
+      )}
+
+      {selectedCompany?.id != null && (
+        <ErpCustomNetPositionView
+          key={selectedCompany.id}
+          companyId={selectedCompany.id}
+          data={data}
+          formatAmount={formatAmount}
+        />
+      )}
+
+      {fxHistorySide && data && (
+        <FxHistoryDialog
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) setFxHistorySide(null);
+          }}
+          gain={isFiltered ? undefined : data.forUs.accounts.find((a) => a.code === "FX_UNREALIZED_GAIN")}
+          loss={isFiltered ? undefined : data.onUs.accounts.find((a) => a.code === "FX_UNREALIZED_LOSS")}
+          historical={isFiltered}
+          asOf={toDate || undefined}
+          scope="erp"
+          companyId={selectedCompany?.id}
+        />
+      )}
+
+      {/* ── Amounts not yet in the ledger (never in the totals) ── */}
+
+      {/* ── Partner capital / equity (Supplier Partner only) ── */}
+      {showPartnerEquity && (
+        <SidePanel
+          id="equity"
+          title="Partner Capital / Equity"
+          subtitle={`${data?.equity?.accounts?.length || 0} equity accounts — excluded from Net Position totals`}
+          side="equity"
+          total={data?.equity?.total ?? 0}
+          accounts={data?.equity?.accounts || []}
+          formatAmount={formatAmount}
+        />
+      )}
+
+      {/* SP Partner: Realized POS Profit */}
+      {((data?.spPosProfit ?? 0) !== 0 || hasSpPosProfitBaseline) && (
+        <Card data-testid="card-sp-pos-profit" className="overflow-hidden">
+          <div className="bg-linear-to-r from-blue-500/10 to-transparent dark:from-blue-500/15 px-5 py-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400">
+                  <TrendingUp className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="font-semibold text-base text-blue-600 dark:text-blue-400">
+                    Realized Profit (POS Sales)
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    Supplier partner POS profit —{" "}
+                    {hasSpPosProfitBaseline
+                      ? `monthly profit from ${data?.spPosProfitPeriodStartDate || data?.spPosProfitBaselineDate}`
+                      : `monthly profit from ${data?.spPosProfitPeriodStartDate || "the first of this month"}`}
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`text-2xl font-bold font-mono tabular-nums ${(data?.spPosProfit ?? 0) >= 0 ? "text-blue-600 dark:text-blue-400" : "text-destructive"}`}
+              >
+                {formatAmount(data?.spPosProfit ?? 0)}
+              </span>
+            </div>
+          </div>
+          <CardContent className="pt-3 pb-4">
+            <div className="rounded-md overflow-hidden border border-border/60">
+              <div className="flex items-center justify-between px-3 py-2.5 text-sm">
+                <span className="text-foreground">Supplier Partner POS Profit</span>
+                <span className="font-mono tabular-nums font-medium text-blue-600 dark:text-blue-400">
+                  {formatAmount(data?.spPosProfit ?? 0)}
+                </span>
+              </div>
+              <div className="px-3 py-2 bg-muted/40 text-xs text-muted-foreground border-t border-border/50">
+                Formula: Sum of (sale price − cost price) for sales in this month
+                {data?.spPosProfitPeriodStartDate
+                  ? ` (${data.spPosProfitPeriodStartDate} to ${data.spPosProfitAsOfDate || "today"})`
+                  : ""}
+                . Prior months remain available through the date filter.
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

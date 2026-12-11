@@ -1,6 +1,7 @@
 import { queryClient } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { API } from "@/lib/api/endpoints";
 
 export type Preview = {
   status: "ready" | "blocked";
@@ -25,18 +26,19 @@ export type Preview = {
 };
 
 export const DEFAULT_AUDIT_REASON = "FX revaluation posted on the wrong business date";
+export const DEFAULT_AMOUNT_REASON = "Manual USD FX revaluation adjustment";
 
 export function accountKey(line: Preview["lines"][number]) {
   return line.accountKind + ":" + line.accountId;
 }
 
 const FX_CORRECTION_AFFECTED_PATHS = [
-  "/api/vouchers",
-  "/api/daybook",
+  API.vouchers.root.path,
+  API.daybook.root.path,
   "/api/accounts",
-  "/api/ledger-accounts",
-  "/api/bank-accounts",
-  "/api/customers",
+  API.ledgerAccounts.list.path,
+  API.bankAccounts.list.path,
+  API.customers.list.path,
   "/api/stats",
   "/api/accounting/monetary-fx",
   "/api/factory/net-position",
@@ -85,7 +87,9 @@ function AdjustmentLines({
               <Label htmlFor={"fx-usd-" + key}>
                 {line.accountName} ({line.currency})
               </Label>
-              <p className="text-xs text-muted-foreground">Calculated USD: {line.automaticAdjustmentUsd}</p>
+              <p className="text-xs text-muted-foreground">
+                {preview.targetDate === preview.originalDate ? "Posted USD:" : "Calculated USD:"} {line.automaticAdjustmentUsd}
+              </p>
             </div>
             <Input
               id={"fx-usd-" + key}
@@ -130,7 +134,7 @@ export function FxCorrectionPreviewPanel({
       <div className="space-y-1">
         <p className="font-medium">Edit USD adjustments per account</p>
         <p className="text-muted-foreground">
-          Positive = debit. Negative = credit. These adjust USD book values only, not the actual CFA amount.
+          Positive = debit. Negative = credit. These adjust USD book values only, not the actual foreign-currency amount.
         </p>
       </div>
       <AdjustmentLines
@@ -146,12 +150,12 @@ export function FxCorrectionPreviewPanel({
         </p>
       )}
       {hasManualAmounts && reason.trim() === DEFAULT_AUDIT_REASON && (
-        <p className="text-amber-500" role="alert">
+        <p className="text-warning-soft-foreground" role="alert">
           Update Audit reason to explain why your manually entered USD amounts are correct.
         </p>
       )}
       {amountsChanged && (
-        <p role="status" className="text-amber-500">
+        <p role="status" className="text-warning-soft-foreground">
           Amounts changed. Click Recalculate edited amounts before confirming.
         </p>
       )}

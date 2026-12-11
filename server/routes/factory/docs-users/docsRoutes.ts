@@ -9,7 +9,7 @@ import { getErrorMessage } from "../../../lib/httpHandlers";
 import { db } from "../../../db";
 import { sanitiseFilename, contentDisposition } from "../../../lib/contentDisposition";
 import { requireAuth } from "../../../auth";
-import { verifySupervisorPassword } from "../_helpers";
+import { verifySupervisorPassword } from "../helpers/_helpers";
 import { users, userCompanyRoles, containerDocumentTypes, containerDocuments } from "@shared/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";

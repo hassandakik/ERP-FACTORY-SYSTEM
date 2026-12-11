@@ -1,6 +1,6 @@
 // Extracted from ./initialize-balances.ts
 import { db } from "../../db";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import {
   employees,

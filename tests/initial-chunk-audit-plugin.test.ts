@@ -71,6 +71,42 @@ describe("initial chunk audit plugin", () => {
     expect(result.error.mock.calls[0][0]).toContain("shell:ErpShell -> shell.js -> chat.js");
   });
 
+  it("fails the build when the Drizzle schema is in an authenticated shell's static graph", () => {
+    const result = run({
+      "index.js": { name: "index", isEntry: true, modules: ["/repo/client/src/main.tsx"] },
+      "shell.js": { name: "ErpShell", imports: ["schema.js"], modules: ["/repo/client/src/app/ErpShell.tsx"] },
+      "schema.js": { name: "schema", modules: ["/repo/shared/schema/common.ts"] },
+    });
+    expect(result.error).toHaveBeenCalledTimes(1);
+    expect(result.error.mock.calls[0][0]).toContain(
+      "shell:ErpShell -> shell.js -> schema.js: /repo/shared/schema/common.ts"
+    );
+  });
+
+  it.each(["backendMessagesPhase7Translations.json", "wave8ReleaseTranslations.json"])(
+    "keeps the deferred translator catalog %s out of startup",
+    (catalog) => {
+      const catalogPath = `/repo/client/src/i18n/data/${catalog}`;
+      const chunks = {
+        "index.js": { name: "index", isEntry: true, modules: ["/repo/client/src/main.tsx"] },
+        "shell.js": { name: "ErpShell", modules: ["/repo/client/src/app/ErpShell.tsx"] },
+        "translator.js": {
+          name: "ApplicationInterfaceTranslator",
+          imports: ["catalog.js"],
+          modules: ["/repo/client/src/components/ApplicationInterfaceTranslator.tsx"],
+        },
+        "catalog.js": { name: "interface-translator-catalogs", modules: [catalogPath] },
+      };
+      expect(run(chunks).error).not.toHaveBeenCalled();
+      const leaked = run({
+        ...chunks,
+        "shell.js": { ...chunks["shell.js"], imports: ["catalog.js"] },
+      });
+      expect(leaked.error).toHaveBeenCalledTimes(1);
+      expect(leaked.error.mock.calls[0][0]).toContain(`shell:ErpShell -> shell.js -> catalog.js: ${catalogPath}`);
+    }
+  );
+
   it("passes, and reports the static graph size, when heavy code is only dynamically imported", () => {
     const result = run({
       "index.js": { name: "index", isEntry: true, imports: ["shared.js"], modules: ["/repo/client/src/main.tsx"] },

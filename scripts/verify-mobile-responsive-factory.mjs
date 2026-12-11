@@ -9,7 +9,7 @@ const read = (file) => fs.readFile(path.join(ROOT, file), "utf8");
 
 const factoryMobile = await read("client/src/components/ui/factory-mobile.tsx");
 const factoryShell = await read("client/src/app/FactoryShell.tsx");
-const stockEntry = await read("client/src/pages/factory/BaleStockEntry.tsx");
+const stockEntry = await read("client/src/pages/factory/bale-stock-entry/BaleStockEntry.tsx");
 // The summary's data hook and its cards are split across two modules.
 const dailySummary =
   (await read("client/src/pages/factory/bale-stock-entry/DailyStockSummary.tsx")) +

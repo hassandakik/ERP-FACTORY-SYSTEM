@@ -14,7 +14,7 @@ const OWN_SUPPLIER = `${TEST_PREFIX} Opening Only Supplier`;
 const FOREIGN_SUPPLIER = `${TEST_PREFIX} Other Company Supplier`;
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let foreignCompanyId = 0;
 
 async function maintenance(sql: string, params: unknown[]) {

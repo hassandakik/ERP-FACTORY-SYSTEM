@@ -12,7 +12,7 @@ import { legacyPropertiesIntercompanyDestination } from "@/pages/intercompany/in
 import { AccountingToolbox } from "@/lazyPages";
 
 const PropertiesHelpTraining = lazy(() =>
-  import("@/pages/HelpTrainingWorkspaces").then((m) => ({ default: m.PropertiesHelpTraining }))
+  import("@/pages/help-training-workspaces/HelpTrainingWorkspaces").then((m) => ({ default: m.PropertiesHelpTraining }))
 );
 import type { AuthenticatedUser } from "@/contracts/sessionContracts";
 import {
@@ -120,7 +120,7 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
       <Route path="/properties/suppliers/:supplierId/proformas" component={SupplierProformas} />
       <Route path="/properties/suppliers/:id/edit" component={EditSupplier} />
       <Route path="/properties/suppliers">{() => <Suppliers />}</Route>
-      {canUseInventory && <Route path="/properties/supplier-profit-check" component={SupplierProfitCheck} />}
+      {canUseInventory && <Route path="/properties/supplier-profit-check">{() => <SupplierProfitCheck />}</Route>}
       <Route path="/properties/purchase-orders/:id/edit" component={PurchaseOrderEdit} />
       <Route path="/properties/master-data" component={AccountingCreate} />
 

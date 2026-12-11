@@ -1,5 +1,6 @@
 // Extracted from ./CostCenterHistorical.tsx
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MultiSelectFilter } from "@/pages/factory/productioncomparison/components/MultiSelectFilter";
@@ -83,9 +84,8 @@ export function CostCenterHistoricalContent({
       </div>
       <div className="space-y-1">
         <Label htmlFor="historical-cc-limit">Maximum entries (1–10,000)</Label>
-        <Input
+        <NumericInput
           id="historical-cc-limit"
-          type="number"
           min={1}
           max={MAX_BATCH}
           step={1}

@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { pool } from "../server/db";
-import { moveUsersToTargetExact, restoreUsersToSourceExact } from "../server/routes/sp/spMigrationFinalCutoverUsers";
+import { moveUsersToTargetExact, restoreUsersToSourceExact } from "../server/routes/sp/migration-final-cutover/spMigrationFinalCutoverUsers";
 import {
   cleanupSpMigrationPair,
   createSpMigrationPair,

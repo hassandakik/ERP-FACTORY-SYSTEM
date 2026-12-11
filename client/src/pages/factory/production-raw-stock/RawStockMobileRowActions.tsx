@@ -42,7 +42,7 @@ export function RawStockMobileRowActions({
         type="button"
         variant="outline"
         size="sm"
-        className="min-w-0 gap-1 px-2 text-xs text-emerald-600"
+        className="min-w-0 gap-1 px-2 text-xs text-success-soft-foreground"
         onClick={() => onAddToBatch(row)}
         data-testid={`button-batch-mobile-${row.supplierId}`}
       >

@@ -1,4 +1,5 @@
 // Extracted from ./FactorySidebar.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import {
   Activity,
   BarChart3,
@@ -38,7 +39,7 @@ import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { NAV_COLOR, type NavItem } from "@/components/sidebar/sidebarPrimitives";
 import { FACTORY_SIDEBAR_PAGES } from "@/app/factoryAccessRegistry";
-import { FACTORY_OTHERS_NAV_LINKS } from "@/factory/config/navigationPresentation";
+import { FACTORY_OTHERS_NAV_LINKS } from "@/pages/factory/config/navigationPresentation";
 import { isFactoryHubTabUrlVisible, isFactoryPageUrlVisible, type FactoryMyAccess } from "./factoryNavVisibility";
 import {
   FACTORY_SIDEBAR_GROUP_ORDER,
@@ -47,6 +48,7 @@ import {
   type FactoryNavSection,
   type FactorySidebarUser,
 } from "./useFactoryVisibleSectionsHelpers";
+import { API } from "@/lib/api/endpoints";
 export { collapseFactorySalesDispatchNav, type FactorySidebarUser } from "./useFactoryVisibleSectionsHelpers";
 
 export const FACTORY_NAV_ICONS: Record<string, typeof Package> = {
@@ -162,13 +164,13 @@ export function useFactoryVisibleSections(user?: FactorySidebarUser): {
 } {
   const { selectedCompany } = useCompany();
   const [currentLocation] = useLocation();
-  const isDeveloper = user?.role === "Developer";
-  const isAdmin = user?.role === "Admin" || isDeveloper;
+  const isDeveloper = hasRolePermission(user?.role, "system.developer");
+  const isAdmin = hasRolePermission(user?.role, "company.admin") || isDeveloper;
 
   const { data: settings } = useQuery({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     queryFn: async () => {
-      const r = await fetch("/api/factory/settings");
+      const r = await fetch(API.factory.settings.path);
       return r.ok ? r.json() : {};
     },
     ...stableSettingsQueryPolicy,
@@ -176,7 +178,7 @@ export function useFactoryVisibleSections(user?: FactorySidebarUser): {
   });
 
   const { data: myAccess } = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey("/api/factory/my-access", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.myAccess.path, selectedCompany?.id),
     ...accessQueryPolicy,
     enabled: !!user && !!selectedCompany?.id,
   });

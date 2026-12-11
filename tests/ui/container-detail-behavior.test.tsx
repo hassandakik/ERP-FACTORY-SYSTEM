@@ -102,7 +102,7 @@ vi.mock("@/contexts/CursorNavContext", () => ({
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast }) }));
 vi.mock("@/hooks/use-escape-to-parent", () => ({ useEscapeToParent: vi.fn() }));
 
-import ContainerDetail from "@/pages/ContainerDetail";
+import ContainerDetail from "@/pages/container-detail-page/ContainerDetail";
 
 function jsonResponse(body: unknown) {
   return {

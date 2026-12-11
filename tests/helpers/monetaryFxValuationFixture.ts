@@ -1,6 +1,10 @@
 import { describe } from "vitest";
 import Decimal from "decimal.js";
 import { pool } from "../../server/db";
+import {
+  createTenantDatabaseScope,
+  runWithDatabaseScopeRuntimeContext,
+} from "../../server/services/security/databaseScopeRuntimeContext";
 import { deleteAuditLogRowsForTests } from "./auditLogCleanup";
 import { withFixtureTransaction } from "./voucherFixtureTransaction";
 import { registerStatsNetProfitRoutes } from "../../server/routes/stats/statsNetProfitRoutes";
@@ -36,7 +40,10 @@ export const fakeApp = new Proxy(
   }
 ) as never;
 
-/** Calls a route through the registered app-level middleware (the live monetary translation). */
+/**
+ * Calls a route through the registered app-level middleware (the live monetary translation),
+ * inside the tenant database scope the app's request middleware sets for the session's company.
+ */
 export async function call(route: string, req: Record<string, unknown>) {
   const handler = routes.get(route);
   if (!handler) throw new Error(`route not registered: ${route}`);
@@ -45,6 +52,8 @@ export async function call(route: string, req: Record<string, unknown>) {
   let body: any;
   const headers: Record<string, string> = {};
   const res: Record<string, any> = {
+    // Express always provides res.locals; list routes flag SQL pagination on it.
+    locals: {},
     status(code: number) {
       statusCode = code;
       return res;
@@ -69,7 +78,9 @@ export async function call(route: string, req: Record<string, unknown>) {
     }
     await handler(request, res);
   };
-  await dispatch(0);
+  const companyId = (request as { session?: { currentCompanyId?: number } }).session?.currentCompanyId;
+  if (companyId) await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), () => dispatch(0));
+  else await dispatch(0);
   return { statusCode, body, headers };
 }
 

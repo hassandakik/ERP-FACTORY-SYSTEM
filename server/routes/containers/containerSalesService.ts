@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
-import { containers, containerSales, insertContainerSaleSchema } from "@shared/schema";
+import { hasIntercompanyTradesTable } from "../../lib/intercompanyTradeAvailability";
+import { containers, containerSales, insertContainerSaleSchema, intercompanyTrades } from "@shared/schema";
 
 import { db } from "../../db";
 import {
@@ -63,6 +64,13 @@ export const containerSalesService = {
       ...(input && typeof input === "object" ? input : {}),
       companyId,
     });
+
+    if (await hasIntercompanyTradesTable()) {
+      const [linked] = await db.select({ id: intercompanyTrades.id }).from(intercompanyTrades).where(and(
+        eq(intercompanyTrades.physicalContainerId, parsed.containerId), eq(intercompanyTrades.state, "active"),
+      )).limit(1);
+      if (linked) throw new ContainerSaleRouteError(409, "Use the verified destination linked sale workflow");
+    }
 
     const [customer, container, existingSale] = await Promise.all([
       storage.getCustomerById(parsed.customerId),

@@ -1,5 +1,5 @@
 // Extracted from ./offload.ts
-import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { eq, and, isNull } from "drizzle-orm";
 import { inventoryMoney, toInventoryDecimal } from "../../lib/inventoryMath";
 import * as schema from "@shared/schema";

@@ -3,7 +3,7 @@ import { AlertCircle, Plus, Sparkles } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useSmartTransferGeneratorDialogState } from "./useSmartTransferGeneratorDialogState";
@@ -81,7 +81,7 @@ export function SmartTransferGeneratorDialogSection({
               </div>
               <div className="rounded-md border p-3">
                 <p className="text-xs text-muted-foreground">Shortfall</p>
-                <p className={cn("text-xl font-semibold", editedShortfall > 0 && "text-amber-600")}>
+                <p className={cn("text-xl font-semibold", editedShortfall > 0 && "text-warning-soft-foreground")}>
                   {formatNumber(editedShortfall, 0)}
                 </p>
               </div>
@@ -96,7 +96,7 @@ export function SmartTransferGeneratorDialogSection({
                 {[...preview.warnings, ...validationErrors].map((warning, index) => (
                   <div
                     key={`${warning}-${index}`}
-                    className="flex items-start gap-2 rounded-md bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                    className="flex items-start gap-2 rounded-md bg-warning-soft p-2 text-xs text-warning-soft-foreground"
                   >
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     <span>{warning}</span>
@@ -113,11 +113,11 @@ export function SmartTransferGeneratorDialogSection({
                   <TableHead className="w-9"></TableHead>
                   <TableHead className="min-w-[190px]">Item</TableHead>
                   <TableHead className="min-w-[150px]">Source</TableHead>
-                  <TableHead className="text-right">Available</TableHead>
-                  <TableHead className="text-right">Last 2 sent</TableHead>
-                  <TableHead className="text-right">Sold since</TableHead>
-                  <TableHead className="text-right">Dest + OTW</TableHead>
-                  <TableHead className="w-28 text-right">Suggested</TableHead>
+                  <TableHead className="text-end">Available</TableHead>
+                  <TableHead className="text-end">Last 2 sent</TableHead>
+                  <TableHead className="text-end">Sold since</TableHead>
+                  <TableHead className="text-end">Dest + OTW</TableHead>
+                  <TableHead className="w-28 text-end">Suggested</TableHead>
                   <TableHead className="w-10"></TableHead>
                 </TableRow>
               </TableHeader>
@@ -168,15 +168,14 @@ export function SmartTransferGeneratorDialogSection({
                   ))}
                 </SelectContent>
               </Select>
-              <Input
-                type="number"
+              <NumericInput
                 min="1"
                 step="1"
                 value={manualQuantity}
                 onChange={(event) => setManualQuantity(event.target.value)}
               />
               <Button type="button" variant="outline" onClick={addManualLine}>
-                <Plus className="mr-1 h-4 w-4" /> Add
+                <Plus className="me-1 h-4 w-4" /> Add
               </Button>
             </div>
           </div>

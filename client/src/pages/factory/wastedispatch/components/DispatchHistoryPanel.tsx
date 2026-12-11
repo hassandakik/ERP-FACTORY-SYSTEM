@@ -51,17 +51,17 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
   const hasDateFilter = historyPeriod.preset !== "all_time";
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-slate-200 bg-white shadow-sm dark:border-slate-700/70 dark:bg-slate-900/80">
-      <CardHeader className="space-y-4 border-b border-slate-200 px-4 pb-4 pt-4 dark:border-slate-700/70 sm:px-5">
+    <Card className="overflow-hidden rounded-2xl border-border bg-white shadow-sm dark:bg-slate-900/80">
+      <CardHeader className="space-y-4 border-b border-border px-4 pb-4 pt-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight sm:text-lg">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-warning-soft text-warning-soft-foreground">
               <History className="h-5 w-5" />
             </span>{" "}
             Dispatch History
           </CardTitle>
           <span
-            className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium text-muted-foreground"
             data-testid="text-dispatch-history-count"
           >
             {historyPagination.total} dispatch{historyPagination.total !== 1 ? "es" : ""}
@@ -69,7 +69,7 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
-            className="flex gap-1 rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950/30"
+            className="flex gap-1 rounded-lg border border-border bg-muted p-0.5"
             aria-label="History display mode"
           >
             <Button
@@ -101,7 +101,7 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
           />
         </div>
         <div
-          className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-700 dark:bg-slate-950/40 sm:grid-cols-3 sm:p-4"
+          className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-slate-50/80 p-3 dark:bg-slate-950/40 sm:grid-cols-3 sm:p-4"
           data-testid="bar-history-totals"
         >
           <div className="flex flex-col gap-0.5">
@@ -136,7 +136,7 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
             {hasDateFilter ? "No dispatches in the selected date range." : "No dispatches yet."}
           </p>
         ) : (
-          <div className="divide-y divide-slate-200 dark:divide-slate-700/70">
+          <div className="divide-y divide-border">
             {historyItems.map((dispatch) => (
               <DispatchHistoryItem key={dispatch.id} model={model} dispatch={dispatch} />
             ))}

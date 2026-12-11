@@ -5,10 +5,10 @@ import {
   handleScreenFeedWebSocketMessage,
   screenFeedSocketKey,
   type ScreenFeedSocketContext,
-} from "./services/screenFeedWebSocketTransport";
-import { handleRemoteControlWebSocketMessage } from "./services/remoteControlWebSocketTransport";
-import { isRemoteControlControllerRole } from "./services/remoteControlSessionService";
-import { recordRemoteSupportCommandTelemetry } from "./services/remoteSupportRuntime";
+} from "./services/screen-feed-web-socket-transport/screenFeedWebSocketTransport";
+import { handleRemoteControlWebSocketMessage } from "./services/remote-control-web-socket-transport/remoteControlWebSocketTransport";
+import { isRemoteControlControllerRole } from "./services/remote-control-session/remoteControlSessionService";
+import { recordRemoteSupportCommandTelemetry } from "./services/remote-support-runtime/remoteSupportRuntime";
 
 export type SessionResolution =
   | {

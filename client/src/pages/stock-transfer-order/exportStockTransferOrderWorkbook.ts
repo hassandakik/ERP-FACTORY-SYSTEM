@@ -1,7 +1,7 @@
 import { styleSpecializedWorkbook } from "@shared/universal-excel/specializedWorkbookStyle";
 import { optionalSpecializedExcelAppearance } from "@/lib/excelAppearanceClient";
 import { format } from "date-fns";
-import { ExcelJS, writeFile } from "@/lib/excelHelper";
+import type { ExcelJS } from "@/lib/excelHelper";
 import type { Location, OrderItem } from "../stocktransferorder/types";
 
 type ExportStockTransferOrderWorkbookInput = {
@@ -26,6 +26,7 @@ export async function exportStockTransferOrderWorkbook({
   companyName,
   includeCost,
 }: ExportStockTransferOrderWorkbookInput): Promise<ExportStockTransferOrderWorkbookResult> {
+  const { ExcelJS, writeFile } = await import("@/lib/excelHelper");
   const destLocation = locations.find((location) => location.id === destinationLocationId);
   const exportDate = format(transferDate, "M/d/yy");
   const destName = destLocation?.name || "";

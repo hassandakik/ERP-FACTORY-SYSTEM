@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import type { PosEditSaleItemInput } from "./posEditSaleTypes";
 import { fetchSpEditDeductionPerQty } from "./posEditSaleHelpers";
 import { reverseOriginalSaleInventory, clearOldSaleRecords } from "./reverseOriginalSaleInventory";
-import { postReversalResidualTx, saleCogsInventoryCreditTx } from "../../inventory/valueExactReversal";
+import { postReversalResidualTx, saleCogsInventoryCreditTx } from "../../inventory/value-exact-reversal/valueExactReversal";
 import { rebuildSaleItems } from "./rebuildSaleItems";
 import { nextCanonicalSourceRevision } from "../../inventory/canonicalSourceRevision";
 import { updateVoucherRecord } from "./updateSaleVoucher";

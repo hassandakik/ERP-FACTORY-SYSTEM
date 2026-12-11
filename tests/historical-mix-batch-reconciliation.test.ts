@@ -25,7 +25,7 @@ import {
   getHistoricalMixBatchReconciliation,
   historicalMixAuditCsv,
   summarizeHistoricalMixAudit,
-} from "../server/services/factory/historicalMixBatchReconciliation";
+} from "../server/services/factory/historical-mix-batch-reconciliation/historicalMixBatchReconciliation";
 
 const header = (overrides: Record<string, unknown> = {}) => ({
   id: 231,

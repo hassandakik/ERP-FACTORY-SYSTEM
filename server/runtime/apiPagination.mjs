@@ -71,8 +71,10 @@ if (!globalThis[INSTALL_KEY]) {
     return { page, limit, offset: (page - 1) * limit };
   }
 
-  function setPaginationHeaders(res, { total, page, limit, totalPages, defaultApplied }) {
+  function setPaginationHeaders(res, { total, page, limit, totalPages, defaultApplied, hasMore }) {
     if (res.headersSent) return;
+    // Explicit truncation signal: the legacy array shape cannot carry a field.
+    res.setHeader("X-Has-More", hasMore ? "true" : "false");
     res.setHeader("X-Total-Count", String(total));
     res.setHeader("X-Page", String(page));
     res.setHeader("X-Page-Size", String(limit));
@@ -80,7 +82,7 @@ if (!globalThis[INSTALL_KEY]) {
     res.setHeader("X-Default-Limit-Applied", defaultApplied ? "true" : "false");
     res.setHeader(
       "Access-Control-Expose-Headers",
-      "X-Total-Count, X-Page, X-Page-Size, X-Total-Pages, X-Default-Limit-Applied"
+      "X-Total-Count, X-Page, X-Page-Size, X-Total-Pages, X-Default-Limit-Applied, X-Has-More"
     );
   }
 
@@ -94,6 +96,9 @@ if (!globalThis[INSTALL_KEY]) {
     const paginatedJson = function paginatedHeavyArrayJson(body) {
       const req = this.req;
       if (req?.method !== "GET") return originalJson.call(this, body);
+      // The handler already paged in SQL (server/lib/sqlListPage.ts) and set
+      // the headers itself: slicing again would drop or double-offset rows.
+      if (this.locals?.sqlPaginated === true) return originalJson.call(this, body);
 
       const { pathname, searchParams } = parseRequest(req);
       const profiledBody = applyResponseProfile(pathname, searchParams, body);
@@ -108,7 +113,7 @@ if (!globalThis[INSTALL_KEY]) {
       if (!wantsPagination(searchParams)) {
         const limit = defaultLimit;
         const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
-        setPaginationHeaders(this, { total, page: 1, limit, totalPages, defaultApplied: true });
+        setPaginationHeaders(this, { total, page: 1, limit, totalPages, defaultApplied: true, hasMore: total > limit });
         return originalJson.call(this, profiledBody.slice(0, limit));
       }
 
@@ -116,7 +121,8 @@ if (!globalThis[INSTALL_KEY]) {
       const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
       const items = profiledBody.slice(offset, offset + limit);
 
-      setPaginationHeaders(this, { total, page, limit, totalPages, defaultApplied: false });
+      const hasMore = offset + items.length < total;
+      setPaginationHeaders(this, { total, page, limit, totalPages, defaultApplied: false, hasMore });
       return originalJson.call(this, {
         items,
         total,
@@ -125,6 +131,7 @@ if (!globalThis[INSTALL_KEY]) {
         totalPages,
         hasNextPage: page < totalPages,
         hasPreviousPage: page > 1 && totalPages > 0,
+        hasMore,
       });
     };
 

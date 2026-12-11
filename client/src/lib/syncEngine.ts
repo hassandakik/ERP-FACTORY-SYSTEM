@@ -1,5 +1,5 @@
 import { getErrorDetails } from "@shared/errorUtils";
-import { OFFLINE_MODE_ENABLED } from "./featureFlags";
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "./featureFlags";
 import { db, appendSyncLog, upsertGlobalSyncState, type SyncQueueItem } from "./db";
 import { getQueue, removeFromQueue, updateItemStatus as updateLegacyStatus, setLastSynced } from "./offlineQueue";
 import { processIdbItem } from "./syncEngineHelpers";
@@ -94,7 +94,7 @@ export async function deduplicateQueue(): Promise<void> {
 // ─── Main Sync Entry Point ────────────────────────────────────────────────────
 
 export async function runSync(): Promise<void> {
-  if (OFFLINE_MODE_ENABLED) {
+  if (OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED) {
     if (syncInProgress) return;
     syncInProgress = true;
     emitSyncEvent({ syncing: true });
@@ -102,12 +102,13 @@ export async function runSync(): Promise<void> {
       // The legacy localStorage/IDB replay engines are intentionally excluded
       // from the new offline mode: they do not have universal exactly-once
       // protection and may have no trustworthy actor identity.
-      const { deliverOfflineOperations } = await import("./offline/durableOutbox");
-      const result = await deliverOfflineOperations();
+      const result = OFFLINE_MODE_ENABLED
+        ? await (await import("./offline/durableOutbox")).deliverOfflineOperations()
+        : { conflicts: 0 };
       // Standalone browser offline mode: operations saved on this laptop go
       // straight to the cloud, each confirmed by its own receipt.
       const { syncBrowserOperations } = await import("./offline/browserSync");
-      const browser = await syncBrowserOperations();
+      const browser = await syncBrowserOperations(fetch, !OFFLINE_MODE_ENABLED);
       // The device's HTTP 2xx only confirms an approved LAN/cloud server
       // accepted the voucher request. It does NOT prove Phase 8 cloud apply.
       // Never stamp the global "last synced" field until a separately

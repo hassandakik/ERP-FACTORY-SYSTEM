@@ -18,12 +18,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import type { ComparisonItem } from "./types";
 
-const OVER = "text-red-600 dark:text-red-400";
-const UNDER = "text-amber-600 dark:text-amber-400";
-const EXTRA = "text-orange-600 dark:text-orange-400";
+const OVER = "text-destructive-soft-foreground";
+const UNDER = "text-warning-soft-foreground";
+const EXTRA = "text-warning-soft-foreground";
 
 function signedTone(value: number) {
-  return value > 0 ? OVER : "text-green-600 dark:text-green-400";
+  return value > 0 ? OVER : "text-success-soft-foreground";
 }
 
 function sum(items: ComparisonItem[], pick: (item: ComparisonItem) => number) {
@@ -63,19 +63,19 @@ function SummaryCard({
           <p className="text-xs text-muted-foreground text-center py-3">None</p>
         ) : (
           <>
-            <div className="max-h-[300px] overflow-y-auto">
+            <div className="max-h-[300px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
                     <TableHead className="text-xs py-1.5 px-3">Name</TableHead>
-                    <TableHead className="text-xs text-right py-1.5 px-3">{valueHeading}</TableHead>
+                    <TableHead className="text-xs text-end py-1.5 px-3">{valueHeading}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {items.map((c) => (
                     <TableRow key={c.barcode}>
                       <TableCell className="text-xs py-1.5 px-3">{c.itemName}</TableCell>
-                      <TableCell className={`text-right font-mono text-xs py-1.5 px-3 ${valueTone(c)}`}>
+                      <TableCell className={`text-end font-mono text-xs py-1.5 px-3 ${valueTone(c)}`}>
                         {valueText(c)}
                       </TableCell>
                     </TableRow>
@@ -110,7 +110,7 @@ export function SummaryCards({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
       <SummaryCard
-        icon={<ArrowUpRight className="h-4 w-4 text-red-500" />}
+        icon={<ArrowUpRight className="h-4 w-4 text-destructive-soft-foreground" />}
         title="Overloaded"
         valueHeading="Excess"
         items={overloaded}
@@ -120,7 +120,7 @@ export function SummaryCards({
         totalTone={OVER}
       />
       <SummaryCard
-        icon={<ArrowDownRight className="h-4 w-4 text-amber-500" />}
+        icon={<ArrowDownRight className="h-4 w-4 text-warning-soft-foreground" />}
         title="Less Loaded"
         valueHeading="Short"
         items={lessLoaded}
@@ -130,7 +130,7 @@ export function SummaryCards({
         totalTone={UNDER}
       />
       <SummaryCard
-        icon={<AlertTriangle className="h-4 w-4 text-orange-500" />}
+        icon={<AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />}
         title="Not Requested"
         valueHeading="Qty"
         items={notRequested}

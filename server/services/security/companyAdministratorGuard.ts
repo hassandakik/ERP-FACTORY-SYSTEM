@@ -11,6 +11,7 @@
  * transaction, so two administrators demoting each other at the same moment
  * cannot both succeed.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { sql } from "drizzle-orm";
 
 export const COMPANY_ADMIN_ROLE = "Admin";
@@ -54,7 +55,7 @@ export function refuseSelfRoleChange(input: {
   nextRole: string | null | undefined;
   removing: boolean;
 }): CompanyAdministratorGuardError | null {
-  if (input.actorRole === "Developer") return null;
+  if (hasRolePermission(input.actorRole, "system.developer")) return null;
   if (!input.actorUserId || input.actorUserId !== input.targetUserId) return null;
   const roleChanges = input.removing || (input.nextRole !== undefined && input.nextRole !== input.previousRole);
   if (!roleChanges) return null;

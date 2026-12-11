@@ -1,3 +1,4 @@
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 // Extracted from ./OfflineModePanelView.tsx
 import { Download, Trash2 } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/offline/browserOutbox";
 import { approveBrowserOperation, discardBrowserOperation, retryBrowserOperation } from "@/lib/offline/browserSync";
 import { OFFLINE_UNAVAILABLE_CATEGORIES, SUPPORTED_OFFLINE_WRITES } from "@/lib/offline/offlineCoverage";
+import { statusPillClass } from "@/lib/statusColors";
 
 export const STATUS_KEY: Record<BrowserOperationStatus, ApplicationTranslationKey> = {
   "saved-locally": "offlineMode.savedLocally",
@@ -24,11 +26,11 @@ export const STATUS_KEY: Record<BrowserOperationStatus, ApplicationTranslationKe
 
 // Tints for the summary count tiles (not status pills; the record pill uses StatusBadge).
 export const STATUS_STYLE: Record<BrowserOperationStatus, string> = {
-  "saved-locally": "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  "pending-sync": "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  synced: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  failed: "bg-red-500/10 text-red-700 dark:text-red-300",
-  discarded: "bg-muted text-muted-foreground",
+  "saved-locally": statusPillClass("info"),
+  "pending-sync": statusPillClass("warning"),
+  synced: statusPillClass("success"),
+  failed: statusPillClass("danger"),
+  discarded: statusPillClass("neutral"),
 };
 
 const STATUS_KIND: Record<BrowserOperationStatus, StatusKind> = {
@@ -214,7 +216,7 @@ export function OfflineStorageTools({
           onClick={() => void act(() => clearFinishedBrowserOperations(actor))}
           data-testid="offline-mode-clear-synced"
         >
-          <Trash2 className="h-4 w-4 mr-1" />
+          <Trash2 className="h-4 w-4 me-1" />
           {t("offlineMode.clearSynced")}
         </Button>
         <Button
@@ -224,7 +226,7 @@ export function OfflineStorageTools({
           onClick={() => void download()}
           data-testid="offline-mode-recovery"
         >
-          <Download className="h-4 w-4 mr-1" />
+          <Download className="h-4 w-4 me-1" />
           {t("offlineMode.recovery")}
         </Button>
       </div>
@@ -238,8 +240,14 @@ export function OfflineCoverageList({ t, kindTitle }: { t: Translate; kindTitle:
     <div className="border-t pt-3 space-y-1">
       <h4 className="text-xs font-semibold">{t("offlineMode.availableTitle")}</h4>
       <ul className="text-xs text-muted-foreground list-disc ms-4" data-testid="offline-mode-supported">
-        {SUPPORTED_OFFLINE_WRITES.map((write) => (
-          <li key={write.kind}>{kindTitle(write.kind)}</li>
+        {SUPPORTED_OFFLINE_WRITES.filter(
+          (write) => !OFFLINE_POS_CASH_ENABLED || OFFLINE_MODE_ENABLED || write.kind === "pos.sale.v1"
+        ).map((write) => (
+          <li key={write.kind}>
+            {OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED
+              ? t("offlineMode.kind.posCashPilot")
+              : kindTitle(write.kind)}
+          </li>
         ))}
       </ul>
       <h4 className="text-xs font-semibold pt-2">{t("offlineMode.unavailableTitle")}</h4>

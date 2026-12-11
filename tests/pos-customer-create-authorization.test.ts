@@ -5,7 +5,7 @@ import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from
 
 const PREFIX = `zpcust${Date.now().toString(36)}`;
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let cashierId = "";
 let createdCustomerId = 0;
 
@@ -24,7 +24,7 @@ beforeAll(async () => {
      VALUES ($1, $2, 'POS', $3, $4, false)`,
     [cashierId, ctx.companyId, ctx.locationId, ctx.cashAccountId]
   );
-  agent = request.agent(ctx.app) as request.SuperAgentTest;
+  agent = request.agent(ctx.app) as ReturnType<typeof request.agent>;
   const login = await agent.post("/api/auth/login").send({
     username: `${PREFIX}_pos`,
     password: "testpassword123",

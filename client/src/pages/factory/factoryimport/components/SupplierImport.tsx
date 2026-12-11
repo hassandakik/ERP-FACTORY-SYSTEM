@@ -10,6 +10,7 @@ import { X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -132,14 +133,14 @@ export function SupplierImport() {
                 }}
                 data-testid="button-back-csv"
               >
-                <X className="h-4 w-4 mr-1" /> Cancel
+                <X className="h-4 w-4 me-1" /> Cancel
               </Button>
               <Button
                 onClick={() => importMutation.mutate(csvData)}
                 disabled={importMutation.isPending}
                 data-testid="button-confirm-import-suppliers"
               >
-                {importMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                {importMutation.isPending && <Loader2 className="h-4 w-4 me-1 animate-spin" />}
                 Import {csvData.length} Suppliers
               </Button>
             </div>
@@ -201,11 +202,10 @@ export function SupplierImport() {
             />
           </TableCell>
           <TableCell>
-            <Input
+            <NumericInput
               value={row.openingBalance}
               onChange={(e) => onChange(i, "openingBalance", e.target.value)}
               placeholder="0"
-              type="number"
               step="0.01"
               data-testid={`input-supplier-balance-${i}`}
             />

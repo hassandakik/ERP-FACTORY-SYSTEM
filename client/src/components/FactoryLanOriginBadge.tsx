@@ -53,10 +53,10 @@ export function FactoryLanOriginBadge() {
     <div
       role="status"
       data-testid="factory-lan-origin-badge"
-      className="pointer-events-none fixed bottom-3 right-3 z-50 max-w-[min(90vw,19rem)] rounded-md border border-amber-400/60 bg-background/95 px-3 py-2 text-xs text-foreground shadow-md"
+      className="pointer-events-none fixed bottom-3 end-3 z-50 max-w-[min(90vw,19rem)] rounded-md border border-warning-soft-border bg-background/95 px-3 py-2 text-xs text-foreground shadow-md"
     >
       <strong>{t("edge.lanServer")}</strong>
-      <span className="ml-1">· {status.writeMode === "read-only" ? t("edge.readOnly") : t("edge.lanPrimary")}</span>
+      <span className="ms-1">· {status.writeMode === "read-only" ? t("edge.readOnly") : t("edge.lanPrimary")}</span>
       <p className="text-muted-foreground">{t("edge.replicationNotConfigured")}</p>
       <p className="font-mono text-muted-foreground">{status.siteId?.slice(0, 8) ?? "unknown"}</p>
     </div>

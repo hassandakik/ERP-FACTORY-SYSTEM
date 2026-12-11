@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -68,7 +69,7 @@ export function OffloadDialog({
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Plus className="h-5 w-5 text-emerald-600" />
+            <Plus className="h-5 w-5 text-success-soft-foreground" />
             Offload Container
           </DialogTitle>
           <DialogDescription>
@@ -97,7 +98,7 @@ export function OffloadDialog({
                           })()
                         : "Select container..."}
                     </span>
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="p-0" style={{ width: "var(--radix-popover-trigger-width)" }} align="start">
@@ -116,7 +117,7 @@ export function OffloadDialog({
                             }}
                           >
                             <Check
-                              className={`mr-2 h-4 w-4 shrink-0 ${fields.selectedContainerId === c.id.toString() ? "opacity-100" : "opacity-0"}`}
+                              className={`me-2 h-4 w-4 shrink-0 ${fields.selectedContainerId === c.id.toString() ? "opacity-100" : "opacity-0"}`}
                             />
                             <span className="truncate">
                               {c.containerNumber} ({c.totalKg} kg — {c.supplierName})
@@ -143,7 +144,7 @@ export function OffloadDialog({
                 <Info className="h-4 w-4" />
                 Subsequent Receipt — Partial Container
               </div>
-              <div className="grid grid-cols-3 gap-2 text-sm text-blue-800">
+              <div className="grid grid-cols-1 gap-2 text-sm text-blue-800 min-[480px]:grid-cols-3">
                 <span>
                   Declared: <strong>{formatNumber(partialReceiptInfo.declared)} kg</strong>
                 </span>
@@ -154,7 +155,7 @@ export function OffloadDialog({
                   Remaining: <strong>{formatNumber(partialReceiptInfo.remaining)} kg</strong>
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-sm text-blue-800">
+              <div className="grid grid-cols-1 gap-2 text-sm text-blue-800 min-[480px]:grid-cols-2">
                 <span>
                   Fixed Landed Cost/KG (USD):{" "}
                   <strong>
@@ -185,8 +186,7 @@ export function OffloadDialog({
                   ? ` (max ${formatNumber(partialReceiptInfo.remaining)} kg remaining)`
                   : ""}
               </Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.001"
                 value={fields.actualReceivedKg}
                 onChange={(e) => setActualReceivedKg(e.target.value)}
@@ -195,8 +195,7 @@ export function OffloadDialog({
             </div>
             <div className="space-y-2">
               <Label>Base Cost per KG ({fields.currencyCode})</Label>
-              <Input
-                type="number"
+              <NumericInput
                 step="0.0001"
                 value={fields.costPerKg}
                 onChange={(e) => setCostPerKg(e.target.value)}
@@ -242,7 +241,7 @@ export function OffloadDialog({
             fields.containerCommissionCcy !== fields.currencyCode &&
             !fields.commissionFxRateLoading &&
             !(parseFloat(fields.commissionFxRate) > 0) && (
-              <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              <div className="rounded-md border border-warning-soft-border bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
                 Could not fetch the {fields.containerCommissionCcy}/USD exchange rate automatically. The offload will be
                 validated by the server — if it fails, check that an exchange rate is configured for{" "}
                 {fields.containerCommissionCcy}.
@@ -250,11 +249,11 @@ export function OffloadDialog({
             )}
 
           {estimatedAvgCostKg !== null && estimatedAvgCostKg > 0 && (
-            <div className="rounded-md border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800 px-4 py-3 flex items-center justify-between">
-              <span className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
+            <div className="rounded-md border border-success-soft-border bg-success-soft px-4 py-3 flex items-center justify-between">
+              <span className="text-sm font-medium text-success-soft-foreground">
                 Estimated Avg Cost / kg
               </span>
-              <span className="text-base font-bold font-mono text-emerald-700 dark:text-emerald-200">
+              <span className="text-base font-bold font-mono text-success-soft-foreground">
                 ${estimatedAvgCostKg.toFixed(4)} <span className="text-xs font-normal">USD</span>
               </span>
             </div>

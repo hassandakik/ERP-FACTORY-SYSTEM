@@ -1,0 +1,241 @@
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
+import { toIsoLocalDate } from "@/lib/format/dates";
+import { API } from "@/lib/api/endpoints";
+import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
+import { printDocument } from "@/lib/printDocument";
+import type { PayrollActionEnv, PayrollEmployee, PayrollMutation, PendingBonusMap } from "./payrollContracts";
+import { getThisMonthRange } from "./payrollSchemas";
+import { decodeLocationOption } from "./payrollUtils";
+import type { PendingBonuses } from "./useEmployeeBonusDialog";
+
+type BonusPeriod = "thisMonth" | "custom";
+
+/** "Auto-calculate from saved rates": the period and the Sales % location it reads. */
+export interface BulkBonusAutoCalc {
+  bulkBonusAutoMonth: BonusPeriod;
+  setBulkBonusAutoMonth: (period: BonusPeriod) => void;
+  bulkBonusAutoStart: string;
+  setBulkBonusAutoStart: (date: string) => void;
+  bulkBonusAutoEnd: string;
+  setBulkBonusAutoEnd: (date: string) => void;
+  bulkBonusAutoPctLocationId: string;
+  setBulkBonusAutoPctLocationId: (value: string) => void;
+  bulkBonusAutoLoading: boolean;
+  autoCalculateBonuses: () => void;
+}
+
+/** The bulk bonus deposit dialog (edit amounts, then review and confirm). */
+export interface BulkBonusController {
+  bulkBonusDialogOpen: boolean;
+  setBulkBonusDialogOpen: (open: boolean) => void;
+  bulkBonusStep: "edit" | "preview";
+  setBulkBonusStep: (step: "edit" | "preview") => void;
+  bulkBonusDate: string;
+  setBulkBonusDate: (date: string) => void;
+  bulkBonusNotes: string;
+  setBulkBonusNotes: (notes: string) => void;
+  bulkBonusAmounts: Record<number, string>;
+  setBulkBonusAmounts: Dispatch<SetStateAction<Record<number, string>>>;
+  bulkBonusBreakdowns: Record<number, string[]>;
+  pendingBonuses: PendingBonusMap;
+  handlePrintBulkBonus: () => void;
+  bulkBonusMutation: PayrollMutation;
+  auto: BulkBonusAutoCalc;
+}
+
+type AutoBonusResult = { employeeId: number; amount: string; breakdown: string[] };
+
+interface BulkBonusAmountsState {
+  bulkBonusAmounts: Record<number, string>;
+  setBulkBonusAmounts: Dispatch<SetStateAction<Record<number, string>>>;
+  bulkBonusBreakdowns: Record<number, string[]>;
+  setBulkBonusBreakdowns: Dispatch<SetStateAction<Record<number, string[]>>>;
+}
+
+/** Fills the bulk amounts (and their breakdowns) from the employees' saved bonus rates. */
+function useBulkBonusAutoCalc(
+  env: PayrollActionEnv,
+  { bulkBonusAmounts, setBulkBonusAmounts, bulkBonusBreakdowns, setBulkBonusBreakdowns }: BulkBonusAmountsState
+): BulkBonusAutoCalc {
+  const [bulkBonusAutoMonth, setBulkBonusAutoMonth] = useState<BonusPeriod>("thisMonth");
+  const [bulkBonusAutoStart, setBulkBonusAutoStart] = useState(() => getThisMonthRange().start);
+  const [bulkBonusAutoEnd, setBulkBonusAutoEnd] = useState(() => getThisMonthRange().end);
+  const [bulkBonusAutoLoading, setBulkBonusAutoLoading] = useState(false);
+  const [bulkBonusAutoPctLocationId, setBulkBonusAutoPctLocationId] = useState("");
+
+  const autoCalculateBonuses = async () => {
+    setBulkBonusAutoLoading(true);
+    try {
+      const range =
+        bulkBonusAutoMonth === "thisMonth" ? getThisMonthRange() : { start: bulkBonusAutoStart, end: bulkBonusAutoEnd };
+
+      // The picker stores "locationId:companyId" so the % bonus is computed from
+      // the sales of the company that sells at the location, which is not always
+      // the company that owns the location row (GC-LSHI).
+      const { locationId: pctLocationId, sourceCompanyId: pctSourceCompanyId } =
+        decodeLocationOption(bulkBonusAutoPctLocationId);
+      const res = await env.apiRequest("POST", "/api/payroll/auto-calculate-bonuses", {
+        startDate: range.start,
+        endDate: range.end,
+        pctLocationId: pctLocationId || null,
+        pctSourceCompanyId: pctSourceCompanyId || null,
+      });
+      const { results } = (await res.json()) as { results: AutoBonusResult[] };
+
+      const amounts: Record<number, string> = { ...bulkBonusAmounts };
+      const breakdowns: Record<number, string[]> = { ...bulkBonusBreakdowns };
+      for (const r of results) {
+        if (parseFloat(r.amount) > 0) {
+          amounts[r.employeeId] = r.amount;
+          breakdowns[r.employeeId] = r.breakdown;
+        }
+      }
+
+      setBulkBonusAmounts(amounts);
+      setBulkBonusBreakdowns(breakdowns);
+      const calculatedCount = results.filter((r) => parseFloat(r.amount) > 0).length;
+      if (calculatedCount === 0) {
+        env.toast({
+          title: "Nothing calculated",
+          description:
+            "No sales found for the configured locations in this date range. Check the date range, the saved bonus rates, and the Sales % location selection.",
+          variant: "destructive",
+        });
+      } else {
+        env.toast({
+          title: "Done",
+          description: `Bonuses calculated for ${calculatedCount} employee${calculatedCount !== 1 ? "s" : ""}`,
+        });
+      }
+    } catch (error: unknown) {
+      env.showError("Load failed")(error);
+    } finally {
+      setBulkBonusAutoLoading(false);
+    }
+  };
+
+  return {
+    bulkBonusAutoMonth,
+    setBulkBonusAutoMonth,
+    bulkBonusAutoStart,
+    setBulkBonusAutoStart,
+    bulkBonusAutoEnd,
+    setBulkBonusAutoEnd,
+    bulkBonusAutoPctLocationId,
+    setBulkBonusAutoPctLocationId,
+    bulkBonusAutoLoading,
+    autoCalculateBonuses: () => void autoCalculateBonuses(),
+  };
+}
+
+/** Opens a printable list of the bulk bonus amounts. */
+function printBulkBonus(
+  employeeStaff: PayrollEmployee[],
+  pendingBonuses: PendingBonusMap,
+  bulkBonusAmounts: Record<number, string>,
+  bulkBonusDate: string,
+  bulkBonusNotes: string,
+  env: Pick<PayrollActionEnv, "toast">
+) {
+  const rows = employeeStaff
+    .filter((emp) => parseFloat(bulkBonusAmounts[emp.id] || "0") > 0)
+    .map((emp) => {
+      const pendingBonus = pendingBonuses[emp.id];
+      const amount = parseFloat(bulkBonusAmounts[emp.id] || "0");
+      return `${emp.firstName} ${emp.lastName}: $${amount.toFixed(2)}${pendingBonus?.description ? ` — ${pendingBonus.description}` : ""}`;
+    });
+  const total = employeeStaff.reduce((s, e) => s + parseFloat(bulkBonusAmounts[e.id] || "0"), 0);
+  printDocument(
+    `
+    <html><head><title>Bulk Bonus — ${bulkBonusDate}</title>
+    <style>body{font-family:sans-serif;padding:24px}h2{margin-bottom:8px}ul{list-style:none;padding:0}li{padding:6px 0;border-bottom:1px solid #eee}.total{font-weight:bold;margin-top:12px}</style>
+    </head><body>
+    <h2>Bulk Bonus Deposit</h2>
+    <p>Date: ${bulkBonusDate}${bulkBonusNotes ? ` &nbsp;·&nbsp; ${bulkBonusNotes}` : ""}</p>
+    <ul>${rows.map((r) => `<li>${r}</li>`).join("")}</ul>
+    <p class="total">Total: $${total.toFixed(2)}</p>
+    </body></html>
+  `,
+    { onBlocked: () => env.toast(POPUP_BLOCKED_TOAST) }
+  );
+}
+
+export function useBulkBonus(
+  env: PayrollActionEnv,
+  employeeStaff: PayrollEmployee[],
+  pending: Pick<PendingBonuses, "pendingBonuses" | "clearPendingBonuses">
+): { openBulkBonus: () => void; controller: BulkBonusController } {
+  const { pendingBonuses } = pending;
+  const [bulkBonusDialogOpen, setBulkBonusDialogOpen] = useState(false);
+  const [bulkBonusStep, setBulkBonusStep] = useState<"edit" | "preview">("edit");
+  const [bulkBonusDate, setBulkBonusDate] = useState(toIsoLocalDate(new Date()));
+  const [bulkBonusNotes, setBulkBonusNotes] = useState("");
+  const [bulkBonusAmounts, setBulkBonusAmounts] = useState<Record<number, string>>({});
+  const [bulkBonusBreakdowns, setBulkBonusBreakdowns] = useState<Record<number, string[]>>({});
+  const auto = useBulkBonusAutoCalc(env, {
+    bulkBonusAmounts,
+    setBulkBonusAmounts,
+    bulkBonusBreakdowns,
+    setBulkBonusBreakdowns,
+  });
+
+  const handlePrintBulkBonus = () =>
+    printBulkBonus(employeeStaff, pendingBonuses, bulkBonusAmounts, bulkBonusDate, bulkBonusNotes, env);
+
+  const bulkBonusMutation = useMutation({
+    mutationFn: async () => {
+      env.assertCanChangeRecords();
+      const bonuses = Object.entries(bulkBonusAmounts)
+        .filter(([, amt]) => parseFloat(amt) > 0)
+        .map(([empId, amount]) => ({ employeeId: parseInt(empId), amount }));
+      return env.apiRequest("POST", "/api/payroll/bulk-bonus-employees", {
+        bonuses,
+        date: bulkBonusDate,
+        notes: bulkBonusNotes || "",
+      });
+    },
+    onSuccess: () => {
+      const count = Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length;
+      env.toast({ title: "Saved", description: `Bonus deposited for ${count} employees` });
+      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+      setBulkBonusDialogOpen(false);
+      setBulkBonusAmounts({});
+      setBulkBonusBreakdowns({});
+      pending.clearPendingBonuses();
+      setBulkBonusStep("edit");
+    },
+    onError: env.showError("Save failed"),
+  });
+
+  return {
+    // Bonuses saved from the single-employee dialog pre-fill the bulk amounts.
+    openBulkBonus: () => {
+      const fromPending: Record<number, string> = {};
+      for (const [empId, pendingBonus] of Object.entries(pendingBonuses)) {
+        fromPending[parseInt(empId)] = pendingBonus.amount.toFixed(2);
+      }
+      setBulkBonusAmounts(fromPending);
+      setBulkBonusStep("edit");
+      setBulkBonusDialogOpen(true);
+    },
+    controller: {
+      bulkBonusDialogOpen,
+      setBulkBonusDialogOpen,
+      bulkBonusStep,
+      setBulkBonusStep,
+      bulkBonusDate,
+      setBulkBonusDate,
+      bulkBonusNotes,
+      setBulkBonusNotes,
+      bulkBonusAmounts,
+      setBulkBonusAmounts,
+      bulkBonusBreakdowns,
+      pendingBonuses,
+      handlePrintBulkBonus,
+      bulkBonusMutation,
+      auto,
+    },
+  };
+}

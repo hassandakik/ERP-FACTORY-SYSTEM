@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toMoney, sumMoney } from "../server/lib/money";
-import { buildFactoryVoucherRequest } from "../server/services/factory/factoryVoucherPosting";
+import { buildFactoryVoucherRequest } from "../server/services/factory/factory-voucher-posting/factoryVoucherPosting";
 
 // The repair script itself runs in tests/repair-uk-basma-script.test.ts.
 describe("UK BASMA source-backed posted vs operational reconciliation (company 12)", () => {

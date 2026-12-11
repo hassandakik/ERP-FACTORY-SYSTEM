@@ -76,7 +76,7 @@ function ActiveSessionsHeader({
       </div>
       <div className="flex gap-2">
         <Button variant="outline" size="default" onClick={() => refetch()} data-testid="button-refresh-sessions">
-          <RefreshCw className="h-4 w-4 mr-2" />
+          <RefreshCw className="h-4 w-4 me-2" />
           Refresh
         </Button>
         {hasOtherSessions && !isAdmin && (
@@ -87,7 +87,7 @@ function ActiveSessionsHeader({
             disabled={revokeAllMutation.isPending}
             data-testid="button-signout-all"
           >
-            <LogOut className="h-4 w-4 mr-2" />
+            <LogOut className="h-4 w-4 me-2" />
             Sign out all other devices
           </Button>
         )}

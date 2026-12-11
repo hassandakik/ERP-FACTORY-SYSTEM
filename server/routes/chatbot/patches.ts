@@ -9,17 +9,17 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { db } from "../../db";
 import { requireAuth, requireRole, requireNonPOS } from "../../auth";
-import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { systemSettings, codePatchHistory } from "@shared/schema";
 import { eq, and, desc, isNull } from "drizzle-orm";
 import { logAIAction } from "../../lib/aiActionPermission";
 import { resolveWorkspacePath } from "../../lib/codeAgentTools";
 import { commitAndPush } from "../../lib/githubPush";
-import { registerChatbotPoImportRoutes } from "../chatbotPoImportRoutes";
+import { registerChatbotPoImportRoutes } from "./chatbotPoImportRoutes";
 
 import { decryptToken } from "./_helpers";
 import { registerChatbotPatchApplyRoutes } from "./registerChatbotPatchApplyRoutes";
 import { z } from "zod";
+import { requireCodeAgentEnabled } from "../../security/codeAgentPolicy";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 
 // Both stay optional: the handler answers its own 400 without them.

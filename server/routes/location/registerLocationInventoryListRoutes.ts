@@ -1,4 +1,5 @@
 // Extracted from ./locationInventoryRoutes.ts
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -6,15 +7,16 @@ import { db } from "../../db";
 import { storage } from "../../storage";
 import { buildSafeFilename, contentDisposition } from "../../lib/contentDisposition";
 import { requireAuth, checkPOSLocation } from "../../auth";
-import { calculateHistoricalLocationInventory } from "../_helpers";
+import { calculateHistoricalLocationInventory } from "../helpers/_helpers";
 import { getClientDate } from "../../lib/dateUtils";
 import { hydrateSessionNamedPermissions } from "../../services/security/namedPermissionService";
 import { toMoney } from "../../lib/money";
+import { apiError } from "@shared/i18n/serverMessages";
 
 const POS_INVENTORY_COST_PERMISSION = "inventory.cost.view";
 
 export async function canViewInventoryCost(req: Request): Promise<boolean> {
-  if (req.user?.role !== "POS") return true;
+  if (!hasRolePermission(req.user?.role, "pos.terminal")) return true;
   try {
     const permissions = await hydrateSessionNamedPermissions(db, req.session);
     return permissions.includes(POS_INVENTORY_COST_PERMISSION);
@@ -36,7 +38,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
     try {
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       // Validate location exists
@@ -125,7 +127,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
 
       // Cost is hidden from POS by default. Only the explicitly granted
       // inventory.cost.view permission exposes average rate / total value.
-      const isPOS = req.user?.role === "POS";
+      const isPOS = hasRolePermission(req.user?.role, "pos.terminal");
       if (isPOS && !canViewCost) {
         const filteredInventory = inventory.map((item) => ({
           ...item,
@@ -149,7 +151,7 @@ export function registerLocationInventoryListRoutes(app: Express) {
     try {
       const locationId = parseInt(req.params.locationId);
       if (isNaN(locationId)) {
-        return res.status(400).json({ message: "Invalid location ID" });
+        return res.status(400).json(apiError("INVALID_LOCATION_ID"));
       }
 
       const location = await storage.getLocationById(locationId);

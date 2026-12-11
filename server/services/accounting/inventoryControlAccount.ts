@@ -2,8 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { ledgerAccounts } from "@shared/schema";
 import type { DatabaseOrTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
-import { classifyAccountType } from "./accountClassification";
-import { ensureSystemAccounts } from "./systemAccounts";
+import { classifyAccountType } from "./account/accountClassification";
+import { ensureSystemAccounts } from "./system-accounts/systemAccounts";
 
 export const INVENTORY_CONTROL_ACCOUNT_CODE = "INVENTORY" as const;
 export const INVENTORY_CONTROL_ACCOUNT_CONFLICT_CODE = "INVENTORY_CONTROL_ACCOUNT_CONFLICT" as const;

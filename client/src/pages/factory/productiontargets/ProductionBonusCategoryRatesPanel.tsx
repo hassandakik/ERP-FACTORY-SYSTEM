@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectTrigger, SelectContent, SelectValue, SelectItem } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
@@ -115,7 +116,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
   return (
     <details className="rounded-lg border bg-muted/10" data-testid="production-bonus-category-rates">
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-        <Coins className="mr-2 inline h-4 w-4" /> Category rates — Bags, Toys, Shoes and more
+        <Coins className="me-2 inline h-4 w-4" /> Category rates — Bags, Toys, Shoes and more
       </summary>
       <div className="space-y-3 border-t px-4 py-4">
         <p className="text-xs text-muted-foreground">{bonusText("categoryLatestHint", language)}</p>
@@ -127,12 +128,12 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
               type="date"
               value={asOf}
               onChange={(event) => setAsOf(event.target.value)}
-              className="w-[165px]"
+              className="w-full sm:w-[165px]"
             />
           </label>
           {recordChanges.allowed && (
             <Button type="button" size="sm" variant="outline" onClick={() => openEditor()}>
-              <Plus className="mr-1.5 h-4 w-4" /> Add category rate
+              <Plus className="me-1.5 h-4 w-4" /> Add category rate
             </Button>
           )}
         </div>
@@ -148,20 +149,20 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
         )}
         <div className="overflow-x-auto rounded-md border">
           <MobileCardsTable className="w-full text-sm">
-            <thead className="bg-muted/40 text-left">
+            <thead className="bg-muted/40 text-start">
               <tr>
                 <th className="px-3 py-2">Category</th>
                 <th className="px-3 py-2">Rate / extra bale</th>
                 <th className="px-3 py-2">Version date</th>
                 <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2 text-right">Edit</th>
+                <th className="px-3 py-2 text-end">Edit</th>
               </tr>
             </thead>
             <tbody>
               {isLoading && (
                 <tr>
                   <td colSpan={5} className="px-3 py-4 text-center text-muted-foreground">
-                    <Loader2 className="mr-1.5 inline h-4 w-4 animate-spin" /> Loading category rates…
+                    <Loader2 className="me-1.5 inline h-4 w-4 animate-spin" /> Loading category rates…
                   </td>
                 </tr>
               )}
@@ -175,7 +176,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
                   <td className="px-3 py-2">
                     {!item.effective ? "Unconfigured" : item.effective.enabled ? "Enabled" : "Disabled"}
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-2 text-end">
                     {recordChanges.allowed && (
                       <Button
                         type="button"
@@ -246,9 +247,8 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
             </label>
             <label className="space-y-1 text-sm">
               Amount per extra bale (USD)
-              <Input
+              <NumericInput
                 aria-label="Category rate USD per extra bale"
-                type="number"
                 min="0"
                 max="10000"
                 step="0.0001"
@@ -274,7 +274,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
                 Cancel
               </Button>
               <Button type="button" disabled={!canSave} onClick={() => save.mutate()}>
-                {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {save.isPending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                 Save rate
               </Button>
             </DialogFooter>

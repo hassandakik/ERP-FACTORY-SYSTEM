@@ -105,9 +105,9 @@ export function FactorySettingsAdminTools(props: Props) {
             data-testid="button-preview-rename"
           >
             {previewMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              <Loader2 className="h-4 w-4 animate-spin me-2" />
             ) : (
-              <Search className="h-4 w-4 mr-2" />
+              <Search className="h-4 w-4 me-2" />
             )}
             Preview Changes
           </Button>
@@ -131,7 +131,7 @@ export function FactorySettingsAdminTools(props: Props) {
                         <TableCell className="font-mono text-xs">{item.code}</TableCell>
                         <TableCell>{item.currentName}</TableCell>
                         <TableCell>
-                          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                          <ArrowRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                         </TableCell>
                         <TableCell className="font-medium">{item.newName}</TableCell>
                       </TableRow>
@@ -145,9 +145,9 @@ export function FactorySettingsAdminTools(props: Props) {
                 data-testid="button-apply-rename"
               >
                 {applyMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <Loader2 className="h-4 w-4 animate-spin me-2" />
                 ) : (
-                  <CheckCircle className="h-4 w-4 mr-2" />
+                  <CheckCircle className="h-4 w-4 me-2" />
                 )}
                 Apply {renamePreview.length} Rename(s)
               </Button>
@@ -169,7 +169,7 @@ export function FactorySettingsAdminTools(props: Props) {
         <CardContent className="space-y-4">
           <div className="text-sm text-muted-foreground space-y-1">
             <p>Your Excel file should have these column headers:</p>
-            <ul className="list-disc list-inside ml-2 space-y-0.5">
+            <ul className="list-disc list-inside ms-2 space-y-0.5">
               <li>
                 <span className="font-mono text-xs">articleCode</span> (required) - matches existing products
               </li>
@@ -191,12 +191,12 @@ export function FactorySettingsAdminTools(props: Props) {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".xlsx,.xls,.csv"
+              accept=".xlsx,.csv"
               onChange={(event) => {
                 setExcelFile(event.target.files?.[0] || null);
                 setExcelResult(null);
               }}
-              className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
+              className="text-sm file:me-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
               data-testid="input-excel-file"
             />
             <Button
@@ -205,16 +205,16 @@ export function FactorySettingsAdminTools(props: Props) {
               data-testid="button-upload-excel"
             >
               {excelUploadMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                <Loader2 className="h-4 w-4 animate-spin me-2" />
               ) : (
-                <Upload className="h-4 w-4 mr-2" />
+                <Upload className="h-4 w-4 me-2" />
               )}
               {excelUploadMutation.isPending ? "Importing..." : "Import"}
             </Button>
           </div>
           {excelResult && (
             <div className="flex items-center gap-2 p-3 rounded-md bg-muted text-sm" data-testid="text-excel-result">
-              <CheckCircle className="h-4 w-4 text-green-600" />
+              <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
               <span>
                 {excelResult.updated} product(s) updated, {excelResult.created} new product(s) created
                 {excelResult.categoriesCreated > 0 ? `, ${excelResult.categoriesCreated} new category(ies)` : ""}

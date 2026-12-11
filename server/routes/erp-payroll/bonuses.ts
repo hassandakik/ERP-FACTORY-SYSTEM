@@ -14,7 +14,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { singleEmployeeAdjustmentInput } from "./payrollWriteSchemas";
 import { postEmployeeVoucherTx } from "./postEmployeeBatch";
-import { erpRequestSourceId, pairLines, sessionPostingActor } from "../../services/accounting/erpVoucherPosting";
+import { erpRequestSourceId, pairLines, sessionPostingActor } from "../../services/accounting/erp-voucher-posting/erpVoucherPosting";
 import {
   companies,
   employeeGroupMembers,
@@ -27,6 +27,7 @@ import {
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { moneyString, parseMoneyInput } from "../../lib/money";
 import { registerPayrollBonusCalculationRoutes } from "./registerPayrollBonusCalculationRoutes";
+import { apiError } from "@shared/i18n/serverMessages";
 export { resolveBonusSalesCompanyId } from "./registerPayrollBonusCalculationRoutes";
 
 export interface BonusLocationOption {
@@ -106,7 +107,7 @@ export function registerPayrollBonusRoutes(app: Express) {
     try {
       if (!req.session.currentCompanyId) return res.status(400).json({ message: "No company selected" });
       const userId = String(req.session.userId ?? req.user?.id ?? "");
-      if (!userId) return res.status(401).json({ message: "Unauthorized" });
+      if (!userId) return res.status(401).json(apiError("AUTH_REQUIRED"));
       return res.json({ locations: await loadBonusLocationOptions(userId) });
     } catch (error: unknown) {
       logger.error("[/api/payroll/bonus-locations]", { error: error });

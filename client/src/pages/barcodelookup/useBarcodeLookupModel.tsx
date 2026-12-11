@@ -6,6 +6,7 @@ import { useBarcodeLookupState } from "./useBarcodeLookupState";
 import { useBarcodeLookupActions } from "./useBarcodeLookupActions";
 import { useBarcodeSwapPreview } from "./useBarcodeSwapPreview";
 import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueries";
+import { formatNumber } from "@/lib/format/numbers";
 
 export function useBarcodeLookupModel() {
   const successfulReference = useRef<string | null>(null);
@@ -124,7 +125,7 @@ export function useBarcodeLookupModel() {
       const referenceNumber = referenceResult?.baleInfo?.id === baleId ? successfulReference.current : null;
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
       const invoiceMessage = data.invoiceNumber
-        ? ` Invoice ${data.invoiceNumber} updated to $${parseFloat(data.newGrandTotal || "0").toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+        ? ` Invoice ${data.invoiceNumber} updated to $${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
         : "";
       toast({ title: "Bale returned to stock", description: `Bale removed from order.${invoiceMessage}` });
     },
@@ -161,7 +162,7 @@ export function useBarcodeLookupModel() {
       const referenceNumber = referenceResult?.labelPrint?.referenceNumber;
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
       const invoiceMessage = data.invoiceNumber
-        ? ` Invoice ${data.invoiceNumber} updated to $${parseFloat(data.newGrandTotal || "0").toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+        ? ` Invoice ${data.invoiceNumber} updated to $${formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
         : "";
       toast({
         title: "Bale swapped",
@@ -219,7 +220,7 @@ export function useBarcodeLookupModel() {
     const number = parseFloat(String(value));
     if (Number.isNaN(number)) return String(value);
     if (number % 1 === 0) return number.toLocaleString();
-    return number.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+    return formatNumber(number, { minimumFractionDigits: 0, maximumFractionDigits: 3 });
   };
 
   return {

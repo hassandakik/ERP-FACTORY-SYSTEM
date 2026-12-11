@@ -68,7 +68,7 @@ export function FactoryBaleProductAllMonths() {
         backTarget={backPath}
         meta={
           <span data-testid="text-bale-count">
-            <Package className="inline h-4 w-4 mr-1" />
+            <Package className="inline h-4 w-4 me-1" />
             {filteredData.length}
             {statusFilter !== "all" ? ` of ${data?.length || 0}` : ""} bale(s)
           </span>
@@ -115,15 +115,15 @@ export function FactoryBaleProductAllMonths() {
                 <TableRow>
                   <TableHead>Bale Code</TableHead>
                   <TableHead>Reference</TableHead>
-                  <TableHead className="text-right">Weight (KG)</TableHead>
+                  <TableHead className="text-end">Weight (KG)</TableHead>
                   {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                    <TableHead className="text-right">Cost/KG</TableHead>
+                    <TableHead className="text-end">Cost/KG</TableHead>
                   )}
                   {!hiddenCost.includes("bale_history_total_cost") && (
-                    <TableHead className="text-right">Cost Price</TableHead>
+                    <TableHead className="text-end">Cost Price</TableHead>
                   )}
                   {!hiddenCost.includes("bale_history_total_cost") && (
-                    <TableHead className="text-right">Sell Price</TableHead>
+                    <TableHead className="text-end">Sell Price</TableHead>
                   )}
                   <TableHead>Status</TableHead>
                   <TableHead>Date/Time</TableHead>
@@ -146,7 +146,7 @@ export function FactoryBaleProductAllMonths() {
                         {bale.referenceNumber}
                       </button>
                     </TableCell>
-                    <TableCell className="text-right font-mono" data-testid={`text-weight-${bale.id}`}>
+                    <TableCell className="text-end font-mono" data-testid={`text-weight-${bale.id}`}>
                       <span className="inline-flex items-center gap-1.5 group">
                         {formatNumber(Number(bale.weightKg))}
                         {recordChanges.allowed && (
@@ -168,17 +168,17 @@ export function FactoryBaleProductAllMonths() {
                       </span>
                     </TableCell>
                     {!hiddenCost.includes("bale_history_cost_per_kg") && (
-                      <TableCell className="text-right font-mono" data-testid={`text-cost-per-kg-${bale.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-cost-per-kg-${bale.id}`}>
                         {formatAmount(bale.costPerKg)}
                       </TableCell>
                     )}
                     {!hiddenCost.includes("bale_history_total_cost") && (
-                      <TableCell className="text-right font-mono" data-testid={`text-total-cost-${bale.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-total-cost-${bale.id}`}>
                         {formatAmount(bale.totalCost)}
                       </TableCell>
                     )}
                     {!hiddenCost.includes("bale_history_total_cost") && (
-                      <TableCell className="text-right font-mono" data-testid={`text-sell-price-${bale.id}`}>
+                      <TableCell className="text-end font-mono" data-testid={`text-sell-price-${bale.id}`}>
                         {sellingPricePerBale > 0 ? formatAmount(sellingPricePerBale) : "—"}
                       </TableCell>
                     )}

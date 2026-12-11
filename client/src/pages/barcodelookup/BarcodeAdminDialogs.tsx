@@ -15,6 +15,7 @@ import {
 import { ChangeLinkedProductDialog, type BarcodeLookupModel } from "./ChangeLinkedProductDialog";
 import { SwapBaleDialog } from "./SwapBaleDialog";
 import { ReturnToStockDialog } from "./BarcodeAdminReturnDialog";
+import { API } from "@/lib/api/endpoints";
 
 export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
   const referenceNumber = model.referenceResult?.labelPrint?.referenceNumber;
@@ -30,7 +31,7 @@ export function BarcodeAdminDialogs({ model }: { model: BarcodeLookupModel }) {
   const [stockEntryDate, setStockEntryDate] = useState("");
   const [confirmedStock, setConfirmedStock] = useState(false);
   const { data: recoveryLocations = [] } = useQuery<{ id: number; name: string; active?: boolean }[]>({
-    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
+    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id && legacyMissingRecord && model.showRestoreDeletedDialog),
   });
   const labelWeightKg = model.referenceResult?.labelPrint?.approxWeightKg;

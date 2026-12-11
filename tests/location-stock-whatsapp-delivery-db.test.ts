@@ -23,7 +23,7 @@ import {
   recordLocationStockDeliveryFailure,
   recoverStaleLocationStockDeliveries,
   type LocationStockDeliveryRequest,
-} from "../server/services/locationStockWhatsAppDelivery";
+} from "../server/services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
 
 let seq = 0;
 const PDF = Buffer.from("%PDF-stock");

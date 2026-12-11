@@ -103,7 +103,7 @@ export function SendStockTransferWhatsAppDialog({
       <DialogContent className="sm:max-w-xl" data-testid="stock-transfer-wa-dialog">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MessageCircle className="h-5 w-5 text-green-600" />
+            <MessageCircle className="h-5 w-5 text-success-soft-foreground" />
             Send Transfer to WhatsApp
           </DialogTitle>
           <DialogDescription>
@@ -120,7 +120,7 @@ export function SendStockTransferWhatsAppDialog({
         </div>
         {mode === "approval" ? (
           <>
-            <div className="max-h-[65vh] overflow-y-auto pr-1">
+            <div className="max-h-[65vh] overflow-y-auto pe-1 max-sm:max-h-none max-sm:overflow-visible">
               <StockTransferOrderApprovalRequestPanel model={model} open={open} />
             </div>
             <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Close</Button></DialogFooter>
@@ -129,7 +129,7 @@ export function SendStockTransferWhatsAppDialog({
         <>
         <div className="space-y-3">
           {!groupsQuery.data?.connected && !groupsQuery.isLoading && (
-            <p className="text-sm text-amber-600">The main WhatsApp instance is not connected and enabled.</p>
+            <p className="text-sm text-warning-soft-foreground">The main WhatsApp instance is not connected and enabled.</p>
           )}
           {groupsQuery.isLoading ? (
             <p className="text-sm text-muted-foreground">Loading saved groups…</p>
@@ -166,7 +166,7 @@ export function SendStockTransferWhatsAppDialog({
               {result.results.map((group) => (
                 <div key={group.groupId} className="flex items-start gap-2">
                   {group.success ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 text-green-600" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 text-success-soft-foreground" />
                   ) : (
                     <XCircle className="mt-0.5 h-4 w-4 text-destructive" />
                   )}
@@ -195,9 +195,9 @@ export function SendStockTransferWhatsAppDialog({
             data-testid="transfer-wa-send-selected"
           >
             {send.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
             ) : (
-              <MessageCircle className="h-4 w-4 mr-2" />
+              <MessageCircle className="h-4 w-4 me-2" />
             )}
             Send to {selectedGroupIds.length || ""} Group{selectedGroupIds.length === 1 ? "" : "s"}
           </Button>

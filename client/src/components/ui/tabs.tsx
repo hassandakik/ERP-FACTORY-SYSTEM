@@ -1,198 +1,252 @@
 import * as React from "react";
+import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
+import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import {
+  EMPTY_LAYOUT,
+  InsideTabPanelContext,
+  TabsContext,
+  TabsListContext,
+  useIsomorphicLayoutEffect,
+  type OverflowLayout,
+  type TabEntry,
+} from "@/components/ui/tabs-context";
+import {
+  computeOverflow,
+  placeIndicator,
+  sameLayout,
+  scrollSelectedTabIntoView,
+  useActiveTabVisibility,
+} from "@/components/ui/tabs-geometry";
+import { TabsMoreMenu, type TabsMoreItem } from "@/components/ui/tabs-more-menu";
+import {
+  PillTabButton,
+  Tabs,
+  TabsContent,
+  triggerClasses,
+  useMergedButtonRef,
+  useTabEntry,
+} from "@/components/ui/tabs-triggers";
 
-type TabsContextValue = {
-  id: string;
-  value: string | undefined;
-  onValueChange: (value: string) => void;
+import "@/styles/ui-tabs.css";
+
+/*
+ * The one tab bar for every app (ERP, Factory, POS, Payroll, Properties, Settings).
+ *
+ * Pages only write <TabsList><TabsTrigger/></TabsList>; everything else is automatic:
+ * - Blue segmented style with a sliding highlight (styles/ui-tabs.css, follows --primary).
+ * - Phones: when every tab fits, the bar fills the width and tabs share it equally.
+ * - Any width: tabs that do not fit move behind a "More" button (a bottom sheet on phones, a
+ *   menu on tablets and desktops). A selected tab that would be hidden takes the last visible
+ *   slot next to "More", so the current section is always on screen.
+ * - Top-level bars stick under the shell header while the page scrolls; bars inside a tab
+ *   panel or a dialog do not.
+ * Do not restyle tabs per page: the shared look is the point.
+ */
+
+/* ------------------------------------------------------------------------------------------ */
+/* TabsList                                                                                    */
+/* ------------------------------------------------------------------------------------------ */
+
+type TabsListProps = React.HTMLAttributes<HTMLDivElement> & {
+  variant?: "pill" | "underline";
+  /** Stick under the shell header while scrolling. Defaults to on for top-level bars. */
+  sticky?: boolean;
 };
 
-const TabsContext = React.createContext<TabsContextValue>({
-  id: "tabs",
-  value: undefined,
-  onValueChange: () => {},
-});
+const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
+  ({ className, variant = "pill", sticky, onKeyDown, onFocusCapture, children, style, ...props }, ref) => {
+    const insidePanel = React.useContext(InsideTabPanelContext);
+    const shellRef = React.useRef<HTMLDivElement | null>(null);
+    const trackRef = React.useRef<HTMLDivElement | null>(null);
+    const listRef = React.useRef<HTMLDivElement | null>(null);
+    const moreRef = React.useRef<HTMLButtonElement | null>(null);
+    const indicatorRef = React.useRef<HTMLSpanElement | null>(null);
+    const entries = React.useRef(new Map<string, TabEntry>());
+    const [layout, setLayout] = React.useState<OverflowLayout>(EMPTY_LAYOUT);
+    const [moreOpen, setMoreOpen] = React.useState(false);
+    const phone = useErpPhoneLayout();
+    const language = useOptionalApplicationLanguage();
+    const moreLabel = language?.t("mobileNav.more") ?? "More";
 
-function Tabs({
-  value: controlledValue,
-  defaultValue,
-  onValueChange,
-  className,
-  children,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement> & {
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
-}) {
-  const id = React.useId();
-  const [internalValue, setInternalValue] = React.useState<string | undefined>(defaultValue);
+    const setListRef = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        listRef.current = node;
+        if (typeof ref === "function") ref(node);
+        else if (ref) ref.current = node;
+      },
+      [ref]
+    );
 
-  const isControlled = controlledValue !== undefined;
-  const activeValue = isControlled ? controlledValue : internalValue;
+    const relayout = React.useCallback(() => {
+      const shell = shellRef.current;
+      const track = trackRef.current;
+      const list = listRef.current;
+      if (!shell || !track || !list) return;
+      const next = computeOverflow(shell, track, list, moreRef.current);
+      setLayout((current) => (sameLayout(current, next) ? current : next));
+      placeIndicator(track, list, indicatorRef.current);
+    }, []);
 
-  const handleChange = React.useCallback(
-    (val: string) => {
-      if (!isControlled) setInternalValue(val);
-      onValueChange?.(val);
-    },
-    [isControlled, onValueChange]
-  );
+    // Every render may change labels, the selection or which tabs exist.
+    useIsomorphicLayoutEffect(() => {
+      relayout();
+    });
 
-  return (
-    <TabsContext.Provider value={{ id, value: activeValue, onValueChange: handleChange }}>
-      <div className={cn("min-w-0", className)} {...props}>
-        {children}
-      </div>
-    </TabsContext.Provider>
-  );
-}
+    React.useEffect(() => {
+      const shell = shellRef.current;
+      const list = listRef.current;
+      if (!shell || !list) return;
+      let frame = 0;
+      const schedule = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(relayout);
+      };
+      const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+      resize?.observe(shell);
+      const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(schedule);
+      mutations?.observe(list, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["aria-selected", "hidden"],
+      });
+      // Web fonts change label widths after the first measurement.
+      void document.fonts?.ready.then(schedule);
+      return () => {
+        cancelAnimationFrame(frame);
+        resize?.disconnect();
+        mutations?.disconnect();
+      };
+    }, [relayout]);
 
-// The pill treatment is shared by ERP, Factory, POS, Payroll and Properties.
-// Overflow is scrollable; the fade is only visible when there are hidden tabs.
-const TabsList = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & { variant?: "pill" | "underline" }
->(({ className, variant = "pill", onKeyDown, onFocusCapture, ...props }, ref) => {
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    onKeyDown?.(event);
-    if (event.defaultPrevented || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    // Alt+Left/Right (browser Back/Forward) and Ctrl/Meta+Home/End belong to the browser.
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    // A few report hubs keep legacy tabs mounted but visually hidden.
-    // Skip those during keyboard navigation instead of focusing an invisible control.
-    const tabs = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')
-    ).filter((tab) => tab.getClientRects().length > 0 && getComputedStyle(tab).visibility !== "hidden");
-    if (!tabs.length) return;
-    const currentIndex = tabs.indexOf(document.activeElement as HTMLButtonElement);
-    if (currentIndex < 0) return;
-    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-    const previous = event.key === (rtl ? "ArrowRight" : "ArrowLeft");
-    const nextIndex =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? tabs.length - 1
-          : (currentIndex + (previous ? -1 : 1) + tabs.length) % tabs.length;
-    event.preventDefault();
-    tabs[nextIndex].focus();
-    tabs[nextIndex].click();
-  };
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      // Alt+Left/Right (browser Back/Forward) and Ctrl/Meta+Home/End belong to the browser.
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // Tabs behind "More" and legacy visually hidden tabs are skipped; "More" reaches them.
+      const tabs = Array.from(
+        event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')
+      ).filter((tab) => tab.getClientRects().length > 0 && getComputedStyle(tab).visibility !== "hidden");
+      if (!tabs.length) return;
+      const currentIndex = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      if (currentIndex < 0) return;
+      const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+      const previous = event.key === (rtl ? "ArrowRight" : "ArrowLeft");
+      const nextIndex =
+        event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? tabs.length - 1
+            : (currentIndex + (previous ? -1 : 1) + tabs.length) % tabs.length;
+      event.preventDefault();
+      tabs[nextIndex].focus();
+      tabs[nextIndex].click();
+    };
 
-  return (
-    <div
-      ref={ref}
-      role="tablist"
-      data-responsive-tabs="true"
-      data-variant={variant}
-      aria-orientation="horizontal"
-      onKeyDown={handleKeyDown}
-      onFocusCapture={(event) => {
-        onFocusCapture?.(event);
-        if (event.defaultPrevented) return;
-        const focused = (event.target as HTMLElement).closest<HTMLElement>('[role="tab"]');
-        if (focused && event.currentTarget.contains(focused)) scrollSelectedTabIntoView(focused);
-      }}
-      className={cn(
-        "inline-flex min-w-0 max-w-full flex-nowrap items-center justify-start gap-1 overflow-x-auto overscroll-x-contain touch-auto",
-        variant === "pill" && "rounded-full border border-border bg-muted/40 p-1 text-muted-foreground",
-        variant === "underline" && "border-b border-border bg-transparent p-0 text-muted-foreground",
-        className
-      )}
-      {...props}
-    />
-  );
-});
-TabsList.displayName = "TabsList";
+    const overflowing = layout.hidden.length > 0;
 
-const pillTriggerClasses = [
-  "inline-flex min-h-11 shrink-0 touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium transition-all motion-reduce:transition-none sm:min-h-9",
-  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-  "disabled:pointer-events-none disabled:opacity-40",
-  "rounded-full px-3 py-1.5 text-muted-foreground hover:text-foreground sm:px-4",
-].join(" ");
+    // "More" lists every tab in order, the selected one ticked.
+    const moreItems = (): TabsMoreItem[] => {
+      const list = listRef.current;
+      if (!list) return [];
+      return Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"][data-tab-key]'))
+        .filter((tab) => tab.closest('[role="tablist"]') === list && !tab.closest("[hidden]"))
+        .map((tab) => {
+          const key = tab.dataset.tabKey as string;
+          const entry = entries.current.get(key);
+          return {
+            key,
+            node: tab,
+            content: entry?.content ?? tab.textContent,
+            disabled: entry?.disabled ?? tab.disabled,
+            selected: tab.getAttribute("aria-selected") === "true",
+          };
+        });
+    };
 
-const pillSelectedClasses = "bg-background font-semibold text-foreground shadow-sm";
+    const choose = (node: HTMLButtonElement) => {
+      setMoreOpen(false);
+      node.click();
+    };
 
-/** Scroll both levels when a strip lives inside the shared swipe container.
- * A nested, width-constrained list may scroll internally as well as its parent.
- * Use physical geometry so LTR and RTL browsers handle scrollLeft consistently.
- */
-function scrollSelectedTabIntoView(node: HTMLElement | null) {
-  const list = node?.closest<HTMLElement>('[role="tablist"]');
-  if (!node || !list) return;
+    const moreButton = (
+      <button
+        ref={moreRef}
+        type="button"
+        className="ui-tabs-more"
+        aria-haspopup={phone ? "dialog" : "menu"}
+        aria-expanded={moreOpen}
+        hidden={!overflowing}
+        data-testid="tabs-more"
+        onClick={phone ? () => setMoreOpen(true) : undefined}
+      >
+        <span>{moreLabel}</span>
+        <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </button>
+    );
 
-  const outer = list.closest<HTMLElement>(".erp-mobile-scroll-tabs");
-  const scrollables = outer && outer !== list ? [list, outer] : [list];
+    const listLabel = typeof props["aria-label"] === "string" ? props["aria-label"] : moreLabel;
 
-  for (const scroller of scrollables) {
-    if (scroller.scrollWidth <= scroller.clientWidth + 1) continue;
-    const view = scroller.getBoundingClientRect();
-    const tab = node.getBoundingClientRect();
-    // Keep the selected label beyond the 2.5rem overflow fade when there are
-    // tabs on either side. At a hard scroll boundary, the scroll is clamped.
-    const gap = Math.min(40, scroller.clientWidth / 8);
-    if (tab.left < view.left + gap) {
-      scroller.scrollLeft -= view.left + gap - tab.left;
-    } else if (tab.right > view.right - gap) {
-      scroller.scrollLeft += tab.right - view.right + gap;
-    }
+    return (
+      <TabsListContext.Provider value={{ ...layout, entries }}>
+        <div
+          ref={shellRef}
+          className={cn("ui-tabs", className)}
+          data-variant={variant}
+          data-overflowing={overflowing ? "true" : undefined}
+          data-sticky={(sticky ?? !insidePanel) ? "true" : undefined}
+          style={style}
+        >
+          <div ref={trackRef} className="ui-tabs-track">
+            <span ref={indicatorRef} className="ui-tabs-indicator" aria-hidden="true" />
+            <div
+              ref={setListRef}
+              role="tablist"
+              data-responsive-tabs="true"
+              data-variant={variant}
+              aria-orientation="horizontal"
+              className="ui-tabs-list"
+              onKeyDown={handleKeyDown}
+              onFocusCapture={(event) => {
+                onFocusCapture?.(event);
+                if (event.defaultPrevented) return;
+                const focused = (event.target as HTMLElement).closest<HTMLElement>('[role="tab"]');
+                if (focused && event.currentTarget.contains(focused)) scrollSelectedTabIntoView(focused);
+              }}
+              {...props}
+            >
+              {children}
+            </div>
+            <TabsMoreMenu
+              phone={phone}
+              open={moreOpen}
+              onOpenChange={setMoreOpen}
+              moreButton={moreButton}
+              listLabel={listLabel}
+              items={moreItems}
+              onChoose={choose}
+            />
+          </div>
+        </div>
+      </TabsListContext.Provider>
+    );
   }
-}
-
-/** Reposition the active tab when zoom, container width, or its text changes.
- * The existing shell observer still owns overflow fades; this tracks only the
- * selected tab's visibility without creating another global scroll listener.
- * Exported for bespoke tabs (e.g. the editable Status Builder pages) that
- * cannot be a plain button but still live inside a shared `TabsList`.
- */
-function useActiveTabVisibility(ref: React.RefObject<HTMLElement | null>, active: boolean) {
-  React.useEffect(() => {
-    const node = ref.current;
-    if (!active || !node) return;
-
-    const list = node.closest<HTMLElement>('[role="tablist"]');
-    const outer = list?.closest<HTMLElement>(".erp-mobile-scroll-tabs");
-    const update = () => scrollSelectedTabIntoView(node);
-    update();
-
-    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    const observed = [node, list, outer].filter((item): item is HTMLElement => item != null);
-    observed.forEach((item) => resize?.observe(item));
-    // Mobile browsers fire height-only resizes while their toolbars collapse during
-    // vertical page scrolling; only a width change (rotation, zoom) can hide the tab,
-    // and reacting to height would undo a sideways swipe the user just made.
-    let lastWidth = window.innerWidth;
-    const onWindowResize = () => {
-      if (window.innerWidth === lastWidth) return;
-      lastWidth = window.innerWidth;
-      update();
-    };
-    window.addEventListener("resize", onWindowResize, { passive: true });
-    return () => {
-      resize?.disconnect();
-      window.removeEventListener("resize", onWindowResize);
-    };
-  }, [active, ref]);
-}
+);
+TabsList.displayName = "TabsList";
 
 const TabsTrigger = React.forwardRef<
   HTMLButtonElement,
   React.ButtonHTMLAttributes<HTMLButtonElement> & { value: string }
->(({ className, value, onClick, children, ...props }, ref) => {
+>(({ className, value, onClick, children, disabled, ...props }, ref) => {
   const ctx = React.useContext(TabsContext);
   const active = ctx.value === value;
-  const localRef = React.useRef<HTMLButtonElement | null>(null);
-  const setRef = React.useCallback(
-    (node: HTMLButtonElement | null) => {
-      localRef.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref) ref.current = node;
-    },
-    [ref]
-  );
+  const [localRef, setRef] = useMergedButtonRef(ref);
+  const entry = useTabEntry(localRef, children, Boolean(disabled));
 
   useActiveTabVisibility(localRef, active);
 
@@ -206,12 +260,16 @@ const TabsTrigger = React.forwardRef<
       aria-controls={active ? `${ctx.id}-panel-${value}` : undefined}
       id={`${ctx.id}-tab-${value}`}
       tabIndex={active ? 0 : -1}
+      disabled={disabled}
       data-state={active ? "active" : "inactive"}
+      data-tab-key={entry.key}
+      data-overflow={entry.overflowHidden ? "hidden" : undefined}
+      data-promoted={entry.promoted ? "true" : undefined}
       onClick={(event) => {
         onClick?.(event);
         if (!event.defaultPrevented) ctx.onValueChange(value);
       }}
-      className={cn(pillTriggerClasses, active && pillSelectedClasses, className)}
+      className={cn(triggerClasses, className)}
       {...props}
     >
       {children}
@@ -219,66 +277,5 @@ const TabsTrigger = React.forwardRef<
   );
 });
 TabsTrigger.displayName = "TabsTrigger";
-
-// For hubs that render their panels directly (rather than using TabsContent),
-// use this button inside TabsList to keep existing navigation logic intact.
-const PillTabButton = React.forwardRef<
-  HTMLButtonElement,
-  Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria-selected"> & { selected: boolean }
->(({ selected, className, children, ...props }, ref) => {
-  const localRef = React.useRef<HTMLButtonElement | null>(null);
-  const setRef = React.useCallback(
-    (node: HTMLButtonElement | null) => {
-      localRef.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref) ref.current = node;
-    },
-    [ref]
-  );
-
-  useActiveTabVisibility(localRef, selected);
-
-  return (
-    <button
-      ref={setRef}
-      type="button"
-      role="tab"
-      aria-selected={selected}
-      tabIndex={selected ? 0 : -1}
-      data-state={selected ? "active" : "inactive"}
-      className={cn(pillTriggerClasses, selected && pillSelectedClasses, className)}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-});
-PillTabButton.displayName = "PillTabButton";
-
-const TabsContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & { value: string }>(
-  ({ className, value, children, ...props }, ref) => {
-    const ctx = React.useContext(TabsContext);
-
-    if (ctx.value !== undefined && ctx.value !== value) return null;
-
-    return (
-      <div
-        ref={ref}
-        role="tabpanel"
-        id={`${ctx.id}-panel-${value}`}
-        aria-labelledby={`${ctx.id}-tab-${value}`}
-        data-state={ctx.value === value ? "active" : "inactive"}
-        className={cn(
-          "mt-4 min-w-0 ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </div>
-    );
-  }
-);
-TabsContent.displayName = "TabsContent";
 
 export { Tabs, TabsList, TabsTrigger, TabsContent, PillTabButton, useActiveTabVisibility };

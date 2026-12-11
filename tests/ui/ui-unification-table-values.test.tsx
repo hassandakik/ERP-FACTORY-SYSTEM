@@ -1,11 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import IntercompanyRequests from "@/pages/IntercompanyRequests";
-import type { ICRequest } from "@/pages/IntercompanyRequestActions";
-import FactoryRefSacPanel from "@/pages/factory/FactoryRefSacPanel";
+import IntercompanyRequests from "@/pages/intercompany-requests/IntercompanyRequests";
+import type { ICRequest } from "@/pages/intercompany-requests/IntercompanyRequestActions";
+import FactoryRefSacPanel from "@/pages/factory/bales-hub/FactoryRefSacPanel";
 import type { MasterBaleRow } from "@shared/factoryMasterBaleContracts";
 import type { RefSacPage } from "@shared/factoryRefSacContracts";
-import { RefSacSalesReportTable, RefSacStockReportTable } from "@/pages/factory/RefSacReportTables";
+import { RefSacSalesReportTable, RefSacStockReportTable } from "@/pages/factory/stock-query-workspace/RefSacReportTables";
 import {
   summarizeRefSacStock,
   type RefSacSaleRow,

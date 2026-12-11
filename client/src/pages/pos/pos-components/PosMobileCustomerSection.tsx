@@ -7,71 +7,62 @@ import { Label } from "@/components/ui/label";
 import { PosLocationSelect, PosPaymentMethodSelect } from "./PosCheckoutSelects";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import type { PosMobileLayoutProps } from "./PosMobileLayout";
+import { useState } from "react";
+import type { PosLocationChoice, PosSaleUser, PosSettlementController } from "../sale/posSaleContracts";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { posCatalog } from "@/i18n/catalog/pos";
 
+/** Phone sale settings: shop, date, settlement account and credit customer. */
 export function PosMobileCustomerSection({
-  posUser,
+  sale: { posUser, isSpCompany },
   lockedPosEdit,
-  activeLocation,
-  allLocations,
-  setSelectedLocation,
-  posAssignedLocations,
-  posSelectedLocation,
-  setPosSelectedLocation,
-  saleDate,
-  setSaleDate,
-  isSpCompany,
-  isCreditSale,
-  setIsCreditSale,
-  mobileCustomerComboOpen,
-  setMobileCustomerComboOpen,
-  selectedCustomerId,
-  customerAccounts,
-  setSelectedCustomerId,
-  paymentAccountType,
-  setPaymentAccountType,
-  paymentAccountId,
-  setPaymentAccountId,
-  bankAccounts,
-  cashLedgerAccounts,
+  location: {
+    active: activeLocation,
+    all: allLocations,
+    selectForAdmin: setSelectedLocation,
+    assigned: posAssignedLocations,
+    posSelected: posSelectedLocation,
+    selectForPos: setPosSelectedLocation,
+  },
+  settlement: {
+    saleDate,
+    setSaleDate,
+    isCreditSale,
+    setIsCreditSale,
+    selectedCustomerId,
+    customerAccounts,
+    setSelectedCustomerId,
+    paymentAccountType,
+    setPaymentAccountType,
+    paymentAccountId,
+    setPaymentAccountId,
+    bankAccounts,
+    cashLedgerAccounts,
+  },
 }: {
-  posUser: PosMobileLayoutProps["posUser"];
+  sale: PosSaleUser;
   lockedPosEdit: boolean;
-  activeLocation: PosMobileLayoutProps["activeLocation"];
-  allLocations: PosMobileLayoutProps["allLocations"];
-  setSelectedLocation: PosMobileLayoutProps["setSelectedLocation"];
-  posAssignedLocations: PosMobileLayoutProps["posAssignedLocations"];
-  posSelectedLocation: PosMobileLayoutProps["posSelectedLocation"];
-  setPosSelectedLocation: PosMobileLayoutProps["setPosSelectedLocation"];
-  saleDate: PosMobileLayoutProps["saleDate"];
-  setSaleDate: PosMobileLayoutProps["setSaleDate"];
-  isSpCompany: PosMobileLayoutProps["isSpCompany"];
-  isCreditSale: PosMobileLayoutProps["isCreditSale"];
-  setIsCreditSale: PosMobileLayoutProps["setIsCreditSale"];
-  mobileCustomerComboOpen: PosMobileLayoutProps["mobileCustomerComboOpen"];
-  setMobileCustomerComboOpen: PosMobileLayoutProps["setMobileCustomerComboOpen"];
-  selectedCustomerId: PosMobileLayoutProps["selectedCustomerId"];
-  customerAccounts: PosMobileLayoutProps["customerAccounts"];
-  setSelectedCustomerId: PosMobileLayoutProps["setSelectedCustomerId"];
-  paymentAccountType: PosMobileLayoutProps["paymentAccountType"];
-  setPaymentAccountType: PosMobileLayoutProps["setPaymentAccountType"];
-  paymentAccountId: PosMobileLayoutProps["paymentAccountId"];
-  setPaymentAccountId: PosMobileLayoutProps["setPaymentAccountId"];
-  bankAccounts: PosMobileLayoutProps["bankAccounts"];
-  cashLedgerAccounts: PosMobileLayoutProps["cashLedgerAccounts"];
+  location: PosLocationChoice;
+  settlement: PosSettlementController;
 }) {
+  const { t } = useModuleTranslation(posCatalog);
+  const [mobileCustomerComboOpen, setMobileCustomerComboOpen] = useState(false);
+
   return (
-    <section className="border-b bg-muted/10 px-3 py-3 sm:px-4" aria-label="Sale settings">
+    <section
+      className="border-b bg-muted/10 px-3 py-3 sm:px-4"
+      aria-label={t("pos.posMobileCustomerSection.saleSettings")}
+    >
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         {!posUser ? (
           <PosLocationSelect
             locations={allLocations}
             value={activeLocation}
             onChange={setSelectedLocation}
-            label="Location"
+            label={t("pos.posMobileCustomerSection.location")}
             testId="select-mobile-location"
             className="min-h-11 w-full min-w-0"
-            iconClassName="mr-1 h-4 w-4 shrink-0 text-muted-foreground"
+            iconClassName="me-1 h-4 w-4 shrink-0 text-muted-foreground"
           />
         ) : posAssignedLocations.length > 1 ? (
           <PosLocationSelect
@@ -79,10 +70,10 @@ export function PosMobileCustomerSection({
             value={posSelectedLocation}
             onChange={setPosSelectedLocation}
             disabled={lockedPosEdit}
-            label="Location"
+            label={t("pos.posMobileCustomerSection.location")}
             testId="select-mobile-pos-location"
             className="min-h-11 w-full min-w-0"
-            iconClassName="mr-1 h-4 w-4 shrink-0 text-muted-foreground"
+            iconClassName="me-1 h-4 w-4 shrink-0 text-muted-foreground"
           />
         ) : (
           <div className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm">
@@ -96,7 +87,7 @@ export function PosMobileCustomerSection({
           value={saleDate}
           onChange={posUser ? undefined : (event) => setSaleDate(event.target.value)}
           readOnly={Boolean(posUser)}
-          aria-label="Sale date"
+          aria-label={t("pos.posMobileCustomerSection.saleDate")}
           className={`min-h-11 min-w-0 rounded-lg border border-input bg-background px-3 text-base font-mono outline-hidden focus:ring-2 focus:ring-ring ${
             posUser ? "cursor-not-allowed opacity-60" : ""
           }`}
@@ -108,7 +99,7 @@ export function PosMobileCustomerSection({
         {!isSpCompany && (
           <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border bg-background px-3">
             <Label htmlFor="mobile-credit-sale" className="cursor-pointer text-sm font-medium">
-              Credit sale
+              {t("pos.posMobileCustomerSection.creditSale")}
             </Label>
             <Switch
               id="mobile-credit-sale"
@@ -125,7 +116,7 @@ export function PosMobileCustomerSection({
             className="flex min-h-11 items-center rounded-lg border bg-muted/30 px-3 text-sm"
             data-testid="pos-mobile-edit-payment-locked"
           >
-            {isCreditSale ? "Credit" : "Original payment"} — unchanged
+            {isCreditSale ? "Credit" : "Original payment"} {t("pos.posMobileCustomerSection.unchanged")}
           </div>
         ) : !isSpCompany && isCreditSale ? (
           <Popover open={mobileCustomerComboOpen} onOpenChange={setMobileCustomerComboOpen}>
@@ -136,7 +127,7 @@ export function PosMobileCustomerSection({
                 data-testid="select-mobile-customer"
               >
                 <User className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-left">
+                <span className="min-w-0 flex-1 truncate text-start">
                   {selectedCustomerId
                     ? customerAccounts.find((account) => String(account.id) === selectedCustomerId)?.name || "Customer"
                     : "Select customer…"}
@@ -146,9 +137,9 @@ export function PosMobileCustomerSection({
             </PopoverTrigger>
             <PopoverContent className="w-[min(22rem,calc(100vw-1rem))] p-0" align="start">
               <Command>
-                <CommandInput placeholder="Search customer…" />
+                <CommandInput placeholder={t("pos.posMobileCustomerSection.searchCustomer")} />
                 <CommandList>
-                  <CommandEmpty>No customer found.</CommandEmpty>
+                  <CommandEmpty>{t("pos.posMobileCustomerSection.noCustomerFound")}</CommandEmpty>
                   <CommandGroup>
                     {customerAccounts.map((account) => (
                       <CommandItem
@@ -160,7 +151,7 @@ export function PosMobileCustomerSection({
                         }}
                       >
                         <Check
-                          className={`mr-2 h-4 w-4 shrink-0 ${
+                          className={`me-2 h-4 w-4 shrink-0 ${
                             selectedCustomerId === String(account.id) ? "opacity-100" : "opacity-0"
                           }`}
                         />
@@ -180,7 +171,7 @@ export function PosMobileCustomerSection({
               value={paymentAccountType}
               onChange={setPaymentAccountType}
               locked={Boolean(posUser)}
-              label="Payment method"
+              label={t("pos.posMobileCustomerSection.paymentMethod")}
               testId="select-mobile-account-type"
               className="min-h-11 w-full"
             />

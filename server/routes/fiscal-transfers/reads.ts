@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
@@ -49,7 +50,7 @@ export function registerStockTransferReadRoutes(app: Express) {
       // Batch-fetch location names
       const locationIds = transferLocationIds(rows);
       const access = await getActiveCompanyPermissionContext(req);
-      const isPosUserList = access.role === "POS";
+      const isPosUserList = hasRolePermission(access.role, "pos.terminal");
       const assignedLocations = isPosUserList ? await getPosDaybookLocations(access) : new Map<number, string>();
       const transferScopes = isPosUserList
         ? await getPosTransferScopes(
@@ -101,7 +102,7 @@ export function registerStockTransferReadRoutes(app: Express) {
         .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, access.companyId), isNull(vouchers.deletedAt)))
         .limit(1);
       if (!voucher) return res.status(404).json({ message: posDaybookTransferText.notFound });
-      if (access.role !== "POS") return res.json(transfer);
+      if (!hasRolePermission(access.role, "pos.terminal")) return res.json(transfer);
       const scope = await getPosTransferScope(access, voucherId);
       if (!scope) return res.status(404).json({ message: posDaybookTransferText.notFound });
       return res.json({

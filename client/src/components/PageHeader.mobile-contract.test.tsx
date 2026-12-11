@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PageHeader } from "./PageHeader";
 
 const mocks = vi.hoisted(() => ({
-  mode: "erp" as "erp" | "factory",
+  mode: "erp" as string,
   sharedBack: vi.fn(),
 }));
 
@@ -96,13 +96,17 @@ describe("PageHeader ERP mobile contract", () => {
     expect(actions.querySelectorAll("button")).toHaveLength(2);
   });
 
-  it("keeps the established Factory header layout", () => {
-    mocks.mode = "factory";
-    render(<PageHeader title="Raw Stock" subtitle="Factory copy stays visible" />);
+  it.each(["factory", "properties", "pos"])("uses the shared phone header in the %s shell", (mode) => {
+    mocks.mode = mode;
+    render(
+      <PageHeader title="Raw Stock" subtitle="Explanatory copy hides on phones" backTarget="/factory">
+        <button type="button">Export</button>
+      </PageHeader>
+    );
 
     const header = screen.getByTestId("page-header");
-    expect(header.getAttribute("data-erp-mobile-header")).toBeNull();
-    expect(header.className).toContain("mb-5");
-    expect(screen.getByTestId("text-page-subtitle").className).not.toContain("hidden");
+    expect(header.getAttribute("data-erp-mobile-header")).toBe("true");
+    expect(screen.getByTestId("text-page-subtitle").className).toContain("hidden sm:block");
+    expect(screen.getByTestId("page-header-actions").getAttribute("role")).toBe("group");
   });
 });

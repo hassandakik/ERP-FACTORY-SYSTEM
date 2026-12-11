@@ -26,8 +26,8 @@ import {
   withinTrustedPair,
   type Policy,
 } from "../server/services/intercompany/getTradingSetup";
-import type { WorkbookPreview } from "../server/services/intercompany/containerTradingWorkbook";
-import { validateWorkbookSelections } from "../server/services/intercompany/containerTradingWorkbook";
+import type { WorkbookPreview } from "../server/services/intercompany/container-trading-workbook/containerTradingWorkbook";
+import { validateWorkbookSelections } from "../server/services/intercompany/container-trading-workbook/containerTradingWorkbook";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,
@@ -39,7 +39,7 @@ function world<T>(work: (w: IntercompanyTradeWorld) => Promise<T>) {
 }
 
 /** A one-container, one-line workbook whose only item is verified Properties stock. */
-async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: string; container?: string } = {}) {
+async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: string; container?: string; poNumber?: string } = {}) {
   const code = `SI-${w.tag}`;
   await w.q(
     `INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2, 'Bales', 'kg') ON CONFLICT DO NOTHING`,
@@ -48,6 +48,7 @@ async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: s
   const [ext] = await w.q<{ code: string }>(`SELECT code FROM suppliers WHERE id = $1`, [w.externalSupplierId]);
   const containerNumber = overrides.container ?? `${w.tag}NEW`;
   const supplierCode = overrides.supplierCode ?? ext.code;
+  const poNumber = overrides.poNumber ?? "PO-1";
   const preview: WorkbookPreview = {
     fileName: "trade.xlsx",
     sha256: createHash("sha256").update(`${w.tag}${containerNumber}`).digest("hex"),
@@ -63,11 +64,11 @@ async function workbook(w: IntercompanyTradeWorld, overrides: { supplierCode?: s
         charges: { freight: 0, surcharge: 0, fumigation: 0, discount: 0, documentCharges: 0 },
         chargesTotal: 0,
         grandTotal: 10,
-        pos: ["PO-1"],
+        pos: [poNumber],
         items: [
           {
             rowNum: 2,
-            poNumber: "PO-1",
+            poNumber,
             containerNumber,
             supplierCode,
             barcode: code,
@@ -289,6 +290,58 @@ describe("container import refusals before posting", () => {
       await refused(w, () => importAs(w, wb), /USD-base companies/);
     }));
 
+  it("keeps the verified supplier identity after its display name changes", () =>
+    world(async (w) => {
+      await importAs(w, await workbook(w));
+      await w.q("UPDATE suppliers SET legal_name='LUBUMBASHI GOODS CREDIT' WHERE id=$1", [w.partnerSupplierId]);
+      await importAs(w, await workbook(w, { container: w.tag + "RENAMED", poNumber: "PO-2" }));
+      const rows = await w.q<{ supplier_id: number; legal_name: string }>(
+        `SELECT p.supplier_id,s.legal_name FROM intercompany_trades t
+         JOIN purchase_orders p ON p.id=t.destination_po_id
+         JOIN suppliers s ON s.id=p.supplier_id AND s.company_id=p.company_id
+         WHERE t.relationship_id=$1 ORDER BY p.id`, [w.relationshipId],
+      );
+      expect(rows).toEqual(Array(2).fill({ supplier_id: w.partnerSupplierId, legal_name: "LUBUMBASHI GOODS CREDIT" }));
+      const wrong = await w.supplier(w.destinationCompanyId, "UNRELATED", "An unrelated vendor");
+      await w.q("UPDATE intercompany_relationship_policies SET destination_supplier_id=$2 WHERE id=$1", [w.relationshipId,wrong]);
+      const third = await workbook(w, { container: w.tag + "BADLINK", poNumber: "PO-3" });
+      await refused(w, () => importAs(w, third), /Destination supplier must be the source Properties company/);
+    }));
+
+  it("accepts a registered cutover resale supplier on the first Excel import despite a name difference", () =>
+    world(async (w) => {
+      const wb = await workbook(w);
+      // A different name without registered identity is still refused.
+      await w.q("UPDATE companies SET name=$2 WHERE id=$1", [w.sourceCompanyId, w.sourceName + " Renamed"]);
+      await refused(w, () => importAs(w, wb), /Destination supplier must be the source Properties company/);
+
+      const parentCredit = await w.ledger(w.destinationCompanyId, "NEW-PARENT", "Liability");
+      const parentReceivable = await w.ledger(w.sourceCompanyId, "NEW-CHILD", "Asset");
+      await w.q("UPDATE companies SET parent_company_id=$1 WHERE id=$2", [w.sourceCompanyId, w.destinationCompanyId]);
+      await w.q("INSERT INTO system_settings(key,value) VALUES('parentCompanyId',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [String(w.sourceCompanyId)]);
+      await w.q("INSERT INTO company_settings(company_id,parent_credit_account_id) VALUES($1,$2) ON CONFLICT(company_id) DO UPDATE SET parent_credit_account_id=excluded.parent_credit_account_id", [w.destinationCompanyId, parentCredit]);
+      await w.q(`INSERT INTO properties_purchasing_enrollments(erp_company_id,properties_company_id,relationship_id,new_child_credit_account_id,new_parent_receivable_account_id,cutover_digest,effective_date)
+        VALUES($1,$2,$3,$4,$5,repeat('e',64),'2026-06-01')`,
+        [w.destinationCompanyId, w.sourceCompanyId, w.relationshipId, parentCredit, parentReceivable]);
+      // Enrollment alone is not sufficient: only the exact resale reporting pair proves the creditor.
+      await refused(w, () => importAs(w, wb), /Destination supplier must be the source Properties company/);
+      await w.q(`INSERT INTO properties_cutover_reporting_pairs(erp_company_id,pair_kind,left_company_id,left_ledger_account_id,right_company_id,right_supplier_id,cutover_digest,effective_date)
+        VALUES($1,'resale',$2,$3,$1,$4,repeat('e',64),'2026-06-01')`,
+        [w.destinationCompanyId, w.sourceCompanyId, w.accounts.sourceReceivableAccountId, w.partnerSupplierId]);
+
+      expect(await batches(w)).toBe(0);
+      await importAs(w, wb);
+      expect(await batches(w)).toBe(1);
+      const rows = await w.q<{ supplier_id: number; credited: string }>(
+        `SELECT p.supplier_id, ve.credit_amount::text AS credited FROM intercompany_trades t
+         JOIN purchase_orders p ON p.id=t.destination_po_id AND p.company_id=t.destination_company_id
+         JOIN voucher_entries ve ON ve.voucher_id=p.voucher_id AND ve.company_id=p.company_id AND ve.supplier_id=p.supplier_id
+         WHERE t.relationship_id=$1 AND ve.credit_amount>0`, [w.relationshipId]);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].supplier_id).toBe(w.partnerSupplierId);
+      expect(Number(rows[0].credited)).toBe(10);
+    }));
+
   it("refuses a mapping that changed after the preview was taken", () =>
     world(async (w) => {
       const wb = await workbook(w);
@@ -368,23 +421,43 @@ describe("container import posting", () => {
   it("eliminates the at-cost internal sale against its cost in the source books", () =>
     world(async (w) => {
       await importAs(w, await workbook(w));
-      const lines = await w.q<{ account: number; debit: string; credit: string }>(
-        `SELECT entry.ledger_account_id AS account, SUM(entry.debit_amount)::numeric(14,2)::text AS debit,
-                SUM(entry.credit_amount)::numeric(14,2)::text AS credit
+      // d2aa0da8: the external purchase, the at-cost resale and the cost release
+      // with technical netting are posted as one source Purchase voucher whose
+      // lines already net. No internal sales, COGS or purchases line is booked
+      // in the source company, so no internal profit can remain.
+      const internal = await w.q(
+        `SELECT entry.ledger_account_id
          FROM voucher_entries entry JOIN vouchers voucher ON voucher.id = entry.voucher_id
-         WHERE voucher.company_id = $1 AND entry.ledger_account_id IN ($2, $3)
-         GROUP BY entry.ledger_account_id`,
-        [w.sourceCompanyId, w.accounts.sourceSalesAccountId, w.accounts.sourceCostAccountId]
+         WHERE voucher.company_id = $1 AND entry.ledger_account_id IN ($2, $3, $4)`,
+        [
+          w.sourceCompanyId,
+          w.accounts.sourceSalesAccountId,
+          w.accounts.sourceCostAccountId,
+          w.accounts.sourcePurchaseAccountId,
+        ]
       );
-      // The internal sale and its cost both net to zero: no internal profit is booked.
-      expect(lines).toHaveLength(2);
-      for (const line of lines) expect(line.debit, `account ${line.account}`).toBe(line.credit);
+      expect(internal).toEqual([]);
       const [event] = await w.q(
         `SELECT payload FROM intercompany_audit_events
          WHERE source_company_id = $1 AND event_type = 'container-import-confirmed'`,
         [w.sourceCompanyId]
       );
       expect(event.payload.technicalProfitNetting).toBe(true);
+      expect(event.payload.originalSupplierVoucherIds).toEqual([event.payload.sourcePurchaseVoucherId]);
+      // What is left: Dr intercompany receivable / Cr the external supplier, at
+      // the full confirmed landed cost.
+      const lines = await w.q<{ ledger: number | null; supplier: number | null; debit: string; credit: string }>(
+        `SELECT entry.ledger_account_id AS ledger, entry.supplier_id AS supplier,
+                entry.debit_amount::numeric(14,2)::text AS debit, entry.credit_amount::numeric(14,2)::text AS credit
+         FROM voucher_entries entry JOIN vouchers voucher ON voucher.id = entry.voucher_id
+         WHERE voucher.company_id = $1 AND voucher.id = $2
+         ORDER BY entry.debit_amount DESC`,
+        [w.sourceCompanyId, event.payload.sourcePurchaseVoucherId]
+      );
+      expect(lines).toEqual([
+        { ledger: w.accounts.sourceReceivableAccountId, supplier: null, debit: "10.00", credit: "0.00" },
+        { ledger: null, supplier: w.externalSupplierId, debit: "0.00", credit: "10.00" },
+      ]);
     }));
 
   it("creates no destination stock item when posting fails after it was planned", () =>

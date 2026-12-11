@@ -8,6 +8,7 @@ export const linkedReceiptEffectiveSql = `
     CASE WHEN e.payload->>'state' = 'suspended' THEN 'suspended' ELSE 'active' END AS state,
     COALESCE((e.payload->>'version')::integer,1) AS version,
     COALESCE(e.payload->>'mode','')='hold' AS hold,
+    (e.payload->'stockApplied'='true'::jsonb AND e.payload->>'state'='suspended') IS TRUE AS stock_suspended,
     CASE WHEN e.payload->>'state'='suspended' AND e.payload->>'mode'='hold'
       THEN (e.payload->>'heldPostingDate')::date END AS held_posting_date,
     CASE WHEN e.payload->>'state' = 'suspended' THEN NULL::date
@@ -31,6 +32,15 @@ export const linkedReceiptEffectiveSql = `
           AND a.payload->>'heldPostingDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
           AND pg_input_is_valid(a.payload->>'heldPostingDate','date'))
         OR (a.payload->>'mode'='hold' AND a.payload->>'action'='restore' AND a.payload->>'state'='active'
+          AND a.payload->>'postingDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          AND pg_input_is_valid(a.payload->>'postingDate','date'))
+        OR (a.payload->>'mode'='hold' AND a.payload->>'action'='correct-date'
+          AND a.payload->'dateOnly'='true'::jsonb AND a.payload->>'state'='active'
+          AND a.payload->>'postingDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          AND pg_input_is_valid(a.payload->>'postingDate','date'))
+        OR (a.payload->>'mode'='git-v2-date-only' AND a.payload->>'version'='2'
+          AND a.payload->>'action'='correct-date' AND a.payload->'dateOnly'='true'::jsonb
+          AND a.payload->>'state'='active' AND a.payload->>'previousPostingDate'=r.posting_date::text
           AND a.payload->>'postingDate' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
           AND pg_input_is_valid(a.payload->>'postingDate','date'))
         OR (a.payload->>'mode' IS NULL AND a.payload->>'version'='2' AND a.payload->>'action'='suspend' AND a.payload->>'state'='suspended'

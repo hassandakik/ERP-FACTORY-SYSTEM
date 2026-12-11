@@ -9,6 +9,7 @@ import { defaultSettings } from "./utils";
 import { type FactoryCompanyUiSettings, factoryRenameDefaults } from "@shared/factoryUiDefaults";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactorySettingsMaintenanceTools } from "./useFactorySettingsMaintenanceTools";
+import { API } from "@/lib/api/endpoints";
 
 export function useFactorySettingsPersistence({
   attendanceWaPickerOpen,
@@ -57,11 +58,11 @@ export function useFactorySettingsPersistence({
   | "weeklyWaSearch"
 >) {
   const { data: locations } = useQuery<Location[]>({
-    queryKey: companyQueryKey("/api/locations", selectedCompany?.id),
+    queryKey: companyQueryKey(API.locations.list.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
   const { data, isLoading } = useQuery<FactorySettingsData & FactoryCompanyUiSettings>({
-    queryKey: companyQueryKey("/api/factory/settings", selectedCompany?.id),
+    queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
   });
 
@@ -218,7 +219,7 @@ export function useFactorySettingsPersistence({
 
   const saveProdWaGroupMutation = useMutation({
     mutationFn: async (chatId: string) => {
-      const res = await factoryApiRequest("PUT", "/api/factory/settings", {
+      const res = await factoryApiRequest("PUT", API.factory.settings.path, {
         productionWorkerMatrixWhatsappGroupId: chatId,
       });
       if (!res.ok) {
@@ -228,7 +229,7 @@ export function useFactorySettingsPersistence({
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/settings"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
       setProdWaPickerOpen(false);
       toast({ title: "Saved", description: "Production WhatsApp group updated." });
     },
@@ -244,11 +245,11 @@ export function useFactorySettingsPersistence({
 
   const mutation = useMutation({
     mutationFn: async (updated: FactorySettingsData) => {
-      const res = await factoryApiRequest("PUT", "/api/factory/settings", updated);
+      const res = await factoryApiRequest("PUT", API.factory.settings.path, updated);
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/settings"] });
+      queryClient.invalidateQueries({ queryKey: [API.factory.settings.path] });
       toast({ title: "Settings saved", description: "Factory settings have been updated successfully." });
     },
     onError: (error: Error) => {

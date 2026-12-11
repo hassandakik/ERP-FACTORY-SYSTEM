@@ -1,0 +1,346 @@
+{
+  "directory": "server/services/retail",
+  "generatedBy": "scripts/codemods/move-to-feature-folders.mjs plan",
+  "features": [
+    {
+      "folder": "retail-sack-custody",
+      "entries": [
+        "server/services/retail/retailSackCustody.ts"
+      ],
+      "files": 36,
+      "reused": false,
+      "shared": true
+    },
+    {
+      "folder": "read-sack-profitability",
+      "entries": [
+        "server/services/retail/readSackProfitability.ts"
+      ],
+      "files": 8,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-stock-count",
+      "entries": [
+        "server/services/retail/retailStockCount.ts"
+      ],
+      "files": 8,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-financial",
+      "entries": [
+        "server/services/retail/retailFinancialService.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-inventory-journal",
+      "entries": [
+        "server/services/retail/retailInventoryJournal.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail",
+      "entries": [
+        "server/services/retail/retailReporting.ts"
+      ],
+      "files": 4,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-pricing",
+      "entries": [
+        "server/services/retail/retailPricing.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-sale",
+      "entries": [
+        "server/services/retail/retailSaleService.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-supplier-purchase-cost-correction",
+      "entries": [
+        "server/services/retail/retailSupplierPurchaseCostCorrection.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-transfer-documents",
+      "entries": [
+        "server/services/retail/retailTransferDocuments.ts"
+      ],
+      "files": 3,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "change-sack-contents",
+      "entries": [
+        "server/services/retail/changeSackContents.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "confirm-sack-intake",
+      "entries": [
+        "server/services/retail/confirmSackIntake.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-accounting-settings",
+      "entries": [
+        "server/services/retail/retailAccountingSettingsService.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-cash-journal",
+      "entries": [
+        "server/services/retail/retailCashJournal.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-promotions",
+      "entries": [
+        "server/services/retail/retailPromotions.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-supplier-purchase",
+      "entries": [
+        "server/services/retail/retailSupplierPurchaseService.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-voucher-deletion",
+      "entries": [
+        "server/services/retail/retailVoucherDeletion.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "reverse-external-pending-sack",
+      "entries": [
+        "server/services/retail/reverseExternalPendingSack.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "reverse-sack-trip",
+      "entries": [
+        "server/services/retail/reverseFactorySackTrip.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": false
+    },
+    {
+      "folder": "retail-supplier-catalog-batch",
+      "entries": [
+        "server/services/retail/retailSupplierCatalogBatch.ts"
+      ],
+      "files": 2,
+      "reused": false,
+      "shared": true
+    }
+  ],
+  "kept": [
+    "server/services/retail/allocateFactorySackTrip.d.mts",
+    "server/services/retail/appendRetailVariantPhoto.ts",
+    "server/services/retail/factorySackIntakeLink.ts",
+    "server/services/retail/factorySackPaymentContracts.ts",
+    "server/services/retail/factorySackPaymentModel.d.mts",
+    "server/services/retail/factorySackSettlement.ts",
+    "server/services/retail/offloadSubmittedSack.ts",
+    "server/services/retail/ordinarySackStockTx.ts",
+    "server/services/retail/planRetailInventoryOpeningTx.ts",
+    "server/services/retail/planSackSubmission.ts",
+    "server/services/retail/readFactorySackTripReconciliation.ts",
+    "server/services/retail/readPendingSackControl.ts",
+    "server/services/retail/readSackLocationInventory.ts",
+    "server/services/retail/readSackOffload.ts",
+    "server/services/retail/receiveSackDispatchTx.ts",
+    "server/services/retail/retailBarcodeService.ts",
+    "server/services/retail/retailBrands.ts",
+    "server/services/retail/retailCatalogHeaderQuery.ts",
+    "server/services/retail/retailDiscountApproval.test.ts",
+    "server/services/retail/retailDiscountApproval.ts",
+    "server/services/retail/retailFinancialQueries.ts",
+    "server/services/retail/retailInventoryJournal.ts",
+    "server/services/retail/retailInventoryJournalHelpers.ts",
+    "server/services/retail/retailLocationAssetControl.ts",
+    "server/services/retail/retailMediaResponse.ts",
+    "server/services/retail/retailNetPositionStock.ts",
+    "server/services/retail/retailPaymentAccounts.ts",
+    "server/services/retail/retailProductStockWrites.ts",
+    "server/services/retail/retailProductValidation.ts",
+    "server/services/retail/retailReceiptFilters.ts",
+    "server/services/retail/retailSackBookValue.d.mts",
+    "server/services/retail/retailSackContentChanges.d.mts",
+    "server/services/retail/retailSackCostAllocation.d.mts",
+    "server/services/retail/retailSackIntakeDraft.ts",
+    "server/services/retail/retailSackLocationProjection.d.mts",
+    "server/services/retail/retailSackLocationWorkbook.ts",
+    "server/services/retail/retailSackOffloadPlan.d.mts",
+    "server/services/retail/retailSackOffloadProjection.d.mts",
+    "server/services/retail/retailSackPosAllocation.d.mts",
+    "server/services/retail/retailSackPosAvailability.ts",
+    "server/services/retail/retailSackPosReturnTx.ts",
+    "server/services/retail/retailSackPosStockTx.ts",
+    "server/services/retail/retailSackPosVoucherGuard.ts",
+    "server/services/retail/retailSackProfitabilityWorkbook.ts",
+    "server/services/retail/retailSackRangeTransitions.d.mts",
+    "server/services/retail/retailSackRangeTransitions.mjs",
+    "server/services/retail/retailSackReceiptProjection.d.mts",
+    "server/services/retail/retailSackSourceIdentity.d.mts",
+    "server/services/retail/retailSackStockChanges.d.mts",
+    "server/services/retail/retailSettings.ts",
+    "server/services/retail/retailStockLedger.ts",
+    "server/services/retail/retailStockMath.ts",
+    "server/services/retail/retailSupplierBarcodeIntake.ts",
+    "server/services/retail/retailSupplierCatalogPreview.ts",
+    "server/services/retail/retailSupplierItemDeletion.ts",
+    "server/services/retail/retailSupplierPurchaseHistory.ts",
+    "server/services/retail/retailVariantReports.ts",
+    "server/services/retail/retailVoucherDeletionPolicy.ts",
+    "server/services/retail/reviseRetailPurchaseForRemovedItem.ts",
+    "server/services/retail/sackCompanyPermissions.ts",
+    "server/services/retail/sackPairedCashPostingGuard.ts",
+    "server/services/retail/submitPendingSack.ts",
+    "server/services/retail/verifyReversedRetailSaleMovements.ts"
+  ],
+  "moves": {
+    "server/services/retail/allocateFactorySackTrip.mjs": "server/services/retail/retail-sack-custody/allocateFactorySackTrip.mjs",
+    "server/services/retail/assertPriorSackOffloadsTx.ts": "server/services/retail/retail-sack-custody/assertPriorSackOffloadsTx.ts",
+    "server/services/retail/assertSackPendingAssetTx.ts": "server/services/retail/retail-sack-custody/assertSackPendingAssetTx.ts",
+    "server/services/retail/assertSubmittedSackAssetTx.ts": "server/services/retail/retail-sack-custody/assertSubmittedSackAssetTx.ts",
+    "server/services/retail/beginRetailSupplierPurchaseOperation.ts": "server/services/retail/retail-supplier-purchase/beginRetailSupplierPurchaseOperation.ts",
+    "server/services/retail/changeSackContents.ts": "server/services/retail/change-sack-contents/changeSackContents.ts",
+    "server/services/retail/confirmSackIntake.ts": "server/services/retail/confirm-sack-intake/confirmSackIntake.ts",
+    "server/services/retail/createRetailSaleInTx.ts": "server/services/retail/retail-sale/createRetailSaleInTx.ts",
+    "server/services/retail/creditConsolidatedSackTripTx.ts": "server/services/retail/reverse-sack-trip/creditConsolidatedSackTripTx.ts",
+    "server/services/retail/ensureFirstRetailSupplierOpeningTx.ts": "server/services/retail/retail-sack-custody/ensureFirstRetailSupplierOpeningTx.ts",
+    "server/services/retail/factoryRetailSackPair.ts": "server/services/retail/retail-sack-custody/factoryRetailSackPair.ts",
+    "server/services/retail/factorySackCommercialCreditEvidence.ts": "server/services/retail/retail-sack-custody/factorySackCommercialCreditEvidence.ts",
+    "server/services/retail/factorySackPaymentJournals.ts": "server/services/retail/retail-sack-custody/factorySackPaymentJournals.ts",
+    "server/services/retail/factorySackPaymentModel.mjs": "server/services/retail/retail-sack-custody/factorySackPaymentModel.mjs",
+    "server/services/retail/factorySackSettlementEvidence.ts": "server/services/retail/retail-sack-custody/factorySackSettlementEvidence.ts",
+    "server/services/retail/moveRetailTransferDeltasTx.ts": "server/services/retail/retail-transfer-documents/moveRetailTransferDeltasTx.ts",
+    "server/services/retail/parseRetailSupplierPurchase.ts": "server/services/retail/retail-supplier-purchase/parseRetailSupplierPurchase.ts",
+    "server/services/retail/prepareRetailCartPricing.ts": "server/services/retail/retail-pricing/prepareRetailCartPricing.ts",
+    "server/services/retail/readFactorySackOrderChargesTx.ts": "server/services/retail/retail-sack-custody/readFactorySackOrderChargesTx.ts",
+    "server/services/retail/readFactorySackSourceTx.ts": "server/services/retail/retail-sack-custody/readFactorySackSourceTx.ts",
+    "server/services/retail/readSackAwareRetailValue.ts": "server/services/retail/retail-sack-custody/readSackAwareRetailValue.ts",
+    "server/services/retail/readSackProfitability.ts": "server/services/retail/read-sack-profitability/readSackProfitability.ts",
+    "server/services/retail/recordRetailStockCountEntry.ts": "server/services/retail/retail-stock-count/recordRetailStockCountEntry.ts",
+    "server/services/retail/recordRetailStockCountEntrySetSessionStatus.ts": "server/services/retail/retail-stock-count/recordRetailStockCountEntrySetSessionStatus.ts",
+    "server/services/retail/refundRetailPaymentsTx.ts": "server/services/retail/retail-financial/refundRetailPaymentsTx.ts",
+    "server/services/retail/removeSubmittedSackStockTx.ts": "server/services/retail/reverse-external-pending-sack/removeSubmittedSackStockTx.ts",
+    "server/services/retail/reserveFactorySackSourceTx.ts": "server/services/retail/retail-sack-custody/reserveFactorySackSourceTx.ts",
+    "server/services/retail/retailAccountingSettingsService.ts": "server/services/retail/retail-accounting-settings/retailAccountingSettingsService.ts",
+    "server/services/retail/retailAccountingSettingsServiceModel.ts": "server/services/retail/retail-accounting-settings/retailAccountingSettingsServiceModel.ts",
+    "server/services/retail/retailAudit.ts": "server/services/retail/retail/retailAudit.ts",
+    "server/services/retail/retailCashJournal.ts": "server/services/retail/retail-cash-journal/retailCashJournal.ts",
+    "server/services/retail/retailCashJournalHelpers.ts": "server/services/retail/retail-cash-journal/retailCashJournalHelpers.ts",
+    "server/services/retail/retailFinancialService.ts": "server/services/retail/retail-financial/retailFinancialService.ts",
+    "server/services/retail/retailLedgerPosting.ts": "server/services/retail/retail-sack-custody/retailLedgerPosting.ts",
+    "server/services/retail/retailPendingSackService.ts": "server/services/retail/retail-sack-custody/retailPendingSackService.ts",
+    "server/services/retail/retailPricing.test.ts": "server/services/retail/retail-pricing/retailPricing.test.ts",
+    "server/services/retail/retailPricing.ts": "server/services/retail/retail-pricing/retailPricing.ts",
+    "server/services/retail/retailPromotionInput.ts": "server/services/retail/retail-promotions/retailPromotionInput.ts",
+    "server/services/retail/retailPromotions.ts": "server/services/retail/retail-promotions/retailPromotions.ts",
+    "server/services/retail/retailReporting.ts": "server/services/retail/retail/retailReporting.ts",
+    "server/services/retail/retailReportingResult.ts": "server/services/retail/retail/retailReportingResult.ts",
+    "server/services/retail/retailReportingTypes.ts": "server/services/retail/retail/retailReportingTypes.ts",
+    "server/services/retail/retailSackBatchModel.ts": "server/services/retail/retail-sack-custody/retailSackBatchModel.ts",
+    "server/services/retail/retailSackBookValue.mjs": "server/services/retail/retail-sack-custody/retailSackBookValue.mjs",
+    "server/services/retail/retailSackContentChanges.mjs": "server/services/retail/change-sack-contents/retailSackContentChanges.mjs",
+    "server/services/retail/retailSackCostAllocation.mjs": "server/services/retail/retail-sack-custody/retailSackCostAllocation.mjs",
+    "server/services/retail/retailSackCustody.ts": "server/services/retail/retail-sack-custody/retailSackCustody.ts",
+    "server/services/retail/retailSackLocationProjection.mjs": "server/services/retail/retail-sack-custody/retailSackLocationProjection.mjs",
+    "server/services/retail/retailSackOffloadPlan.mjs": "server/services/retail/retail-sack-custody/retailSackOffloadPlan.mjs",
+    "server/services/retail/retailSackOffloadProjection.mjs": "server/services/retail/retail-sack-custody/retailSackOffloadProjection.mjs",
+    "server/services/retail/retailSackOffloadSource.ts": "server/services/retail/retail-sack-custody/retailSackOffloadSource.ts",
+    "server/services/retail/retailSackPosAllocation.mjs": "server/services/retail/retail-sack-custody/retailSackPosAllocation.mjs",
+    "server/services/retail/retailSackPosEvidence.ts": "server/services/retail/retail-sack-custody/retailSackPosEvidence.ts",
+    "server/services/retail/retailSackReceiptProjection.mjs": "server/services/retail/retail-sack-custody/retailSackReceiptProjection.mjs",
+    "server/services/retail/retailSackReceiptReferenceGuard.ts": "server/services/retail/retail-sack-custody/retailSackReceiptReferenceGuard.ts",
+    "server/services/retail/retailSackSourceIdentity.mjs": "server/services/retail/retail-sack-custody/retailSackSourceIdentity.mjs",
+    "server/services/retail/retailSackStockChanges.mjs": "server/services/retail/shared/retailSackStockChanges.mjs",
+    "server/services/retail/retailSackStockGuard.ts": "server/services/retail/shared/retailSackStockGuard.ts",
+    "server/services/retail/retailSackWorkbookColumns.ts": "server/services/retail/shared/retailSackWorkbookColumns.ts",
+    "server/services/retail/retailSaleService.ts": "server/services/retail/retail-sale/retailSaleService.ts",
+    "server/services/retail/retailSaleServiceLoadSaleResponse.ts": "server/services/retail/retail-sale/retailSaleServiceLoadSaleResponse.ts",
+    "server/services/retail/retailSaleVoucherDeletion.ts": "server/services/retail/retail-voucher-deletion/retailSaleVoucherDeletion.ts",
+    "server/services/retail/retailStockCount.ts": "server/services/retail/retail-stock-count/retailStockCount.ts",
+    "server/services/retail/retailStockCountCancelRetailStockCount.ts": "server/services/retail/retail-stock-count/retailStockCountCancelRetailStockCount.ts",
+    "server/services/retail/retailStockCountMath.test.ts": "server/services/retail/retail-stock-count/retailStockCountMath.test.ts",
+    "server/services/retail/retailStockCountMath.ts": "server/services/retail/retail-stock-count/retailStockCountMath.ts",
+    "server/services/retail/retailStockCountQueries.ts": "server/services/retail/retail-stock-count/retailStockCountQueries.ts",
+    "server/services/retail/retailSupplierCatalogBatch.ts": "server/services/retail/retail-supplier-catalog-batch/retailSupplierCatalogBatch.ts",
+    "server/services/retail/retailSupplierCatalogWrites.ts": "server/services/retail/retail-supplier-catalog-batch/retailSupplierCatalogWrites.ts",
+    "server/services/retail/retailSupplierImportFileValidation.ts": "server/services/retail/retail-sack-custody/retailSupplierImportFileValidation.ts",
+    "server/services/retail/retailSupplierPurchaseCostCorrection.ts": "server/services/retail/retail-supplier-purchase-cost-correction/retailSupplierPurchaseCostCorrection.ts",
+    "server/services/retail/retailSupplierPurchaseService.ts": "server/services/retail/retail-supplier-purchase/retailSupplierPurchaseService.ts",
+    "server/services/retail/retailTransferDocuments.ts": "server/services/retail/retail-transfer-documents/retailTransferDocuments.ts",
+    "server/services/retail/retailTransferJournalRetirement.ts": "server/services/retail/retail-transfer-documents/retailTransferJournalRetirement.ts",
+    "server/services/retail/retailVoucherDeletion.ts": "server/services/retail/retail-voucher-deletion/retailVoucherDeletion.ts",
+    "server/services/retail/retailZeroValuePurchasePosting.ts": "server/services/retail/retail-supplier-purchase-cost-correction/retailZeroValuePurchasePosting.ts",
+    "server/services/retail/reverseExternalPendingSack.ts": "server/services/retail/reverse-external-pending-sack/reverseExternalPendingSack.ts",
+    "server/services/retail/reverseFactorySackTrip.ts": "server/services/retail/reverse-sack-trip/reverseFactorySackTrip.ts",
+    "server/services/retail/sackJournalEvidence.ts": "server/services/retail/retail-sack-custody/sackJournalEvidence.ts",
+    "server/services/retail/sackProfitabilityEvidence.ts": "server/services/retail/read-sack-profitability/sackProfitabilityEvidence.ts",
+    "server/services/retail/sackProfitabilityFilters.ts": "server/services/retail/read-sack-profitability/sackProfitabilityFilters.ts",
+    "server/services/retail/sackProfitabilityMeasures.ts": "server/services/retail/read-sack-profitability/sackProfitabilityMeasures.ts",
+    "server/services/retail/sackProfitabilityPieces.ts": "server/services/retail/read-sack-profitability/sackProfitabilityPieces.ts",
+    "server/services/retail/sackProfitabilityProjection.ts": "server/services/retail/read-sack-profitability/sackProfitabilityProjection.ts",
+    "server/services/retail/sackProfitabilitySales.ts": "server/services/retail/read-sack-profitability/sackProfitabilitySales.ts",
+    "server/services/retail/sackProfitabilitySnapshot.ts": "server/services/retail/read-sack-profitability/sackProfitabilitySnapshot.ts",
+    "server/services/retail/settleRetailSaleTx.ts": "server/services/retail/retail-financial/settleRetailSaleTx.ts",
+    "server/services/retail/startRetailStockCountSession.ts": "server/services/retail/retail-stock-count/startRetailStockCountSession.ts",
+    "server/services/retail/validateRetailShiftTx.ts": "server/services/retail/retail-financial/validateRetailShiftTx.ts",
+    "server/services/retail/validateSackContentsTx.ts": "server/services/retail/retail-sack-custody/validateSackContentsTx.ts",
+    "server/services/retail/verifiedFactoryInvoiceReference.ts": "server/services/retail/confirm-sack-intake/verifiedFactoryInvoiceReference.ts",
+    "server/services/retail/verifiedPriorSackCorrectionsTx.ts": "server/services/retail/retail-sack-custody/verifiedPriorSackCorrectionsTx.ts",
+    "server/services/retail/verifiedRetiredFactorySack.ts": "server/services/retail/retail-sack-custody/verifiedRetiredFactorySack.ts"
+  }
+}

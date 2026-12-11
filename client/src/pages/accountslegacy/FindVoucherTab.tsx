@@ -44,13 +44,13 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
         onValueChange={model.setFindQuery}
         data-testid="input-find-voucher"
         wrapperClassName="rounded-2xl shadow-sm"
-        className="h-14 rounded-2xl border-slate-200 bg-white/90 ps-11 pe-12 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 sm:h-14 dark:border-slate-700/80 dark:bg-[#111e31] dark:focus-visible:border-blue-500"
+        className="h-14 rounded-2xl border-border bg-white/90 ps-11 pe-12 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 sm:h-14 dark:bg-[#111e31] dark:focus-visible:border-blue-500"
         clearOnEscape
         autoFocus
       />
 
       {!debouncedFindQuery ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-5 py-20 text-center text-muted-foreground dark:border-slate-700/70 dark:bg-[#101b2b]/70">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-slate-50/70 px-5 py-20 text-center text-muted-foreground dark:bg-[#101b2b]/70">
           <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
             <FileText className="h-6 w-6" aria-hidden="true" />
           </span>
@@ -59,7 +59,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
         </div>
       ) : voucherSearchLoading ? (
         <div
-          className="flex items-center justify-center rounded-2xl border border-slate-200 bg-slate-50/70 py-16 text-sm text-muted-foreground dark:border-slate-700/70 dark:bg-[#101b2b]/70"
+          className="flex items-center justify-center rounded-2xl border border-border bg-slate-50/70 py-16 text-sm text-muted-foreground dark:bg-[#101b2b]/70"
           role="status"
         >
           Searching…
@@ -73,7 +73,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
         />
       ) : (
         <div
-          className="overflow-hidden rounded-2xl border border-slate-200 bg-white/90 shadow-sm divide-y divide-slate-100 dark:divide-slate-700/60 dark:border-slate-700/80 dark:bg-[#111e31]/95"
+          className="overflow-hidden rounded-2xl border border-border bg-white/90 shadow-sm divide-y divide-border dark:bg-[#111e31]/95"
           aria-label="Voucher search results"
         >
           {voucherSearchResults.map((v) => (
@@ -81,7 +81,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
               key={v.id}
               type="button"
               data-testid={`button-voucher-result-${v.id}`}
-              className="group flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:gap-4 sm:px-5 dark:hover:bg-blue-500/10"
+              className="group flex w-full items-center gap-3 px-4 py-4 text-start transition-colors hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:gap-4 sm:px-5 dark:hover:bg-blue-500/10"
               onClick={() =>
                 model.navigate(`${model.modePrefix}/vouchers?edit=${v.id}&tab=${voucherTypeToTab(v.voucherType || "")}`)
               }
@@ -100,16 +100,16 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
                   {v.locationName && <span className="text-xs text-muted-foreground">{v.locationName}</span>}
                 </div>
                 {v.description && (
-                  <p className="mt-1 truncate text-sm font-medium text-slate-700 dark:text-slate-200">
+                  <p className="mt-1 truncate text-sm font-medium text-foreground">
                     {v.description}
                   </p>
                 )}
               </div>
-              <div className="ml-auto shrink-0 border-l border-slate-200 pl-3 text-right sm:min-w-36 sm:pl-5 dark:border-slate-700">
+              <div className="ms-auto shrink-0 border-s border-border ps-3 text-end sm:min-w-36 sm:ps-5">
                 <div className="text-base font-bold tabular-nums text-foreground">
                   {model.formatAmount(parseFloat(v.totalAmount || "0"))}
                   {v.currency && v.currency !== "USD" && (
-                    <span className="text-xs text-muted-foreground ml-1">{v.currency}</span>
+                    <span className="text-xs text-muted-foreground ms-1">{v.currency}</span>
                   )}
                 </div>
                 <div className="mt-1 text-xs tabular-nums text-muted-foreground">
@@ -117,7 +117,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
                 </div>
               </div>
               <ChevronRight
-                className="hidden h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-500 sm:block"
+                className="hidden h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-blue-500 sm:block rtl:-scale-x-100"
                 aria-hidden="true"
               />
             </button>

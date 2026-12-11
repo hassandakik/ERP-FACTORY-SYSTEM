@@ -149,6 +149,7 @@ export const customerOrderBales = pgTable(
     weight: decimal("weight", { precision: 15, scale: 3 }).notNull(),
     articleCode: varchar("article_code", { length: 50 }),
     baleName: text("bale_name"),
+    baleNameAr: text("bale_name_ar"),
     priceUsed: decimal("price_used", { precision: 20, scale: 2 }).notNull(),
     scannedBy: text("scanned_by"),
   },

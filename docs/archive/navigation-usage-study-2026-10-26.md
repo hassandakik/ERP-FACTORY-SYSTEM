@@ -6,7 +6,7 @@ Observation snapshot: approximately 2026-10-26 06:16 UTC. `user_activity_log` co
 
 ## Crucial methodology and limitations
 
-- `server/routes/userPresenceRoutes.ts` inserts into `user_activity_log` **only when the authenticated presence PATCH has `type: "route_change"`**, not on heartbeats. Client behavior may produce repeat or skipped navigation events. These are not verified human sessions or business transactions.
+- `server/routes/auth/userPresenceRoutes.ts` inserts into `user_activity_log` **only when the authenticated presence PATCH has `type: "route_change"`**, not on heartbeats. Client behavior may produce repeat or skipped navigation events. These are not verified human sessions or business transactions.
 - `server/services/presenceMaintenance.ts` enforces **default 30-day retention and the latest 200 rows per user**, pruning every ten minutes. At inspection time 13 of 24 users had at least 200 events (a transient maximum of 217 before pruning). This is a **recent, truncated sample**, not comprehensive long-term adoption. Zero recorded navigations is NOT proof of nonuse.
 - Dynamic detail URLs count as distinct raw routes, so `/factory/sales/pending-invoices/:id/verify`, etc. split traffic across IDs. Aggregate by canonical route pattern before future rankings.
 - Grouping by company type is more meaningful than mixing ERP/Factory/retail/POS since permissions and workflows differ.

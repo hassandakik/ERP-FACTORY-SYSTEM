@@ -2,7 +2,7 @@
  * Two Retail POS tills selling the last unit of a variant at the same time
  * (POST /api/pos/retail/sales) against PostgreSQL.
  *
- * createRetailSaleInTx (server/services/retail/createRetailSaleInTx.ts) locks
+ * createRetailSaleInTx (server/services/retail/retail-sale/createRetailSaleInTx.ts) locks
  * the variant and its inventory row inside the sale transaction and checks the
  * locked quantity. These tests race real HTTP sales with distinct idempotency
  * keys (two real sales, not a retry) and prove that, with negative selling off:
@@ -25,7 +25,7 @@ import { getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 const PREFIX = "concretaillast";
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let variantId = 0;
 let shiftId = 0;
 let saleSeq = 0;

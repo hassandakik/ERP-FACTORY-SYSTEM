@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { queryClient } from "@/lib/queryClient";
 import { isCompanySessionQueryKey } from "@/lib/companyQueryScope";
 import { announceCompanyWorkspaceTransition } from "@/lib/companyWorkspaceEvents";
@@ -19,6 +19,8 @@ interface CompanyContextType {
   isLoading: boolean;
   /** True while verifying another tab's switch, without discarding unchanged forms. */
   isCheckingCompanySession: boolean;
+  /** True while the server session is being moved to another company. */
+  isSyncingCompany?: boolean;
   error: Error | null;
   selectCompany: (company: Company, options?: CompanySelectionOptions) => Promise<boolean>;
 }
@@ -189,27 +191,20 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     onAdopt: adoptOtherTabCompany,
   });
 
-  return (
-    <CompanyContext.Provider
-      value={{
-        selectedCompany,
-        companies,
-        isLoading:
-          isLoading ||
-          isSyncingCompany ||
-          externalSessionState === "switching" ||
-          (companies.length > 0 && !selectedCompany),
-        // Pending local changes stay covered rather than unmounting forms.
-        // A confirmed external company mismatch still hard-gates the workspace.
-        isCheckingCompanySession:
-          isSyncingCompany || (externalSessionState === "checking" && showResumeVerificationCover),
-        error: companyAssignmentsError instanceof Error ? companyAssignmentsError : null,
-        selectCompany,
-      }}
-    >
-      {children}
-    </CompanyContext.Provider>
+  const contextIsLoading =
+    isLoading || isSyncingCompany || externalSessionState === "switching" || (companies.length > 0 && !selectedCompany);
+  // Pending local changes stay covered rather than unmounting forms.
+  // A confirmed external company mismatch still hard-gates the workspace.
+  const isCheckingCompanySession =
+    isSyncingCompany || (externalSessionState === "checking" && showResumeVerificationCover);
+  const error = companyAssignmentsError instanceof Error ? companyAssignmentsError : null;
+  // 329 files consume this context; publish a new object only when a field changes.
+  const value = useMemo<CompanyContextType>(
+    () => ({ selectedCompany, companies, isLoading: contextIsLoading, isCheckingCompanySession, isSyncingCompany, error, selectCompany }),
+    [selectedCompany, companies, contextIsLoading, isCheckingCompanySession, isSyncingCompany, error, selectCompany]
   );
+
+  return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>;
 }
 
 /** Optional context for standalone product-table renderers and unit tests. */

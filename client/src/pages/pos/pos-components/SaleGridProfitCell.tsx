@@ -12,8 +12,8 @@ interface SaleGridProfitCellProps {
 }
 
 function profitColor(value: number): string {
-  if (value > 0) return "text-green-700 dark:text-green-400";
-  if (value < 0) return "text-red-600 dark:text-red-400";
+  if (value > 0) return "text-success-soft-foreground";
+  if (value < 0) return "text-destructive-soft-foreground";
   return "text-muted-foreground";
 }
 

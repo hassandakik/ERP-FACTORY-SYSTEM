@@ -12,8 +12,8 @@ import { requireAuth } from "../../../auth";
 // The physical-deletion service also records the WASTE write-off value event
 // (wave 11) for the valued bales it removes, in the same transaction.
 import { deletePhysicalFactoryBalesTx } from "./physicalBaleDeletion";
-import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../customer-orders/priorityScanQueue";
-import { verifySupervisorPassword } from "../_helpers";
+import { PRIORITY_SCAN_LOCK_NAMESPACE } from "../customer-orders/priority-scan-queue/priorityScanQueue";
+import { verifySupervisorPassword } from "../helpers/_helpers";
 import { factoryBales, users, userCompanyRoles } from "@shared/schema";
 import { eq, and, sql, isNull, asc } from "drizzle-orm";
 import { validateRequest } from "../../../lib/validateRequest";

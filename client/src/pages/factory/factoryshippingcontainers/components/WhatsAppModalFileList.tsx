@@ -30,7 +30,7 @@ export function WhatsAppModalFileList({
           Files to Include ({checkedCount} selected)
         </p>
         <Button size="sm" variant="ghost" onClick={handleRefresh} data-testid="button-refresh-files">
-          <RefreshCw className="h-3.5 w-3.5 mr-1" /> Refresh Files
+          <RefreshCw className="h-3.5 w-3.5 me-1" /> Refresh Files
         </Button>
       </div>
       <div className="border rounded-md overflow-hidden">
@@ -62,7 +62,7 @@ export function WhatsAppModalFileList({
                 <TableCell className="text-sm font-medium">
                   {f.name}
                   {!f.available && f.unavailableReason && (
-                    <span className="ml-2 text-xs text-muted-foreground italic">({f.unavailableReason})</span>
+                    <span className="ms-2 text-xs text-muted-foreground italic">({f.unavailableReason})</span>
                   )}
                 </TableCell>
                 <TableCell>

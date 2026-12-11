@@ -2,7 +2,7 @@
 import { FactoryNetPositionDateError } from "@shared/factoryNetPositionAsOf";
 import { resolveFactoryNetPositionAsOf } from "../../../services/factory/netPositionAsOf";
 import { loadFactoryNetPositionEmployees } from "../../../services/factory/netPositionEmployees";
-import { computeHistoricalFactoryAssetLiabilityOperations } from "../../../services/factory/netPositionHistoricalAssets";
+import { computeHistoricalFactoryAssetLiabilityOperations } from "../../../services/factory/netpositionhistoricalassets/netPositionHistoricalAssets";
 import { loadFactoryHistoricalCoverage } from "../../../services/factory/netPositionHistoryCoverage";
 import { finishFactoryNetPosition } from "./netPositionHistoricalResponse";
 import { projectFactoryNetPositionMonetaryFx } from "./netPositionMonetaryFxProjection";

@@ -28,6 +28,10 @@ vi.mock("../server/chat/aiProviders", async (importOriginal) => ({
 
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 import { chat } from "../server/chatService";
+import type { ChatAccess } from "../server/chat/chatAccess";
+
+/** A Developer with cost visibility: every intent and data tool is open. */
+const FULL: ChatAccess = { role: "Developer", erpData: true, showCosts: true, codeAgent: true };
 
 let seq = 0;
 async function company(client: PoolClient) {
@@ -64,15 +68,21 @@ describe("chat orchestrator", () => {
   });
 
   it("routes code read and code edit requests", async () => {
-    const read = await chat("explain server/chatService.ts", 1);
+    const read = await chat("explain server/chatService.ts", 1, [], undefined, undefined, [], FULL);
     expect(read.response).toBe("Mock answer");
     expect(read.readFiles).toEqual(expect.arrayContaining(["server/chatService.ts"]));
 
     ai.calls.length = 0;
     ai.main = "No JSON here";
-    const edit = await chat("edit server/chatService.ts and add a comment at the top", 1, [], undefined, undefined, [
-      "server/chatService.ts",
-    ]);
+    const edit = await chat(
+      "edit server/chatService.ts and add a comment at the top",
+      1,
+      [],
+      undefined,
+      undefined,
+      ["server/chatService.ts"],
+      FULL
+    );
     expect(typeof edit.response).toBe("string");
     expect(edit.filePatchDrafts).toBeUndefined();
   });
@@ -80,28 +90,39 @@ describe("chat orchestrator", () => {
   it("uses light prompts for action and tool intents, full context otherwise", () =>
     withRolledBackPool(async (client) => {
       const companyId = await company(client);
-      const action = await chat("search voucher number PV-0001", companyId);
+      const action = await chat("search voucher number PV-0001", companyId, [], undefined, undefined, [], FULL);
       expect(action.response).toBe("Mock answer");
       expect(action.suggestions).toEqual([]);
 
       ai.calls.length = 0;
-      const tool = await chat("show me the business summary for this month", companyId);
+      const tool = await chat(
+        "show me the business summary for this month",
+        companyId,
+        [],
+        undefined,
+        undefined,
+        [],
+        FULL
+      );
       expect(tool.response).toBe("Mock answer");
       expect(tool.suggestions).toEqual([]);
 
       ai.calls.length = 0;
-      const general = await chat("tell me about our factory", companyId, [], undefined, {
-        currentRoute: "/vouchers",
-        entityType: "voucher",
-        entityName: "PV-1",
-        entityId: 7,
-      });
+      const general = await chat(
+        "tell me about our factory",
+        companyId,
+        [],
+        undefined,
+        { currentRoute: "/vouchers", entityType: "voucher", entityName: "PV-1", entityId: 7 },
+        [],
+        FULL
+      );
       expect(general.response).toBe("Mock answer");
       expect(ai.calls[0].system).toContain("User is currently on route: /vouchers");
       expect(ai.calls[0].system).toContain("Entity ID: 7");
 
       ai.calls.length = 0;
-      await chat("tell me about our factory", companyId, [], undefined, { currentRoute: "/home" });
+      await chat("tell me about our factory", companyId, [], undefined, { currentRoute: "/home" }, [], FULL);
       expect(ai.calls[0].system).toContain("/home");
       expect(ai.calls[0].system).not.toContain("Viewing entity type");
     }));

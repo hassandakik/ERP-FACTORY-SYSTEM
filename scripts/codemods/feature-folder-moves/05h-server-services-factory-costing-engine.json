@@ -1,0 +1,8 @@
+{
+  "directory": "server/services/factory/container-landed-cost",
+  "generatedBy": "hand-written: the shared sub-feature 05e named after its top file (containerLandedCost.ts) is the central costing engine and its landed-cost caller; name the folder after the engine.",
+  "moves": {
+    "server/services/factory/container-landed-cost/containerLandedCost.ts": "server/services/factory/costing-engine/containerLandedCost.ts",
+    "server/services/factory/container-landed-cost/factoryCostingEngine.ts": "server/services/factory/costing-engine/factoryCostingEngine.ts"
+  }
+}

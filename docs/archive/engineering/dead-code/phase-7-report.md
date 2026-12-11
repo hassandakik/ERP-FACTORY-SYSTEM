@@ -23,7 +23,7 @@ the safest form of consolidation.
 
 | Helper | Copies before | Owner after | Consumers changed |
 |---|---:|---|---|
-| `isRecord(value)` (object, not null, not array) | 7 | existing `shared/typeGuards.ts` | `client/src/hooks/use-paginated-filter-state.ts`, `client/src/lib/erp-navigation-history.ts`, `server/routes/performance/readMicrocacheCoordinator.ts`, `server/routes/stockAdjustmentCreateHandler.ts`, `shared/realtimeChat.ts`, `shared/realtimeInvalidation.ts` |
+| `isRecord(value)` (object, not null, not array) | 7 | existing `shared/typeGuards.ts` | `client/src/hooks/use-paginated-filter-state.ts`, `client/src/lib/erp-navigation-history.ts`, `server/routes/performance/readMicrocacheCoordinator.ts`, `server/routes/fiscal-transfers/stockAdjustmentCreateHandler.ts`, `shared/realtimeChat.ts`, `shared/realtimeInvalidation.ts` |
 | `parsePositiveInt(value, fallback)` | 10 TypeScript copies | existing `server/lib/listPagination.ts` (now exported) | eight pagination route modules and `account-transaction-pagination/_helpers.ts` |
 | `resolveRequestUrl` / `requestMethod` for `fetch` guards | 5 + 5 | new `client/src/lib/fetchRequestInfo.ts` | `bandwidthPhase1HotspotGuard`, `bandwidthPhase2PayloadGuard`, `operationalPhase4BandwidthFetch`, `phase4BandwidthFetch`, `requestStormGuard` |
 

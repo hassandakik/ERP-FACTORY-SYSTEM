@@ -21,7 +21,7 @@ import {
   authorizeReportSource,
   listReportSourceDescriptors,
   readReportSource,
-} from "../server/services/reportBuilder/sourceEngine";
+} from "../server/services/reportBuilder/source-engine/sourceEngine";
 
 const allow = { canRead: async () => true };
 const scoped = <T>(work: () => T) =>

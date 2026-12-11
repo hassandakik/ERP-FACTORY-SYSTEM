@@ -3,11 +3,11 @@ import { readModuleFamily } from "./lib/readModuleFamily.mjs";
 
 const requiredFiles = [
   "server/services/accounting/centralPostingEngine.ts",
-  "server/services/accounting/databasePostingDependencies.ts",
+  "server/services/accounting/database-posting-dependencies/databasePostingDependencies.ts",
   "server/services/accounting/manualJournalPosting.ts",
   "server/services/accounting/genericVoucherPosting.ts",
   "server/services/accounting/employeeBalancePosting.ts",
-  "server/services/accounting/voucherLifecycleService.ts",
+  "server/services/accounting/voucher-lifecycle/voucherLifecycleService.ts",
   "server/routes/vouchers/centralJournalCreateRoute.ts",
   "server/routes/vouchers/centralJournalLifecycleRoute.ts",
   "server/routes/vouchers/centralGenericVoucherCreateRoute.ts",

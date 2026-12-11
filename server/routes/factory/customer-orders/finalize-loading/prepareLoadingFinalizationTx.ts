@@ -1,8 +1,8 @@
 // Extracted from ./finalizeOrderLoading.ts
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
-import { getProformaCapacitySnapshot } from "../proformaCapacity";
-import { buildRemainingLoadingPlan } from "../remainingLoadingPlan";
-import { getLoadingPlanKind, mergeNewProformaArticles, usesLiveMasterProforma } from "../proformaPlan";
+import { getProformaCapacitySnapshot } from "../proforma-capacity/proformaCapacity";
+import { buildRemainingLoadingPlan } from "./remainingLoadingPlan";
+import { getLoadingPlanKind, mergeNewProformaArticles, usesLiveMasterProforma } from "../shared/proformaPlan";
 import {
   customerOrderBales,
   customerOrderExpectedLines,

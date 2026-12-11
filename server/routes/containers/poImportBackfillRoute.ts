@@ -1,4 +1,4 @@
-import { postFactoryVoucherTx } from "../../services/factory/factoryVoucherPosting";
+import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import type { Express } from "express";
 import { purchaseOrders } from "@shared/schema";
 import { eq } from "drizzle-orm";

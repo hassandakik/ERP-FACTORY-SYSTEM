@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roundCents, toMoney } from "../../lib/money";
-import { companyStockValue } from "../../services/inventory/stockValuation";
+import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 
 /**
  * Periodic inventory: reconcile the saved document cost basis to the current

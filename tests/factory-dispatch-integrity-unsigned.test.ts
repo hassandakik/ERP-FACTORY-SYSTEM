@@ -2,7 +2,7 @@ import { describe,expect,it } from "vitest";
 import {
   inspectDispatchTripPostingSnapshot,
   type DispatchPostingRow,
-} from "../server/services/factory/dispatchIntegritySnapshot";
+} from "../server/services/factory/dispatch-invoice-integrity/dispatchIntegritySnapshot";
 
 const threeTrips:DispatchPostingRow[]=[
   {status:"POSTED",postingId:"1",goods:"4000.00",billable:"2000.00",discounts:"0.00",total:"6000.00"},

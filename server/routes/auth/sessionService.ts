@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { sessionRepository } from "./sessionRepository";
 import { PRIVILEGED_ROLES } from "../../lib/privilegedRoles";
 
@@ -21,7 +22,7 @@ export const sessionService = {
     companyId: number | undefined;
   }) {
     const includeAllUsers = ADMIN_SESSION_ROLES.has(params.role || "");
-    const isDeveloper = params.role === "Developer";
+    const isDeveloper = hasRolePermission(params.role, "system.developer");
     if (includeAllUsers && !isDeveloper && (!Number.isInteger(params.companyId) || (params.companyId ?? 0) <= 0)) {
       throw new SessionRouteError(400, "No company selected");
     }
@@ -77,13 +78,13 @@ export const sessionService = {
     const session = await sessionRepository.getSession(params.sid);
     if (!session) throw new SessionRouteError(404, "Session not found");
 
-    const isDeveloper = params.role === "Developer";
+    const isDeveloper = hasRolePermission(params.role, "system.developer");
     const isAdmin = ADMIN_SESSION_ROLES.has(params.role || "");
     const isOwnSession = session.sess?.userId === params.userId;
     const targetCompanyId = Number(session.sess?.currentCompanyId);
     const isSameCompany =
       Number.isInteger(params.companyId) && (params.companyId ?? 0) > 0 && targetCompanyId === params.companyId;
-    const isDeveloperSession = session.sess?.currentRole === "Developer";
+    const isDeveloperSession = hasRolePermission(session.sess?.currentRole, "system.developer");
     if (!isDeveloper && !isOwnSession && (!isAdmin || !isSameCompany || isDeveloperSession)) {
       throw new SessionRouteError(403, "Access denied");
     }
@@ -101,7 +102,7 @@ export const sessionService = {
     if (!ADMIN_SESSION_ROLES.has(role || "")) {
       throw new SessionRouteError(403, "Access denied. Admin or Owner role required.");
     }
-    if (role !== "Developer" && (!Number.isInteger(companyId) || (companyId ?? 0) <= 0)) {
+    if (!hasRolePermission(role, "system.developer") && (!Number.isInteger(companyId) || (companyId ?? 0) <= 0)) {
       throw new SessionRouteError(400, "No company selected");
     }
     return sessionRepository.getLoginHistory(companyId);

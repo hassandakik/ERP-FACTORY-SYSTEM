@@ -19,7 +19,7 @@ const TEST_PREFIX = "bstb";
 const today = new Date().toISOString().slice(0, 10);
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let sequence = 0;
 
 async function account(code: string, accountType: string): Promise<number> {

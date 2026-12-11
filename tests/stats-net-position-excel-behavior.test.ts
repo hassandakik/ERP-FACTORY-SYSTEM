@@ -1,270 +1,191 @@
+/**
+ * GET /api/stats/net-position-excel for an ERP company, against PostgreSQL in
+ * one rolled-back transaction per test (real auth, real HTTP, real modules):
+ * ledger accounts, stock in hand, balance-engine parties and OTW containers are
+ * consolidated into the linked Overview / Detailed workbook, the export is
+ * audited, an as-of date leaves later activity out, ledger sums are exact and a
+ * request without a company is rejected.
+ */
 import ExcelJS from "exceljs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const harness = vi.hoisted(() => {
-  const selectResults: { value: string }[][] = [];
-  const poolResults: unknown[][] = [];
-  const makeBuilder = (result: unknown[]) => {
-    const builder: any = {
-      from: vi.fn(() => builder),
-      where: vi.fn(() => builder),
-      execute: vi.fn(async () => result),
-      then: (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
-        Promise.resolve(result).then(resolve, reject),
-    };
-    return builder;
-  };
-
-  return {
-    db: { select: vi.fn(() => makeBuilder(selectResults.shift() ?? [])) },
-    pool: { query: vi.fn(async () => ({ rows: poolResults.shift() ?? [] })) },
-    selectResults,
-    poolResults,
-    storage: {
-      getAllCompanies: vi.fn(),
-      getAllLedgerAccounts: vi.fn(),
-      getParentCompanyId: vi.fn(),
-    },
-    classifyNetPositionAccounts: vi.fn(),
-    classifyEquityAccounts: vi.fn(),
-    calculateHistoricalLocationInventory: vi.fn(),
-    companyStockValue: vi.fn(),
-    logAudit: vi.fn(),
-    loadNetPositionParties: vi.fn(),
-  };
-});
-
-// Wave 10: customers, suppliers and employees come from the balance engine.
-vi.mock("../server/services/accounting/balances/netPositionParties", () => ({
-  loadNetPositionParties: harness.loadNetPositionParties,
-}));
-
-// Before any perpetual-inventory cut-over: the computed stock and on-the-way values apply.
-vi.mock("../server/services/accounting/perpetualInventory/reportBasis", () => ({
-  ledgerCarriesStock: async () => false,
-}));
-vi.mock("../server/db", () => ({ db: harness.db, pool: harness.pool }));
-// Wave 11: the stock in hand is the one stock valuation (stockValuation.ts,
-// SUM(total_value), live or as of the date), no longer quantity × average_rate
-// over the inventory rows of the active locations.
-vi.mock("../server/services/inventory/stockValuation", () => ({ companyStockValue: harness.companyStockValue }));
-vi.mock("../server/storage", () => ({ storage: harness.storage }));
-vi.mock("../server/auth", () => ({
-  requireAuth: (_req: any, _res: any, next: any) => next(),
-  requireNonPOS: (_req: any, _res: any, next: any) => next(),
-}));
-vi.mock("../server/routes/_helpers", () => ({
-  logAudit: harness.logAudit,
-  calculateHistoricalLocationInventory: harness.calculateHistoricalLocationInventory,
-}));
-vi.mock("../server/lib/dateUtils", () => ({ getClientDate: () => "2026-08-12" }));
-vi.mock("../server/lib/httpHandlers", () => ({ getErrorMessage: (error: any) => error?.message || String(error) }));
-vi.mock("../server/lib/logger", () => ({ logger: { error: vi.fn() } }));
-vi.mock("../server/netPositionHelper", () => ({
-  classifyNetPositionAccounts: harness.classifyNetPositionAccounts,
-  classifyEquityAccounts: harness.classifyEquityAccounts,
-  round2: (value: number) => Math.round((value + Number.EPSILON) * 100) / 100,
-}));
-vi.mock("drizzle-orm", () => ({
-  eq: (column: unknown, value: unknown) => ({ type: "eq", column, value }),
-  and: (...conditions: unknown[]) => ({ type: "and", conditions }),
-  or: (...conditions: unknown[]) => ({ type: "or", conditions }),
-  inArray: (column: unknown, values: unknown[]) => ({ type: "inArray", column, values }),
-  isNull: (column: unknown) => ({ type: "isNull", column }),
-  lte: (column: unknown, value: unknown) => ({ type: "lte", column, value }),
-  sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }),
-}));
-vi.mock("@shared/schema", () => ({
-  inventory: {
-    locationId: "inventory.locationId",
-    quantity: "inventory.quantity",
-    averageRate: "inventory.averageRate",
-  },
-  containers: {
-    companyId: "containers.companyId",
-    importDate: "containers.importDate",
-    status: "containers.status",
-    offloadDate: "containers.offloadDate",
-  },
-  vouchers: {
-    companyId: "vouchers.companyId",
-    optional: "vouchers.optional",
-    deletedAt: "vouchers.deletedAt",
-    voucherDate: "vouchers.date",
-  },
-  suppliers: { id: "suppliers.id", deletedAt: "suppliers.deletedAt" },
-  locations: {
-    id: "locations.id",
-    companyId: "locations.companyId",
-    active: "locations.active",
-    deletedAt: "locations.deletedAt",
-  },
-  factoryWorkerAdvances: { companyId: "adv.companyId", fullyPaid: "adv.fullyPaid" },
-}));
+import type express from "express";
+import { describe, expect, it } from "vitest";
 
 import { registerStatsNetPositionRoutes } from "../server/routes/stats/statsNetPositionRoutes";
+import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 
-type Handler = (req: any, res: any) => unknown;
+const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-function route() {
-  let handler: Handler | undefined;
-  const app: any = {
-    get: (path: string, ...handlers: any[]) => path === "/api/stats/net-position-excel" && (handler = handlers.at(-1)),
-  };
-  registerStatsNetPositionRoutes(app);
-  return handler!;
+async function erpWorld(w: FactoryWorld) {
+  await w.q(`UPDATE companies SET company_type = 'erp' WHERE id = $1`, [w.companyId]);
+  const account = (name: string, type: string) =>
+    w.one(`INSERT INTO ledger_accounts (company_id, code, name, account_type) VALUES ($1, $2, $3, $4) RETURNING id`, [
+      w.companyId,
+      `${w.tag}${name}`,
+      `${w.tag} ${name}`,
+      type,
+    ]);
+  return { cash: await account("CASH", "Cash"), loan: await account("LOAN", "Loan") };
 }
 
-function responseHarness() {
-  const headers = new Map<string, unknown>();
-  const res: any = {
-    statusCode: 200,
-    body: undefined,
-    headersSent: false,
-    status: vi.fn((code: number) => {
-      res.statusCode = code;
-      return res;
-    }),
-    json: vi.fn((body: unknown) => {
-      res.body = body;
-      return res;
-    }),
-    setHeader: vi.fn((name: string, value: unknown) => headers.set(name, value)),
-    end: vi.fn((body?: unknown) => {
-      res.body = body;
-      return res;
-    }),
-    headers,
-  };
-  return res;
+async function post(w: FactoryWorld, date: string, lines: Array<[number, number, number]>) {
+  const voucher = await w.one(
+    `INSERT INTO vouchers (company_id, voucher_type, voucher_number, voucher_date, total_amount)
+     VALUES ($1, 'Journal', $2, $3, 0) RETURNING id`,
+    [w.companyId, `${w.tag}V${Math.random().toString(36).slice(2, 8)}`, date]
+  );
+  for (const [account, debit, credit] of lines) {
+    await w.q(
+      `INSERT INTO voucher_entries (company_id, voucher_id, ledger_account_id, debit_amount, credit_amount)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [w.companyId, voucher, account, debit, credit]
+    );
+  }
+}
+
+async function container(w: FactoryWorld, importDate: string, grandTotal: number) {
+  const supplier = await w.one(
+    `INSERT INTO suppliers (company_id, code, legal_name, email) VALUES ($1, $2::varchar, $2::text, '') RETURNING id`,
+    [w.companyId, `${w.tag}CS${Math.random().toString(36).slice(2, 6)}`]
+  );
+  await w.q(
+    `INSERT INTO containers (company_id, container_number, import_date, supplier_id, status, grand_total)
+     VALUES ($1, $2, $3, $4, 'OTW', $5)`,
+    [w.companyId, `${w.tag}C${Math.random().toString(36).slice(2, 6)}`, importDate, supplier, grandTotal]
+  );
+}
+
+async function exportWorkbook(w: FactoryWorld, query = "") {
+  const res = await w.agent
+    .get(`/api/stats/net-position-excel${query}`)
+    .buffer(true)
+    .parse((stream, done) => {
+      const chunks: Buffer[] = [];
+      stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+      stream.on("end", () => done(null, Buffer.concat(chunks)));
+    });
+  expect(res.status).toBe(200);
+  expect(res.headers["content-type"]).toBe(XLSX);
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(res.body as Buffer);
+  return workbook;
+}
+
+function column(workbook: ExcelJS.Workbook, sheet: string, index: number) {
+  const values: unknown[] = [];
+  workbook.getWorksheet(sheet)!.eachRow((row) => {
+    values.push(row.getCell(index).value);
+  });
+  return values;
 }
 
 describe("net position Excel behavior", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    harness.selectResults.splice(0);
-    harness.poolResults.splice(0);
-    harness.storage.getAllCompanies.mockResolvedValue([{ id: 4, name: "GC Lshi", companyType: "erp" }]);
-    harness.storage.getAllLedgerAccounts.mockResolvedValue([
-      { id: 1, name: "Cash", code: "CASH", accountType: "Cash", openingBalance: "0" },
-      { id: 2, name: "Factory Worker Advances", code: "FWA", accountType: "Asset", openingBalance: "0" },
-    ]);
-    harness.storage.getParentCompanyId.mockResolvedValue(4);
-    harness.classifyNetPositionAccounts.mockReturnValue({
-      forUsTotal: 120,
-      onUsTotal: 50,
-      forUsAccounts: [
-        { name: "Cash", code: "CASH", value: 100, category: "Cash" },
-        { name: "Factory Worker Advances", code: "FWA", value: 20, category: "Asset" },
-      ],
-      onUsAccounts: [{ name: "Loan", code: "LOAN", value: 50, category: "Liability" }],
-    });
-    // Only supplier-partner exports fold equity into the position; this fixture is an ERP company,
-    // so the stub stays empty and the totals below are unaffected by it.
-    harness.classifyEquityAccounts.mockReturnValue({ total: 0, accounts: [] });
-    harness.loadNetPositionParties.mockResolvedValue({
-      forUs: [],
-      onUs: [{ name: "Supplier A", code: "SUP-A", value: 30, category: "Supplier", partyKind: "supplier", partyId: 7 }],
-      forUsTotal: 0,
-      onUsTotal: 30,
-      customerLedgerIds: new Set<number>(),
-      payrollSigned: 0,
-      notInLedger: {
-        label: "Not yet in the ledger",
-        total: 15,
-        lines: [
-          {
-            label: "Salary advances: advances-table remaining balance differs from the ledger",
-            code: "NOT_IN_LEDGER_SALARY_ADVANCES",
-            value: 15,
-            category: "Not yet in the ledger",
-            count: 1,
-          },
-        ],
-      },
-    });
-  });
+  it("builds the consolidated net position from accounts, stock, engine parties and OTW stock", () =>
+    withFactoryWorld(async (w) => {
+      const { cash, loan } = await erpWorld(w);
+      await post(w, "2026-01-10", [
+        [cash, 120, 0],
+        [cash, 0, 20],
+        [loan, 0, 50],
+      ]);
+      const item = await w.one(
+        `INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2::varchar, $2::text, 'PCS') RETURNING id`,
+        [w.companyId, `${w.tag}I`]
+      );
+      await w.q(
+        `INSERT INTO inventory (company_id, location_id, stock_item_id, quantity, average_rate, total_value)
+         VALUES ($1, $2, $3, 10, 4, 40)`,
+        [w.companyId, w.locationId, item]
+      );
+      await w.q(
+        `INSERT INTO suppliers (company_id, code, legal_name, email, opening_balance, opening_balance_side)
+         VALUES ($1, $2, 'Supplier A', '', 30, 'Cr')`,
+        [w.companyId, `${w.tag}SA`]
+      );
+      await container(w, "2026-01-05", 25);
+      // The payroll page says we owe 15 that the ledger does not hold: owed as payroll, and memoed.
+      await w.q(
+        `INSERT INTO employees (company_id, code, first_name, last_name, join_date, current_balance)
+         VALUES ($1, $2, 'Pay', 'Roll', '2026-01-01', 15)`,
+        [w.companyId, `${w.tag}E`]
+      );
 
-  it("builds the consolidated net position from accounts, stock, engine parties and OTW stock", async () => {
-    // One ledger-account aggregate; suppliers, customers and employees come
-    // from the balance engine (mocked above). The factory_worker_advances table
-    // is no longer read by the ERP export.
-    harness.poolResults.push([{ ledger_account_id: "1", debit_amount: "120", credit_amount: "20" }]);
-    harness.companyStockValue.mockResolvedValue("40.00");
-    // The OTW query returns a single aggregate row, including when no containers match.
-    harness.selectResults.push([{ value: "25.00" }]);
+      const workbook = await exportWorkbook(w);
 
-    const res = responseHarness();
-    await route()({ session: { currentCompanyId: 4, userId: "admin-1", username: "admin" }, query: {} }, res);
+      expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Overview", "Detailed"]);
+      const overview = workbook.getWorksheet("Overview")!;
+      const detail = workbook.getWorksheet("Detailed")!;
+      expect(overview.getCell("A3").value).toBe("WHAT WE HAVE");
+      expect(overview.getCell("D3").value).toBe("WHAT WE OWE");
+      // Have: cash 100 + stock 40 + OTW 25; owe: loan 50 + Supplier A 30 + payroll 15.
+      expect(overview.getCell("B4").value).toEqual({ formula: "Detailed!E4", result: 165 });
+      expect(overview.getCell("E4").value).toEqual({ formula: "Detailed!M4", result: 95 });
+      expect(overview.getCell("B6").value).toEqual({ formula: "ROUND(B4-E4+B5,2)", result: 70 });
+      expect(detail.getCell("E4").value).toMatchObject({
+        formula: expect.stringContaining("NPAssets[Balance USD]"),
+        result: 165,
+      });
+      expect(detail.getCell("M4").value).toMatchObject({
+        formula: expect.stringContaining("NPLiabilities[Balance USD]"),
+        result: 95,
+      });
+      const labels = column(workbook, "Overview", 1);
+      expect(labels).toContain("Not yet in the ledger (not included in the net position)");
+      expect(labels).toContain("Payroll: the payroll page's current balance differs from the ledger");
 
-    expect(harness.classifyNetPositionAccounts).toHaveBeenCalled();
-    expect(harness.logAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ companyId: 4, action: "export", tableName: "reports" })
-    );
-    expect(res.headers.get("Content-Type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    expect(res.body).toBeInstanceOf(Buffer);
+      const audit = await w.q(
+        `SELECT action, table_name FROM audit_log WHERE company_id = $1 AND record_identifier LIKE 'Net Position Excel%'`,
+        [w.companyId]
+      );
+      expect(audit).toEqual([{ action: "export", table_name: "reports" }]);
+    }));
 
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(res.body);
-    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["Overview", "Detailed"]);
-    const overview = workbook.getWorksheet("Overview")!;
-    const detail = workbook.getWorksheet("Detailed")!;
-    expect(overview.getCell("A3").value).toBe("WHAT WE HAVE");
-    expect(overview.getCell("D3").value).toBe("WHAT WE OWE");
-    expect(overview.getCell("B4").value).toEqual({ formula: "Detailed!E4", result: 185 });
-    expect(overview.getCell("E4").value).toEqual({ formula: "Detailed!M4", result: 80 });
-    expect(overview.getCell("B6").value).toEqual({ formula: "ROUND(B4-E4+B5,2)", result: 105 });
-    expect(detail.getCell("E4").value).toMatchObject({
-      formula: expect.stringContaining("NPAssets[Balance USD]"),
-      result: 185,
-    });
-    expect(detail.getCell("M4").value).toMatchObject({
-      formula: expect.stringContaining("NPLiabilities[Balance USD]"),
-      result: 80,
-    });
-    const labels: unknown[] = [];
-    overview.eachRow((row) => { labels.push(row.getCell(1).value); });
-    expect(labels).toContain("Not yet in the ledger (not included in the net position)");
-    expect(labels).toContain("Salary advances: advances-table remaining balance differs from the ledger");
-    expect(harness.loadNetPositionParties).toHaveBeenCalledWith(4, expect.objectContaining({ customers: true }));
-  });
+  it("leaves activity after an as-of export date out", () =>
+    withFactoryWorld(async (w) => {
+      const { cash } = await erpWorld(w);
+      await post(w, "2026-07-01", [[cash, 30, 0]]);
+      await post(w, "2026-08-05", [[cash, 500, 0]]);
+      await container(w, "2026-07-02", 10);
+      await container(w, "2026-08-02", 700);
 
-  it("uses the historical stock valuation for an as-of export date", async () => {
-    harness.poolResults.push([]);
-    harness.selectResults.push([{ value: "0" }]);
-    harness.companyStockValue.mockResolvedValue("30.00");
+      const asOf = await exportWorkbook(w, "?toDate=2026-07-31");
+      expect(asOf.getWorksheet("Detailed")!.getCell("E4").value).toMatchObject({ result: 40 });
+      const live = await exportWorkbook(w);
+      expect(live.getWorksheet("Detailed")!.getCell("E4").value).toMatchObject({ result: 1240 });
+    }));
 
-    const res = responseHarness();
-    await route()({ session: { currentCompanyId: 4, userId: "admin-1" }, query: { toDate: "2026-07-31" } }, res);
-
-    expect(harness.companyStockValue).toHaveBeenCalledWith(harness.db, 4, "2026-07-31");
-    expect(res.body).toBeInstanceOf(Buffer);
-  });
-
-  it("sums account balances exactly before classifying", async () => {
-    harness.poolResults.push([
-      { ledger_account_id: "1", debit_amount: "0.1", credit_amount: "0" },
-      { ledger_account_id: "1", debit_amount: "0.2", credit_amount: "0" },
-    ]);
-    harness.companyStockValue.mockResolvedValue("0.46");
-    harness.selectResults.push([{ value: "0" }]);
-
-    const res = responseHarness();
-    await route()({ session: { currentCompanyId: 4, userId: "admin-1" }, query: {} }, res);
-
-    const balances = harness.classifyNetPositionAccounts.mock.calls[0][1] as Map<number, unknown>;
-    expect(balances.get(1)).toEqual({ debit: 0.3, credit: 0 });
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(res.body);
-    const values: unknown[] = [];
-    workbook.getWorksheet("Detailed")!.eachRow((row) => { values.push(row.getCell(5).value); });
-    // The stock valuation's figure (supplier sums are the balance engine's now).
-    expect(values).toContain(0.46);
-  });
+  it("sums account balances exactly before classifying", () =>
+    withFactoryWorld(async (w) => {
+      const { cash } = await erpWorld(w);
+      await post(w, "2026-01-10", [
+        [cash, 0.1, 0],
+        [cash, 0.2, 0],
+      ]);
+      const workbook = await exportWorkbook(w);
+      expect(column(workbook, "Detailed", 5)).toContain(0.3);
+    }));
 
   it("rejects exports when no company is selected", async () => {
-    const res = responseHarness();
-    await route()({ session: {}, query: {} }, res);
+    const handlers: Array<(req: unknown, res: unknown) => unknown> = [];
+    const app = {
+      get: (path: string, ...chain: Array<(req: unknown, res: unknown) => unknown>) => {
+        if (path === "/api/stats/net-position-excel") handlers.push(chain.at(-1)!);
+      },
+    } as unknown as express.Express;
+    registerStatsNetPositionRoutes(app);
+    const res = {
+      statusCode: 200,
+      body: undefined as unknown,
+      headersSent: false,
+      status(code: number) {
+        res.statusCode = code;
+        return res;
+      },
+      json(body: unknown) {
+        res.body = body;
+        return res;
+      },
+    };
+    await handlers[0]({ session: {}, query: {} }, res);
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ message: "No company selected" });
   });

@@ -21,7 +21,7 @@ import { logger } from "../../lib/logger";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
 import { isPrivilegedRole } from "../../lib/privilegedRoles";
 
-// client/src/pages/factory/PressingMachineManagement.tsx posts {}.
+// client/src/pages/factory/bale-stock-entry/PressingMachineManagement.tsx posts {}.
 const activateInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;
 
 class AccessError extends Error {

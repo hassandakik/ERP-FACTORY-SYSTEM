@@ -16,7 +16,9 @@
  *   - location prices and stock group archives: priced or archived at another
  *     company's location, and deleted another company's price;
  *   - credit and debit notes: booked stock at another company's location;
- *   - silent production: adjusted stock at another company's location.
+ *   - silent production: adjusted stock at another company's location;
+ *   - employee groups: edit, delete and member list reached another company's
+ *     group by id, and a member add accepted another company's employee.
  */
 import request from "supertest";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -27,12 +29,15 @@ import { seedTestData, cleanupTestData, closeTestServer, type TestContext } from
 const TEST_PREFIX = "bodyscope";
 
 let ctx: TestContext;
-let agent: request.SuperAgentTest;
+let agent: ReturnType<typeof request.agent>;
 let foreignCompanyId: number;
 let foreignLocationId: number;
 let foreignBaleId: number;
 let ownBaleId: number;
 let foreignTransferId: number;
+let foreignGroupId: number;
+let foreignEmployeeId: number;
+let ownGroupId: number;
 
 async function login() {
   agent = request.agent(ctx.app);
@@ -75,9 +80,34 @@ beforeAll(async () => {
     [foreignCompanyId, foreignLocationId]
   );
   foreignTransferId = transfer.rows[0].id;
+  const foreignGroup = await pool.query<{ id: number }>(
+    `INSERT INTO employee_groups (company_id, name) VALUES ($1, 'Foreign group') RETURNING id`,
+    [foreignCompanyId]
+  );
+  foreignGroupId = foreignGroup.rows[0].id;
+  const ownGroup = await pool.query<{ id: number }>(
+    `INSERT INTO employee_groups (company_id, name) VALUES ($1, 'Own group') RETURNING id`,
+    [ctx.companyId]
+  );
+  ownGroupId = ownGroup.rows[0].id;
+  const foreignEmployee = await pool.query<{ id: number }>(
+    `INSERT INTO employees (company_id, code, first_name, last_name, join_date)
+     VALUES ($1, $2, 'Foreign', 'Employee', '2026-01-01') RETURNING id`,
+    [foreignCompanyId, `${TEST_PREFIX.toUpperCase()}-FE`]
+  );
+  foreignEmployeeId = foreignEmployee.rows[0].id;
+  await pool.query(`INSERT INTO employee_group_members (employee_group_id, employee_id) VALUES ($1, $2)`, [
+    foreignGroupId,
+    foreignEmployeeId,
+  ]);
 }, 120000);
 
 afterAll(async () => {
+  await pool.query(`DELETE FROM employee_group_members WHERE employee_group_id = ANY($1)`, [
+    [foreignGroupId, ownGroupId],
+  ]);
+  await pool.query(`DELETE FROM employee_groups WHERE id = ANY($1)`, [[foreignGroupId, ownGroupId]]);
+  await pool.query(`DELETE FROM employees WHERE id = $1`, [foreignEmployeeId]);
   await pool.query(`DELETE FROM bale_transfer_items WHERE production_bale_id = ANY($1)`, [[foreignBaleId, ownBaleId]]);
   await pool.query(
     `DELETE FROM stock_adjustment_vouchers WHERE voucher_id IN (SELECT id FROM vouchers WHERE voucher_number LIKE $1)`,
@@ -369,5 +399,48 @@ describe("silent production tenant scope", () => {
     expect(response.body.message).toBe("Location not found");
     const rows = await pool.query(`SELECT 1 FROM inventory WHERE location_id = $1`, [foreignLocationId]);
     expect(rows.rowCount).toBe(0);
+  });
+});
+
+describe("employee groups tenant scope", () => {
+  it("answers 404 for another company's group on edit, delete and member list", async () => {
+    const base = `/api/employee-groups/${foreignGroupId}`;
+    const responses = [
+      await agent.patch(base).send({ name: "hijacked" }),
+      await agent.get(`${base}/members`),
+      await agent.delete(base),
+      await agent.delete(`/api/worker-groups/${foreignGroupId}`),
+    ];
+    expect(responses.map((response) => response.status)).toEqual([404, 404, 404, 404]);
+    const group = await pool.query(`SELECT name, company_id FROM employee_groups WHERE id = $1`, [foreignGroupId]);
+    expect(group.rows[0]).toEqual({ name: "Foreign group", company_id: foreignCompanyId });
+    const members = await pool.query(
+      `SELECT count(*)::int AS n FROM employee_group_members WHERE employee_group_id = $1`,
+      [foreignGroupId]
+    );
+    expect(members.rows[0].n).toBe(1);
+  });
+
+  it("never moves an edited group to another company", async () => {
+    const moved = await agent
+      .patch(`/api/employee-groups/${ownGroupId}`)
+      .send({ name: "Moved", companyId: foreignCompanyId });
+    expect(moved.status).toBe(403);
+    const renamed = await agent
+      .patch(`/api/employee-groups/${ownGroupId}`)
+      .send({ name: "Renamed", companyId: ctx.companyId });
+    expect(renamed.status).toBe(200);
+    const group = await pool.query(`SELECT name, company_id FROM employee_groups WHERE id = $1`, [ownGroupId]);
+    expect(group.rows[0]).toEqual({ name: "Renamed", company_id: ctx.companyId });
+  });
+
+  it("refuses to add another company's employee to a group", async () => {
+    const response = await agent.post(`/api/employee-groups/${ownGroupId}/members/${foreignEmployeeId}`);
+    expect(response.status).toBe(404);
+    const members = await pool.query(
+      `SELECT count(*)::int AS n FROM employee_group_members WHERE employee_group_id = $1`,
+      [ownGroupId]
+    );
+    expect(members.rows[0].n).toBe(0);
   });
 });

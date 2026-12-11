@@ -6,7 +6,7 @@ const requiredFiles = [
   "server/routes/vouchers/stockTransferLifecycleRoutes.ts",
   "server/routes/vouchers/immutableStockTransferRevisionRoutes.ts",
   "server/routes/vouchers/centralStockTransferDeleteRoute.ts",
-  "server/services/stockTransferDeletion.ts",
+  "server/services/stock-transfer-deletion/stockTransferDeletion.ts",
   "server/routes/voucherRoutes.ts",
   "docs/archive/program-2-phase-2c.md",
   "docs/archive/program-2-phase-4-pos-stock-transfers.md",

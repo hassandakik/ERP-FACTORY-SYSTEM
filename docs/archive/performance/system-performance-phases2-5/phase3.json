@@ -138,23 +138,23 @@
       ],
       "source_sha256": {
         "server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts": "3fbdb6e714c3d34fc0c56e6c3106ce9f8b253a3ab908dc0753b37154fad33145",
-        "server/services/accounting/erpNetPositionOtw.ts": "a0cd99ce59270831df9c3b7925e3932400b7d7b1a5d7553641a10dc17869622c",
+        "server/services/accounting/erp-net-position-otw/erpNetPositionOtw.ts": "a0cd99ce59270831df9c3b7925e3932400b7d7b1a5d7553641a10dc17869622c",
         "server/services/factory/fxAgentNetPositionBasis.ts": "706c7c4ddf7de7ace02c4b7b60c4d7d5c3c76677d2137cd00c542fcf47505bcc"
       },
       "baseline_source_sha256": {
         "server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts": "654df2fab9b61219556b37ad76e764dbf5d3647f8c3ae46a0b67cc9f53fd3db0",
-        "server/services/accounting/erpNetPositionOtw.ts": "d8507d862769414a274008dc679783e20a0bc7e55b3cf161676167b0f6807716",
+        "server/services/accounting/erp-net-position-otw/erpNetPositionOtw.ts": "d8507d862769414a274008dc679783e20a0bc7e55b3cf161676167b0f6807716",
         "server/services/factory/fxAgentNetPositionBasis.ts": "cd5f963f78888e7c964d74f6c2beaa8db3bb78e032560121d518a21991495694"
       },
       "harness_sha256": "7c70f94278d9ba56a8a31a8173262a9a79ebd946ef1a8aba9518d8f7e00bc1e5",
       "baseline_git_blob_sha1": {
         "server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts": "64db72fb43d0eeed037bd205a76341418d2fd2b7",
-        "server/services/accounting/erpNetPositionOtw.ts": "3fd72f60b006dca506126cbe66803e2b6ae00059",
+        "server/services/accounting/erp-net-position-otw/erpNetPositionOtw.ts": "3fd72f60b006dca506126cbe66803e2b6ae00059",
         "server/services/factory/fxAgentNetPositionBasis.ts": "2460c78eeada1775f30f7f4556172c89e29ad659"
       },
       "executed_baseline_module_sha256": {
         "server/routes/factory/employee-pos/netPositionLedgerBalancesQueries.ts": "33e27cc6e8f910a309bb25161f6f52befa91423019628901aa9743d34c55fe4a",
-        "server/services/accounting/erpNetPositionOtw.ts": "5626ac7885a1bf6adefc983300ff9d54488b61fae5a9ec0ec2317a7df76aa62a",
+        "server/services/accounting/erp-net-position-otw/erpNetPositionOtw.ts": "5626ac7885a1bf6adefc983300ff9d54488b61fae5a9ec0ec2317a7df76aa62a",
         "server/services/factory/fxAgentNetPositionBasis.ts": "23131330337d788427644448100fb58d704c5a82ff5c7499122186748d86781c"
       },
       "baseline_source_retrieval": {

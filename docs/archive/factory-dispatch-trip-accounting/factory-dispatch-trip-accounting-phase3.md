@@ -22,7 +22,7 @@
 
 - `server/routes/factory/customer-orders/loadingDispatchFinancialChargeModel.ts`
   - Exact decimal money math and normalization, safe charge classification, supported PO mapping checks, stable fingerprint for concurrent editors.
-- `server/routes/factory/customer-orders/loadingDispatchFinancialChargeRoutes.ts`
+- `server/routes/factory/customer-orders/loading-dispatch-financial-charge/loadingDispatchFinancialChargeRoutes.ts`
   - Registered under the existing `factory/invoicing` Loadings permission.
   - Requires an authenticated **Admin, Owner or Developer** for reads and all mutations; prevents View Only, Create Only and POS access.
   - `GET /api/factory/customer-orders/:id/loading-dispatches/:dispatchId/financial-preview`
@@ -32,9 +32,9 @@
   - Keeps order -> dispatch -> financial locks for every mutation, refuse missing/changed signed scans, validate company-owned active accounts, use idempotent charge-fingerprint collision checks, and record append-only financial events.
   - Inserts one `DRAFT` parent financial control on first charge, never writes a voucher, daybook, customer balance, or stock.
   - Returns `503 TRIP_FINANCIAL_SCHEMA_PENDING` if the owner has not yet installed the manual Phase 2 TablePlus tables; it never runs DDL automatically.
-- `server/routes/factoryRoutes.ts` — registered Phase 3 API routes.
-- `client/src/pages/factory/FactoryLoadingDispatchFinance.tsx` — responsive light/dark charge list, editor, account pickers, preview, and friendly schema/source refusal messages; displays no financial-posting action.
-- `client/src/pages/factory/FactoryLoadingDispatch.tsx` — mounted financial card on trip detail, below existing physical closure review, without altering scanning.
+- `server/routes/factory/factoryRoutes.ts` — registered Phase 3 API routes.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchFinance.tsx` — responsive light/dark charge list, editor, account pickers, preview, and friendly schema/source refusal messages; displays no financial-posting action.
+- `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatch.tsx` — mounted financial card on trip detail, below existing physical closure review, without altering scanning.
 - `config/route-manifest.json` — added the four server routes in exact handler registration order.
 - `tests/factory-dispatch-financial-phase3.test.ts` — staged regression specifications for arithmetic, mapping, account classification, fingerprints and validation. **NOT EXECUTED**.
 

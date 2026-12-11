@@ -1,6 +1,6 @@
 import { isTrackedRetailPosVoucherTx } from "../retail/retailSackPosVoucherGuard";
-import type { VoucherEntryInsertFields, VoucherInsertFields } from "./accountingTypes";
-import { EXACT_VOUCHER_REVERSAL_SOURCE, exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
+import type { VoucherEntryInsertFields, VoucherInsertFields } from "./account/accountingTypes";
+import { EXACT_VOUCHER_REVERSAL_SOURCE, exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
 import {
   PostingValidationError,
   postBalancedVoucherTx,

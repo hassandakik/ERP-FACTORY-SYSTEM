@@ -5,6 +5,8 @@ import type { Response } from "express";
 import type { Voucher } from "@shared/schema";
 import type { DbTransaction } from "../../db";
 import { HttpError } from "../../lib/httpError";
+import { logger } from "../../lib/logger";
+import { STALE_DOCUMENT_CODE, STALE_DOCUMENT_MESSAGE, readVoucherEditVersion } from "./voucher/voucherEditVersion";
 import {
   isIntercompanyPairedVoucher,
   INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE,
@@ -12,9 +14,8 @@ import {
   RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
 } from "../../lib/migratedVoucherGuard";
 import { resultRows } from "../../lib/queryResult";
-import { readCompanyVoucherForUpdate } from "./companyVoucherLock";
-import { exactVoucherReversalKey } from "./exactVoucherReversalIdentity";
-import { isAutomaticFxRevaluationVoucherTx } from "./automaticFxVoucherGuard";
+import { readCompanyVoucherForUpdate } from "./shared/companyVoucherLock";
+import { exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
 import {
   readVoucherAuditState,
   writeVoucherAuditTx,
@@ -29,7 +30,7 @@ import {
   isFxAgentSettlementVoucherTx,
   FX_AGENT_VOUCHER_LOCKED,
   FX_AGENT_VOUCHER_LOCKED_MESSAGE,
-} from "./fxAgentVoucherLock";
+} from "./shared/fxAgentVoucherLock";
 
 export const VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD = "VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD";
 
@@ -140,6 +141,12 @@ export interface VoucherEditCheckOptions {
    * may not. Default "edit": neither may be edited.
    */
   purpose?: "edit" | "delete";
+  /**
+   * Optimistic concurrency (voucherEditVersion.ts): the version the client
+   * loaded. A voucher changed since then refuses the edit (409
+   * STALE_DOCUMENT). No version is accepted and logged under `route`.
+   */
+  versionCheck?: { expectedVersion: string | undefined; route: string };
 }
 
 export interface VoucherEditContext {
@@ -204,8 +211,8 @@ export function sendPropertiesCutoverRefusal(res: Response, error: unknown): boo
 async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
   // System FX revaluation lines are base-only: the generic Journal editor
   // rebuilds lines as USD/IDENTITY, silently manufacturing native USD movements.
-  // Reject ordinary edits/deletion of these engine-owned journals. Repairs must
-  // use a dedicated audited path that preserves the original currency evidence.
+  // Edits of these engine-owned journals are allowed by request; only the
+  // company-scope check remains.
   // The guard reads under tenant RLS. A counterpart in another company is
   // already readable when its editor scoped the transaction to both companies
   // (updateActiveJournal); re-pointing the transaction there would be refused.
@@ -215,13 +222,29 @@ async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, vou
     scope.companyId !== voucher.companyId &&
     scope.authorizedCompanyIds.includes(voucher.companyId);
   if (!counterpartInScope) await assertTransactionCompanyScope(tx, voucher.companyId);
-  if (await isAutomaticFxRevaluationVoucherTx(tx, voucher.companyId, voucherId)) {
-    throw new VoucherCorrectionError(
-      409,
-      "FX_REVALUATION_VOUCHER_IMMUTABLE",
-      "Automatic FX revaluation vouchers cannot be edited using the general voucher editor. Use the audited FX correction workflow.",
-      { voucherId }
-    );
+}
+
+async function requireCurrentVoucherVersion(
+  tx: DbTransaction,
+  voucher: Voucher,
+  check: NonNullable<VoucherEditCheckOptions["versionCheck"]>
+): Promise<void> {
+  if (check.expectedVersion === undefined) {
+    logger.info("Voucher edit without a version check", {
+      module: "vouchers",
+      action: "edit-without-version",
+      route: check.route,
+      voucherId: voucher.id,
+      companyId: voucher.companyId,
+    });
+    return;
+  }
+  const currentVersion = await readVoucherEditVersion(tx, voucher.id, voucher.companyId);
+  if (currentVersion !== check.expectedVersion) {
+    throw new VoucherCorrectionError(409, STALE_DOCUMENT_CODE, STALE_DOCUMENT_MESSAGE, {
+      voucherId: voucher.id,
+      currentVersion,
+    });
   }
 }
 
@@ -230,7 +253,8 @@ async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, vou
  * not allow: a deleted voucher (409 VOUCHER_DELETED), a reversed voucher or a
  * reversal (409 VOUCHER_REVERSED_LOCKED), and a voucher whose current or new
  * date is in a closed period (409 VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD, with
- * `closedThrough` and `reverseRoute`). Call it for financial edits (amounts,
+ * `closedThrough` and `reverseRoute`), and, with `versionCheck`, a voucher
+ * changed since the client loaded it (409 STALE_DOCUMENT). Call it for financial edits (amounts,
  * lines, dates, optional flag, deletion); description-only edits stay allowed.
  */
 export async function assertVoucherEditableTx(
@@ -243,6 +267,7 @@ export async function assertVoucherEditableTx(
   if (voucher.deletedAt) {
     throw new VoucherCorrectionError(409, "VOUCHER_DELETED", VOUCHER_CORRECTION_MESSAGES.deleted, { voucherId });
   }
+  if (options.versionCheck) await requireCurrentVoucherVersion(tx, voucher, options.versionCheck);
   await requireFxEditableVoucher(tx, voucher, voucherId);
   const closedThrough = await companyClosedThroughTx(tx, voucher.companyId);
   if (closedThrough) {

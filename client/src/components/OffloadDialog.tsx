@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Plus, X } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
@@ -41,17 +42,27 @@ export function OffloadDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader className="pb-2">
-          <DialogTitle className="text-lg">Offload Container {containerNumber}</DialogTitle>
+          <DialogTitle className="text-lg">{m.correcting?"Correct linked offload":"Offload Container"} {containerNumber}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed">
-            {m.linkedTrade
-              ? "Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact."
-              : m.isSpCompany
-                ? "Set the offload date, enter any landed charges, and choose a destination location."
-                : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
+            {m.correcting
+              ? "Correct the original receipt with exact compensating entries. A replacement records the revised receipt without deleting the original history."
+              : m.linkedTrade
+                ? "Receive the confirmed purchase into the selected ERP warehouse. Offloading confirms receipt and automatically records any stock shortage settlement. The original purchase and intercompany balances stay intact."
+                : m.isSpCompany
+                  ? "Set the offload date, enter any landed charges, and choose a destination location."
+                  : "Enter charges, select accounts, and choose a destination. The total cost per bale will be recalculated automatically."}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={m.handleSubmit} className="space-y-5" noValidate>
+          {m.correcting&&<div className="space-y-3 rounded border p-3 text-sm">
+            <Label>Correction action</Label>
+            <label className="flex gap-2"><input type="radio" name="linked-correction" checked={m.correctionAction==="replace"} onChange={()=>m.setCorrectionAction("replace")}/>Edit and replace offload</label>
+            <label className="flex gap-2"><input type="radio" name="linked-correction" checked={m.correctionAction==="reverse"} onChange={()=>m.setCorrectionAction("reverse")}/>Reverse offload and return to OTW</label>
+            <label>Correction reason<Input value={m.correctionReason} onChange={e=>m.setCorrectionReason(e.target.value)} maxLength={1000}/></label>
+            <label>Local charge correction evidence<Input value={m.localChargeEvidence} onChange={e=>m.setLocalChargeEvidence(e.target.value)} placeholder="Actual refund, reclassification or no local charges" maxLength={2000}/></label>
+            <label className="flex gap-2 items-start"><input type="checkbox" checked={m.confirmedLocalChargeCorrection} onChange={e=>m.setConfirmedLocalChargeCorrection(e.target.checked)}/>I confirm the actual local charge correction (or no local charges); do not reverse any supplier or linked payment.</label>
+          </div>}
           {/* Offload Date */}
           <div className="space-y-1.5">
             <Label htmlFor="offload-date" className="text-sm font-medium">
@@ -66,6 +77,7 @@ export function OffloadDialog({
             />
           </div>
 
+          <fieldset disabled={m.correcting&&m.correctionAction==="reverse"} className={m.correcting&&m.correctionAction==="reverse"?"hidden":"space-y-5"}>
           {/* Charges section */}
           <fieldset
             disabled={!!m.linkedTrade && !m.localChargesAllowed}
@@ -88,8 +100,7 @@ export function OffloadDialog({
                 <div className="space-y-1.5">
                   <Label className="text-sm font-medium">Duties</Label>
                   <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.01"
                       min="0"
                       placeholder="Amount"
@@ -100,7 +111,7 @@ export function OffloadDialog({
                     <AccountCombobox
                       value={m.dutiesAccountId}
                       onValueChange={m.setDutiesAccountId}
-                      accounts={m.ledgerAccounts}
+                      accounts={m.chargeAccounts}
                       placeholder="Select account"
                       disabled={parseFloat(m.duties) === 0}
                       testId="select-duties-account"
@@ -112,8 +123,7 @@ export function OffloadDialog({
                 <div className="space-y-1.5">
                   <Label className="text-sm font-medium">Transport Fees</Label>
                   <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      type="number"
+                    <NumericInput
                       step="0.01"
                       min="0"
                       placeholder="Amount"
@@ -124,7 +134,7 @@ export function OffloadDialog({
                     <AccountCombobox
                       value={m.transportAccountId}
                       onValueChange={m.setTransportAccountId}
-                      accounts={m.ledgerAccounts}
+                      accounts={m.chargeAccounts}
                       placeholder="Select account"
                       disabled={parseFloat(m.transportFees) === 0}
                       testId="select-transport-account"
@@ -159,8 +169,7 @@ export function OffloadDialog({
                             className="col-span-2 sm:col-span-4"
                             data-testid={`input-charge-description-${charge.id}`}
                           />
-                          <Input
-                            type="number"
+                          <NumericInput
                             step="0.01"
                             min="0"
                             placeholder="Amount"
@@ -173,12 +182,13 @@ export function OffloadDialog({
                             <AccountCombobox
                               value={charge.ledgerAccountId}
                               onValueChange={(value) => m.handleUpdateCharge(charge.id, "ledgerAccountId", value)}
-                              accounts={m.ledgerAccounts}
+                              accounts={m.chargeAccounts}
                               placeholder="Select account"
                               testId={`select-charge-account-${charge.id}`}
                             />
                           </div>
                           <Button
+                            aria-label="Remove"
                             type="button"
                             variant="ghost"
                             size="icon"
@@ -198,7 +208,7 @@ export function OffloadDialog({
           </fieldset>
 
           {m.linkedTrade &&
-            (m.linkedTrade.received ||
+            ((m.linkedTrade.received && !m.correcting) ||
               m.receivingOptions.isLoading ||
               m.receivingOptions.isError ||
               (m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready")) && (
@@ -208,7 +218,7 @@ export function OffloadDialog({
                 {m.receivingOptions.data && m.receivingOptions.data.inventoryAccountStatus !== "ready" && (
                   <p className="text-destructive">Destination INVENTORY account must be uniquely configured.</p>
                 )}
-                {m.linkedTrade.received && (
+                {m.linkedTrade.received && !m.correcting && (
                   <p>This linked container is already received. A second receipt is not allowed.</p>
                 )}
               </div>
@@ -267,6 +277,7 @@ export function OffloadDialog({
             </div>
           )}
 
+          </fieldset>
           <DialogFooter className="gap-2 pt-1">
             <Button
               type="button"
@@ -281,11 +292,13 @@ export function OffloadDialog({
               <Button
                 type="submit"
                 disabled={
-                  m.offloadMutation.isPending || !m.locationId || (!!m.linkedTrade && !m.canSubmitLinkedReceipt)
+                  m.offloadMutation.isPending ||
+                  (!m.locationId && !(m.correcting && m.correctionAction === "reverse")) ||
+                  (!!m.linkedTrade && !m.canSubmitLinkedReceipt)
                 }
                 data-testid="button-offload"
               >
-                {m.offloadMutation.isPending ? "Offloading..." : "Offload Container"}
+                {m.offloadMutation.isPending ? "Saving..." : m.correcting?(m.correctionAction==="reverse"?"Reverse Linked Offload":"Save Corrected Offload"):"Offload Container"}
               </Button>
             )}
           </DialogFooter>

@@ -9,6 +9,7 @@ import type { SpOffloadContainer } from "./spOffloadDialogTypes";
 import { useSpOffloadDialogModel, deriveSpOffloadDialogView } from "./SpOffloadDialogModel";
 import { SpOffloadDialogPostingPreview } from "./SpOffloadDialogPostingPreview";
 import { SpOffloadLandedCharges, fmt2 } from "./SpOffloadLandedCharges";
+import { formatNumber } from "@/lib/format/numbers";
 export { fmt2 } from "./SpOffloadLandedCharges";
 
 export interface SpOffloadDialogProps {
@@ -77,7 +78,7 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
             </div>
             <div className="text-sm text-muted-foreground pt-5">
               {(container.lines || []).length} line{(container.lines || []).length !== 1 ? "s" : ""} ·{" "}
-              {costs.totalQty.toLocaleString("en-US", { maximumFractionDigits: 2 })} units
+              {formatNumber(costs.totalQty, { maximumFractionDigits: 2 })} units
             </div>
           </div>
 
@@ -127,7 +128,7 @@ export function SpOffloadDialog({ open, onOpenChange, container, onSuccess }: Sp
                 disabled={sp.offloadMutation.isPending}
                 data-testid="button-sp-confirm-offload"
               >
-                {sp.offloadMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {sp.offloadMutation.isPending && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
                 Confirm Offload
               </Button>
             )}

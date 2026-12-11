@@ -11,7 +11,7 @@ import { requireAuth, requireRole } from "../../../auth";
 import { emptyBody, emptyQuery, validateRequest, type RequestSchemas } from "../../../lib/validateRequest";
 import { containers, purchaseOrders, vouchers } from "@shared/schema";
 import { eq, and, sql, isNull } from "drizzle-orm";
-import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucherRetirement";
+import { retireVouchersTx, sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
 import { registerLocationSummaryReadRoutes } from "./registerLocationSummaryReadRoutes";
 
 const cleanupOrphanedChargesInput = { query: emptyQuery, body: emptyBody } satisfies RequestSchemas;

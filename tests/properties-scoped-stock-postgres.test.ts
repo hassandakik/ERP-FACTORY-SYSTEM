@@ -2,9 +2,9 @@ import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { intercompanyAuditEvents, stockItemCodeAliases, stockItems } from "@shared/schema";
 import { db } from "../server/db";
-import { sourceStockIds } from "../server/services/intercompany/applyHistoricalOtwStockMetadata";
-import { historicalStockAssignments } from "../server/services/intercompany/historicalOtwStockMapping";
-import { planScopedHistoricalStock } from "../server/services/intercompany/planScopedHistoricalStock";
+import { sourceStockIds } from "../server/services/intercompany/payment-core/applyHistoricalOtwStockMetadata";
+import { historicalStockAssignments } from "../server/services/intercompany/payment-core/historicalOtwStockMapping";
+import { planScopedHistoricalStock } from "../server/services/intercompany/payment-core/planScopedHistoricalStock";
 import {
   createTenantDatabaseScope,
   runWithDatabaseScopeRuntimeContext,

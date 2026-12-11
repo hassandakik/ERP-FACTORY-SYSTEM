@@ -1,61 +1,50 @@
-// Extracted from ./SupplierStatement.tsx
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import type { Dispatch } from "react";
-import type { SetStateAction } from "react";
+// Extracted from ./SupplierStatement.tsx; built on FormDialog.
+import type { Dispatch, SetStateAction } from "react";
+import { z } from "zod";
+
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { requiredText } from "@/components/form-dialog/formSchemas";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+
+const renameSchema = z.object({ name: requiredText() });
 
 export function SupplierStatementRenameDialog({
   showRename,
   setShowRename,
   renameDraft,
-  setRenameDraft,
   onRenameSupplier,
   statementSupplierId,
 }: {
   showRename: boolean;
   setShowRename: Dispatch<SetStateAction<boolean>>;
+  /** The supplier's current name, the field's starting value. */
   renameDraft: string;
-  setRenameDraft: Dispatch<SetStateAction<string>>;
   onRenameSupplier: ((id: number, newName: string) => void) | undefined;
   statementSupplierId: number;
 }) {
+  const form = useFormDialogForm(renameSchema, { name: "" });
   return (
-    <Dialog open={showRename} onOpenChange={(v) => !v && setShowRename(false)}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Rename Supplier</DialogTitle>
-        </DialogHeader>
-        <Input
-          value={renameDraft}
-          onChange={(e) => setRenameDraft(e.target.value)}
-          placeholder="New name"
-          data-testid="input-rename-supplier"
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && renameDraft.trim()) {
-              onRenameSupplier!(statementSupplierId, renameDraft.trim());
-              setShowRename(false);
-            }
-          }}
-        />
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setShowRename(false)}>
-            Cancel
-          </Button>
-          <Button
-            onClick={() => {
-              if (renameDraft.trim()) {
-                onRenameSupplier!(statementSupplierId, renameDraft.trim());
-                setShowRename(false);
-              }
-            }}
-            disabled={!renameDraft.trim()}
-            data-testid="button-confirm-rename"
-          >
-            Save
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={showRename}
+      onOpenChange={setShowRename}
+      form={form}
+      title="Rename Supplier"
+      resetValues={() => ({ name: renameDraft })}
+      onSubmit={(values) => {
+        onRenameSupplier?.(statementSupplierId, values.name);
+        setShowRename(false);
+      }}
+      contentClassName="max-w-sm"
+      submitTestId="button-confirm-rename"
+    >
+      <FormTextField
+        control={form.control}
+        name="name"
+        label="Supplier name"
+        testId="input-rename-supplier"
+        inputProps={{ placeholder: "New name" }}
+      />
+    </FormDialog>
   );
 }

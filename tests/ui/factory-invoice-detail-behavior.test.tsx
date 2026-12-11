@@ -107,7 +107,7 @@ vi.mock("@/hooks/use-toast", () => ({
 }));
 vi.mock("@/hooks/use-escape-to-parent", () => ({ useEscapeToParent: vi.fn() }));
 
-import FactoryInvoiceDetail from "@/pages/factory/FactoryInvoiceDetail";
+import FactoryInvoiceDetail from "@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail";
 
 function jsonResponse(body: unknown) {
   return {

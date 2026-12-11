@@ -7,13 +7,14 @@ import { useAdminOverride } from "@/hooks/use-admin-override";
 import type { HistoryRow, MutationResult, PostOffloadCharge, PostOffloadDialogProps } from "./postoffloaddialog/types";
 import { invalidateChargeQueries } from "./postoffloaddialog/utils";
 
+import { toIsoLocalDate } from "@/lib/format/dates";
 export function usePostOffloadChargeState(container: PostOffloadDialogProps["container"]) {
   const { toast } = useToast();
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
 
   // New-charge form state
   const [newCharges, setNewCharges] = useState<PostOffloadCharge[]>([]);
-  const [txDate, setTxDate] = useState<string>(() => new Date().toLocaleDateString("en-CA"));
+  const [txDate, setTxDate] = useState<string>(() => toIsoLocalDate(new Date()));
   const [createResult, setCreateResult] = useState<MutationResult | null>(null);
 
   // Edit mode state
@@ -22,7 +23,7 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
   const [editAmount, setEditAmount] = useState("");
   const [editCcy, setEditCcy] = useState("USD");
   const [editLedgerId, setEditLedgerId] = useState("");
-  const [editTxDate, setEditTxDate] = useState<string>(() => new Date().toLocaleDateString("en-CA"));
+  const [editTxDate, setEditTxDate] = useState<string>(() => toIsoLocalDate(new Date()));
   const [editResult, setEditResult] = useState<MutationResult | null>(null);
   const [editLegacyRate, setEditLegacyRate] = useState("");
 
@@ -30,7 +31,7 @@ export function usePostOffloadChargeState(container: PostOffloadDialogProps["con
   const [undoCharge, setUndoCharge] = useState<HistoryRow | null>(null);
   const [undoLegacyRate, setUndoLegacyRate] = useState("");
   const [undoResult, setUndoResult] = useState<MutationResult | null>(null);
-  const [undoDate, setUndoDate] = useState<string>(() => new Date().toLocaleDateString("en-CA"));
+  const [undoDate, setUndoDate] = useState<string>(() => toIsoLocalDate(new Date()));
 
   // History visibility
   const [historyExpanded, setHistoryExpanded] = useState(true);

@@ -19,7 +19,8 @@ vi.mock("@/contexts/CompanyContext", async (importOriginal) => ({
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 import { queryClient } from "@/lib/queryClient";
-import { useFactoryShippingContainersData } from "@/pages/factory/useFactoryShippingContainersData";
+import { ConfirmHost } from "@/components/ConfirmHost";
+import { useFactoryShippingContainersData } from "@/pages/factory/dailyproductionreport/useFactoryShippingContainersData";
 import { DocumentsModal } from "@/pages/factory/factoryshippingcontainers/components/DocumentsModal";
 import { LIST_KEY } from "@/pages/factory/factoryshippingcontainers/utils";
 
@@ -117,9 +118,17 @@ describe("shipping-container rows per company", () => {
     queryClient.setQueryData(activeKey, rowsByCompany[7]);
     expect(queryClient.getQueryState(activeKey)?.isInvalidated).toBe(false);
 
-    render(<DocumentsModal open rowId={3} invoiceNumber="INV-A" onClose={vi.fn()} />, { wrapper });
+    render(
+      <>
+        <DocumentsModal open rowId={3} invoiceNumber="INV-A" onClose={vi.fn()} />
+        <ConfirmHost />
+      </>,
+      { wrapper }
+    );
     const user = userEvent.setup();
     await user.click(await screen.findByTestId("button-remove-doc-5"));
+    // Removing a document asks first.
+    await user.click(await screen.findByTestId("button-confirm-confirm"));
     await waitFor(() => expect(screen.queryByTestId("row-doc-5")).not.toBeInTheDocument());
     await waitFor(() => expect(queryClient.getQueryState(activeKey)?.isInvalidated).toBe(true));
   });

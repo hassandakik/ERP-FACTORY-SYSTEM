@@ -42,7 +42,7 @@ export const retailWave1Translations: readonly Phase3SharedUiEntry[] = [
   { en: "Last sold", ar: "آخر سعر بيع", fr: "Dernier prix de vente" },
   { en: "Select for payment", ar: "تحديد للدفع", fr: "Sélectionner pour paiement" },
   { en: "Select all", ar: "تحديد الكل", fr: "Tout sélectionner" },
-  { en: "Low stock", ar: "مخزون منخفض", fr: "Stock faible" },
+  { en: "Low stock", ar: "المخزون منخفض", fr: "Stock insuffisant" },
   { en: "Stock by location", ar: "المخزون حسب الموقع", fr: "Stock par emplacement" },
   { en: "Import Retail Products", ar: "استيراد منتجات التجزئة", fr: "Importer les produits de détail" },
   { en: "Download template", ar: "تنزيل القالب", fr: "Télécharger le modèle" },
@@ -89,7 +89,7 @@ export const retailWave1Translations: readonly Phase3SharedUiEntry[] = [
     ar: "تم التحقق من {{0}} صف للاستيراد",
     fr: "{{0}} lignes validées pour l’importation",
   },
-  { en: "Invalid Excel file", ar: "ملف Excel غير صالح", fr: "Fichier Excel non valide" },
+  { en: "Invalid Excel file", ar: "ملف إكسل غير صالح", fr: "Fichier Excel invalide" },
   {
     en: "Product code and name are required",
     ar: "رمز المنتج واسمه مطلوبان",

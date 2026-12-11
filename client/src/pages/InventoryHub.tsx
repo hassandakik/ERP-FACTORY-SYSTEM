@@ -4,8 +4,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import LocationInventory from "@/pages/LocationInventory";
-import StockOTW from "@/pages/StockOTW";
-import Containers from "@/pages/ContainersPage";
+import StockOTW from "@/pages/stockotw/StockOTW";
+import Containers from "@/pages/containers-page/ContainersPage";
 import { canAccessErpFeature, type ErpFeatureAccess } from "@/app/erpAccess";
 import { RestrictedTabsState } from "@/components/RestrictedTabsState";
 
@@ -45,16 +45,14 @@ export default function InventoryHub({ access }: { access?: ErpFeatureAccess }) 
 
   return (
     <Tabs value={activeTab} onValueChange={(value) => setTab(value as (typeof TAB_VALUES)[number])} className="min-w-0">
-      <div className="erp-mobile-scroll-tabs mb-5 pb-1">
-        <TabsList className="w-max min-w-full sm:min-w-0 sm:w-fit" aria-label="Inventory sections">
-          {visibleTabs.map(({ value, label, icon: Icon }) => (
-            <TabsTrigger key={value} value={value} data-testid={`tab-${value}`}>
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
+      <TabsList className="mb-5" aria-label="Inventory sections">
+        {visibleTabs.map(({ value, label, icon: Icon }) => (
+          <TabsTrigger key={value} value={value} data-testid={`tab-${value}`}>
+            <Icon className="h-4 w-4 shrink-0" />
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
       {showStockShortcut && (
         <nav aria-label="Related inventory tools" className="mb-3 flex justify-end">
           <Link

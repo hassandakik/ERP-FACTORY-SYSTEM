@@ -75,7 +75,7 @@ vi.mock("../server/auth", () => ({
   requireAuth: (_req: any, _res: any, next: any) => next(),
   requireNonPOS: (_req: any, _res: any, next: any) => next(),
 }));
-vi.mock("../server/routes/_helpers", () => ({
+vi.mock("../server/routes/helpers/_helpers", () => ({
   logAudit: harness.logAudit,
   syncEmployeeBalancesFromEntries: harness.syncEmployeeBalancesFromEntries,
   snapshotVoucherEntries: harness.snapshotVoucherEntries,
@@ -91,7 +91,7 @@ vi.mock("../server/routes/helpers/voucherAuditTrail", () => ({
 // active journal, a numbered direct insert for an optional one). Here it is
 // replaced by the direct insert on the test transaction, so the route's own
 // line building, balance sync, audit and daybook behaviour stay observable.
-vi.mock("../server/services/accounting/erpVoucherPosting", () => ({
+vi.mock("../server/services/accounting/erp-voucher-posting/erpVoucherPosting", () => ({
   erpRequestSourceId: () => "once-test",
   sessionPostingActor: () => ({}),
   postManualVoucherTx: async (tx: any, input: any) => {
@@ -125,7 +125,7 @@ vi.mock("../server/services/accounting/engineRounding", () => ({ rebalanceVouche
 // The Zambia rate policy reads companies, business dates and approved rates
 // through storage; it has its own coverage, so this isolated route test keeps
 // the USD/CFA pass-through behaviour (no ZMW voucher is posted here).
-vi.mock("../server/services/accounting/zambiaVoucherRatePolicy", () => ({
+vi.mock("../server/services/accounting/zambia/zambiaVoucherRatePolicy", () => ({
   assertApprovedZmwVoucherRate: async (
     _companyId: number,
     _voucherDate: string,
@@ -138,7 +138,7 @@ vi.mock("../server/services/accounting/zambiaVoucherRatePolicy", () => ({
 vi.mock("../server/routes/factoryWhatsappRoutes", () => ({
   checkAccountWhatsAppRule: harness.checkAccountWhatsAppRule,
 }));
-vi.mock("../server/routes/factory/_helpers", () => ({ recalculateOrderTotals: harness.recalculateOrderTotals }));
+vi.mock("../server/routes/factory/helpers/_helpers", () => ({ recalculateOrderTotals: harness.recalculateOrderTotals }));
 vi.mock("../server/lib/migratedVoucherGuard", () => ({
   isReadonlyMigratedVoucher: () => false,
   READONLY_MIGRATED_VOUCHER_MESSAGE: "read only",

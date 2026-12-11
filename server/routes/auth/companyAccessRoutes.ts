@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express, Request } from "express";
 import { randomUUID } from "node:crypto";
 
@@ -12,6 +13,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { registerCompanyCrudRoutes } from "./registerCompanyCrudRoutes";
 import { LEGACY_COMPANY_REVISION } from "../../security/companyMutationScope";
+import { apiError } from "@shared/i18n/serverMessages";
 
 declare module "express-session" {
   interface SessionData {
@@ -47,11 +49,11 @@ function registerCompanySelectionRoutes(app: Express) {
     try {
       const { companyId } = req.body;
       if (!companyId) return res.status(400).json({ message: "Company ID is required" });
-      if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+      if (!req.user) return res.status(401).json(apiError("AUTH_REQUIRED"));
 
       let userRole = await storage.getUserCompanyRole(req.user.id, companyId);
       if (!userRole) {
-        if (req.user.role === "Developer") {
+        if (hasRolePermission(req.user.role, "system.developer")) {
           userRole = {
             id: -1,
             userId: req.user.id,

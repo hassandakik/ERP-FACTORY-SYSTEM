@@ -5,7 +5,7 @@ import { db } from "../../db";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { validateRequest } from "../../lib/validateRequest";
 import { updateLedgerAccountInput } from "./registerLedgerAccountWriteRoutesSchemas";
-import { accountHistoryErrorResponse, requestRole } from "../../services/accounting/accountHistoryPolicy";
+import { accountHistoryErrorResponse, requestRole } from "../../services/accounting/account/accountHistoryPolicy";
 import { ledgerParentErrorResponse } from "./ledgerParentErrorResponse";
 import { LedgerAccountUpdateRefusal, updateLedgerAccountTx } from "./ledgerAccountUpdate";
 import { capturePcLedgerAccountUpdateTx, pcLedgerAccountBeforeTx } from "./ledgerAccountPcCapture";

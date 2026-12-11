@@ -15,7 +15,7 @@ import { Download, Upload, AlertCircle } from "lucide-react";
 import { DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import type { Customer } from "../../factoryproformas/types";
-import { EXCEL_FILE_INPUT } from "@/pages/factory/proformaA11y";
+import { EXCEL_FILE_INPUT } from "@/pages/factory/shared/proformaA11y";
 import { activationProps } from "@/lib/keyboardActivation";
 
 export function ImportProformaExcelDialog({
@@ -79,7 +79,7 @@ export function ImportProformaExcelDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto space-y-4 py-2 pr-1">
+        <div className="flex-1 overflow-y-auto space-y-4 py-2 pe-1">
           {/* Customer info */}
           <div className="flex items-center gap-2 p-3 rounded-md bg-muted">
             <div>
@@ -173,7 +173,7 @@ export function ImportProformaExcelDialog({
                 </p>
               </div>
               {excelImportErrors.map((err: React.ReactNode, i: React.Key | null | undefined) => (
-                <p key={i} className="text-xs text-muted-foreground pl-6">
+                <p key={i} className="text-xs text-muted-foreground ps-6">
                   {err}
                 </p>
               ))}
@@ -193,8 +193,8 @@ export function ImportProformaExcelDialog({
                       <TableRow>
                         <TableHead className="text-xs">Article Code</TableHead>
                         <TableHead className="text-xs">Product Name</TableHead>
-                        <TableHead className="text-xs text-right">Qty</TableHead>
-                        <TableHead className="text-xs text-right">Price/Bale</TableHead>
+                        <TableHead className="text-xs text-end">Qty</TableHead>
+                        <TableHead className="text-xs text-end">Price/Bale</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -202,8 +202,8 @@ export function ImportProformaExcelDialog({
                         <TableRow key={i} data-testid={`row-excel-preview-${i}`}>
                           <TableCell className="font-mono text-xs py-1.5">{row.articleCode}</TableCell>
                           <TableCell className="text-xs py-1.5">{row.productName}</TableCell>
-                          <TableCell className="text-right font-mono text-xs py-1.5">{row.quantity}</TableCell>
-                          <TableCell className="text-right font-mono text-xs py-1.5">
+                          <TableCell className="text-end font-mono text-xs py-1.5">{row.quantity}</TableCell>
+                          <TableCell className="text-end font-mono text-xs py-1.5">
                             {parseFloat(row.pricePerBale) > 0 ? parseFloat(row.pricePerBale).toFixed(2) : "—"}
                           </TableCell>
                         </TableRow>

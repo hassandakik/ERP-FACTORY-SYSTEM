@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ProformaCapacityExecutor } from "../server/routes/factory/customer-orders/proformaCapacity";
+import type { ProformaCapacityExecutor } from "../server/routes/factory/customer-orders/proforma-capacity/proformaCapacity";
 import {
   guardExistingOrderProformaLink,
   guardProformaOrderCreation,

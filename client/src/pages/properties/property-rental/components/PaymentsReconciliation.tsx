@@ -3,7 +3,7 @@ import {
   useRentalReconciliation,
   type ReconciliationSnapshot,
   type ReconciliationPayment,
-} from "@/properties/hooks/useRentalReconciliation";
+} from "@/hooks/rental/useRentalReconciliation";
 
 // Preserve old type imports for both rental pages without modifying their callers.
 export type { ReconciliationSnapshot, ReconciliationPayment };

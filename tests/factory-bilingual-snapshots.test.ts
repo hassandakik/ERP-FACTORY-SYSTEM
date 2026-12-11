@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FACTORY_BILINGUAL_SNAPSHOT_TARGETS } from "../server/services/factoryBilingualSnapshotService";
+import { FACTORY_BILINGUAL_SNAPSHOT_TARGETS } from "../server/services/bilingual-snapshot/factoryBilingualSnapshotService";
 
 const expectedTargets = new Map([
   ["factory_bales", "product_name_ar"],

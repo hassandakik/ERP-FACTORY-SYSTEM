@@ -236,14 +236,14 @@ The list below comes from `client/src/components/FactoryRoutes.tsx`. The static 
 | `/balance-repair` | BalanceRepair |
 
 ## Selected existing defaults, access and cache patterns
-### `client/src/pages/factory/FactoryContainers.tsx`
+### `client/src/pages/factory/factory-containers/FactoryContainers.tsx`
 - 95: const { data: containers, isLoading } = useQuery<ContainerWithSupplier[]>({ queryKey: ["/api/factory/containers"] });
 - 96: const { data: suppliers } = useQuery<FactorySupplier[]>({ queryKey: ["/api/factory/suppliers"] });
 - 98: queryKey: ["/api/factory/containers/account-options"],
 - 169: queryClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
 - 170: queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers"] });
 
-### `client/src/pages/factory/FactoryOtwTrackingTab.tsx`
+### `client/src/pages/factory/dailyproductionreport/FactoryOtwTrackingTab.tsx`
 - 55: const { data: currentUser } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"] });
 - 68: queryKey: ["/api/factory/containers", "otw"],
 - 171: tqClient.setQueriesData<ContainerWithSupplier[]>({ queryKey: ["/api/factory/containers"] }, (old) =>
@@ -252,7 +252,7 @@ The list below comes from `client/src/components/FactoryRoutes.tsx`. The static 
 - 214: tqClient.invalidateQueries({ queryKey: ["/api/factory/containers"] });
 - 366: {currentUser?.role === "Developer" && (
 
-### `client/src/pages/factory/FactoryLocationInventoryModel.tsx`
+### `client/src/pages/factory/factorylocationinventory/FactoryLocationInventoryModel.tsx`
 - 110: queryKey: ["/api/locations"],
 - 118: hiddenCostFields: string[];
 - 120: queryKey: ["/api/factory/my-access"],
@@ -300,14 +300,14 @@ The list below comes from `client/src/components/FactoryRoutes.tsx`. The static 
 - 402: queryClient.invalidateQueries({ queryKey: ["/api/factory/settings"] });
 - 422: queryClient.invalidateQueries({ queryKey: ["/api/factory/settings"] });
 
-### `client/src/pages/factory/FactoryLoadingDispatchLifecycle.tsx`
+### `client/src/pages/factory/loading-dispatch/FactoryLoadingDispatchLifecycle.tsx`
 - 121: queryKey: companyQueryKey(previewUrl, companyId),
 - 127: queryKey: companyQueryKey(lifecycleUrl, companyId),
 - 134: queryKey: companyQueryKey(frozenUrl, companyId),
 - 145: void queryClient.invalidateQueries({ queryKey: companyQueryKey(url, companyId) });
 - 239: void queryClient.invalidateQueries({ queryKey: companyQueryKey(previewUrl, companyId) });
 
-### `client/src/pages/factory/FactoryProductionTargets.tsx`
+### `client/src/pages/factory/bale-stock-entry/FactoryProductionTargets.tsx`
 - 64: const { data: session } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"], staleTime: 60000 });
 - 91: queryKey: ["/api/factory/staff-tracking", "production", periodType, period.start, period.end],
 - 185: void queryClient.invalidateQueries({

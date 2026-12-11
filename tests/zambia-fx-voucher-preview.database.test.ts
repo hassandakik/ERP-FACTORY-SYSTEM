@@ -11,9 +11,9 @@ import { db, pool } from "../server/db";
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { runInCompanyPostingScope } from "../server/services/accounting/scheduledPostingScope";
-import { getManualFxCorrectionPreflight } from "../server/services/accounting/manualFxCorrectionPreflight";
+import { getManualFxCorrectionPreflight } from "../server/services/accounting/manual-fx-correction-preflight/manualFxCorrectionPreflight";
 import { postFxRevaluation } from "../server/services/accounting/fxRevaluationPosting";
-import { findLegacyManualFxConflicts } from "../server/services/accounting/legacyManualFxGuard";
+import { findLegacyManualFxConflicts } from "../server/services/accounting/shared/legacyManualFxGuard";
 
 const databaseDescribe = process.env.CI === "true" && Boolean(process.env.DATABASE_URL) ? describe : describe.skip;
 const unique = `fxp3${process.pid}${Date.now().toString(36)}`;

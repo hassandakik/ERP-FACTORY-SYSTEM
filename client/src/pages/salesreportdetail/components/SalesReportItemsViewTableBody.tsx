@@ -43,11 +43,11 @@ export function SalesReportItemsViewTableBody({
               className="cursor-pointer bg-muted/30 hover-elevate font-medium"
               onClick={() => toggleItem(itemKey)}
             >
-              <TableCell className="py-2 pr-0 w-6">
+              <TableCell className="py-2 pe-0 w-6">
                 {isExpanded ? (
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 ) : (
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
                 )}
               </TableCell>
               <TableCell className="py-2">
@@ -75,41 +75,39 @@ export function SalesReportItemsViewTableBody({
                   )}
                 </div>
               </TableCell>
-              {col("qty") && (
-                <TableCell className="text-right font-mono py-2">{formatNumber(group.totalQty)}</TableCell>
-              )}
+              {col("qty") && <TableCell className="text-end font-mono py-2">{formatNumber(group.totalQty)}</TableCell>}
               {col("costPrice") && (
-                <TableCell className="text-right font-mono py-2 text-muted-foreground">
+                <TableCell className="text-end font-mono py-2 text-muted-foreground">
                   {group.totalQty > 0 ? formatAmount(group.totalCost / group.totalQty) : "—"}
                 </TableCell>
               )}
               {col("pricePerBale") && (
-                <TableCell className="text-right font-mono py-2">
+                <TableCell className="text-end font-mono py-2">
                   {group.totalQty > 0 ? formatAmount(group.totalSales / group.totalQty) : "—"}
                 </TableCell>
               )}
               {col("costProfitBale") && (
-                <TableCell className={`text-right font-mono py-2 ${profitColor(group.costProfit)}`}>
+                <TableCell className={`text-end font-mono py-2 ${profitColor(group.costProfit)}`}>
                   {group.totalQty > 0 ? formatAmount(Math.abs(group.costProfit) / group.totalQty) : "—"}
                 </TableCell>
               )}
               {col("hassanPrice") && (
-                <TableCell className="text-right font-mono py-2 text-muted-foreground">
+                <TableCell className="text-end font-mono py-2 text-muted-foreground">
                   {group.totalQty > 0 ? formatAmount(group.totalConfiguredCost / group.totalQty) : "—"}
                 </TableCell>
               )}
               {col("hassanProfitBale") && (
-                <TableCell className={`text-right font-mono py-2 ${profitColor(group.configuredProfit)}`}>
+                <TableCell className={`text-end font-mono py-2 ${profitColor(group.configuredProfit)}`}>
                   {group.totalQty > 0 ? formatAmount(Math.abs(group.configuredProfit) / group.totalQty) : "—"}
                 </TableCell>
               )}
               {col("hassanProfitTotal") && (
-                <TableCell className={`text-right font-mono py-2 ${profitColor(group.configuredProfit)}`}>
+                <TableCell className={`text-end font-mono py-2 ${profitColor(group.configuredProfit)}`}>
                   {formatAmount(Math.abs(group.configuredProfit))}
                 </TableCell>
               )}
               {col("costProfitTotal") && (
-                <TableCell className={`text-right font-mono py-2 ${profitColor(group.costProfit)}`}>
+                <TableCell className={`text-end font-mono py-2 ${profitColor(group.costProfit)}`}>
                   {formatAmount(Math.abs(group.costProfit))}
                 </TableCell>
               )}
@@ -129,14 +127,14 @@ export function SalesReportItemsViewTableBody({
                       className="cursor-pointer hover-elevate text-sm"
                       onClick={() => toggleLocation(locRowKey)}
                     >
-                      <TableCell className="py-1.5 pr-0 w-6 pl-8">
+                      <TableCell className="py-1.5 pe-0 w-6 ps-8">
                         {isLocExpanded ? (
                           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                         ) : (
-                          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground rtl:-scale-x-100" />
                         )}
                       </TableCell>
-                      <TableCell className="py-1.5 pl-4">
+                      <TableCell className="py-1.5 ps-4">
                         <div className="flex items-center gap-2">
                           {multipleLocations &&
                             (() => {
@@ -168,40 +166,40 @@ export function SalesReportItemsViewTableBody({
                         </div>
                       </TableCell>
                       {col("qty") && (
-                        <TableCell className="text-right font-mono py-1.5">{formatNumber(loc.totalQty)}</TableCell>
+                        <TableCell className="text-end font-mono py-1.5">{formatNumber(loc.totalQty)}</TableCell>
                       )}
                       {col("costPrice") && (
-                        <TableCell className="text-right font-mono py-1.5 text-muted-foreground">
+                        <TableCell className="text-end font-mono py-1.5 text-muted-foreground">
                           {loc.totalQty > 0 ? formatAmount(loc.totalCost / loc.totalQty) : "—"}
                         </TableCell>
                       )}
                       {col("pricePerBale") && (
-                        <TableCell className="text-right font-mono py-1.5">
+                        <TableCell className="text-end font-mono py-1.5">
                           {loc.totalQty > 0 ? formatAmount(loc.totalSales / loc.totalQty) : "—"}
                         </TableCell>
                       )}
                       {col("costProfitBale") && (
-                        <TableCell className={`text-right font-mono py-1.5 ${profitColor(loc.costProfit)}`}>
+                        <TableCell className={`text-end font-mono py-1.5 ${profitColor(loc.costProfit)}`}>
                           {loc.totalQty > 0 ? formatAmount(Math.abs(loc.costProfit) / loc.totalQty) : "—"}
                         </TableCell>
                       )}
                       {col("hassanPrice") && (
-                        <TableCell className="text-right font-mono py-1.5 text-muted-foreground">
+                        <TableCell className="text-end font-mono py-1.5 text-muted-foreground">
                           {loc.totalQty > 0 ? formatAmount(loc.totalConfiguredCost / loc.totalQty) : "—"}
                         </TableCell>
                       )}
                       {col("hassanProfitBale") && (
-                        <TableCell className={`text-right font-mono py-1.5 ${profitColor(loc.configuredProfit)}`}>
+                        <TableCell className={`text-end font-mono py-1.5 ${profitColor(loc.configuredProfit)}`}>
                           {loc.totalQty > 0 ? formatAmount(Math.abs(loc.configuredProfit) / loc.totalQty) : "—"}
                         </TableCell>
                       )}
                       {col("hassanProfitTotal") && (
-                        <TableCell className={`text-right font-mono py-1.5 ${profitColor(loc.configuredProfit)}`}>
+                        <TableCell className={`text-end font-mono py-1.5 ${profitColor(loc.configuredProfit)}`}>
                           {formatAmount(Math.abs(loc.configuredProfit))}
                         </TableCell>
                       )}
                       {col("costProfitTotal") && (
-                        <TableCell className={`text-right font-mono py-1.5 ${profitColor(loc.costProfit)}`}>
+                        <TableCell className={`text-end font-mono py-1.5 ${profitColor(loc.costProfit)}`}>
                           {formatAmount(Math.abs(loc.costProfit))}
                         </TableCell>
                       )}
@@ -215,49 +213,47 @@ export function SalesReportItemsViewTableBody({
                         return (
                           <TableRow key={item.id} data-testid={`row-detail-${item.id}`} className="text-xs bg-muted/10">
                             <TableCell className="py-1 w-6"></TableCell>
-                            <TableCell className="py-1 pl-10 text-muted-foreground">
+                            <TableCell className="py-1 ps-10 text-muted-foreground">
                               <div className="flex items-center gap-2">
                                 <span className="font-mono text-foreground/80">{item.voucherNumber}</span>
                                 <span className="text-muted-foreground/60">{item.voucherDate?.slice(0, 10)}</span>
                               </div>
                             </TableCell>
                             {col("qty") && (
-                              <TableCell className="text-right font-mono py-1">
+                              <TableCell className="text-end font-mono py-1">
                                 {formatNumericValue(item.quantity)}
                               </TableCell>
                             )}
                             {col("costPrice") && (
-                              <TableCell className="text-right font-mono py-1">
-                                {formatAmount(item.costPrice)}
-                              </TableCell>
+                              <TableCell className="text-end font-mono py-1">{formatAmount(item.costPrice)}</TableCell>
                             )}
                             {col("pricePerBale") && (
-                              <TableCell className="text-right font-mono py-1">
+                              <TableCell className="text-end font-mono py-1">
                                 {formatAmount(item.actualSellingPrice)}
                               </TableCell>
                             )}
                             {col("costProfitBale") && (
-                              <TableCell className={`text-right font-mono py-1 ${profitColor(itemCostProfit)}`}>
+                              <TableCell className={`text-end font-mono py-1 ${profitColor(itemCostProfit)}`}>
                                 {qty > 0 ? formatAmount(Math.abs(itemCostProfit) / qty) : "—"}
                               </TableCell>
                             )}
                             {col("hassanPrice") && (
-                              <TableCell className="text-right font-mono py-1">
+                              <TableCell className="text-end font-mono py-1">
                                 {formatAmount(item.configuredSellingPrice)}
                               </TableCell>
                             )}
                             {col("hassanProfitBale") && (
-                              <TableCell className={`text-right font-mono py-1 ${profitColor(item.configuredProfit)}`}>
+                              <TableCell className={`text-end font-mono py-1 ${profitColor(item.configuredProfit)}`}>
                                 {qty > 0 ? formatAmount(Math.abs(item.configuredProfit) / qty) : "—"}
                               </TableCell>
                             )}
                             {col("hassanProfitTotal") && (
-                              <TableCell className={`text-right font-mono py-1 ${profitColor(item.configuredProfit)}`}>
+                              <TableCell className={`text-end font-mono py-1 ${profitColor(item.configuredProfit)}`}>
                                 {formatAmount(Math.abs(item.configuredProfit))}
                               </TableCell>
                             )}
                             {col("costProfitTotal") && (
-                              <TableCell className={`text-right font-mono py-1 ${profitColor(itemCostProfit)}`}>
+                              <TableCell className={`text-end font-mono py-1 ${profitColor(itemCostProfit)}`}>
                                 {formatAmount(Math.abs(itemCostProfit))}
                               </TableCell>
                             )}

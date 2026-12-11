@@ -1,4 +1,5 @@
 // Extracted from ./LedgerView.tsx to keep that module under the source-size cap.
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -13,6 +14,8 @@ import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { AuthMe } from "@shared/apiTypes";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
 import { printDocument } from "@/lib/printDocument";
+import { formatNumber } from "@/lib/format/numbers";
+import { API } from "@/lib/api/endpoints";
 
 export function useLedgerViewState({
   ledger,
@@ -43,8 +46,8 @@ export function useLedgerViewState({
   const [draftNote, setDraftNote] = useState(contract.statementNote ?? "");
   const noteChanged = draftNote !== (contract.statementNote ?? "");
 
-  const { data: me } = useQuery<AuthMe>({ queryKey: ["/api/auth/me"], staleTime: 30 * 60 * 1000 });
-  const isAdmin = me?.role === "Admin" || me?.role === "Developer";
+  const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path], staleTime: 30 * 60 * 1000 });
+  const isAdmin = hasRolePermission(me?.role, "system.admin");
 
   const saveNote = useMutation({
     mutationFn: () =>
@@ -106,10 +109,7 @@ export function useLedgerViewState({
     const sym = contract.currency === "EUR" ? "€" : contract.currency === "CFA" ? "FC " : "$";
     const fmtPdf = (v: number) =>
       sym +
-      v.toLocaleString("en-US", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: contract.currency === "CFA" ? 0 : 2,
-      });
+      formatNumber(v, { minimumFractionDigits: 0, maximumFractionDigits: contract.currency === "CFA" ? 0 : 2 });
 
     const rows = ledger
       .map((r) => {
@@ -137,10 +137,7 @@ export function useLedgerViewState({
     const sym2 = contract.currency === "EUR" ? "€" : contract.currency === "CFA" ? "FC " : "$";
     const fmtPdf2 = (v: number) =>
       sym2 +
-      v.toLocaleString("en-US", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: contract.currency === "CFA" ? 0 : 2,
-      });
+      formatNumber(v, { minimumFractionDigits: 0, maximumFractionDigits: contract.currency === "CFA" ? 0 : 2 });
     const buildPayRows = (rows: Payment[]) =>
       rows
         .map(
@@ -221,7 +218,7 @@ export function useLedgerViewState({
     }
     ${
       guaranteePayments.length > 0
-        ? `<h2 style="color:#6b21a8">Guarantee / Deposit Activity</h2>
+        ? `<h2 style="color:#2155a8">Guarantee / Deposit Activity</h2>
     <p style="font-size:10px;color:#888;margin:-2px 0 8px 0">These entries reflect guarantee or deposit movements and do not affect rent balance.</p>
     <table><thead><tr><th>Date</th><th>For</th><th class="num">Amount</th><th>Notes</th></tr></thead>
     <tbody>${guarRows}</tbody></table>`

@@ -51,7 +51,7 @@ export function PaletteItem({ page, onSelect }: { page: PageEntry; onSelect: (pa
       onSelect={() => onSelect(page.path)}
       data-testid={`command-item-${page.path.replace(/\//g, "-").replace(/^-/, "") || "home"}`}
     >
-      <Icon className="mr-2 h-4 w-4 text-muted-foreground" />
+      <Icon className="me-2 h-4 w-4 text-muted-foreground" />
       <div className="flex flex-col">
         <span>{page.label}</span>
         {page.description && <span className="text-xs text-muted-foreground">{page.description}</span>}

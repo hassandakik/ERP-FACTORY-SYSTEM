@@ -6,12 +6,14 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Loader2, Plus, Trash2, TrendingUp } from "lucide-react";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import { canEditExchangeRates } from "@/lib/exchangeRateEditors";
 import { confirmAction } from "@/components/ConfirmHost";
+import { API } from "@/lib/api/endpoints";
 
 /** A saved or removed rate can post or replace wallet revaluation journals. */
 function invalidateFxRateDependents() {
@@ -26,10 +28,10 @@ function invalidateFxRateDependents() {
         typeof path === "string" &&
         (path.startsWith("/api/accounts") ||
           path.startsWith("/api/factory/accounts") ||
-          path.startsWith("/api/vouchers") ||
+          path.startsWith(API.vouchers.root.path) ||
           path.startsWith("/api/factory/vouchers") ||
-          path.startsWith("/api/daybook") ||
-          path.startsWith("/api/factory/daybook"))
+          path.startsWith(API.daybook.root.path) ||
+          path.startsWith(API.factory.daybook.path))
       );
     },
   });
@@ -186,21 +188,20 @@ export function FxRatesCard() {
               className="w-36"
               data-testid="input-fxrate-currency"
             />
-            <Input
+            <NumericInput
               placeholder="Rate to USD (e.g. 1.18)"
               value={newRate}
               onChange={(e) => setNewRate(e.target.value)}
               className="w-48"
-              type="number"
               step="0.0001"
               min="0"
               data-testid="input-fxrate-rate"
             />
             <Button onClick={handleAdd} disabled={saveMutation.isPending} data-testid="button-add-fxrate">
               {saveMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                <Loader2 className="h-4 w-4 animate-spin me-2" />
               ) : (
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 me-2" />
               )}
               Add / Update Rate
             </Button>
@@ -215,7 +216,7 @@ export function FxRatesCard() {
               disabled={saveFetchedMutation.isPending}
               data-testid="button-save-fetched-fxrate"
             >
-              {saveFetchedMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {saveFetchedMutation.isPending && <Loader2 className="h-4 w-4 animate-spin me-2" />}
               Save today's market rate
             </Button>
           </div>

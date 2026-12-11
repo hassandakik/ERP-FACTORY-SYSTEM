@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { MessageSquare, Plus, Trash2, Users, CheckCircle, XCircle } from "lucide-react";
 import { useWhatsAppExportSectionState } from "./useWhatsAppExportSectionState";
+import { confirmDestructive } from "@/components/ConfirmHost";
 
 export function WhatsAppExportSectionContent({
   addFromChat,
@@ -56,7 +57,7 @@ export function WhatsAppExportSectionContent({
           disabled={!settings?.hasCredentials || loadingChats}
           data-testid="button-wa-fetch-groups"
         >
-          <Users className="h-4 w-4 mr-2" />
+          <Users className="h-4 w-4 me-2" />
           {loadingChats ? "Loading…" : "Pick from WhatsApp Groups"}
         </Button>
       </div>
@@ -92,7 +93,7 @@ export function WhatsAppExportSectionContent({
                       disabled={addFromChat.isPending}
                       data-testid={`button-add-group-${g.id}`}
                     >
-                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      <Plus className="h-3.5 w-3.5 me-1" />
                       Add
                     </Button>
                   )}
@@ -130,7 +131,7 @@ export function WhatsAppExportSectionContent({
             disabled={!newChatId.trim() || addRecipient.isPending}
             data-testid="button-wa-add-recipient"
           >
-            <Plus className="h-4 w-4 mr-1" />
+            <Plus className="h-4 w-4 me-1" />
             Add
           </Button>
         </div>
@@ -155,7 +156,7 @@ export function WhatsAppExportSectionContent({
                 {r.isGroup ? (
                   <Users className="h-4 w-4 shrink-0 text-blue-500" />
                 ) : (
-                  <MessageSquare className="h-4 w-4 shrink-0 text-green-500" />
+                  <MessageSquare className="h-4 w-4 shrink-0 text-success-soft-foreground" />
                 )}
                 <div className="min-w-0">
                   <p className="text-sm font-medium truncate">{r.name}</p>
@@ -169,7 +170,7 @@ export function WhatsAppExportSectionContent({
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {r.active ? (
-                  <CheckCircle className="h-4 w-4 text-green-500" />
+                  <CheckCircle className="h-4 w-4 text-success-soft-foreground" />
                 ) : (
                   <XCircle className="h-4 w-4 text-muted-foreground" />
                 )}
@@ -179,9 +180,12 @@ export function WhatsAppExportSectionContent({
                   data-testid={`switch-wa-recipient-${r.id}`}
                 />
                 <Button
+                  aria-label="Delete"
                   size="icon"
                   variant="ghost"
-                  onClick={() => deleteRecipient.mutate(r.id)}
+                  onClick={async () => {
+                    if (await confirmDestructive("Delete")) deleteRecipient.mutate(r.id);
+                  }}
                   disabled={deleteRecipient.isPending}
                   data-testid={`button-delete-wa-recipient-${r.id}`}
                 >

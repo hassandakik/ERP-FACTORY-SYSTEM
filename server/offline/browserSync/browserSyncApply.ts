@@ -31,7 +31,7 @@ import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
 export { PC_ENVELOPE_KINDS };
 import { PHASE9_HANDLERS } from "../../edge/eventStreamOperatorApply";
 import { BrowserOperationRefusal, type BrowserActor } from "./browserOperationKinds";
-import { inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
+import { checkPosCashReplayAccess, inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
 import { UUID, prepareBrowserOperation } from "./browserSyncApplyPrepare";
 import {
   BrowserSyncRefusal,
@@ -151,6 +151,20 @@ export async function applyBrowserOperation(
       await lockDevice(client, actor, deviceId);
       const prior = await priorReceipt(client, actor, deviceId, prepared);
       if (prior) return { status: "applied" as const, receipt: prior };
+
+      // An exact, device-bound receipt can be recovered after midnight. A
+      // new posting still has to match the server-validated business date.
+      if (options.posCashBusinessDate !== undefined) {
+        if (request.input.voucherDate !== options.posCashBusinessDate) {
+          throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 422);
+        }
+        await checkPosCashReplayAccess(
+          client,
+          actor,
+          prepared.event.payload.locationId,
+          prepared.event.payload.paymentAccountId
+        );
+      }
 
       const override = typeof request.override === "string" && request.override ? request.override : null;
       const pcRoute = options.allowEnvelope === true;

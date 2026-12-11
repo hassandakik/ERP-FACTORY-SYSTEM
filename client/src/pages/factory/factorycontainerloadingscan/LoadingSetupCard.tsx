@@ -182,7 +182,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
             }
             data-testid="button-start-loading"
           >
-            <Play className="mr-2 h-4 w-4" />
+            <Play className="me-2 h-4 w-4" />
             {model.createOrderMutation.isPending ? model.tr("creating") : model.tr("startLoading")}
           </Button>
         )}

@@ -45,11 +45,11 @@ for (const token of [
   'aria-autocomplete="list"',
   'aria-controls={m.resultsId}',
   'role="listbox"',
-  'aria-label="Matching stock items"',
+  'aria-label={t("pos.posMobileProductPicker.matchingStockItems")}',
   "max-h-[min(22rem,48dvh)]",
   "slice(0, 60)",
-  "Decrease quantity for",
-  "Increase quantity for",
+  "pos.posMobileCartLines.decreaseQuantityFor",
+  "pos.posMobileCartLines.increaseQuantityFor",
   'data-testid="button-mobile-checkout"',
 ]) {
   if (!mobile.includes(token)) failures.push(`Mobile POS workflow contract missing: ${token}`);
@@ -58,7 +58,7 @@ for (const token of [
 for (const token of [
   'data-pos-transfer-orders="true"',
   'role="search"',
-  'aria-label="Transfer order filters"',
+  'aria-label={t("pos.posTransferOrders.transferOrderFilters")}',
   "sm:grid-cols-2",
   "min-h-11 w-full",
   "grid grid-cols-2 gap-2",
@@ -77,10 +77,12 @@ for (const [name, contents] of [
   }
 }
 
-if (!mobile.includes("onClick={handleSaveSale}")) failures.push("Mobile checkout no longer calls the existing save handler");
+// The checkout button reads the sale action from usePosSaleCheckout (onSave = save,
+// pending = saveMutation.isPending, hasValidItems = cart.hasValidItems).
+if (!mobile.includes("onClick={save.onSave}")) failures.push("Mobile checkout no longer calls the existing save handler");
 if (
-  !mobile.includes("saveMutation?.isPending") ||
-  !mobile.includes("!hasValidItems") ||
+  !mobile.includes("save.pending") ||
+  !mobile.includes("!save.hasValidItems") ||
   !mobile.includes("disabled={")
 ) {
   failures.push("Mobile checkout lost the existing pending/valid-items safeguard");

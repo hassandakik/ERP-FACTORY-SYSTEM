@@ -102,7 +102,7 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast })
 
 describe("Wave H populated factory surfaces", () => {
   it("renders populated V5 allocation rows and exercises filters", async () => {
-    const { default: FactoryStockAllocationV5 } = await import("@/pages/factory/FactoryStockAllocationV5");
+    const { default: FactoryStockAllocationV5 } = await import("@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5");
     const data = {
       rows: [
         {
@@ -197,7 +197,7 @@ describe("Wave H populated factory surfaces", () => {
   });
 
   it("renders populated OTW tracking metrics and filters a container list", async () => {
-    const { default: FactoryOtwTrackingTab } = await import("@/pages/factory/FactoryOtwTrackingTab");
+    const { default: FactoryOtwTrackingTab } = await import("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab");
     const containers = [
       {
         id: 11,
@@ -259,7 +259,7 @@ describe("Wave H populated factory surfaces", () => {
   });
 
   it("renders a populated factory invoice with lines, charges, totals and dispatch metadata", async () => {
-    const { default: FactoryInvoiceDetail } = await import("@/pages/factory/FactoryInvoiceDetail");
+    const { default: FactoryInvoiceDetail } = await import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail");
     const order = {
       id: 77,
       companyId: 1,

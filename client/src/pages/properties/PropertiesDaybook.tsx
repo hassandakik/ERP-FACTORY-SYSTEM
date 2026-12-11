@@ -1,4 +1,4 @@
-import Daybook from "@/pages/Daybook";
+import Daybook from "@/pages/daybook/Daybook";
 import type { DaybookUser } from "@/pages/daybook/types";
 
 // The signed-in user must reach the Daybook: without it the voucher dialog
