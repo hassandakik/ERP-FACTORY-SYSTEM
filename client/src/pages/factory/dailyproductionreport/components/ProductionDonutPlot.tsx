@@ -16,7 +16,7 @@ function point(angle: number, depth = 0) {
 }
 
 // Split a full circle (or any arc over 180 degrees) into valid SVG arcs.
-function arc(start: number, end: number, depth = 0) {
+function arc(start: number, end: number, depth = 0): string {
   const distance = end - start;
   if (Math.abs(distance) <= 180) {
     return `A ${RX} ${RY} 0 0 ${distance >= 0 ? 1 : 0} ${point(end, depth)}`;

@@ -28,7 +28,7 @@ export function useGcLshiMovement(companyId: number | undefined, enabled: boolea
   return { visible, result, isPending, refetch: () => visible && refetchMovement() };
 }
 
-export function GcLshiMovementRow({ result, isPending, fromDate }: { result?: GcLshiMovement; isPending: boolean; fromDate?: string }) {
+export function GcLshiMovementRow({ result, isPending, fromDate }: { result?: GcLshiMovement | null; isPending: boolean; fromDate?: string }) {
   const included = result?.netPayableUsd != null && Number.isFinite(result.netPayableUsd);
   const start = fromDate && fromDate > GC_LSHI_MOVEMENT_START ? fromDate : GC_LSHI_MOVEMENT_START;
 
