@@ -300,6 +300,14 @@
     {
       "id": "0075_excel_linked_offload_local_charges",
       "checksum": "0130880e7730261deef1d4b8be8849b4e5c590b7dcc851670e7b56812a7e8bc2"
+    },
+    {
+      "id": "0076_erp_management_period_lock",
+      "checksum": "822ab7030a16724ce8403ed8fc25fd6271e27948d84350c3a9c808cd0ac54a37"
+    },
+    {
+      "id": "0077_management_source_corrections",
+      "checksum": "7fe9b08b1cee07a1b05ec5df11446b937e7b5ff40542afb64713f7e8ad30b488"
     }
   ]
 }
