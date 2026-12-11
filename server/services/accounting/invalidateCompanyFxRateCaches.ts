@@ -19,11 +19,7 @@ import { _icCache } from "../../routes/import-cycle/_helpers";
 export function invalidateCompanyFxRateCaches(companyId: number): number {
   if (!Number.isSafeInteger(companyId) || companyId <= 0) return 0;
 
-  const financialPrefixes = [
-    `net-profit:${companyId}:`,
-    `ratios:${companyId}:`,
-    `expense-breakdown:${companyId}:`,
-  ];
+  const financialPrefixes = [`net-profit:${companyId}:`, `ratios:${companyId}:`, `expense-breakdown:${companyId}:`];
   const invalidatedShared = _invalidateCachedWhere((key) => {
     if (financialPrefixes.some((prefix) => key.startsWith(prefix))) return true;
     if (!key.startsWith("group-net-position:")) return false;
@@ -53,6 +49,17 @@ export function startCompanyFxRateCacheRelay(
     handlers: { "company-fx-rate": (companyId) => void invalidateCompanyFxRateCaches(companyId) },
   });
   return relay;
+}
+
+/**
+ * Releases the relay's dedicated LISTEN client. Shutdown must call this before
+ * pool.end(): pg's Pool.end() waits for every checked-out client, and the relay
+ * holds one for as long as it listens, so without it shutdown never completes.
+ */
+export async function stopCompanyFxRateCacheRelay(): Promise<void> {
+  const active = relay;
+  relay = null;
+  await active?.stop();
 }
 
 /** Clears this instance's caches and asks every other instance to clear theirs. */

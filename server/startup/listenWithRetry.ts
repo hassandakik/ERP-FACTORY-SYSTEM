@@ -10,7 +10,9 @@ import type { Server } from "node:http";
 import { pool } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
+import { stopCompanyFxRateCacheRelay } from "../services/accounting/invalidateCompanyFxRateCaches";
 import { flushRemoteSupportCommandAudits } from "../services/remoteSupportCommandAuditQueue";
+import { closeWS } from "../wsServer";
 import { stopStockTransferOrderWaWorkers } from "./stockTransferOrderWaWorkers";
 import { log } from "../vite";
 import { pcLocalReadOnly } from "../offline/pcLocal/localReadOnlyGuard";
@@ -62,6 +64,18 @@ async function closeBackgroundWorkAndPool(): Promise<void> {
     await flushRemoteSupportCommandAudits();
   } catch (e: unknown) {
     logger.warn("[Shutdown] remote support audit flush error:", { error: getErrorMessage(e) });
+  }
+  // Both LISTEN relays hold a dedicated pool client, and pool.end() waits for
+  // every checked-out client, so they must be stopped first or shutdown hangs.
+  try {
+    await stopCompanyFxRateCacheRelay();
+  } catch (e: unknown) {
+    logger.warn("[Shutdown] FX rate cache relay stop error:", { error: getErrorMessage(e) });
+  }
+  try {
+    await closeWS();
+  } catch (e: unknown) {
+    logger.warn("[Shutdown] WebSocket server and realtime relay stop error:", { error: getErrorMessage(e) });
   }
   try {
     await pool.end();
