@@ -42,20 +42,20 @@ export function CategoryPieChart({
   return (
     <ResponsiveChartPanel data-testid="card-category-pie" aria-label="Production weight by category">
       <div className="production-premium-chart-title"><Sun className="h-4 w-4" aria-hidden="true" />Production by Season</div>
-      <div className="grid min-w-0 grid-cols-1 items-center gap-4 lg:grid-cols-[minmax(0,1fr)_13rem]">
+      <div className="production-premium-chart-content grid min-w-0 items-center">
         <ResponsiveLegendList aria-label="Category chart legend">
           {slices.map((slice) => {
             const percentage = ((slice.value / total) * 100).toFixed(1);
             return (
               <li key={slice.name} className="flex min-w-0 items-start gap-2 rounded-lg bg-muted/30 p-2">
                 <span
-                  className="mt-1 h-2.5 w-2.5 shrink-0 rounded-xs"
+                  className="h-2 w-2 shrink-0 rounded-xs"
                   style={{ background: slice.color }}
                   aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block wrap-break-word text-xs font-medium text-foreground">{slice.name}</span>
-                  <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground tabular-nums">
+                  <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground tabular-nums">
                     <span className="font-semibold text-foreground">{percentage}%</span>
                     <span>{Math.round(slice.value).toLocaleString()} kg</span>
                   </span>
@@ -65,16 +65,16 @@ export function CategoryPieChart({
           })}
         </ResponsiveLegendList>
 
-        <ResponsiveChartViewport label="Production category pie chart" className="mx-auto w-full max-w-52">
-          <div className="production-donut-area h-52 w-full min-w-0">
+        <ResponsiveChartViewport label="Production category pie chart" className="mx-auto w-full max-w-36">
+          <div className="production-donut-area h-32 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={1}>
               <PieChart>
                 <Pie
                   data={slices}
                   cx="50%"
                   cy="50%"
-                  innerRadius={48}
-                  outerRadius={82}
+                  innerRadius="61%"
+                  outerRadius="96%"
                   paddingAngle={2}
                   dataKey="value"
                   strokeWidth={0}
