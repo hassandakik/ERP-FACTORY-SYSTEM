@@ -31,16 +31,14 @@ export function ProductionGradeCumulativeValue({ data }: { data: ReportData }) {
         <TooltipTrigger asChild>
           <button
             type="button"
-            className="flex w-full min-w-0 flex-col items-center gap-1 rounded-lg border border-border bg-muted/30 px-2 py-2 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mx-auto flex max-w-full min-w-0 items-center justify-center gap-1 rounded-sm px-1 py-0.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={formula + ". " + breakdown}
             data-testid="production-grade-cumulative-value"
           >
-            <span className="flex items-center justify-center gap-1 text-[11px] font-semibold text-muted-foreground">
-              Calculated Value <Info className="h-3 w-3 shrink-0" aria-hidden="true" />
-            </span>
-            <span className={`text-lg font-extrabold tabular-nums break-all ${tone}`} data-testid="text-grade-cumulative-value">
+            <span className={`text-sm font-bold tabular-nums wrap-break-word ${tone}`} data-testid="text-grade-cumulative-value">
               {valid ? fmtMoney(difference) : "—"}
             </span>
+            <Info className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
         </TooltipTrigger>
         <TooltipPortal>
