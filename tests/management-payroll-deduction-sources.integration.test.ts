@@ -10,11 +10,8 @@ import { ledger } from "./helpers/dispatchFlowFixture";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { correctClosedPayrollTx } from "../server/services/payroll/closedPayrollCorrection";
 import { reassignAdvanceDeductionTx } from "../server/services/payroll/closedAdvanceDeductionCorrection";
-import {
-  readDeductionReviewQueue,
-  resolveDeductionReviewTx,
-  runAdvanceDeductionsTx,
-} from "../server/services/payroll/advanceDeductionSources";
+import { runAdvanceDeductionsTx } from "../server/services/payroll/advanceDeductionSources";
+import { readDeductionReviewQueue, resolveDeductionReviewTx } from "../server/services/payroll/advanceDeductionReview";
 import { readErpWorkerAdvanceBalance } from "../server/services/accounting/balances/readErpWorkerAdvanceBalance";
 import { loadSalaryAdvanceNetPositionAdjustments } from "../server/helpers/salaryAdvanceNetPosition";
 import { postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";

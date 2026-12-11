@@ -162,7 +162,7 @@ type ClosedSaleLeg = {
   payment: PosLineTarget;
   isCreditSale: boolean;
   suffix: string;
-  label: string;
+  narrationPrefix: string;
 };
 function salesItemRows(voucherId: number, rows: PostingLine[]) {
   return rows.map((l) => ({
@@ -181,10 +181,10 @@ function salesItemRows(voucherId: number, rows: PostingLine[]) {
 }
 async function postClosedSaleLeg(tx: DbTransaction, ctx: ClosedSaleLegContext, leg: ClosedSaleLeg) {
   const { original, date, revision } = ctx;
-  const { rows, payment, isCreditSale, suffix, label } = leg;
+  const { rows, payment, isCreditSale, suffix, narrationPrefix } = leg;
   const total = rows.reduce((s, l) => s.plus(l.totalSales), toMoney(0));
   if (total.isZero()) throw new ClosedPosPriceError("Empty correction financial leg");
-  const narration = label + " of " + original.voucherNumber;
+  const narration = narrationPrefix + " of " + original.voucherNumber;
   const posted = await postErpVoucherTx(tx, {
     companyId: original.companyId,
     voucherType: "Sales",
@@ -241,7 +241,7 @@ export async function postClosedSaleLegs(
         payment: p.oldPayment,
         isCreditSale: p.oldCredit,
         suffix: "",
-        label: "Closed-period POS difference",
+        narrationPrefix: "Closed-period POS difference",
       }),
     ];
   }
@@ -252,14 +252,14 @@ export async function postClosedSaleLegs(
     payment: p.oldPayment,
     isCreditSale: p.oldCredit,
     suffix: ":reverse",
-    label: "Closed-period POS reversal",
+    narrationPrefix: "Closed-period POS reversal",
   });
   const replacement = await postClosedSaleLeg(tx, p, {
     rows: fullRows(next, 1),
     payment: p.newPayment,
     isCreditSale: p.newCredit,
     suffix: ":replace",
-    label: "Closed-period POS replacement",
+    narrationPrefix: "Closed-period POS replacement",
   });
   return [reverse, replacement];
 }

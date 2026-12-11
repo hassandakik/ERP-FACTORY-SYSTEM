@@ -12,7 +12,7 @@ import type Decimal from "decimal.js";
 import { db, type DbTransaction } from "../../db";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { sourceRefuse } from "../../services/accounting/managementSourceRevisions";
-import { readDeductionReviewQueue } from "../../services/payroll/advanceDeductionSources";
+import { readDeductionReviewQueue } from "../../services/payroll/advanceDeductionReview";
 import { salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
 
 /** An advance is paid off only when nothing is left at cents. */

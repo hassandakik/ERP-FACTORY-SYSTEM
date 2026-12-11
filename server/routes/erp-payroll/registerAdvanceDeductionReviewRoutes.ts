@@ -6,7 +6,7 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { HttpError } from "../../lib/httpError";
 import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
-import { readDeductionReviewQueue, resolveDeductionReviewTx } from "../../services/payroll/advanceDeductionSources";
+import { readDeductionReviewQueue, resolveDeductionReviewTx } from "../../services/payroll/advanceDeductionReview";
 import { reassignAdvanceDeductionTx } from "../../services/payroll/closedAdvanceDeductionCorrection";
 import { reassignAdvanceDeductionInput, resolveAdvanceDeductionReviewInput } from "./payrollWriteSchemas";
 
