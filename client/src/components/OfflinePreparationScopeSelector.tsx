@@ -12,6 +12,7 @@ import { readPreparedInventorySelection } from "@/lib/offline/prepareSelectedInv
 import { readPreparedDaybookSelection } from "@/lib/offline/prepareSelectedDaybookPages";
 import { readPreparedStockItemSelection } from "@/lib/offline/prepareSelectedStockItemPages";
 import { readPreparedSalesDetailSelection } from "@/lib/offline/prepareSelectedSalesDetailPages";
+import { readPreparedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
 
 const initial = (): DaybookPreparationSelection => ({
   enabled: false,
@@ -27,11 +28,13 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
   const [inventory, setInventory] = useState({ enabled: true, locationId: "", pageSize: 100 as 100 | 250 });
   const [stockItems, setStockItems] = useState({ enabled: false, search: "", active: "all" as "all" | "true" | "false", pageSize: 100 as 100 | 250 });
   const [salesDetail, setSalesDetail] = useState({ enabled: false, startDate: getAppDate(), endDate: getAppDate(), locationIds: "", stockGroupIds: "", search: "", pageSize: 100 as 25 | 50 | 100 });
+  const [singleCapture, setSingleCapture] = useState({ containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: "" });
   const [saved, setSaved] = useState(false);
   const [inventoryReady, setInventoryReady] = useState<string | null>(null);
   const [daybookReady, setDaybookReady] = useState<string | null>(null);
   const [stockItemsReady, setStockItemsReady] = useState<string | null>(null);
   const [salesDetailReady, setSalesDetailReady] = useState<string | null>(null);
+  const [singleCaptureReady, setSingleCaptureReady] = useState<string[]>([]);
 
   useEffect(() => {
     const actor = getVerifiedOfflineReadScope();
@@ -45,11 +48,13 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
       });
       setStockItems(existing.stockItems);
       setSalesDetail({ ...existing.salesDetail, locationIds: existing.salesDetail.locationIds.join(","), stockGroupIds: existing.salesDetail.stockGroupIds.join(",") });
+      setSingleCapture({ ...existing.singleCapture, priceListLocationId: existing.singleCapture.priceListLocationId === null ? "" : String(existing.singleCapture.priceListLocationId) });
     }
     if (actor) void readPreparedInventorySelection(actor).then((value) => setInventoryReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedDaybookSelection(actor).then((value) => setDaybookReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedStockItemSelection(actor).then((value) => setStockItemsReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedSalesDetailSelection(actor).then((value) => setSalesDetailReady(value ? `${value.pages} page pairs ready` : null));
+    if (actor) void readPreparedSingleCaptures(actor).then(setSingleCaptureReady);
   }, []);
 
   const persist = () => {
@@ -71,7 +76,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         ...salesDetail,
         locationIds: parseIds(salesDetail.locationIds),
         stockGroupIds: parseIds(salesDetail.stockGroupIds),
-      });
+      }, { ...singleCapture, priceListLocationId: singleCapture.priceListLocationId ? Number(singleCapture.priceListLocationId) : null });
       setSaved(true);
     } catch {
       setSaved(false);
@@ -173,6 +178,25 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         </div>
       )}
       {salesDetail.enabled && <p className="text-xs text-muted-foreground">{salesDetailReady ?? "Sales Detail scope not prepared yet."}</p>}
+      <fieldset className="space-y-2 rounded border p-2">
+        <legend className="px-1 text-xs font-medium">Complete authorized directories</legend>
+        {([[
+          "containers", "Containers"
+        ], ["accounts", "Accounts"], ["parties", "Parties"], ["posCustomers", "POS Customers"]] as const).map(([key, label]) => (
+          <label className="flex items-center gap-2 text-sm" key={key}>
+            <input type="checkbox" checked={singleCapture[key]} disabled={disabled}
+              onChange={(event) => { setSaved(false); setSingleCapture((value) => ({ ...value, [key]: event.target.checked })); }} />
+            Save {label}
+            {singleCaptureReady.includes(key) ? <span className="text-xs text-muted-foreground">ready</span> : null}
+          </label>
+        ))}
+        <label className="block text-xs font-medium max-w-xs">
+          Price List location ID (blank means do not prepare)
+          <Input inputMode="numeric" value={singleCapture.priceListLocationId} disabled={disabled}
+            onChange={(event) => { setSaved(false); setSingleCapture((value) => ({ ...value, priceListLocationId: event.target.value })); }} />
+        </label>
+        {singleCaptureReady.includes("priceList") ? <p className="text-xs text-muted-foreground">Price List ready</p> : null}
+      </fieldset>
       {inventory.enabled && (
         <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>
       )}

@@ -161,6 +161,7 @@ let prepareGeneration = 0;
 let daybookPrepareRequests = 0;
 let stockItemsPrepareRequests = 0;
 let salesDetailPrepareRequests = 0;
+let singleCapturePrepareRequests = 0;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
   if (url.pathname === "/seed.mjs") {
@@ -184,7 +185,7 @@ const server = createServer(async (request, response) => {
       if (url.pathname === "/api/company-settings") prepareGeneration++;
       await new Promise((resolveDelay) => setTimeout(resolveDelay, prepareGeneration >= 2 ? 2000 : 75));
     }
-    const scope = { "Content-Type": "application/json", "X-ERP-Offline-Core-Scope": "7:synthetic-user" };
+    const scope = { "Content-Type": "application/json", "X-ERP-Offline-Core-Scope": "7:synthetic-user", "X-ERP-Offline-Read-Scope": "7:synthetic-user" };
     if (url.pathname === "/api/daybook" && url.searchParams.get("profile") === "offline-pages") {
       daybookPrepareRequests++;
       const revision = "a".repeat(64);
@@ -252,6 +253,18 @@ const server = createServer(async (request, response) => {
         stockInPages: [page(1, "in"), page(2, "in")], stockOutPages: [page(1, "out"), page(2, "out")],
       }));
     }
+    const singleCaptureFixture =
+      url.pathname === "/api/containers/active" ? [{ id: 701, containerNumber: "PREPARED-CONTAINER", status: "IN_TRANSIT", importDate: "2026-12-01", eta: "2026-12-20", itemName: "Prepared goods", supplierName: "SECRET-SUPPLIER", totalValue: 999 }] :
+      url.pathname === "/api/ledger-accounts" ? [{ id: 702, code: "PREP", name: "Prepared ledger", active: true, openingBalance: "999" }] :
+      url.pathname === "/api/suppliers" ? [{ id: 703, code: "SUP", legalName: "Prepared supplier", active: true, phone: "SECRET-PHONE" }] :
+      url.pathname === "/api/customers" ? [{ id: 704, code: "CUS", legalName: "Prepared customer", active: true, email: "SECRET-EMAIL" }] :
+      url.pathname === "/api/pos/customers" ? [{ id: 705, legalName: "Prepared POS customer", balance: 25, balanceSide: "Dr", phone: "SECRET-PHONE" }] :
+      url.pathname === "/api/pos/price-list" ? [{ stockItemId: 706, code: "PRICE", name: "Prepared price", stockGroupName: "Prepared group", sellingPrice: "12.50", quantity: "4", costPrice: "SECRET-COST" }] : null;
+    if (singleCaptureFixture) {
+      singleCapturePrepareRequests++;
+      response.writeHead(200, { ...scope, "Content-Type": "application/json" });
+      return response.end(JSON.stringify(singleCaptureFixture));
+    }
     const objects = new Set(["/api/company-settings", "/api/my-erp-pages"]);
     const paged = url.pathname === "/api/inventory"
       ? { data: [{ inventoryId: 71, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.5" }], total: 1, page: 1, pageSize: 1, totalPages: 1 }
@@ -317,6 +330,19 @@ try {
       return checkbox instanceof HTMLInputElement && checkbox.checked;
     });
     await page.evaluate(() => {
+      for (const name of ["Containers", "Accounts", "Parties", "POS Customers"]) {
+        const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes(`Save ${name}`));
+        const checkbox = label?.querySelector('input[type="checkbox"]');
+        if (!(checkbox instanceof HTMLInputElement)) throw new Error(`OFFLINE_SINGLE_CAPTURE_CHECKBOX_MISSING:${name}`);
+        if (!checkbox.checked) checkbox.click();
+      }
+      const price = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Price List location ID"))?.querySelector("input");
+      if (!(price instanceof HTMLInputElement)) throw new Error("OFFLINE_PRICE_LIST_LOCATION_MISSING");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(price, "61");
+      price.dispatchEvent(new Event("input", { bubbles: true }));
+      price.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await page.evaluate(() => {
       const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save complete Sales Detail pages"));
       const checkbox = label?.querySelector('input[type="checkbox"]');
       if (!(checkbox instanceof HTMLInputElement)) throw new Error("OFFLINE_SALES_DETAIL_SCOPE_CHECKBOX_MISSING");
@@ -352,8 +378,8 @@ try {
       const key = localStorage.key(index); return key?.startsWith("erp:offline-preparation-selections:") ? localStorage.getItem(key) : null;
     }).find(Boolean));
     assert.deepEqual(
-      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled],
-      [true, false, true],
+      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled, JSON.parse(selectedPreparation || "null")?.singleCapture?.priceListLocationId],
+      [true, false, true, 61],
       `OFFLINE_PAGE_SELECTION_NOT_SAVED:${selectedPreparation}`
     );
     await page.type('#offline-vault-passphrase', passphrase);
@@ -364,9 +390,11 @@ try {
     const stockDeadline = Date.now() + 15000;
     while (stockItemsPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     while (salesDetailPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    while (singleCapturePrepareRequests < 6 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(daybookPrepareRequests, 1, "OFFLINE_DAYBOOK_PREP_REQUEST_MISSING");
     assert.equal(stockItemsPrepareRequests, 1, `OFFLINE_STOCK_ITEMS_PREP_REQUEST_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1200))}`);
     assert.equal(salesDetailPrepareRequests, 1, "OFFLINE_SALES_DETAIL_PREP_REQUEST_MISSING");
+    assert.ok(singleCapturePrepareRequests >= 6, `OFFLINE_SINGLE_CAPTURE_PREP_REQUESTS_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1800))}`);
     const firstLedgerText = await page.$eval('[aria-label="Prepared offline scopes"]', (element) => element.textContent);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
@@ -402,7 +430,7 @@ try {
   const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
   assert.deepEqual(seeded, {
     tickets: 1,
-    snapshots: verifyPrepareUi ? 44 : 29,
+    snapshots: verifyPrepareUi ? 45 : 29,
     mismatchedScopeRejected: true,
     staleBasisRejected: true,
     salesDetailBulkRejected: true,
@@ -418,10 +446,14 @@ try {
     assert.equal(stockItemsPrepareRequests, 2, "OFFLINE_STOCK_ITEMS_FINAL_PREP_REQUEST_MISSING");
     while (salesDetailPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(salesDetailPrepareRequests, 2, "OFFLINE_SALES_DETAIL_FINAL_PREP_REQUEST_MISSING");
+    while (singleCapturePrepareRequests < 12 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    assert.ok(singleCapturePrepareRequests >= 12, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
       return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data");
     }, { timeout: 30000 });
+    const finalPreparationText = await page.evaluate(() => document.body.innerText.slice(-2200));
+    assert.doesNotMatch(finalPreparationText, /Preparation failed|capture invalid|not published/i, `OFFLINE_FINAL_PREP_FAILED:${finalPreparationText}`);
   }
   await page.evaluate(async (asset) => import(asset), workspaceAsset);
   await page.evaluate(async (asset) => {
@@ -565,7 +597,13 @@ try {
     assert.match(salesDetailText, /501\.00/);
     assert.match(salesDetailText, /verified revision cccccccccccc/);
     assert.doesNotMatch(salesDetailText, /SECRET-VOUCHER/);
-    console.log("Normal Prepare selected coherent Daybook/Vouchers, Stock Items, and Sales Detail datasets; later pages reopened after a genuinely disconnected browser restart.");
+    await page.goto(`${origin}/containers`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+    await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    try { await page.waitForFunction(() => document.body.innerText.includes("PREPARED-CONTAINER"), { timeout: 15000 }); }
+    catch (error) { throw new Error(`OFFLINE_SINGLE_CAPTURE_CONTAINERS_NOT_RENDERED:${await page.evaluate(() => document.body.innerText.slice(-1800))}`, { cause: error }); }
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /SECRET-SUPPLIER|999/);
+    console.log("Normal Prepare selected coherent paginated datasets and bounded single captures; Containers reopened after a genuinely disconnected browser restart.");
     break verification;
   }
   assert.match(text, /MSCU-SYN-051/);

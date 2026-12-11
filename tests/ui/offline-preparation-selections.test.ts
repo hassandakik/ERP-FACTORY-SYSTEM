@@ -26,6 +26,9 @@ describe("bounded offline preparation selections", () => {
     expect(loadOfflinePreparationSelections(actor)?.daybook).toEqual(selection);
     expect(loadOfflinePreparationSelections(actor)?.stockItems).toEqual({ enabled: false, search: "", active: "all", pageSize: 100 });
     expect(loadOfflinePreparationSelections(actor)?.salesDetail).toMatchObject({ enabled: false, startDate: selection.startDate, endDate: selection.endDate, pageSize: 100 });
+    expect(loadOfflinePreparationSelections(actor)?.singleCapture).toEqual({
+      containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null,
+    });
     expect(loadOfflinePreparationSelections({ ...actor, companyId: 8 })).toBeNull();
     expect(loadOfflinePreparationSelections({ ...actor, userId: "actor-b" })).toBeNull();
 
@@ -39,6 +42,20 @@ describe("bounded offline preparation selections", () => {
     expect(preparationVariantKey(actor, recipe)).not.toBe(
       preparationVariantKey({ ...actor, companyId: 8 }, recipe)
     );
+  });
+
+  it("binds single captures to explicit choices and one exact Price List location", () => {
+    const base = saveOfflinePreparationSelections(
+      actor, selection, undefined, undefined, undefined,
+      { containers: true, accounts: true, parties: true, posCustomers: true, priceListLocationId: 61 }
+    );
+    expect(base.singleCapture.priceListLocationId).toBe(61);
+    expect(validatePreparationSelections(actor, {
+      ...base, singleCapture: { ...base.singleCapture, priceListLocationId: 0 },
+    })).toBeNull();
+    expect(validatePreparationSelections(actor, {
+      ...base, singleCapture: { ...base.singleCapture, accounts: "yes" },
+    })).toBeNull();
   });
 
   it("stores an exact bounded Stock Items selection and rejects unsafe search input", () => {

@@ -29,6 +29,13 @@ export interface OfflinePreparationSelections {
     search: string;
     pageSize: 25 | 50 | 100;
   };
+  singleCapture: {
+    containers: boolean;
+    accounts: boolean;
+    parties: boolean;
+    posCustomers: boolean;
+    priceListLocationId: number | null;
+  };
 }
 
 function key(actor: OfflineReadActor): string {
@@ -53,6 +60,9 @@ export function validatePreparationSelections(
   const salesDetail = input.salesDetail ?? {
     enabled: false, startDate: scope?.startDate ?? "", endDate: scope?.endDate ?? "",
     locationIds: [], stockGroupIds: [], search: "", pageSize: 100,
+  };
+  const singleCapture = input.singleCapture ?? {
+    containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null,
   };
   if (
     input.basis !== BASIS ||
@@ -84,13 +94,17 @@ export function validatePreparationSelections(
     new Set(salesDetail.stockGroupIds).size !== salesDetail.stockGroupIds.length ||
     salesDetail.locationIds.length > 100 || salesDetail.stockGroupIds.length > 100 ||
     typeof salesDetail.search !== "string" || salesDetail.search.length > 100 || salesDetail.search.includes("\0") ||
-    ![25, 50, 100].includes(salesDetail.pageSize)
+    ![25, 50, 100].includes(salesDetail.pageSize) ||
+    typeof singleCapture.containers !== "boolean" || typeof singleCapture.accounts !== "boolean" ||
+    typeof singleCapture.parties !== "boolean" || typeof singleCapture.posCustomers !== "boolean" ||
+    (singleCapture.priceListLocationId !== null &&
+      (!Number.isSafeInteger(singleCapture.priceListLocationId) || singleCapture.priceListLocationId <= 0))
   )
     return null;
   const days = (Date.parse(scope.endDate) - Date.parse(scope.startDate)) / 86_400_000;
   const salesDetailDays = (Date.parse(salesDetail.endDate) - Date.parse(salesDetail.startDate)) / 86_400_000;
   return days <= 366 && salesDetailDays <= 366
-    ? { basis: BASIS, companyId: actor.companyId, userId: actor.userId, daybook: scope, inventory, stockItems, salesDetail }
+    ? { basis: BASIS, companyId: actor.companyId, userId: actor.userId, daybook: scope, inventory, stockItems, salesDetail, singleCapture }
     : null;
 }
 
@@ -107,9 +121,10 @@ export function saveOfflinePreparationSelections(
   daybook: DaybookPreparationSelection,
   inventory = { enabled: false, locationId: null as number | null, pageSize: 100 as const },
   stockItems = { enabled: false, search: "", active: "all" as const, pageSize: 100 as const },
-  salesDetail = { enabled: false, startDate: daybook.startDate, endDate: daybook.endDate, locationIds: [] as number[], stockGroupIds: [] as number[], search: "", pageSize: 100 as const }
+  salesDetail = { enabled: false, startDate: daybook.startDate, endDate: daybook.endDate, locationIds: [] as number[], stockGroupIds: [] as number[], search: "", pageSize: 100 as const },
+  singleCapture = { containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null as number | null }
 ): OfflinePreparationSelections {
-  const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory, stockItems, salesDetail });
+  const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory, stockItems, salesDetail, singleCapture });
   if (!value) throw new Error("OFFLINE_PREPARATION_SELECTION_INVALID");
   localStorage.setItem(key(actor), JSON.stringify(value));
   return value;

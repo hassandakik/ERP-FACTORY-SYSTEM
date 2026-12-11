@@ -47,3 +47,29 @@ set of its stock-in and stock-out pages from one repeatable-read server revision
 then publishes every normal page-pair key in one browser transaction. Routes in the table keep
 their Phase 1 explicit-unavailable behavior until their exact preparation
 contract has completed and durable readiness has been promoted.
+
+## Implementation and verification status
+
+`Prepared` means the normal Prepare panel has a bounded contract and the normal
+route has been exercised after a disconnected browser restart. `Derived` means
+the route reads only the named complete prepared generation and never promotes
+its own independently captured totals. `Pending` retains the Phase 1 reader but
+does not claim Phase 2 readiness.
+
+| Routes | Status | Evidence / remaining gate |
+|---|---|---|
+| Stock Items | Prepared | coherent all-page selected search/status capture; disconnected later page |
+| Daybook, Vouchers | Prepared | one exact date/filter revision; atomic all pages; voucher view derived from it |
+| Inventory by Location | Prepared | selected permitted location; atomic quantity-only all pages |
+| Sales Detail | Prepared | exact bounded filters; one repeatable-read page-pair revision; disconnected later page |
+| Containers | Prepared | selected `/api/containers/active`; complete array only; minimized read-only fields |
+| Accounts | Prepared | selected complete ledger directory; balances and statements excluded |
+| Parties | Prepared | suppliers and customers publish together or not at all; contacts and balances excluded |
+| POS Customers | Prepared | existing endpoint permission/location scope; contact and ledger linkage excluded |
+| Price List | Prepared | exact selected authorized location; no implicit all-location capture |
+| Closing Stock Summary, Closing Stock Detail, Location Summary | Derived | same complete prepared Inventory generation; no values or cross-generation totals |
+| Stock Query, Offload Search, Combined Inventory, Net Position, Net Profit Report, Analytics, Supplier Profit, Location Stock Movements, Account Monthly Summary, Sales Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History, Opening Stock Summary, Opening Stock Detail, Sales Comparison | Pending | add an explicit selected preparation contract (Opening Stock also needs summary-driven atomic group-detail acquisition) |
+
+Phase 2 count at this checkpoint: **13 of 31 routes prepared or safely derived;
+18 pending**. A route is not counted merely because a Phase 1 snapshot reader
+exists.

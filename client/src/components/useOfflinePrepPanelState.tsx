@@ -24,6 +24,7 @@ import { prepareSelectedInventoryPages } from "@/lib/offline/prepareSelectedInve
 import { prepareSelectedDaybookPages } from "@/lib/offline/prepareSelectedDaybookPages";
 import { prepareSelectedStockItemPages } from "@/lib/offline/prepareSelectedStockItemPages";
 import { prepareSelectedSalesDetailPages } from "@/lib/offline/prepareSelectedSalesDetailPages";
+import { prepareSelectedSingleCaptures } from "@/lib/offline/prepareSelectedSingleCaptures";
 
 export function useOfflinePrepPanelState() {
   const { isOnline } = useConnectivity();
@@ -128,6 +129,7 @@ export function useOfflinePrepPanelState() {
         await prepareSelectedInventoryPages(getVerifiedOfflineReadScope()!, controller.signal);
         await prepareSelectedStockItemPages(getVerifiedOfflineReadScope()!, controller.signal);
         await prepareSelectedSalesDetailPages(getVerifiedOfflineReadScope()!, controller.signal);
+        await prepareSelectedSingleCaptures(getVerifiedOfflineReadScope()!, controller.signal);
         if (OFFLINE_PAGE_READS_ENABLED) await prepareSavedWorkspaceAssets();
         toast({ title: t("offlineReads.preparedTitle"), description: t("offlineReads.preparedDetail") });
       } else {
