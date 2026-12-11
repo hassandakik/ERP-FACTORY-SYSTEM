@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { Zap, Download, MessageCircle, Building2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
@@ -63,20 +64,33 @@ export function ExportCenter() {
   const [savingGmail, setSavingGmail] = useState(false);
 
   // Queries
-  const { data: emailRecipients = [] } = useQuery<Recipient[]>({ queryKey: ["/api/export/recipients"] });
-  const { data: exportSettings } = useQuery<ExportSettings>({ queryKey: ["/api/export/settings"] });
-  const { data: companies = [] } = useQuery<Company[]>({ queryKey: ["/api/export/companies"] });
+  // The settings read also verifies permission for the all-company export
+  // center. Do not fan out more restricted requests before it succeeds.
+  const exportSettingsQuery = useQuery<ExportSettings>({
+    queryKey: ["/api/export/settings"],
+    enabled: tab === "daily",
+    retry: false,
+  });
+  const exportSettings = exportSettingsQuery.data;
+  const dailyReady = tab === "daily" && exportSettingsQuery.isSuccess;
+  const { data: emailRecipients = [] } = useQuery<Recipient[]>({
+    queryKey: ["/api/export/recipients"], enabled: dailyReady,
+  });
+  const { data: companies = [] } = useQuery<Company[]>({
+    queryKey: ["/api/export/companies"], enabled: dailyReady,
+  });
   const {
     data: backupStatus,
     isFetching: backupFetching,
     refetch: refetchBackup,
   } = useQuery<BackupStatus>({
     queryKey: ["/api/export/backup-status"],
-    refetchInterval: visibleTabInterval(60_000),
+    enabled: dailyReady,
+    refetchInterval: dailyReady ? visibleTabInterval(60_000) : false,
   });
-  const { data: waSettings } = useQuery<WaSettings>({ queryKey: ["/api/whatsapp/settings"] });
-  const { data: waRecipients = [] } = useQuery<WaRecipient[]>({ queryKey: ["/api/whatsapp/recipients"] });
-  const { data: npSettings } = useQuery<NpSettings>({ queryKey: ["/api/whatsapp/np-settings"] });
+  const { data: waSettings } = useQuery<WaSettings>({ queryKey: ["/api/whatsapp/settings"], enabled: dailyReady });
+  const { data: waRecipients = [] } = useQuery<WaRecipient[]>({ queryKey: ["/api/whatsapp/recipients"], enabled: dailyReady });
+  const { data: npSettings } = useQuery<NpSettings>({ queryKey: ["/api/whatsapp/np-settings"], enabled: dailyReady });
 
   // Computed
   const waGroups = waRecipients.filter((r) => r.isGroup && r.active);
@@ -167,6 +181,16 @@ export function ExportCenter() {
         </TabsList>
 
         <TabsContent value="daily">
+          {exportSettingsQuery.isError ? (
+            <div className="space-y-3 rounded-lg border p-5" role="alert">
+              <p className="font-medium">Daily Export unavailable</p>
+              <p className="text-sm text-muted-foreground">{getErrorDetails(exportSettingsQuery.error).message}</p>
+              <Button variant="outline" size="sm" onClick={() => void exportSettingsQuery.refetch()}>Retry</Button>
+            </div>
+          ) : !dailyReady ? (
+            <p className="py-6 text-sm text-muted-foreground">Loading export settings…</p>
+          ) : (
+            <>
           <DailyExportTab
             backupStatus={backupStatus}
             backupFetching={backupFetching}
@@ -217,6 +241,8 @@ export function ExportCenter() {
               saveGmailSettings={saveGmailSettings}
             />
           </section>
+            </>
+          )}
         </TabsContent>
 
         <TabsContent value="stock-containers">
