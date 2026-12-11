@@ -5,8 +5,6 @@ import { GcLshiMovementRow, useGcLshiMovement } from "./GcLshiMovementRow";
 import { getErpNetPositionAdjustments } from "./erpNetPositionAdjustments";
 import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
 import { ErpOperatingReconciliation } from "./ErpOperatingReconciliation";
@@ -21,23 +19,13 @@ import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 import { NetProfitDetailsPageHeaderSection, NetProfitDetailsSection } from "./NetProfitDetailsPageHeaderSection";
 import { NetProfitFormulaCard } from "./NetProfitFormulaCard";
 import { ErpCustomNetPositionView } from "./ErpCustomNetPositionView";
-import { API } from "@/lib/api/endpoints";
+import { useRefreshSalesProfitReports } from "./useErpNetPositionSalesProfitReports";
+import { useNetProfitReportAccess } from "./useNetProfitReportAccess";
+import { beiraStockEvidence } from "./beiraStockEvidence";
 
 const GC_DETAILS_LOADING = "Loading GC–LSHI voucher details.";
 const GC_DETAILS_UNAVAILABLE =
   "GC–LSHI voucher details unavailable; the server report already includes the posted payable.";
-
-function useNetProfitReportAccess() {
-  const { selectedCompany } = useCompany();
-  const { data: currentUser, isPending: isUserPending } = useQuery<{ role?: string; currentRole?: string; id: string }>(
-    {
-      queryKey: [API.auth.me.path],
-    }
-  );
-  const isDeveloperMode =
-    (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
-  return { selectedCompany, isDeveloperMode, roleReady: !isUserPending };
-}
 
 export default function NetProfitDetails() {
   const { selectedCompany, isDeveloperMode, roleReady } = useNetProfitReportAccess();
@@ -69,17 +57,9 @@ export default function NetProfitDetails() {
     toDate,
     fromDate
   );
-  const queryClient = useQueryClient();
+  const refreshComparison = useRefreshSalesProfitReports(selectedCompany?.id);
   const refreshReport = () => {
-    const comparisonQueries = {
-      predicate: ({ queryKey: [url, company] }: { queryKey: readonly unknown[] }) =>
-        company === selectedCompany?.id &&
-        typeof url === "string" &&
-        (url.startsWith(`${API.reports.netProfitIndirectExpenses.path}?`) ||
-          url.startsWith(`${API.salesReport.summary.path}?`)),
-    };
-    queryClient.removeQueries({ ...comparisonQueries, type: "inactive" });
-    void queryClient.invalidateQueries(comparisonQueries);
+    refreshComparison();
     void gcMovement.refetch();
     return refetch();
   };
@@ -160,18 +140,11 @@ export default function NetProfitDetails() {
   const beira = selectedCompany?.id === 7 && selectedCompany.companyType === "erp";
   const showPositionComparison =
     showsErpPositionComparison(selectedCompany) || (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
-  const historicalStockDate = "2026-09-14";
-  // These rows document the completed Beira audit. They are not journal entries.
-  const historicalStockDifference =
-    beira && (!fromDate || fromDate <= historicalStockDate) && (!toDate || toDate >= historicalStockDate) ? 114.66 : 0;
-  const beiraAllTimeEvidence =
-    beira && !fromDate && !toDate
-      ? [
-          { label: "Offload allocation rounding · TLLU7562412", value: 0.09 },
-          { label: "Stock value difference · HS0173 and HS0085", value: 0.02 },
-          { label: "Sales cost field difference · six lines", value: -29.97 },
-        ]
-      : [];
+  const { historicalStockDifference, allTimeEvidence: beiraAllTimeEvidence } = beiraStockEvidence(
+    beira,
+    fromDate,
+    toDate
+  );
 
   const stockAdjustmentTotal = beiraAllTimeEvidence.reduce(
     (total, entry) => differencePositionMoney(total, -entry.value),
