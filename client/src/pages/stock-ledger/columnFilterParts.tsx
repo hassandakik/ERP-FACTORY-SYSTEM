@@ -30,7 +30,7 @@ export function FilteredNote({
 /** Phone filter strip; pass the page's own phone breakpoint so it shows exactly when the cards do. */
 export function MobileFilters({
   testId,
-  className = "sm:hidden",
+  className = "sm:hidden phone-land:flex",
   children,
 }: {
   testId: string;
