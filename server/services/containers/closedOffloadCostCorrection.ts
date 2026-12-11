@@ -138,8 +138,11 @@ export async function correctClosedOffloadCostTx(
       .where(and(eq(containers.id, offload.containerId), eq(containers.companyId, companyId)))
       .for("update");
     const deleted = ownedContainer
-      ? (await tx.execute(sql`SELECT deleted_at IS NOT NULL AS deleted FROM containers WHERE id=${ownedContainer.id}`))
-          .rows[0]?.deleted === true
+      ? (
+          await tx.execute(
+            sql`SELECT deleted_at IS NOT NULL AS deleted FROM containers WHERE id=${ownedContainer.id} AND company_id=${companyId}`
+          )
+        ).rows[0]?.deleted === true
       : true;
     if (
       !ownedContainer ||
