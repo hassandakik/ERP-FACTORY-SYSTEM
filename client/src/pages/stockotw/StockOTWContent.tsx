@@ -138,12 +138,12 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
             </span>
             <span className="text-xs text-muted-foreground">Total Qty</span>
           </div>
-          <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+          {columnCostFieldsAllowed && <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
             <span className="text-sm font-semibold font-mono text-primary" data-testid="text-summary-value">
               {formatAmount(containerGrandTotal)}
             </span>
             <span className="text-xs text-muted-foreground">Total Value</span>
-          </div>
+          </div>}
         </div>
       )}
 

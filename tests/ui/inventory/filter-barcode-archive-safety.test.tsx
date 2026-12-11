@@ -58,6 +58,8 @@ it("filters archived groups without exposing cost facets under a restricted gran
   expect(screen.queryByTestId("row-archive-1")).toBeNull();
   expect(screen.getByTestId("row-archive-2")).toBeInTheDocument();
   expect(screen.queryByTestId("archived-stock-group-desktop-value")).toBeNull();
+  expect(screen.queryByTestId("text-archive-value-2")).toBeNull();
+  expect(screen.queryByText("$ 123.45")).toBeNull();
   expect(screen.getByTestId("button-restore-archive-2")).toBeEnabled();
   expect(page.writes()).toEqual([]);
 });
@@ -69,4 +71,66 @@ it("rejects archived rows from a different company and offers no restore action"
   await screen.findByText("Something went wrong");
   expect(screen.queryByText("Other tenant")).toBeNull();
   expect(screen.queryByTestId("button-restore-archive-3")).toBeNull();
+});
+
+it("qualifies every pending and used barcode field, with selection reset and zero-match recovery", async () => {
+  const rows = [
+    barcode(1, false), {...barcode(2, true), createdAt:"2026-11-02T12:00:00Z"},
+    barcode(11, true, true), {...barcode(12,true,true),createdAt:"2026-11-03T12:00:00Z"},
+  ];
+  const page = renderPage(<BarcodeManager />, {route:"/barcode-manager",role:"Admin",api:api=>api.get("/api/pending-barcodes",rows)});
+  await screen.findByTestId("barcode-pending-desktop-barcode");
+  // Keep clear operations scoped to the specific card using its header menu.
+  function clearFor(prefix: string) {
+    const control = screen.getByTestId(prefix+"-desktop-barcode");
+    let parent: HTMLElement | null = control.parentElement;
+    while(parent && !within(parent).queryByRole("button",{name:"Clear all column filters"})) parent=parent.parentElement;
+    if(!parent) throw Error("Missing barcode clear control");
+    return within(parent).getByRole("button",{name:"Clear all column filters"});
+  }
+  for(const [field,label,value] of [["barcode","Barcode","CODE-1"],["status","Status","Not Printed"],["created","Created","2026-11-01"]]) {
+    await choose(page,"barcode-pending-desktop-"+field,label,value);
+    expect(screen.getByTestId("row-barcode-1")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-barcode-2")).toBeNull();
+    await page.user.click(clearFor("barcode-pending"));
+    expect(screen.getByTestId("row-barcode-2")).toBeInTheDocument();
+  }
+  for(const [field,label,value] of [["barcode","Barcode","CODE-11"],["created","Created","2026-11-01"]]) {
+    await choose(page,"barcode-used-desktop-"+field,label,value);
+    expect(screen.queryByText("CODE-12")).toBeNull();
+    expect(screen.getByText("CODE-11")).toBeInTheDocument();
+    await page.user.click(clearFor("barcode-used"));
+    expect(screen.getByText("CODE-12")).toBeInTheDocument();
+  }
+  await page.user.click(screen.getByTestId("barcode-used-desktop-status"));
+  const menu=await screen.findByRole("dialog",{name:"Status column filter"});
+  expect(within(menu).getByRole("checkbox",{name:"In Inventory"})).toBeInTheDocument();
+  await page.user.click(within(menu).getByRole("button",{name:"Deselect all"}));
+  await page.user.click(within(menu).getByRole("button",{name:"Apply",exact:true}));
+  expect(screen.getByText("No used barcodes match.")).toBeInTheDocument();
+  await page.user.click(clearFor("barcode-used"));
+  expect(screen.getByText("CODE-12")).toBeInTheDocument();
+  expect(page.writes()).toEqual([]);
+});
+
+it("qualifies all six archive fields with resolved cost grant and preserves individual actions", async () => {
+  const a={...archive(1,"Group A","5"),locationName:"North",totalValue:"25",itemCount:1};
+  const b={...archive(2,"Group B","12"),locationName:"South",totalValue:"120",itemCount:2,archivedAt:"2026-11-02T12:00:00Z"};
+  const page=renderPage(<OrphanedRecords/>,{route:"/orphaned-records",role:"Admin",api:api=>api
+    .get("/api/orphaned-records",{orphanedVouchers:[],unbalancedVouchers:[]})
+    .get("/api/stock-group-archives",[a,b])
+    .get("/api/my-erp-pages",{fullAccess:true,pageKeys:[],hiddenErpCostFields:[]})});
+  await screen.findByTestId("archived-stock-group-desktop-value");
+  for(const [field,label,value] of [
+    ["group","Stock Group","Group B"],["location","Location","South"],["items","Items","2"],
+    ["qty","Total Qty","12"],["value","Total Value","120"],["date","Archived Date","2026-11-02"],
+  ]) {
+    await choose(page,"archived-stock-group-desktop-"+field,label,value);
+    expect(screen.queryByTestId("row-archive-1")).toBeNull();
+    expect(screen.getByTestId("row-archive-2")).toBeInTheDocument();
+    expect(screen.getByTestId("button-restore-archive-2")).toBeEnabled();
+    await page.user.click(screen.getByRole("button",{name:"Clear all column filters"}));
+    expect(screen.getByTestId("row-archive-1")).toBeInTheDocument();
+  }
+  expect(page.writes()).toEqual([]);
 });

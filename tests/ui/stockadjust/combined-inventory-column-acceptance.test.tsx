@@ -85,3 +85,37 @@ it("loads the complete dataset before enabling facets and includes a row beyond 
   expect(screen.getAllByTestId("row-combined-201")).toHaveLength(2);
   expect(screen.queryAllByTestId("row-combined-101")).toHaveLength(0);
 });
+
+it("qualifies every group and item header, including authorized monetary fields, with original totals unchanged",async()=>{
+  const page=open([]);
+  await screen.findByTestId("combined-groups-desktop-value");
+  for(const [id,label,value] of [
+    ["group","Stock Group","Fabric"],["inHand","In-Hand Qty","3"],["total","Total Qty","3"],["value","Total Value","126"],
+  ]) {
+    await selectOnly(page,"combined-groups-desktop-"+id,label,value);
+    expect(screen.queryByTestId("row-group-3")).toBeNull();
+    expect(screen.getByTestId("row-group-4")).toBeInTheDocument();
+    expect(screen.getByTestId("stat-total")).toHaveTextContent("10");
+    await page.user.click(screen.getByRole("button",{name:"Clear all column filters"}));
+  }
+  for(const [id,label,value] of [["items","Items","1"],["otw","OTW Qty","0"]]) {
+    await selectOnly(page,"combined-groups-desktop-"+id,label,value);
+    expect(screen.getByTestId("row-group-3")).toBeInTheDocument();
+    expect(screen.getByTestId("row-group-4")).toBeInTheDocument();
+    await page.user.click(screen.getByRole("button",{name:"Clear all column filters"}));
+  }
+  await page.user.click(screen.getByTestId("button-view-all"));
+  for(const [id,label,value] of [
+    ["name","Item Name","Denim"],["group","Stock Group","Fabric"],["inHand","In-Hand Qty","3"],["total","Total Qty","3"],["rate","Avg Rate","42"],["value","Total Value","126"],
+  ]) {
+    await selectOnly(page,"combined-items-desktop-"+id,label,value);
+    expect(screen.queryAllByTestId("row-combined-11")).toHaveLength(0);
+    expect(screen.getAllByTestId("row-combined-12")).toHaveLength(2);
+    expect(screen.getByTestId("stat-total")).toHaveTextContent("10");
+    await page.user.click(screen.getByRole("button",{name:"Clear all column filters"}));
+  }
+  await selectOnly(page,"combined-items-desktop-otw","OTW Qty","0");
+  expect(screen.getAllByTestId("row-combined-11")).toHaveLength(2);
+  expect(screen.getAllByTestId("row-combined-12")).toHaveLength(2);
+  expect(page.writes()).toEqual([]);
+},60000);

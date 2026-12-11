@@ -189,3 +189,24 @@ describe("Stock on the way", () => {
     ).toBeInTheDocument();
   });
 });
+
+it("qualifies grouped OTW supplier and cost facets with the resolved grant", async () => {
+  const page = openStockOtw();
+  await screen.findByTestId("stock-otw-desktop-cost");
+  for (const [id,label,value] of [
+    ["item","Item Name","Denim Roll"],["grade","Grade","B"],["category","Category","Denim"],
+    ["qty","Quantity","20"],["containers","Containers","1"],["supplier","Supplier","Bolt"],["cost","Total Cost","400"],
+  ]) {
+    await page.user.click(screen.getByTestId("stock-otw-desktop-"+id));
+    const menu=await screen.findByRole("dialog",{name:label+" column filter"});
+    await page.user.click(within(menu).getByRole("button",{name:"Deselect all"}));
+    await page.user.click(await within(menu).findByRole("checkbox",{name:value,exact:true}));
+    await page.user.click(within(menu).getByRole("button",{name:"Apply",exact:true}));
+    expect(screen.queryByText("Cotton Bale")).toBeNull();
+    expect(screen.getAllByTestId("row-item-0")[0]).toHaveTextContent("Denim Roll");
+    expect(screen.getByTestId("text-summary-quantity")).toHaveTextContent("20");
+    await page.user.click(within(screen.getByTestId("stock-otw-filtered")).getByRole("button"));
+    await screen.findAllByText("Cotton Bale");
+  }
+  expect(page.writes()).toEqual([]);
+},60000);

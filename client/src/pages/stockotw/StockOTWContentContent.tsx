@@ -1,5 +1,5 @@
+import { supplierLabel } from "./stockOtwColumnHeaders";
 import { OtwContainerDetails } from "./OtwContainerDetails";
-import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 // Extracted from ./StockOTWContent.tsx
 import { Fragment, useState } from "react";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -62,7 +62,7 @@ export function StockOTWContentContent({
               </TableHead>
               <TableHead>Item Name</TableHead>
               <TableHead className="text-end">Quantity</TableHead>
-              <TableHead className="text-end">Total Cost</TableHead>
+              {columnCostFieldsAllowed && <TableHead className="text-end">Total Cost</TableHead>}
               <TableHead>Supplier</TableHead>
             </TableRow>
           </TableHeader>
@@ -127,12 +127,12 @@ export function StockOTWContentContent({
                     <TableCell className="text-end font-mono font-semibold">
                       {Math.round(item.totalQuantity).toLocaleString()}
                     </TableCell>
-                    <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>
+                    {columnCostFieldsAllowed && <TableCell className="text-end font-mono">{formatAmount(item.totalCost)}</TableCell>}
                     <TableCell className="text-sm text-muted-foreground">{supplierLabel(item)}</TableCell>
                   </TableRow>
                   {isExpanded && (
                     <TableRow className="bg-muted/30">
-                      <TableCell colSpan={5}>
+                      <TableCell colSpan={columnCostFieldsAllowed ? 5 : 4}>
                         <OtwContainerDetails item={item} itemIndex={index} formatAmount={formatAmount} ready={columnFiltersReady}
                           costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} controlledRules={containerRules(item.stockItemName)} />
                       </TableCell>
@@ -149,9 +149,9 @@ export function StockOTWContentContent({
               <TableCell className="text-end font-mono" data-testid="text-summary-quantity">
                 {Math.round(totalQuantity).toLocaleString()}
               </TableCell>
-              <TableCell className="text-end font-mono" data-testid="text-summary-value">
+              {columnCostFieldsAllowed && <TableCell className="text-end font-mono" data-testid="text-summary-value">
                 {formatAmount(displayTotal)}
-              </TableCell>
+              </TableCell>}
               <TableCell></TableCell>
             </TableRow>
           </TableFooter>
@@ -198,7 +198,7 @@ export function StockOTWContentContent({
                     </div>
                   </div>
                   <div className="text-end shrink-0">
-                    <p className="text-sm font-mono font-semibold">{formatAmount(item.totalCost)}</p>
+                    {columnCostFieldsAllowed && <p className="text-sm font-mono font-semibold">{formatAmount(item.totalCost)}</p>}
                     <p className="text-xs text-muted-foreground font-mono">
                       {Math.round(item.totalQuantity).toLocaleString()} units
                     </p>
@@ -218,7 +218,7 @@ export function StockOTWContentContent({
         <div className="bg-muted/40 rounded-xl px-4 py-3 flex justify-between items-center">
           <span className="text-sm font-semibold">Total ({uniqueItemCount} items)</span>
           <div className="text-end">
-            <p className="text-sm font-mono font-semibold">{formatAmount(displayTotal)}</p>
+            {columnCostFieldsAllowed && <p className="text-sm font-mono font-semibold">{formatAmount(displayTotal)}</p>}
             <p className="text-xs text-muted-foreground font-mono">
               {Math.round(totalQuantity).toLocaleString()} units
             </p>
@@ -227,9 +227,4 @@ export function StockOTWContentContent({
       </div>
     </>
   );
-}
-
-function supplierLabel(item: GroupedStockItem): string {
-  const names = Array.from(new Set(item.containers.map((c) => c.supplierName)));
-  return names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
 }
