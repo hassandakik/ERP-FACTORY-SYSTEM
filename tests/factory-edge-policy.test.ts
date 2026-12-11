@@ -32,6 +32,14 @@ describe("factory LAN edge deployment policy", () => {
     expect(readFactoryEdgeConfiguration(safe)).toMatchObject({ mode: "lan", writeMode: "read-only", primary: false });
     expect(shouldStartEdgeBackgroundJobs(readFactoryEdgeConfiguration(safe))).toBe(false);
   });
+  it("requires explicit positive site operator company approval, without changing LAN startup defaults", () => {
+    expect(readFactoryEdgeConfiguration(safe)).toMatchObject({ siteOperatorCompanyId: null });
+    expect(readFactoryEdgeConfiguration({ ...safe, FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID: "5" })).toMatchObject({ siteOperatorCompanyId: 5 });
+    for (const invalid of ["0", "-1", "05", "1.5", " 5", "2147483648", "1e3"]) {
+      expect(() => readFactoryEdgeConfiguration({ ...safe, FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID: invalid })).toThrow("EDGE_SITE_OPERATOR_COMPANY_INVALID");
+    }
+    expect(() => readFactoryEdgeConfiguration({ FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID: "5" })).toThrow("EDGE_CLOUD_MISCONFIGURED");
+  });
   it.each([
     [{ PGHOST: "cloud.render.com" }, "EDGE_DATABASE_HOST_NOT_LOCAL"],
     [{ DATABASE_URL: "postgresql://cloud" }, "EDGE_DATABASE_URL_FORBIDDEN"],

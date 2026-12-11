@@ -2,7 +2,7 @@
  * Phase 10 operator buttons (owner decision 2026-11-05, plan batch 1).
  *
  * Factory LAN server: POST /api/edge/operator/sync-control pauses or resumes
- * LAN -> cloud delivery. Admin/Owner of the active company only.
+ * LAN -> cloud delivery. Admin/Owner of the deployment-approved site operator company.
  *
  * Cloud operator console (the cloud instance started with the Phase 9 apply
  * settings: fenced, apply enabled and acknowledged, approved site/company):
@@ -41,6 +41,7 @@ import {
   recordPhase10OperatorSyncControl,
 } from "./operatorControls.mjs";
 import { readPhase9OperatorConfig } from "./eventStreamOperatorApply";
+import { canOperateLanSite } from "./siteOperatorScope.mjs";
 
 type EdgeConfiguration = ReturnType<typeof readFactoryEdgeConfiguration>;
 
@@ -62,12 +63,15 @@ class OperatorAccessRefusal extends Error {
 }
 
 /** The signed-in user, an allowed role in the active company, and (for writes) their password again. */
-async function operatorContext(req: Request, roles: readonly string[], password?: unknown) {
+async function operatorContext(req: Request, roles: readonly string[], password?: unknown, lanConfig?: EdgeConfiguration) {
   await assertActiveCompanyAccess(req);
   const ctx = await getActiveCompanyPermissionContext(req);
   if (!roles.includes(ctx.role) || ctx.posViewOnly) throw new OperatorAccessRefusal("EDGE_OPERATOR_ROLE_REQUIRED", 403);
   const userId = String(req.session.userId ?? "");
   const companyId = Number(req.session.currentCompanyId);
+  if (lanConfig && !canOperateLanSite(lanConfig, ctx.companyId, req.session.currentCompanyId)) {
+    throw new OperatorAccessRefusal("EDGE_SITE_OPERATOR_SCOPE_REQUIRED", 403);
+  }
   if (password !== undefined) {
     const user = typeof password === "string" && password.length > 0 ? await storage.getUser(userId) : undefined;
     if (!user?.password || !(await verifyPasswordBcryptOnly(String(password), user.password))) {
@@ -110,7 +114,7 @@ export function registerPhase10OperatorRoutes(app: Express, config: EdgeConfigur
       async (req, res) => {
         res.setHeader("Cache-Control", "no-store");
         try {
-          const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], req.body?.password);
+          const { userId, companyId } = await operatorContext(req, ["Admin", "Owner"], req.body?.password, config);
           await recordPhase10OperatorSyncControl(pool, {
             siteId: String(config.siteId),
             companyId,

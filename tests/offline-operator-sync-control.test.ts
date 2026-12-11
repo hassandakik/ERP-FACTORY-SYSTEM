@@ -34,6 +34,7 @@ beforeAll(async () => {
   // every business write stays refused.
   edge.config = { mode: "lan", primary: false, siteId: SITE, writeMode: "read-only" };
   ctx = await seedTestData(PREFIX);
+  edge.config.siteOperatorCompanyId = ctx.companyId;
   // Mounted in server/index.ts order: edge boundary first, then the app-wide
   // origin guard and CSRF middleware, which therefore never see the operator
   // routes; the routes check both themselves.
@@ -64,6 +65,22 @@ describe("Phase 10 pause / resume on the factory LAN server", () => {
     });
     const resumed = await control({ action: "resume", reason: "cloud restore finished" });
     expect(resumed.body).toMatchObject({ paused: false, operatorName: `${PREFIX}_testuser` });
+  });
+
+  it("refuses a site not explicitly delegated to this company before changing relay state", async () => {
+    const prior = edge.config.siteOperatorCompanyId;
+    try {
+      edge.config.siteOperatorCompanyId = null;
+      const missing = await control({ action: "pause", reason: "site not delegated" });
+      expect(missing.status).toBe(403);
+      expect(missing.body.code).toBe("EDGE_SITE_OPERATOR_SCOPE_REQUIRED");
+      edge.config.siteOperatorCompanyId = ctx.companyId + 1;
+      const wrong = await control({ action: "pause", reason: "wrong site operator company" });
+      expect(wrong.status).toBe(403);
+      expect(wrong.body.code).toBe("EDGE_SITE_OPERATOR_SCOPE_REQUIRED");
+    } finally {
+      edge.config.siteOperatorCompanyId = prior;
+    }
   });
 
   it("refuses a wrong password, a missing reason and an unknown action", async () => {

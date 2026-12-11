@@ -4,6 +4,8 @@ export type EdgeConfiguration = Readonly<
       mode: "lan";
       /** Plan batches whose staging drill the operator approved (their offline routes are accepted). */
       approvedPlanBatches?: readonly number[];
+      /** Explicit deployment grant of site-wide operator access; unset denies HTTP operator access. */
+      siteOperatorCompanyId?: number | null;
       siteId: string;
       hostname: string;
       writeMode: "read-only" | "lan-primary";
