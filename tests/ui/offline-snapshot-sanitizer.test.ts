@@ -114,6 +114,69 @@ describe("offline snapshot storage minimization", () => {
       },
     });
   });
+  it("keeps only bounded Sales Detail page fields and rejects bulk export", () => {
+    const body = JSON.stringify({
+      generatedAt: "2026-12-11T00:00:00Z",
+      period: { startDate: "2026-12-01", endDate: "2026-12-11" },
+      stockIn: {
+        total: 2,
+        page: 1,
+        limit: 25,
+        totalPages: 1,
+        truncated: false,
+        rows: [
+          {
+            id: 9,
+            activityDate: "2026-12-02",
+            containerNumber: "SECRET",
+            locationName: "A",
+            stockItemName: "Cloth",
+            quantity: 2,
+            totalValue: 20,
+          },
+        ],
+      },
+      stockOut: {
+        total: 1,
+        page: 1,
+        limit: 25,
+        totalPages: 1,
+        truncated: false,
+        rows: [
+          {
+            id: 10,
+            sourceType: "Sale",
+            activityDate: "2026-12-10",
+            locationName: "B",
+            stockItemName: "Cloth",
+            quantity: 1,
+            totalSales: 15,
+            totalCost: 9,
+            costProfit: 6,
+          },
+        ],
+      },
+    });
+    const url =
+      "/api/reports/stock-in-sales/detail?startDate=2026-12-01&endDate=2026-12-11&stockInPage=1&stockOutPage=1&limit=25";
+    const saved = JSON.parse(sanitizeOfflineSnapshotBody(url, body));
+    expect(saved.stockIn.rows[0]).toEqual({
+      activityDate: "2026-12-02",
+      locationName: "A",
+      stockItemName: "Cloth",
+      quantity: 2,
+      totalValue: 20,
+    });
+    expect(saved.stockOut.rows[0]).toEqual({
+      activityDate: "2026-12-10",
+      locationName: "B",
+      stockItemName: "Cloth",
+      quantity: 1,
+      totalValue: 15,
+    });
+    expect(JSON.stringify(saved)).not.toContain("SECRET");
+    expect(() => sanitizeOfflineSnapshotBody(`${url}&exportAll=true`, body)).toThrow("OFFLINE_SALES_DETAIL_SCOPE");
+  });
   it("keeps only read-only POS price-list fields", () => {
     const result = JSON.parse(
       sanitizeOfflineSnapshotBody(

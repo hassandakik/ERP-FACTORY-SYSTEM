@@ -33,6 +33,7 @@ import { OfflinePOSCustomers } from "@/pages/pos/OfflinePOSCustomers";
 import { OfflinePOSDaybook } from "@/pages/pos/OfflinePOSDaybook";
 import { OfflinePosPriceList } from "@/pages/OfflinePosPriceList";
 import { OfflineStockInSalesSummary } from "@/pages/OfflineStockInSalesSummary";
+import { OfflineSalesDetail } from "@/pages/OfflineSalesDetail";
 import { OfflineItemMarketAnalysis } from "@/pages/OfflineItemMarketAnalysis";
 import {
   OfflineOpeningStockDetail,
@@ -266,6 +267,7 @@ export function OfflineSavedWorkspace() {
   const locationMovements = parseOfflineLocationStockMovementRoute(path, queryString);
   const ledgerMonthly = parseOfflineLedgerMonthlyRoute(path, queryString);
   const salesSummary = path === "/sales-report" && !queryString;
+  const salesDetail = path === "/sales-report/detail";
   const ledgerPeriod = parseOfflineLedgerPeriodRoute(path, queryString);
   const posCustomers = path === "/pos-customers" && !queryString;
   const posDaybook = path === "/pos-daybook";
@@ -284,7 +286,6 @@ export function OfflineSavedWorkspace() {
   const reportUnavailable = new Set([
     "/analytics",
     "/supplier-profit-reconciliation",
-    "/sales-report/detail",
     "/sales-report/comparison",
     "/net-profit-report",
   ]).has(path);
@@ -452,7 +453,9 @@ export function OfflineSavedWorkspace() {
               <Link href="/item-market-analysis" aria-current={itemMarket ? "page" : undefined}>
                 Item Market
               </Link>
-              <Link href="/sales-tools?tab=transfers" aria-current={transferHistory ? "page" : undefined}>Transfer History</Link>
+              <Link href="/sales-tools?tab=transfers" aria-current={transferHistory ? "page" : undefined}>
+                Transfer History
+              </Link>
               <Link href="/vouchers" aria-current={vouchersUnavailable ? "page" : undefined}>
                 Vouchers
               </Link>
@@ -465,7 +468,9 @@ export function OfflineSavedWorkspace() {
               <Link href="/location-summary" aria-current={locationSummary ? "page" : undefined}>
                 Location Summary
               </Link>
-              <Link href="/net-position-details" aria-current={netPosition ? "page" : undefined}>Net Position</Link>
+              <Link href="/net-position-details" aria-current={netPosition ? "page" : undefined}>
+                Net Position
+              </Link>
               <Link href="/opening-stock" aria-current={openingStock || !!openingStockDetail ? "page" : undefined}>
                 Opening Stock
               </Link>
@@ -548,7 +553,11 @@ export function OfflineSavedWorkspace() {
               now={Math.max(now, Date.now())}
             />
           ) : netPosition ? (
-            <OfflineNetPositionSummary companyId={workspace.ticket.companyId} reads={workspace.reads} now={Math.max(now, Date.now())} />
+            <OfflineNetPositionSummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
           ) : locationMovements ? (
             <OfflineLocationStockMovements
               companyId={workspace.ticket.companyId}
@@ -568,6 +577,13 @@ export function OfflineSavedWorkspace() {
               companyId={workspace.ticket.companyId}
               reads={workspace.reads}
               now={Math.max(now, Date.now())}
+            />
+          ) : salesDetail ? (
+            <OfflineSalesDetail
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+              query={queryString}
             />
           ) : ledgerPeriod ? (
             <OfflineLedgerPeriodSummary

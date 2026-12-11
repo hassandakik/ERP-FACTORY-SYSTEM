@@ -26,12 +26,27 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
     );
   }
   if (path === "/api/stock-transfers/list") {
-    if ([...parsedUrl.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key)) || !Array.isArray(parsed))
+    if (
+      [...parsedUrl.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key)) ||
+      !Array.isArray(parsed)
+    )
       throw new Error("OFFLINE_STOCK_TRANSFER_HISTORY_SCOPE");
-    return JSON.stringify(parsed.map((value) => value && typeof value === "object" ? pick(value as Row, [
-      "voucherNumber", "voucherDate", "inventoryApplied", "sourceLocationName", "destinationLocationName",
-      "itemCount", "stockItemNames", "createdAt"
-    ]) : value));
+    return JSON.stringify(
+      parsed.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, [
+              "voucherNumber",
+              "voucherDate",
+              "inventoryApplied",
+              "sourceLocationName",
+              "destinationLocationName",
+              "itemCount",
+              "stockItemNames",
+              "createdAt",
+            ])
+          : value
+      )
+    );
   }
   if (path === "/api/reports/item-market-analysis") {
     const companyValues = parsedUrl.searchParams.getAll("companyIds");
@@ -246,6 +261,57 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
           : value
       ),
       summary: pick(record.summary as Row, keys),
+    });
+  }
+  if (path === "/api/reports/stock-in-sales/detail") {
+    const allowed = new Set([
+      "startDate",
+      "endDate",
+      "locationIds",
+      "stockGroupIds",
+      "search",
+      "stockInPage",
+      "stockOutPage",
+      "limit",
+    ]);
+    const limit = Number(parsedUrl.searchParams.get("limit"));
+    if (
+      parsedUrl.searchParams.has("exportAll") ||
+      [...parsedUrl.searchParams.keys()].some((key) => !allowed.has(key)) ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100 ||
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    )
+      throw new Error("OFFLINE_SALES_DETAIL_SCOPE");
+    const record = parsed as Row;
+    const page = (value: unknown, kind: "in" | "out") => {
+      if (!value || typeof value !== "object" || !Array.isArray((value as Row).rows))
+        throw new Error("OFFLINE_SALES_DETAIL_ROWS");
+      const p = value as Row;
+      if ((p.rows as unknown[]).length > limit) throw new Error("OFFLINE_SALES_DETAIL_LIMIT");
+      return {
+        ...pick(p, ["total", "page", "limit", "totalPages", "truncated"]),
+        rows: (p.rows as unknown[])
+          .map((row) => {
+            if (!row || typeof row !== "object") throw new Error("OFFLINE_SALES_DETAIL_ROW");
+            return pick(
+              row as Row,
+              kind === "in"
+                ? ["activityDate", "locationName", "stockItemName", "quantity", "totalValue"]
+                : ["activityDate", "locationName", "stockItemName", "quantity", "totalSales"]
+            );
+          })
+          .map((row) => (kind === "out" ? { ...row, totalValue: row.totalSales, totalSales: undefined } : row)),
+      };
+    };
+    return JSON.stringify({
+      generatedAt: record.generatedAt,
+      period: record.period,
+      stockIn: page(record.stockIn, "in"),
+      stockOut: page(record.stockOut, "out"),
     });
   }
   if (/^\/api\/reports\/ledger-vouchers\/\d+\/\d{4}\/(?:[1-9]|1[0-2])$/.test(path)) {

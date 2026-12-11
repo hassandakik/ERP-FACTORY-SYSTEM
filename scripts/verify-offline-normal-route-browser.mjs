@@ -101,6 +101,11 @@ const seedBundle = await build({
         const stockInSalesMetrics = { openingStockQty: 10, openingStockValue: 90, stockInQty: 4, stockInValue: 40, stockInAvgRate: 10, stockAdjustmentQty: 0, stockAdjustmentValue: 0, totalAvailableQty: 14, stockOutQty: 3, stockOutValue: 30, closingStockQty: 11, closingStockValue: 110, totalSales: 60, costOfSales: 40, costProfit: 20, avgProfitPerBale: 6.66, privateReconciliation: "SECRET-RECONCILIATION" };
         const stockInSalesBody = JSON.stringify({ generatedAt: "SECRET-GENERATED", rowCount: 1, rows: [{ ...stockInSalesMetrics, periodKey: "2026-12", periodStart: "2026-12-01", periodEnd: "2026-12-31" }], summary: stockInSalesMetrics, reconciliation: { private: "SECRET-RECONCILIATION" } });
         if (!stockInSalesContext || !(await savePageResponse(stockInSalesContext, new Response(stockInSalesBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Stock and Sales summary snapshot failed");
+        const salesDetailPage = "/sales-report/detail?startDate=2026-12-01&endDate=2026-12-11";
+        const salesDetailContext = pageReadContext("/api/reports/stock-in-sales/detail?startDate=2026-12-01&endDate=2026-12-11&stockInPage=2&stockOutPage=1&limit=25", undefined, captureCompanyReadSnapshot(), salesDetailPage);
+        const salesDetailBody = JSON.stringify({ generatedAt: "2026-12-11T09:00:00Z", period: { startDate: "2026-12-01", endDate: "2026-12-11" }, stockIn: { total: 30, page: 2, limit: 25, totalPages: 2, truncated: false, rows: [{ id: 401, activityDate: "2026-12-02", containerNumber: "SECRET-CONTAINER", locationName: "Warehouse A", stockItemName: "Synthetic cloth", quantity: 2, totalValue: 20 }] }, stockOut: { total: 1, page: 1, limit: 25, totalPages: 1, truncated: false, rows: [{ id: 402, sourceType: "Sale", activityDate: "2026-12-10", locationName: "Warehouse B", stockItemName: "Synthetic cloth", quantity: 1, totalSales: 15, totalCost: 9, costProfit: 6 }] } });
+        if (!salesDetailContext || !(await savePageResponse(salesDetailContext, new Response(salesDetailBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Sales Detail snapshot failed");
+        const salesDetailBulkRejected = !(await savePageResponse(pageReadContext("/api/reports/stock-in-sales/detail?startDate=2026-12-01&endDate=2026-12-11&exportAll=true", undefined, captureCompanyReadSnapshot(), salesDetailPage), new Response(salesDetailBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })));
         const itemMarketContext = pageReadContext("/api/reports/item-market-analysis?companyIds=7", undefined, captureCompanyReadSnapshot(), "/item-market-analysis");
         const itemMarketBody = JSON.stringify({ rows: [{ companyId: 7, companyCode: "SYN", companyName: "Synthetic Company", stockItemId: 41, code: "SYN-041", name: "Synthetic cloth", stockGroupName: "Cloth", importCount: 1, importedQty: 10, purchaseValue: "SECRET-PURCHASE", historicalCost: "SECRET-COST", soldQty: 4, revenue: 80, profit: 20, avgSellingPrice: 20, profitPerUnit: 5, marginPct: 25, marketStatus: "strong" }], companySummaries: [{ companyId: 7, companyCode: "SYN", companyName: "Synthetic Company", itemCount: 1, importedQty: 10, soldQty: 4, revenue: 80, profit: 20, marginPct: 25 }], summary: { itemCount: 1, importedQty: 10, soldQty: 4, revenue: 80, profit: 20, marginPct: 25 }, generatedAt: "SECRET-GENERATED" });
         if (!itemMarketContext || !(await savePageResponse(itemMarketContext, new Response(itemMarketBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Item Market snapshot failed");
@@ -116,7 +121,7 @@ const seedBundle = await build({
         if (!netPositionContext || !(await savePageResponse(netPositionContext, new Response(netPositionBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Net Position snapshot failed");
         const staleBasisRejected = !(await savePageResponse(netPositionContext, new Response(JSON.stringify({ ...JSON.parse(netPositionBody), basisVersion: "legacy-pre-3858" }), { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })));
         window.fetch = original;
-        return { tickets: await db.offlineColdStartTickets.count(), snapshots: await db.offlineReadSnapshots.count(), mismatchedScopeRejected, staleBasisRejected };
+        return { tickets: await db.offlineColdStartTickets.count(), snapshots: await db.offlineReadSnapshots.count(), mismatchedScopeRejected, staleBasisRejected, salesDetailBulkRejected };
       };
     `,
   },
@@ -195,7 +200,7 @@ try {
   await page.addScriptTag({ url: `${origin}/seed.mjs`, type: "module" });
   await page.waitForFunction(() => typeof window.seedOfflineNormalRoute === "function");
   const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
-  assert.deepEqual(seeded, { tickets: 1, snapshots: 22, mismatchedScopeRejected: true, staleBasisRejected: true });
+  assert.deepEqual(seeded, { tickets: 1, snapshots: 23, mismatchedScopeRejected: true, staleBasisRejected: true, salesDetailBulkRejected: true });
   await page.evaluate(async (asset) => import(asset), workspaceAsset);
   await page.evaluate(async (asset) => {
     const response = await fetch(asset);
@@ -378,8 +383,15 @@ try {
   await page.waitForSelector('[aria-labelledby="offline-sales-summary-heading"]', { timeout: 15000 });
   const salesText = await page.evaluate(() => document.body.innerText);
   assert.match(salesText, /2026-12-01 to 2026-12-31/); assert.match(salesText, /100\.00/); assert.match(salesText, /30\.00/); assert.doesNotMatch(salesText, /SECRET-CUSTOMER|SECRET-COMPANY|999/);
-  await page.click('a[href="/location-summary"]'); await page.waitForSelector('[aria-labelledby="offline-location-summary-heading"]',{timeout:15000}); const locationSummaryText=await page.evaluate(()=>document.body.innerText); assert.match(locationSummaryText,/Lusaka Warehouse/); assert.match(locationSummaryText,/12\.5/); assert.match(locationSummaryText,/No other snapshot is combined/); assert.doesNotMatch(locationSummaryText,/112\.50/);
-  console.log("Disconnected browser restart reopened canonical-basis Net Position with stale-basis rejection, exact-date minimized Stock Transfer History, and view-only Saved Vouchers from an authorized Daybook capture, plus all previously qualified routes and explicit unavailable states.");
+  await page.goto(`${origin}/sales-report/detail?startDate=2026-12-01&endDate=2026-12-11`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+  await page.type('input[type="password"]', passphrase);
+  await page.click('button[type="submit"]');
+  await page.waitForFunction(() => document.body.innerText.includes("Stock in page 2 of 2; sales page 1 of 1"), { timeout: 15000 });
+  const salesDetailText = await page.evaluate(() => document.body.innerText);
+  assert.match(salesDetailText, /Pages saved at different times are not reconciled/); assert.match(salesDetailText, /Synthetic cloth/); assert.doesNotMatch(salesDetailText, /SECRET-CONTAINER|401|402/);
+  await page.goto(`${origin}/location-summary`, { waitUntil: "domcontentloaded" }); await page.waitForSelector('input[type="password"]',{timeout:10000}); await page.type('input[type="password"]',passphrase); await page.click('button[type="submit"]'); await page.waitForSelector('[aria-labelledby="offline-location-summary-heading"]',{timeout:15000}); const locationSummaryText=await page.evaluate(()=>document.body.innerText); assert.match(locationSummaryText,/Lusaka Warehouse/); assert.match(locationSummaryText,/12\.5/); assert.match(locationSummaryText,/No other snapshot is combined/); assert.doesNotMatch(locationSummaryText,/112\.50/);
+  console.log("Disconnected browser restart reopened canonical-basis Net Position, exact-date Transfer History, view-only Saved Vouchers, and a bounded independently labeled Sales Detail page, plus all previously qualified routes and explicit unavailable states.");
 } finally {
   await browser?.close();
   if (serverOpen) await new Promise((resolveClose) => server.close(resolveClose));
