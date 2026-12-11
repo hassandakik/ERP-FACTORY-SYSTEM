@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RetailHistoryActions } from "./RetailHistoryActions";
 import { RetailNav } from "./RetailNav";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { SaleBreakdown } from "./SaleBreakdown";
 import { useRetailSalesHistoryState } from "./useRetailSalesHistoryState";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -25,7 +25,7 @@ import { retailCatalog } from "@/i18n/catalog/retail";
  * and inspect one customer's purchases, receipts, returns and exchanges.
  */
 export default function RetailSalesHistory() {
-  const money = useDisplayUsdFormatter();
+  const money = useDisplayUsdNumberFormatter();
   const { t } = useModuleTranslation(retailCatalog);
 
   const state = useRetailSalesHistoryState();

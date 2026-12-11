@@ -1,5 +1,5 @@
 // Shared receipt breakdown for retail sale history and the Daybook voucher dialog.
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { RetailPhotoGallery } from "./RetailProductImage";
 import type { RetailSale } from "@/pages/pos/retailPosTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -12,7 +12,7 @@ export function SaleBreakdown({
   sale: RetailSale;
   formatAmount?: (amount: number) => string;
 }) {
-  const displayFormatter = useDisplayUsdFormatter();
+  const displayFormatter = useDisplayUsdNumberFormatter();
   const formatAmount = explicitFormatter ?? displayFormatter;
   const { t, tNode } = useModuleTranslation(retailCatalog);
 

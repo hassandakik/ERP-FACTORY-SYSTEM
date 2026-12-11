@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useEffect, useState } from "react";
 import { DataTable } from "@/components/ui/data-table";
@@ -336,7 +336,7 @@ function isRetailCompanyMember(company: Company | null | undefined, companyKey: 
 }
 
 function InventoryBalanceSummary({ reconciliation }: { reconciliation: InventoryReconciliation | undefined }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
+  const formatDisplayUsd = useDisplayUsdNumberFormatter(false);
   const { t } = useModuleTranslation(retailCatalog);
 
   return reconciliation ? (
@@ -414,7 +414,7 @@ function PendingSackLedger({ control }: { control: InventoryReconciliation["pend
 }
 
 function LocationLedger({ control }: { control: InventoryReconciliation["locationControl"] }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
+  const formatDisplayUsd = useDisplayUsdNumberFormatter(false);
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
   if (!control) return null;

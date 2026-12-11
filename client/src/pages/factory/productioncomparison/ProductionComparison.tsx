@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, Package, Scale, BarChart3, TrendingUp, Coins, Layers3 } from "lucide-react";
 import { fmtDateRange, fmtKg, fmtNum } from "./utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useSignedDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { BaleComparisonFilters } from "./components/BaleComparisonFilters";
 import { StatCard } from "./components/StatCard";
 import { ComparisonPresetPicker } from "./components/ComparisonPresetPicker";
@@ -49,7 +49,7 @@ function PeriodRangeInputs(props: {
 
 /** `embedded`: rendered as the Others hub "Comparison" tab, whose PageHeader already titles the page. */
 export default function ProductionComparison({ embedded = false }: EmbeddablePageProps) {
-  const fmtMoney = useDisplayUsdFormatter();
+  const fmtMoney = useSignedDisplayUsdFormatter();
   const m = useProductionComparisonModel();
 
   return (

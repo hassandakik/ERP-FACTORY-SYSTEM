@@ -1,4 +1,5 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { receiptDisplayEquivalent } from "@/pages/retail/retailReceiptViewingAmounts";
 import { useQuery } from "@tanstack/react-query";
 import { companyDataKey, frontendQueryPolicies } from "@/lib/frontendDataArchitecture";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
@@ -25,7 +26,7 @@ export function RetailSupplierReceiptDetails({
   receiptId: number;
   voucherId?: number;
 }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
+  const projection = useUsdReportProjection();
   const url = "/api/retail/supplier-import/history/" + receiptId;
   const query = useQuery<RetailSupplierPurchaseDetail>({
     queryKey: companyDataKey(url, companyId, "daybook-retail-purchase", voucherId ?? 0),
@@ -58,6 +59,7 @@ export function RetailSupplierReceiptDetails({
       </div>
     );
   const receipt = query.data;
+  const equivalent = receiptDisplayEquivalent(receipt, projection);
   const money = (value: string | number) => formatMoneyDisplay(value, { currency: receipt.currency });
   return (
     <section className="space-y-3" data-testid="retail-supplier-receipt-details">
@@ -117,9 +119,7 @@ export function RetailSupplierReceiptDetails({
               <td />
               <td className="p-2">
                 {money(receipt.purchaseTotal)}
-                <div className="text-xs text-muted-foreground">
-                  Display equivalent: {formatDisplayUsd(receipt.baseTotal, 2)}
-                </div>
+                {equivalent && <div className="text-xs text-muted-foreground">Display equivalent: {equivalent}</div>}
               </td>
             </tr>
           </tfoot>

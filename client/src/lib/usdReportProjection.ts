@@ -1,5 +1,6 @@
 import { resolveUsdDisplayAmount, type CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 import { formatMoneyDisplay, formatUsd } from "@/lib/moneyDisplay";
+import { formatNumber } from "@/lib/format/numbers";
 import { getCurrencyDisplayMetadata } from "@shared/currencyCatalog";
 import type { RowsExportColumn } from "@/components/export/RowsExportMenu";
 
@@ -7,6 +8,7 @@ type Amount = number | string | null | undefined;
 
 export interface UsdReportProjection {
   readonly currencyCode: string;
+  readonly requestedCurrency?: string;
   amount(value: Amount): number | null;
 }
 
@@ -29,6 +31,7 @@ export function createUsdReportProjection(state: CurrencyDisplayState): UsdRepor
   const currencyCode = resolveUsdDisplayAmount(resolvedState, 0).currency;
   return {
     currencyCode,
+    requestedCurrency: resolvedState.selectedCurrency,
     amount(value) {
       const usd = numeric(value);
       if (usd == null) return null;
@@ -55,6 +58,26 @@ export function formatProjectedUsd(
     minimumFractionDigits: ratePrecision ? Math.max(nativePlaces, minimumFractionDigits) : nativePlaces,
     maximumFractionDigits: ratePrecision ? Math.max(nativePlaces, maximumFractionDigits) : nativePlaces,
   });
+}
+
+/** Retain legacy numeric-only USD columns, but show the currency on a local
+ * translation or when an unresolved local quote falls back to USD. */
+export function formatProjectedUsdNumber(
+  projection: UsdReportProjection,
+  amount: Amount,
+  minimumFractionDigits = 2,
+  maximumFractionDigits = minimumFractionDigits,
+  useGrouping = true
+): string {
+  if (projection.currencyCode !== "USD" || (projection.requestedCurrency ?? "USD") !== "USD") {
+    return formatProjectedUsd(projection, amount, minimumFractionDigits, maximumFractionDigits);
+  }
+  return formatNumber(amount, { minimumFractionDigits, maximumFractionDigits, useGrouping, placeholder: "—" });
+}
+
+export function formatSignedProjectedUsd(projection: UsdReportProjection, amount: number): string {
+  if (!Number.isFinite(amount)) return "—";
+  return (amount < 0 ? "-" : "+") + formatProjectedUsd(projection, Math.abs(amount));
 }
 
 /** Opt-in for explicitly USD-denominated money columns only. Counts, identifiers,

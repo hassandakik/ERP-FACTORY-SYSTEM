@@ -1,4 +1,5 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { RetailReceiptViewingAmount } from "./RetailReceiptViewingAmount";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
@@ -7,7 +8,6 @@ import { DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SearchField } from "@/components/ui/search-field";
 import { useDateFormat } from "@/contexts/DateFormatContext";
-import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { getJson } from "./retailInventoryTypes";
 import { appendReceiptFilters, EMPTY_RECEIPT_FILTERS, RetailReceiptFilterFields } from "./RetailReceiptFilterFields";
 import {
@@ -34,7 +34,7 @@ export function RetailSupplierImportHistory({
   companyId: number;
   onReprint: (items: RetailSupplierReceiptLabelItem[]) => void;
 }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
+  const projection = useUsdReportProjection();
   const { t, tNode } = useModuleTranslation(retailCatalog);
 
   const { formatDisplayDate } = useDateFormat();
@@ -154,14 +154,7 @@ export function RetailSupplierImportHistory({
                   id: "payable",
                   header: "Payable",
                   className: "whitespace-nowrap tabular-nums",
-                  cell: (entry) => (
-                    <div>
-                      <div>{formatDisplayUsd(entry.baseTotal, 2)}</div>
-                      <div className="text-xs text-muted-foreground">
-                        Original: {formatMoneyDisplay(entry.purchaseTotal, { currency: entry.currency })}
-                      </div>
-                    </div>
-                  ),
+                  cell: (entry) => <RetailReceiptViewingAmount receipt={entry} projection={projection} />,
                 },
                 {
                   id: "details",

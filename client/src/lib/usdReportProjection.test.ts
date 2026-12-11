@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createUsdReportProjection, formatProjectedUsd, projectUsdMoneyColumns } from "./usdReportProjection";
+import {
+  createUsdReportProjection,
+  formatProjectedUsd,
+  formatProjectedUsdNumber,
+  formatSignedProjectedUsd,
+  projectUsdMoneyColumns,
+} from "./usdReportProjection";
 import type { CurrencyDisplayState } from "@/contexts/currencyDisplayFormatting";
 
 const zmw: CurrencyDisplayState = {
@@ -36,6 +42,23 @@ describe("USD report projection", () => {
     }
     expect(createUsdReportProjection(cfa).amount("")).toBeNull();
   });
+  it("preserves existing numeric USD presentation but labels translated or fallback money", () => {
+    const usd = createUsdReportProjection({ ...zmw, selectedCurrency: "USD" });
+    expect(formatProjectedUsdNumber(usd, 12345.6)).toBe("12,345.60");
+    expect(formatProjectedUsdNumber(usd, 12345.6, 2, 2, false)).toBe("12345.60");
+    expect(formatProjectedUsdNumber(createUsdReportProjection(zmw), 10)).toBe("K200.00");
+    expect(formatProjectedUsdNumber(createUsdReportProjection({ ...zmw, exchangeRate: null }), 10)).toBe("$10.00");
+    expect(formatProjectedUsdNumber(createUsdReportProjection(cfa), 10)).toBe("CFA 6,000");
+    expect(formatProjectedUsdNumber(usd, null)).toBe("—");
+  });
+
+  it("retains the signs of financial differences across viewing currencies", () => {
+    const usd = createUsdReportProjection({ ...zmw, selectedCurrency: "USD" });
+    expect(formatSignedProjectedUsd(usd, 1250)).toBe("+$1,250.00");
+    expect(formatSignedProjectedUsd(createUsdReportProjection(zmw), -10)).toBe("-K200.00");
+    expect(formatSignedProjectedUsd(createUsdReportProjection(cfa), 10)).toBe("+CFA 6,000");
+  });
+
   it("converts only explicitly USD money columns without touching quantity or native EUR", () => {
     const row = { qty: 4, total: 10, eur: 9 };
     const columns = projectUsdMoneyColumns<typeof row>(

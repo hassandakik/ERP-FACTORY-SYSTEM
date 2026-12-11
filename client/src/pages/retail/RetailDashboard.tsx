@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RetailSackProfitabilityLink } from "./RetailSackProfitabilityLink";
 import { useMemo, useState } from "react";
@@ -41,7 +41,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 
 export default function RetailDashboard() {
-  const formatDisplayUsd = useDisplayUsdFormatter();
+  const formatDisplayUsd = useDisplayUsdNumberFormatter();
   const projection = useUsdReportProjection();
   const { t } = useModuleTranslation(retailCatalog);
 

@@ -1,4 +1,6 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { receiptDisplayEquivalent } from "./retailReceiptViewingAmounts";
 // The selected receipt in RetailSupplierImportHistory.
 import { AlertTriangle, FileText, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,7 +18,8 @@ export function RetailSupplierReceiptDetail({
   receipt: RetailSupplierPurchaseDetail;
   onReprint: () => void;
 }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
+  const formatDisplayUsd = useDisplayUsdNumberFormatter(false);
+  const equivalent = receiptDisplayEquivalent(receipt, useUsdReportProjection());
   const { t, tNode } = useModuleTranslation(retailCatalog);
   const { formatDisplayDate } = useDateFormat();
   return (
@@ -36,7 +39,7 @@ export function RetailSupplierReceiptDetail({
               baseTotal: receipt.baseTotal,
             })}
           </p>
-          <p className="text-xs text-muted-foreground">Display equivalent: {formatDisplayUsd(receipt.baseTotal, 2)}</p>
+          {equivalent && <p className="text-xs text-muted-foreground">Display equivalent: {equivalent}</p>}
           {receipt.partialReceipt && (
             <p className="text-xs">
               {tNode("retail.retailSupplierImportHistory.partialDeliveryReference", {
