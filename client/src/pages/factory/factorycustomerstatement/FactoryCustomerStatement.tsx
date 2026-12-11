@@ -29,6 +29,7 @@ export default function FactoryCustomerStatement() {
     filterDateTo,
     filterDestination,
     filteredHistory,
+    statementRules,
     formatDisplayDate,
     handleExcelUpload,
     handlePriceListTemplateDownload,
@@ -216,6 +217,7 @@ export default function FactoryCustomerStatement() {
               filteredHistory={filteredHistory}
               statement={statement}
               totals={totals}
+              statementRules={statementRules}
               formatDisplayDate={formatDisplayDate}
               navigate={navigate}
               recordChanges={recordChanges}

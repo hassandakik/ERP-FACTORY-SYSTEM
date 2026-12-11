@@ -2,13 +2,11 @@
 import { useMemo } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import * as XLSX from "xlsx-js-style";
-import {
-  downloadPriceListTemplate,
-  parsePriceListRows,
-  type PriceListLine,
-} from "./statementHelpers";
+import { downloadPriceListTemplate, parsePriceListRows, type PriceListLine } from "./statementHelpers";
 import { useFactoryCustomerStatementData } from "./useFactoryCustomerStatementData";
 import { API } from "@/lib/api/endpoints";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { factoryCustomerStatementColumns } from "./factoryCustomerStatementColumns";
 
 export function useFactoryCustomerStatementState() {
   const {
@@ -64,8 +62,10 @@ export function useFactoryCustomerStatementState() {
     hasFilters,
     hasPriceEdits,
     saveRowNote,
+    statementRules,
     totals,
   } = useFactoryCustomerStatementActions({
+    companyId,
     customerId,
     filterDateFrom,
     filterDateTo,
@@ -129,11 +129,13 @@ export function useFactoryCustomerStatementState() {
     showPriceListTab,
     showStatementTab,
     statement,
+    statementRules,
     totals,
   };
 }
 
 function useFactoryCustomerStatementActions({
+  companyId,
   customerId,
   filterDateFrom,
   filterDateTo,
@@ -149,6 +151,7 @@ function useFactoryCustomerStatementActions({
   toast,
 }: Pick<
   Awaited<ReturnType<typeof useFactoryCustomerStatementData>>,
+  | "companyId"
   | "customerId"
   | "filterDateFrom"
   | "filterDateTo"
@@ -179,7 +182,7 @@ function useFactoryCustomerStatementActions({
     }
   };
 
-  const filteredHistory = useMemo(() => {
+  const toolbarHistory = useMemo(() => {
     if (!statement?.balanceHistory) return [];
     return statement.balanceHistory.filter((entry) => {
       if (filterDestination) {
@@ -195,6 +198,15 @@ function useFactoryCustomerStatementActions({
       return true;
     });
   }, [statement?.balanceHistory, filterDestination, filterDateFrom, filterDateTo]);
+  // Column rules run after the toolbar; the totals bar follows the shown rows as it followed the toolbar.
+  const statementRules = useToolbarColumnRules(
+    toolbarHistory,
+    factoryCustomerStatementColumns,
+    `factory-customer-statement:${companyId ?? "none"}:${customerId ?? "none"}`,
+    "factory-customer-statement",
+    "Statement"
+  );
+  const filteredHistory = statementRules.filteredRows;
 
   const totals = useMemo(() => {
     let totalBales = 0;
@@ -288,6 +300,7 @@ function useFactoryCustomerStatementActions({
     hasFilters,
     hasPriceEdits,
     saveRowNote,
+    statementRules,
     totals,
   };
 }

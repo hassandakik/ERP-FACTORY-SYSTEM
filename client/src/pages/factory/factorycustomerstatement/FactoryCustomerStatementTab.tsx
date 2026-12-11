@@ -27,6 +27,7 @@ export function FactoryCustomerStatementTab({
   filteredHistory,
   statement,
   totals,
+  statementRules,
   formatDisplayDate,
   navigate,
   recordChanges,
@@ -48,6 +49,7 @@ export function FactoryCustomerStatementTab({
   filteredHistory: BalanceEntry[];
   statement: StatementData;
   totals: { totalBales: number; totalAmountDebit: number; totalAmountCredit: number; totalKg: number };
+  statementRules: ReturnType<typeof useFactoryCustomerStatementState>["statementRules"];
   formatDisplayDate: (date: Date | string) => string;
   navigate: ReturnType<typeof useFactoryCustomerStatementState>["navigate"];
   recordChanges: ExistingRecordChangeAccess;
@@ -95,10 +97,11 @@ export function FactoryCustomerStatementTab({
       </div>
 
       {/* Statement table */}
+      {statementRules.controls}
       <FactoryCustomerStatementTransactionsTable
         filteredHistory={filteredHistory}
         formatDisplayDate={formatDisplayDate}
-        hasFilters={hasFilters}
+        hasFilters={hasFilters || (statementRules.noMatches ? "columns" : "")}
         navigate={navigate}
         recordChanges={recordChanges}
         rowNotes={rowNotes}
