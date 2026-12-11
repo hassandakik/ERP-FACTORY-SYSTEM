@@ -1,6 +1,8 @@
 // Extracted from ./FactoryStockQueryWorkspace.tsx
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { ExcelDataTable } from "@/components/ui/data-table-excel";
+import { useCompany } from "@/contexts/CompanyContext";
 import { ArrowRight, Boxes, MapPin, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
 import { fmt, money } from "./useFactoryStockQueryWorkspaceState";
 import {
@@ -42,6 +44,7 @@ export function FactoryStockQuerySalesPanel({
   maxTrend,
   trend,
   itemSales,
+  location,
 }: {
   sales: ReturnType<typeof useFactoryStockQueryWorkspaceState>["sales"];
   totalBales: number;
@@ -69,7 +72,9 @@ export function FactoryStockQuerySalesPanel({
   maxTrend: number;
   trend: [string, number][];
   itemSales: ReturnType<typeof useFactoryStockQueryWorkspaceState>["itemSales"];
+  location: string;
 }) {
+  const { selectedCompany } = useCompany();
   return (
     <>
       <FactoryStockQueryKpiCards
@@ -202,13 +207,21 @@ export function FactoryStockQuerySalesPanel({
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 <MapPin className="h-4 w-4" /> In-hand by location
               </h3>
-              <DataTable
+              <ExcelDataTable
+                filtering={{
+                  mode: "loaded",
+                  complete: selectedCompany?.id != null,
+                  scope: JSON.stringify(["factory-stock-location", selectedCompany?.id, selectedCompany?.role, selected.id, location]),
+                }}
                 wrapperClassName="rounded-xl"
-                emptyMessage="No available inventory"
+                emptyMessage="No available inventory matches these column filters"
                 columns={[
-                  { id: "location", header: "Location", cell: (l) => l.name },
-                  { id: "bales", header: "Bales", numeric: true, cell: (l) => fmt(l.bales) },
-                  { id: "kg", header: "KG", numeric: true, cell: (l) => fmt(l.kg) },
+                  { id: "location", header: "Location", cell: (l) => l.name,
+                    excelFilter: { label: "Location", kind: "text", value: (l) => l.name } },
+                  { id: "bales", header: "Bales", numeric: true, cell: (l) => fmt(l.bales),
+                    excelFilter: { label: "Bales", kind: "number", value: (l) => l.bales } },
+                  { id: "kg", header: "KG", numeric: true, cell: (l) => fmt(l.kg),
+                    excelFilter: { label: "KG", kind: "number", value: (l) => l.kg } },
                 ]}
                 rows={selected.locations}
                 rowKey={(l) => l.id ?? "unassigned"}

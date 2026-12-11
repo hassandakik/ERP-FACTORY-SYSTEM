@@ -113,7 +113,7 @@ export function useStockTransferOrderFormState() {
       "stock-items",
       historyItem?.id,
       "monthly-summary",
-      { startDate: historyPeriod.fromDate, endDate: historyPeriod.toDate },
+      { companyId: selectedCompany?.id, role: selectedCompany?.role, startDate: historyPeriod.fromDate, endDate: historyPeriod.toDate },
     ],
     queryFn: async () => {
       const response = await fetch(
@@ -133,7 +133,7 @@ export function useStockTransferOrderFormState() {
       "stock-items",
       historyItem?.id,
       "monthly-detail",
-      { year: detailYear, month: detailMonth },
+      { companyId: selectedCompany?.id, role: selectedCompany?.role, year: detailYear, month: detailMonth },
     ],
     queryFn: async () => {
       const response = await fetch(

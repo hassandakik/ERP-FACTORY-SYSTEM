@@ -51,6 +51,7 @@ export function useOpeningStockDetailState() {
     selectedItemId,
     setSelectedItemId,
     groupName,
+    groupId: params.groupId,
     data,
     isLoading,
     isError,

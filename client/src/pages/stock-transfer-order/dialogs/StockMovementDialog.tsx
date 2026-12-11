@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "@/pages/stock-ledger/stockReportColumnMenus";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { ExternalLink, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,23 @@ export function StockMovementDialog({
   const mobileCards = useMobileCardTable();
   const typedHistoryData = historyData as StockMovementSummaryData | undefined;
   const monthlyData = typedHistoryData?.monthlyData ?? [];
+  const columns: StockReportColumn<NonNullable<StockMovementSummaryData["monthlyData"]>[number]>[] = [
+    { id: "month", label: "Month", kind: "text", value: (r) => r.monthName },
+    { id: "openingQty", label: "Opening Qty", kind: "number", value: (r) => r.openingQty },
+    { id: "openingRate", label: "Opening Rate", kind: "number", value: (r) => r.openingRate },
+    { id: "openingValue", label: "Opening Value", kind: "number", value: (r) => r.openingValue },
+    { id: "inwardQty", label: "Stock In Qty", kind: "number", value: (r) => r.inwardQty },
+    { id: "inwardRate", label: "Stock In Rate", kind: "number", value: (r) => r.inwardRate },
+    { id: "inwardValue", label: "Stock In Value", kind: "number", value: (r) => r.inwardValue },
+    { id: "outwardQty", label: "Stock Out Qty", kind: "number", value: (r) => r.outwardQty },
+    { id: "outwardRate", label: "Stock Out Rate", kind: "number", value: (r) => r.outwardRate },
+    { id: "outwardValue", label: "Stock Out Value", kind: "number", value: (r) => r.outwardValue },
+    { id: "closingQty", label: "Closing Qty", kind: "number", value: (r) => r.closingQty },
+    { id: "closingRate", label: "Closing Rate", kind: "number", value: (r) => r.closingRate },
+    { id: "closingValue", label: "Closing Value", kind: "number", value: (r) => r.closingValue },
+  ];
+  const menus = useStockReportColumnMenus(monthlyData, columns,
+    JSON.stringify([historyItem?.id, historyLocation?.id, historyPeriod.fromDate, historyPeriod.toDate, historyDialogOpen]), "transfer-movement-monthly");
   const hasMovement = monthlyData.some(
     (month) => month.inwardQty > 0 || month.outwardQty > 0 || month.openingQty !== 0 || month.closingQty !== 0
   );
@@ -90,6 +108,7 @@ export function StockMovementDialog({
           <PeriodFilter value={historyPeriod} onChange={setHistoryPeriod} />
         </div>
 
+        {!historyLoading && typedHistoryData && <StockReportColumnControls menus={menus} allSurfaces />}
         <div className="flex-1 overflow-auto min-h-0 border rounded-md">
           {historyLoading ? (
             <div className="space-y-2 p-4">
@@ -107,7 +126,8 @@ export function StockMovementDialog({
             >
               <StockMovementTableHead />
               <tbody>
-                {monthlyData.map((month) => {
+                {menus.filteredRows.length === 0 && <tr><td colSpan={13} className="py-6 text-center text-muted-foreground">No matching months.</td></tr>}
+                {menus.filteredRows.map((month) => {
                   const active =
                     month.inwardQty > 0 || month.outwardQty > 0 || month.openingQty !== 0 || month.closingQty !== 0;
                   return (

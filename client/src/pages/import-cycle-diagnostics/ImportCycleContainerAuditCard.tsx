@@ -8,16 +8,16 @@ import type { ImportCycleDiagnosticsModel } from "./ImportCycleDiagnosticsModel"
 export function ImportCycleContainerAuditCard({ m }: { m: ImportCycleDiagnosticsModel }) {
   return (
     <>
-      {m.diagnosticsData?.containerAudit && m.diagnosticsData.containerAudit.length > 0 && (
+      {m.auditData?.containerAudit && m.auditData.containerAudit.length > 0 && (
         <Card data-testid="container-audit-card">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <Package className="h-4 w-4" />
               Container Offload Audit
-              {m.diagnosticsData.containerAudit.filter((c) => c.hasDiscrepancy).length > 0 ? (
+              {m.auditData.containerAudit.filter((c) => c.hasDiscrepancy).length > 0 ? (
                 <Badge variant="destructive">
-                  {m.diagnosticsData.containerAudit.filter((c) => c.hasDiscrepancy).length} Discrepanc
-                  {m.diagnosticsData.containerAudit.filter((c) => c.hasDiscrepancy).length > 1 ? "ies" : "y"}
+                  {m.auditData.containerAudit.filter((c) => c.hasDiscrepancy).length} Discrepanc
+                  {m.auditData.containerAudit.filter((c) => c.hasDiscrepancy).length > 1 ? "ies" : "y"}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="status-success">
@@ -41,7 +41,7 @@ export function ImportCycleContainerAuditCard({ m }: { m: ImportCycleDiagnostics
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {m.diagnosticsData.containerAudit.map((container) => (
+                {m.auditData.containerAudit.map((container) => (
                   <TableRow
                     key={container.containerId}
                     className={container.hasDiscrepancy ? "bg-destructive-soft" : ""}
@@ -70,12 +70,12 @@ export function ImportCycleContainerAuditCard({ m }: { m: ImportCycleDiagnostics
             <div className="p-4 border-t flex items-center justify-between">
               <span className="text-sm font-semibold text-muted-foreground">Total Discrepancy</span>
               <span
-                className={`font-mono text-sm font-bold ${m.diagnosticsData.containerAudit.reduce((s, c) => s + c.difference, 0) !== 0 ? "text-destructive" : "text-success-soft-foreground"}`}
+                className={`font-mono text-sm font-bold ${m.auditData.containerAudit.reduce((s, c) => s + c.difference, 0) !== 0 ? "text-destructive" : "text-success-soft-foreground"}`}
               >
-                {m.formatAmount(m.diagnosticsData.containerAudit.reduce((s, c) => s + c.difference, 0))}
+                {m.formatAmount(m.auditData.containerAudit.reduce((s, c) => s + c.difference, 0))}
               </span>
             </div>
-            {m.diagnosticsData.containerAudit.filter((c) => c.hasDiscrepancy).length > 0 && (
+            {m.auditData.containerAudit.filter((c) => c.hasDiscrepancy).length > 0 && (
               <div className="px-4 pb-4">
                 <p className="text-xs text-muted-foreground">
                   Containers in red have unbalanced voucher entries. A positive difference means debits exceed credits;

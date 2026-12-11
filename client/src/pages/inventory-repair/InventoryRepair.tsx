@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useAppMode } from "@/contexts/AppModeContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { Loader2, AlertTriangle, CheckCircle, Search, Wrench } from "lucide-react";
 import { InventoryRepairSummaryCard, type RebuildResult } from "./InventoryRepairSummaryCard";
@@ -24,6 +25,12 @@ import { InventoryRepairValueRepairControls, type ValueRepairRow } from "./Inven
 import { InventoryRepairValueRepairTable } from "./InventoryRepairValueRepairTable";
 
 export default function InventoryRepair() {
+  const company = useOptionalCompany()?.selectedCompany;
+  const appMode = useAppMode();
+  return <InventoryRepairBody key={JSON.stringify([company?.id, company?.role, appMode])} />;
+}
+
+function InventoryRepairBody() {
   const { toast } = useToast();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);

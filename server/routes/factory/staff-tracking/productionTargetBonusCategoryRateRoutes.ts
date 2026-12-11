@@ -14,6 +14,9 @@ import {
   type ProductionBonusCategoryRateVersion,
 } from "@shared/productionTargetBonusCategoryRates";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getActiveCompanyPermissionContext, ActiveCompanyPermissionContextError } from "../../../services/security/activeCompanyPermissionContext";
+import { completeHistoryRequested, serveCompleteHistory, COMPLETE_HISTORY_ROW_LIMIT, sendHistoryCapacityError } from "../../../lib/completeHistorySnapshot";
+import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
 
 // The handler keeps its own checks and message; this fixes the shape the
 // category rates panel sends.
@@ -52,7 +55,7 @@ type DbRate = {
   createdAt: string;
 };
 
-async function readVersions(companyId: number): Promise<StoredCategoryRate[]> {
+async function readVersions(companyId: number, limit = 3001): Promise<StoredCategoryRate[]> {
   const found = await db.execute(sql`
     SELECT id, category_key AS "categoryKey", category_label AS "categoryLabel",
            effective_from::text AS "effectiveFrom", enabled,
@@ -62,7 +65,7 @@ async function readVersions(companyId: number): Promise<StoredCategoryRate[]> {
     FROM factory_production_target_bonus_category_rates
     WHERE company_id = ${companyId}
     ORDER BY effective_from DESC, id DESC
-    LIMIT 3000
+    LIMIT ${limit}
   `);
   return (resultRows(found) as DbRate[]).map((row) => ({ ...row, id: Number(row.id) }));
 }
@@ -81,6 +84,13 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
       const asOf = req.query.asOf;
       if (!isBonusCategoryDate(asOf)) return res.status(400).json({ message: "Valid asOf date required" });
       try {
+        if (completeHistoryRequested(req)) {
+          const context = await getActiveCompanyPermissionContext(req);
+          if (context.companyId !== companyId || !["Admin", "Owner"].includes(context.role) || context.assignedLocationId !== null) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
+          return await serveCompleteHistory(req, res, context, { asOf }, () => withHistoryReadSnapshot(async () => ({
+            items: await readVersions(companyId, COMPLETE_HISTORY_ROW_LIMIT + 1),
+          })));
+        }
         const [versions, known] = await Promise.all([
           readVersions(companyId),
           db.execute(sql`
@@ -112,21 +122,27 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
             )
             SELECT DISTINCT category FROM assigned
             WHERE category IS NOT NULL AND BTRIM(category)<>''
-            ORDER BY category LIMIT 1000
+            ORDER BY category LIMIT 1001
           `),
         ]);
+        const knownRows = resultRows(known) as Array<{ category: string }>;
+        if (knownRows.length > 1000) return res.status(409).json({ message: "Category list exceeds the safe display limit. Settings have not been loaded." });
         const catalog = new Map<string, string>();
-        for (const row of resultRows(known) as Array<{ category: string }>) {
+        for (const row of knownRows) {
           const parsed = normalizeBonusCategory(row.category);
           if (parsed && !catalog.has(parsed.key)) catalog.set(parsed.key, parsed.label);
         }
+        // Resolve current rates independently of the bounded history; old effective dates can have newer version IDs.
+        const keys = [...catalog.keys()];
+        const latest = keys.length ? await db.execute(sql`SELECT DISTINCT ON (category_key) id, category_key AS "categoryKey", category_label AS "categoryLabel", effective_from::text AS "effectiveFrom", enabled, rate_per_extra_bale::text AS "ratePerExtraBale", note, request_key AS "requestKey", created_by AS "createdBy", created_at::text AS "createdAt" FROM factory_production_target_bonus_category_rates WHERE company_id = ${companyId} AND category_key IN (${sql.join(keys.map((key) => sql`${key}`), sql`, `)}) ORDER BY category_key, id DESC`) : null;
+        const currentRates = new Map((latest ? resultRows(latest) as DbRate[] : []).map((row) => [row.categoryKey, { ...row, id: Number(row.id) }] as const));
         const categories = [...catalog]
           .map(([key, label]) => ({
             categoryKey: key,
             categoryLabel: label,
             // Display the same latest configured rate used by unpaid checkout,
             // including previously worked weeks. Paid claims retain their snapshot.
-            effective: [...versions].filter((v) => v.categoryKey === key).sort((a, b) => b.id - a.id)[0] ?? null,
+            effective: currentRates.get(key) ?? null,
           }))
           .sort((a, b) => a.categoryLabel.localeCompare(b.categoryLabel));
         res.setHeader("Cache-Control", "private, no-store");
@@ -134,11 +150,13 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
           currency: "USD",
           asOf,
           categories,
-          history: versions,
-          historyTruncated: versions.length >= 3000,
+          history: versions.slice(0, 3000),
+          historyTruncated: versions.length > 3000,
           configuredForPayments: true,
         });
       } catch (error) {
+        if (sendHistoryCapacityError(res, error)) return;
+        if (error instanceof ActiveCompanyPermissionContextError) return res.status(error.status).json({ message: error.message, code: error.code });
         logger.error("Cannot load Production Targets category rates", { error });
         return res.status(500).json({ message: "Cannot load category bonus rate settings" });
       }

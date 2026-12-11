@@ -110,6 +110,7 @@ export interface StockTransferRevision {
   id: number;
   revisionNumber: number;
   optional: boolean;
+  status?: "pending" | "approved" | "rejected" | "cancelled" | "superseded";
   revisionDate?: string | null;
   note?: string | null;
   items?: StockTransferRevisionItem[];

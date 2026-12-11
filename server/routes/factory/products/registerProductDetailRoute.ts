@@ -1,3 +1,5 @@
+import { maskCatalogPrices, maskReportFields } from "../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 // Extracted from ./productReadRoutes.ts
 import type { Express, Request, Response } from "express";
 import { parseId } from "../../../lib/parseId";
@@ -21,6 +23,8 @@ export function registerProductDetailRoute(app: Express) {
     try {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { wholeCompany: true });
+      if (!reportAccess) return;
       const productId = parseId(req.params.productId);
       if (productId === null) return res.status(400).json({ message: "Invalid id" });
       if (!productId) return res.status(400).json({ message: "Invalid product ID" });
@@ -76,6 +80,7 @@ export function registerProductDetailRoute(app: Express) {
             priceUsed: customerOrderBales.priceUsed,
           })
           .from(customerOrderBales)
+          .innerJoin(customerOrders, and(eq(customerOrderBales.orderId, customerOrders.id), eq(customerOrders.companyId, companyId)))
           .where(eq(customerOrderBales.articleCode, articleCode));
 
         if (orderBalesForProduct.length > 0) {
@@ -103,7 +108,7 @@ export function registerProductDetailRoute(app: Express) {
             const [customer] = await db
               .select({ legalName: customers.legalName })
               .from(customers)
-              .where(eq(customers.id, order.customerId));
+              .where(and(eq(customers.id, order.customerId), eq(customers.companyId, companyId)));
 
             const entry = {
               orderId: order.id,
@@ -166,7 +171,7 @@ export function registerProductDetailRoute(app: Express) {
         const locRecords = await db
           .select({ id: locations.id, name: locations.name })
           .from(locations)
-          .where(inArray(locations.id, locIds));
+          .where(and(inArray(locations.id, locIds), eq(locations.companyId, companyId)));
         for (const loc of locRecords) {
           const entry = locStockMap.get(loc.id);
           if (entry) entry.locationName = loc.name;
@@ -178,7 +183,7 @@ export function registerProductDetailRoute(app: Express) {
         locations: Array.from(locStockMap.values()).sort((a, b) => b.qty - a.qty),
       };
 
-      return res.json({ product, pressed, sales, loaded, currentStock });
+      return res.json({ product: maskCatalogPrices(product, reportAccess.visibility), pressed: pressed.map(row => maskReportFields(row, reportAccess.visibility.costs, ["totalCost"])), sales: sales.map(row => maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])), loaded: loaded.map(row => maskReportFields(row, reportAccess.visibility.documents, ["pricePerBale", "total"])), currentStock });
     } catch (error: unknown) {
       logger.error("Error fetching bale product detail:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

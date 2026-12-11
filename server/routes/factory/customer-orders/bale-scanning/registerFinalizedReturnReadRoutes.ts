@@ -4,6 +4,9 @@ import { registerFinalizedReturnImportPreview } from "./finalized-return-import-
 import { and, eq, sql } from "drizzle-orm";
 import { requireAuth, requireRole } from "../../../../auth";
 import { db } from "../../../../db";
+import { completeHistoryRequested, serveCompleteHistory, sendHistoryCapacityError, COMPLETE_HISTORY_ROW_LIMIT } from "../../../../lib/completeHistorySnapshot";
+import { withHistoryReadSnapshot } from "../../../../lib/withHistoryReadSnapshot";
+import { getActiveCompanyPermissionContext, ActiveCompanyPermissionContextError } from "../../../../services/security/activeCompanyPermissionContext";
 import { logger } from "../../../../lib/logger";
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { customerOrders } from "@shared/schema";
@@ -142,7 +145,7 @@ export function registerFinalizedReturnReadRoutes(app: Express) {
     try {
       const cid = company(req);
       if (!cid) return res.status(400).json({ message: "Select a Factory company" });
-      const rows = await db.execute(sql`
+      const read = async (limit: number) => db.execute(sql`
         SELECT return_batch AS "returnBatch", order_id AS "orderId",
           invoice_number AS "invoiceNumber", container_number AS "containerNumber",
           product_name AS "productName", article_code AS "articleCode",
@@ -153,10 +156,17 @@ export function registerFinalizedReturnReadRoutes(app: Express) {
           MAX(reason) AS reason
         FROM factory_finalized_sale_returns WHERE company_id=${cid}
         GROUP BY return_batch, order_id, invoice_number, container_number, product_name, article_code
-        ORDER BY MIN(returned_at) DESC LIMIT 500
+        ORDER BY MIN(returned_at) DESC, return_batch DESC, order_id DESC, article_code, product_name, invoice_number, container_number LIMIT ${limit}
       `);
-      return res.json(rows.rows);
+      if (completeHistoryRequested(req)) {
+        const context = await getActiveCompanyPermissionContext(req);
+        if (context.companyId !== cid || !["Admin", "Developer"].includes(context.role) || context.assignedLocationId !== null) return res.status(403).json({ message: "Company-wide return history is restricted" });
+        return await serveCompleteHistory(req, res, context, { report: "finalized-returns" }, () => withHistoryReadSnapshot(async () => ({ items: (await read(COMPLETE_HISTORY_ROW_LIMIT + 1)).rows })));
+      }
+      return res.json((await read(500)).rows);
     } catch (error) {
+      if (sendHistoryCapacityError(res, error)) return;
+      if (error instanceof ActiveCompanyPermissionContextError) return res.status(error.status).json({ message: error.message, code: error.code });
       logger.error("finalized loading returns history", { error });
       return res.status(500).json({ message: getErrorMessage(error) });
     }

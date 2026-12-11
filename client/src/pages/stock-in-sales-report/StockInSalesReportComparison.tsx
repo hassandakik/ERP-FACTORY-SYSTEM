@@ -135,8 +135,7 @@ export default function StockInSalesReportComparison() {
     isLoading,
     itemMetric,
     itemPage,
-    itemTotalPages,
-    pagedItemRows,
+    filterScope,
     period,
     refetch,
     renderValue,
@@ -271,8 +270,8 @@ export default function StockInSalesReportComparison() {
           isLoading={isLoading}
           itemMetric={itemMetric}
           itemPage={itemPage}
-          itemTotalPages={itemTotalPages}
-          pagedItemRows={pagedItemRows}
+          filterScope={filterScope}
+          isFetching={isFetching}
           renderValue={renderValue}
           selectedItemMetric={selectedItemMetric}
           setItemMetric={setItemMetric}

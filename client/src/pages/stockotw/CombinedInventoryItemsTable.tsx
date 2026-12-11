@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 // Extracted from ./CombinedInventory.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,17 +9,41 @@ import type { CombinedRow, StockGroupSummary } from "./CombinedInventoryTypes";
 import { EmptyState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
 
+const GROUP_COLUMNS: StockReportColumn<StockGroupSummary>[] = [
+  { id: "group", label: "Stock Group", kind: "text", value: (r) => r.stockGroupName },
+  { id: "items", label: "Items", kind: "number", value: (r) => r.itemCount },
+  { id: "otw", label: "OTW Qty", kind: "number", value: (r) => r.otwQty },
+  { id: "inHand", label: "In-Hand Qty", kind: "number", value: (r) => r.inHandQty },
+  { id: "total", label: "Total Qty", kind: "number", value: (r) => r.totalQty },
+  { id: "value", label: "Total Value", kind: "number", value: (r) => r.combinedValue },
+];
+const ITEM_COLUMNS: StockReportColumn<CombinedRow>[] = [
+  { id: "name", label: "Item Name", kind: "text", value: (r) => r.stockItemName },
+  { id: "group", label: "Stock Group", kind: "text", value: (r) => r.stockGroupName || null },
+  { id: "otw", label: "OTW Qty", kind: "number", value: (r) => r.otwQty },
+  { id: "inHand", label: "In-Hand Qty", kind: "number", value: (r) => r.inHandQty },
+  { id: "total", label: "Total Qty", kind: "number", value: (r) => r.totalQty },
+  { id: "rate", label: "Avg Rate", kind: "number", value: (r) => r.avgRate },
+  { id: "value", label: "Total Value", kind: "number", value: (r) => r.combinedValue },
+];
+
 export function GroupsView({
   groups,
+  filtersReady = false,
+  filterScope = "",
   onSelectGroup,
   formatAmount,
 }: {
   groups: StockGroupSummary[];
+  filtersReady?: boolean;
+  filterScope?: string;
   onSelectGroup: (id: number | null) => void;
   formatAmount: (v: number) => string;
   isLoadingOtw: boolean;
 }) {
-  if (groups.length === 0) {
+  const menus = useStockReportColumnMenus(filtersReady ? groups : [], GROUP_COLUMNS, JSON.stringify([filterScope, filtersReady]), "combined-groups");
+  const visible = filtersReady ? menus.filteredRows : groups;
+  if (groups.length === 0 && !filtersReady) {
     return (
       <EmptyState
         icon={Layers}
@@ -31,7 +56,9 @@ export function GroupsView({
 
   return (
     <div className="space-y-2">
-      {groups.map((g) => (
+      {filtersReady && <StockReportColumnControls menus={menus} allSurfaces />}
+      {!visible.length && <EmptyState title="No matching stock groups" />}
+      {visible.map((g) => (
         <div
           key={g.stockGroupId ?? "__null__"}
           className="bg-card border rounded-xl p-4 flex items-center gap-4 cursor-pointer hover-elevate"
@@ -140,10 +167,14 @@ export function GroupsView({
 
 export function ItemsTable({
   rows,
+  filtersReady = false,
+  filterScope = "",
   formatAmount,
   emptyMessage,
 }: {
   rows: CombinedRow[];
+  filtersReady?: boolean;
+  filterScope?: string;
   formatAmount: (v: number) => string;
   emptyMessage: string;
 }) {
@@ -157,12 +188,16 @@ export function ItemsTable({
     [rows]
   );
 
-  if (rows.length === 0) {
+  const menus = useStockReportColumnMenus(filtersReady ? rows : [], ITEM_COLUMNS, JSON.stringify([filterScope, filtersReady]), "combined-items");
+  const visible = filtersReady ? menus.filteredRows : rows;
+  if (rows.length === 0 && !filtersReady) {
     return <EmptyState icon={Layers} title="No stock items found" description={emptyMessage} className="py-16" />;
   }
 
   return (
     <>
+      {filtersReady && <StockReportColumnControls menus={menus} allSurfaces />}
+      {!visible.length && <EmptyState title="No matching stock items" />}
       {/* Desktop table */}
       <div className="hidden md:block phone-land:hidden">
         <Table mobileLayout="cards">
@@ -177,7 +212,7 @@ export function ItemsTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
+            {visible.map((row) => (
               <TableRow
                 key={row.stockItemId ?? row.stockItemName}
                 data-testid={`row-combined-${row.stockItemId ?? row.stockItemName}`}
@@ -241,7 +276,7 @@ export function ItemsTable({
 
       {/* Mobile cards */}
       <div className="md:hidden phone-land:block space-y-2">
-        {rows.map((row) => (
+        {visible.map((row) => (
           <div
             key={row.stockItemId ?? row.stockItemName}
             className="bg-card border rounded-xl p-4"

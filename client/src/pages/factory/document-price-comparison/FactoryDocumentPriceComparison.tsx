@@ -29,22 +29,24 @@ const restrictedFields = [
   "hide_all_costs",
 ];
 function useComparisonAccess(kind: ComparisonKind): ComparisonAccess {
-  const companyId = useOptionalCompany()?.selectedCompany?.id;
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
+  const companyId = selectedCompany?.id;
   const access = useQuery<FactoryMyAccess>({
-    queryKey: companyQueryKey(API.factory.myAccess.path, companyId),
+    queryKey: companyQueryKey(API.factory.myAccess.path, companyId, "price-comparison"),
     enabled: Boolean(companyId),
-    staleTime: 300000,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   const tab = kind === "proforma" ? "hide_invoicing_proformas_tab" : "hide_invoicing_invoices_tab";
   const allowed =
     !!companyId &&
-    access.isSuccess &&
+    access.isSuccess && !access.isFetching &&
     access.data?.companyId === companyId &&
     access.data.hasFactoryAccess === true &&
     access.data.fullAccess === true &&
     !access.data.hideAllCosts &&
     ![...restrictedFields, tab].some((field) => access.data?.hiddenCostFields.includes(field));
-  return { companyId, allowed, pending: !!companyId && access.isPending };
+  return { companyId, allowed, pending: !!companyId && (access.isPending || access.isFetching) };
 }
 function comparisonUrl(kind: ComparisonKind, id?: number) {
   return (

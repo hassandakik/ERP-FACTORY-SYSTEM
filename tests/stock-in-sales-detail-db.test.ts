@@ -307,6 +307,23 @@ describe("getStockInSalesDetail", () => {
     });
   });
 
+  it("complete history returns every section with the same scoped summary, regardless of visible page", async () => {
+    summary.mockReset().mockResolvedValue({ summary: { stockInQuantity: 14 } });
+    await withRolledBackPool(async client => {
+      const w = await seeded(client);
+      const complete = await getStockInSalesDetail(filters(w.companyId, { limit: 1, stockInPage: 2, stockOutPage: 3, completeHistory: true }));
+      expect(complete.summary).toEqual({ stockInQuantity: 14 });
+      for (const [section, total] of [[complete.stockIn, 3], [complete.stockOut, 4], [complete.adjustments, 4]] as const) {
+        expect(section).toMatchObject({ total, page: 1, truncated: false });
+        expect(section.rows).toHaveLength(total);
+      }
+      const scoped = await getStockInSalesDetail(filters(w.companyId, { locationIds: [w.branch], completeHistory: true, limit: 1 }));
+      expect(scoped.stockIn.rows.map(row => row.containerNumber)).toEqual(["TGHU-200"]);
+      expect(scoped.stockOut.rows.map(row => row.voucherNumber)).toEqual(["DN-1"]);
+      expect(scoped.adjustments.rows).toHaveLength(2);
+    });
+  });
+
   it("reports an empty period with one page", async () => {
     summary.mockReset().mockResolvedValue({ summary: {} });
     await withRolledBackPool(async (client) => {

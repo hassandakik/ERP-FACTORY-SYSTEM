@@ -290,6 +290,9 @@ export function useStockOTWContentState({
     }
   };
   return {
+    columnFiltersReady: hasLoadedSources && !hasErrors && !isLoading && !fetchingContainers && !fetchingOtwItems && !(isSupplierPartner && fetchingSpContainers),
+    columnCostFieldsAllowed: canExportCosts,
+    columnFilterScope: JSON.stringify([selectedGrade, selectedCategory, selectedSupplier, searchTerm]),
     categoryOptions,
     clearFilters,
     containerGrandTotal,

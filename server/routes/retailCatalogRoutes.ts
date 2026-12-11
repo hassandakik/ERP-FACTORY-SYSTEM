@@ -4,6 +4,7 @@ import { storedFiles } from "@shared/schema";
 import { requireAuth, requireNonPOS } from "../auth";
 import { db, pool } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
+import { requireRetailLocationScope } from "./pos/retailLocationAccess";
 import {
   buildCatalogWhere,
   parseCatalogQuery,
@@ -210,6 +211,9 @@ export function registerRetailCatalogRoutes(app: Express): void {
       const companyId = await requireRetailCompany(req, res);
       if (!companyId) return;
       const query = parseCatalogQuery(req);
+      const scope = await requireRetailLocationScope(req, res, companyId, query.locationId);
+      if (!scope) return;
+      query.allowedLocationIds = scope.locations;
       const where = buildCatalogWhere(companyId, query);
       const headers = retailCatalogHeaderContract.parse(req.query.headerFilters);
       if (!headers) return res.status(400).json({ message: "Invalid column filters" });
@@ -308,6 +312,11 @@ export function registerRetailCatalogRoutes(app: Express): void {
             return "$" + detailParams.length;
           }).replaceAll("match_variant.", "v.")
         : "";
+      const allowedParam = scope.locations !== null ? "$" + detailParams.push(scope.locations) : null;
+      const scopedVariantClause = allowedParam
+        ? `AND EXISTS (SELECT 1 FROM retail_variant_inventory scoped_inventory WHERE scoped_inventory.company_id = p.company_id AND scoped_inventory.variant_id = v.id AND scoped_inventory.location_id = ANY(${allowedParam}::int[]))`
+        : "";
+      const scopedStockClause = allowedParam ? `AND i.location_id = ANY(${allowedParam}::int[])` : "";
       const detailResult = await pool.query<CatalogProductRow>(
         `SELECT
            p.id AS product_id,
@@ -335,8 +344,8 @@ export function registerRetailCatalogRoutes(app: Express): void {
            i.quantity
          FROM retail_products p
          LEFT JOIN retail_brands b ON b.id = p.brand_id AND b.company_id = p.company_id
-         LEFT JOIN retail_product_variants v ON v.product_id = p.id AND v.company_id = p.company_id
-         LEFT JOIN retail_variant_inventory i ON i.variant_id = v.id AND i.company_id = p.company_id
+         LEFT JOIN retail_product_variants v ON v.product_id = p.id AND v.company_id = p.company_id ${scopedVariantClause}
+         LEFT JOIN retail_variant_inventory i ON i.variant_id = v.id AND i.company_id = p.company_id ${scopedStockClause}
          LEFT JOIN locations l ON l.id = i.location_id AND l.company_id = p.company_id
          WHERE p.company_id = $1 AND p.id = ANY($2::int[]) ${receiptClause}
          ORDER BY ARRAY_POSITION($2::int[], p.id), v.color, v.size, l.name`,

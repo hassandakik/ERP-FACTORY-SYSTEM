@@ -46,7 +46,7 @@ export default function RetailSalesHistory() {
     setPage,
   } = state;
 
-  const historyActions = { draft: filters, submitted: submittedFilters, submit: setSubmittedFilters, customer };
+  const historyActions = { draft: filters, submitted: submittedFilters, submit: setSubmittedFilters, customer, headerFilters: state.headerFilters };
   if (!retailEnabled) return null;
 
   const sales = historyQuery.data?.items ?? [];

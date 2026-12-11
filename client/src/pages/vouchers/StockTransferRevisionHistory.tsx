@@ -4,9 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { History, ChevronDown, ChevronUp } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { TransferRevision } from "./stock-transfer-form/transferFormTypes";
-import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { RevisionHistoryLines } from "../stock-transfer-order/RevisionHistoryLines";
 
 type RevisionStatus = NonNullable<TransferRevision["status"]>;
 
@@ -132,49 +131,10 @@ export function StockTransferRevisionHistory({
                   </div>
                 )}
                 {rev.items && rev.items.length > 0 && (
-                  <div className="overflow-x-auto">
-                    <MobileCardsTable className="w-full text-sm">
-                      <thead className="bg-muted/30">
-                        <tr>
-                          <th className="text-start p-2 font-medium">Item</th>
-                          <th className="text-start p-2 font-medium hidden sm:table-cell">From</th>
-                          <th className="text-end p-2 font-medium">Was</th>
-                          <th className="text-end p-2 font-medium">Change</th>
-                          <th className="text-end p-2 font-medium">Now</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rev.items
-                          .filter((item) => parseFloat(item.delta ?? "0") !== 0)
-                          .map((item, idx: number) => {
-                            const delta = parseFloat(item.delta ?? "0");
-                            return (
-                              <tr key={idx} className="border-t">
-                                <td className="p-2 font-medium">{item.stockItemName}</td>
-                                <td className="p-2 hidden sm:table-cell text-muted-foreground">
-                                  {item.sourceLocationName || "—"}
-                                </td>
-                                <td className="p-2 text-end font-mono text-muted-foreground">
-                                  {formatNumber(parseFloat(item.originalQuantity ?? "0"), 0)}
-                                </td>
-                                <td
-                                  className={cn(
-                                    "p-2 text-end font-mono font-semibold",
-                                    delta > 0 ? "text-success-soft-foreground" : "text-destructive"
-                                  )}
-                                >
-                                  {delta > 0 ? "+" : ""}
-                                  {formatNumber(delta, 0)}
-                                </td>
-                                <td className="p-2 text-end font-mono font-semibold">
-                                  {formatNumber(parseFloat(item.newQuantity ?? "0"), 0)}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                      </tbody>
-                    </MobileCardsTable>
-                  </div>
+                  <RevisionHistoryLines rows={revisionStatus(rev) === "pending" ? rev.items : rev.items.filter((item) => parseFloat(item.delta ?? "0") !== 0)}
+                    scope={JSON.stringify([stableTransferId, rev.id])}
+                    readOnly={revisionStatus(rev) !== "pending"}
+                    formatNumber={formatNumber} />
                 )}
               </div>
             ))

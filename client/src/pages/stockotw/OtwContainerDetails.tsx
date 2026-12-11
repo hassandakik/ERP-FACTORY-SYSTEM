@@ -1,0 +1,49 @@
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+
+type ContainerRow = GroupedStockItem["containers"][number];
+
+export function OtwContainerDetails({ item, itemIndex, formatAmount, ready, costFieldsAllowed, scope }: {
+  item: GroupedStockItem;
+  itemIndex: number;
+  formatAmount: (amount: number) => string;
+  ready: boolean;
+  costFieldsAllowed: boolean;
+  scope: string;
+}) {
+  const columns: StockReportColumn<ContainerRow>[] = [
+    { id: "container", label: "Container", kind: "text", value: (r) => r.containerNumber },
+    { id: "qty", label: "Quantity", kind: "number", value: (r) => r.quantity },
+    { id: "supplier", label: "Supplier", kind: "text", value: (r) => r.supplierName },
+    ...(costFieldsAllowed ? [
+      { id: "rate", label: "Rate", kind: "number" as const, value: (r: ContainerRow) => r.rate },
+      { id: "cost", label: "Total Cost", kind: "number" as const, value: (r: ContainerRow) => r.cost },
+    ] : []),
+  ];
+  const menus = useStockReportColumnMenus(ready ? item.containers : [], columns,
+    JSON.stringify([scope, item.stockItemName, ready]), "stock-otw-container");
+  const visible = ready ? menus.filteredRows : item.containers;
+  const indexes = new Map(item.containers.map((row, index) => [row, index]));
+  return (
+    <div className="min-w-0 space-y-1">
+      {ready && <StockReportColumnControls menus={menus} allSurfaces note="Container filters affect this expanded item only." />}
+      <MobileCardsTable className="w-full text-xs">
+        <thead><tr><th>Container</th><th className="text-end">Quantity</th><th>Supplier</th>
+          {costFieldsAllowed && <><th className="text-end">Rate</th><th className="text-end">Total Cost</th></>}
+        </tr></thead>
+        <tbody>
+          {!visible.length && <tr><td colSpan={costFieldsAllowed ? 5 : 3} className="p-3 text-center text-muted-foreground">No matching containers.</td></tr>}
+          {visible.map((row) => (
+            <tr key={indexes.get(row)} data-testid={`row-container-${itemIndex}-${indexes.get(row)}`}>
+              <td className="font-mono p-2">{row.containerNumber}</td>
+              <td className="text-end font-mono p-2">{Math.round(row.quantity).toLocaleString()}</td>
+              <td className="p-2">{row.supplierName}</td>
+              {costFieldsAllowed && <><td className="text-end font-mono p-2">{formatAmount(row.rate)}</td><td className="text-end font-mono p-2">{formatAmount(row.cost)}</td></>}
+            </tr>
+          ))}
+        </tbody>
+      </MobileCardsTable>
+    </div>
+  );
+}

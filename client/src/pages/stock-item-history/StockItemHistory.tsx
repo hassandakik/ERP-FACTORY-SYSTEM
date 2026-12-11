@@ -27,6 +27,7 @@ export default function StockItemHistory() {
     chartData,
     handleMonthClick,
     formatNumber,
+    filterScope,
   } = useStockItemHistoryState();
 
   if (isLoading) {
@@ -121,6 +122,7 @@ export default function StockItemHistory() {
           formatAmount={formatAmount}
           formatNumber={formatNumber}
           handleMonthClick={handleMonthClick}
+          filterScope={filterScope}
         />
       </Card>
 

@@ -1,4 +1,7 @@
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
+import { readCompleteHistory } from "@/lib/readCompleteHistory";
+import { appendUniqueHistoryRows } from "@/lib/completeHistoryPageValidation";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import {
   PRESSING_COLUMN_LABELS,
   type PressingReportColumn,
@@ -117,6 +120,22 @@ export async function fetchPressingReport(filters: PressingReportFilters): Promi
   if (!response.ok) throw new Error("Could not load pressing history (" + response.status + ")");
   return response.json() as Promise<PressingReportResponse>;
 }
+function pressingRowKey(row: PressingDetailRow | PressingCondensedRow): string {
+  if ("id" in row) {
+    if (!Number.isSafeInteger(row.id) || row.id <= 0) throw new Error("Invalid pressing scan identity");
+    return "scan:" + row.id;
+  }
+  return JSON.stringify([row.productionDate, row.machineId, row.operatorUserId, row.shiftId, row.articleCode, row.productName, row.voided]);
+}
+export async function fetchCompletePressingReport(filters: PressingReportFilters, companyId: number, headerFilters: string, signal?: AbortSignal): Promise<PressingReportResponse> {
+  const params = pressingParams({ ...filters, page: 1, asOf: undefined });
+  if (headerFilters) params.set("headerFilters", headerFilters);
+  const { items, metadata } = await readCompleteHistory<PressingDetailRow | PressingCondensedRow, Omit<PressingReportResponse, "rows">>(
+    "/api/factory/pressing-machines/report?" + params, companyId, pressingRowKey, signal);
+  if (!metadata || metadata.mode !== filters.mode || metadata.total !== items.length) throw new Error("Incomplete pressing report");
+  return { ...metadata, rows: items };
+}
+
 export function pressingDisplayDateTime(time: string | null | undefined, _recordedTimeZone?: string) {
   if (!time) return "—";
   const date = new Date(time);
@@ -175,11 +194,13 @@ export const PRESSING_EXPORT_LIMIT = 30000;
 export async function exportPressingReport(
   filters: PressingReportFilters,
   columns: PressingReportColumn[],
-  onProgress?: (text: string) => void
+  onProgress?: (text: string) => void,
+  completeReport?: PressingReportResponse
 ): Promise<void> {
-  // Use a fixed server-returned asOf cutoff on every subsequent page.
-  const first = await fetchPressingReport({ ...filters, asOf: undefined, page: 1, limit: 250 });
-  if (first.total > PRESSING_EXPORT_LIMIT) {
+  const scope = captureCompanyReadSnapshot();
+  // The application supplies a complete snapshot; legacy direct callers retain the cutoff protocol with strict page validation.
+  const first = completeReport ?? await fetchPressingReport({ ...filters, asOf: undefined, page: 1, limit: 250 });
+  if (!completeReport && first.total > PRESSING_EXPORT_LIMIT) {
     throw new Error(
       "The report has " +
         first.total.toLocaleString() +
@@ -188,12 +209,17 @@ export async function exportPressingReport(
         " at once."
     );
   }
-  const all = [...first.rows];
-  const pages = Math.ceil(first.total / 250);
+  if (first.mode !== filters.mode || !Number.isSafeInteger(first.total) || first.total < 0) throw new Error("Invalid pressing export snapshot");
+  const all: Array<PressingDetailRow | PressingCondensedRow> = [];
+  const seen = new Set<string>();
+  appendUniqueHistoryRows(all, seen, first.rows, pressingRowKey);
+  const pages = completeReport ? 1 : Math.ceil(first.total / 250);
   for (let page = 2; page <= pages; page++) {
     onProgress?.("Downloading page " + page + " of " + pages);
     const result = await fetchPressingReport({ ...filters, asOf: first.asOf, page, limit: 250 });
-    all.push(...result.rows);
+    assertCompanyReadSnapshot(scope);
+    if (result.asOf !== first.asOf || result.total !== first.total || result.mode !== first.mode || result.page !== page || result.limit !== 250) throw new Error("Pressing records changed during export; refresh and try again.");
+    appendUniqueHistoryRows(all, seen, result.rows, pressingRowKey);
   }
   // Never silently distribute a partial workbook.
   if (all.length !== first.total) throw new Error("Pressing records changed during export; refresh and try again.");
@@ -214,6 +240,7 @@ export async function exportPressingReport(
   );
   const stamp = (filters.from || "all-time") + "_" + (filters.to || "all-time");
   onProgress?.("Preparing Excel workbook");
+  assertCompanyReadSnapshot(scope);
   await exportOperationalWorkbook({
     title: filters.mode === "condensed" ? "Pressing Machines — Daily Summary" : "Pressing Machines — Detailed History",
     fileName: "pressing-machines-" + filters.mode + "-" + stamp + ".xlsx",

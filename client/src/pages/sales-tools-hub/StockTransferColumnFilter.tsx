@@ -39,6 +39,7 @@ export function StockTransferColumnFilter({ state, field }: { state: State; fiel
       selection={h.filters[field]}
       condition={{
         kind: stockTransferKinds[field],
+        strictComparisons: true,
         current: h.conditions?.[field],
         save: (condition) => {
           const n = { ...h, filters: { ...h.filters }, conditions: { ...h.conditions, [field]: condition } };
@@ -58,7 +59,7 @@ export function StockTransferColumnFilter({ state, field }: { state: State; fiel
         field,
       ]}
       loadOptions={async (search, offset) =>
-        searchLoadedColumnFacet(loadedColumnFacet(state.searchFiltered, h, stockTransferValues, field), search, offset)
+        searchLoadedColumnFacet(loadedColumnFacet(state.searchFiltered, h, stockTransferValues, field, stockTransferKinds), search, offset)
       }
     />
   );

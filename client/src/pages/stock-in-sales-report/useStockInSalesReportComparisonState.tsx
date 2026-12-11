@@ -251,6 +251,7 @@ export function useStockInSalesReportComparisonState() {
     </span>
   );
   return {
+    filterScope: queryUrl,
     clearComparison,
     data,
     error,

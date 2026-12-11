@@ -25,6 +25,12 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
     inventoryRows,
     inventoryTotal,
     inventoryTotalPages,
+    filtersReady,
+    inventoryComplete,
+    filterLoadError,
+    loadingFullInventory,
+    loadAllInventory,
+    filterScope,
     isDrillMode,
     isFetchingInventory,
     isLoading,
@@ -193,10 +199,23 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
         </p>
       )}
 
+      {!filtersReady && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span>{filterLoadError ? "Some inventory data could not be loaded. Column filters are disabled for incomplete results." : "Column filters require the complete inventory and OTW report."}</span>
+          {!inventoryComplete && (
+            <Button type="button" variant="outline" size="sm" onClick={loadAllInventory} disabled={loadingFullInventory}>
+              {loadingFullInventory ? "Loading all inventory…" : "Load all inventory for filters"}
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Content */}
       {viewMode === "groups" && !isDrillMode ? (
         <GroupsView
           groups={stockGroups}
+          filtersReady={filtersReady}
+          filterScope={filterScope}
           onSelectGroup={setSelectedGroupId}
           formatAmount={formatAmount}
           isLoadingOtw={isLoadingOtw}
@@ -204,12 +223,16 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
       ) : isDrillMode ? (
         <ItemsTable
           rows={groupItems}
+          filtersReady={filtersReady}
+          filterScope={filterScope}
           formatAmount={formatAmount}
           emptyMessage="No items match your search in this group."
         />
       ) : (
         <ItemsTable
           rows={filteredAll}
+          filtersReady={filtersReady}
+          filterScope={filterScope}
           formatAmount={formatAmount}
           emptyMessage="No stock items found. Try adjusting your search."
         />

@@ -12,6 +12,9 @@ import { StockOTWContentContent } from "./StockOTWContentContent";
 export function StockOTWContent(props: { showCombined: boolean; onToggleCombined: () => void }) {
   const {
     categoryOptions,
+    columnFiltersReady,
+    columnCostFieldsAllowed,
+    columnFilterScope,
     clearFilters,
     containerGrandTotal,
     containersFailed,
@@ -173,6 +176,9 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
           )
         : hasLoadedSources && (
             <StockOTWContentContent
+              columnFiltersReady={columnFiltersReady}
+              columnCostFieldsAllowed={columnCostFieldsAllowed}
+              columnFilterScope={columnFilterScope}
               displayTotal={displayTotal}
               expandedItems={expandedItems}
               filteredItems={filteredItems}
