@@ -1,3 +1,5 @@
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 /**
  * MemberStatementDrawer — extracted sub-component.
  *
@@ -18,11 +20,18 @@ import type { InsuranceMember, LedgerEntry } from "../types";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 
+const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const entryColumns = defineLoadedTableColumns(
+  ["date", "voucher"] as const, { date: "Date", voucher: "Voucher" }, { date: "date", voucher: "text" },
+  { date: (r: LedgerEntry) => day(r.voucherDate), voucher: (r: LedgerEntry) => r.voucherNumber }
+);
+
 function useMemberEntries(memberId: number) {
   const { selectedCompany } = useCompany();
 
   return useQuery<LedgerEntry[]>({
-    queryKey: ["/api/insurance/members", selectedCompany?.id, memberId, "entries"],
+    queryKey: ["/api/insurance/members", selectedCompany?.id, memberId, "entries", selectedCompany?.role],
+    placeholderData: () => undefined,
     enabled: !!selectedCompany,
     queryFn: (context) =>
       getQueryFn<LedgerEntry[]>({ on401: "throw" })({
@@ -36,6 +45,10 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
   const formatDisplayUsd = useDisplayUsdFormatter();
   const { formatDisplayDate } = useDateFormat();
   const { data: entries = [], isLoading, isError, refetch } = useMemberEntries(member.id);
+  const { selectedCompany } = useCompany();
+  const rules = useToolbarColumnRules(isLoading || isError ? [] : entries, entryColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, member.id, isLoading, isError]), "insurance-statement", "Insurance statement filters");
+  const shown = isError ? entries : rules.filteredRows;
   const { totalDebit, totalCredit } = useMemo(() => {
     let totalDebit = 0;
     let totalCredit = 0;
@@ -114,6 +127,8 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
                 </Card>
               </div>
 
+              {rules.controls}
+              {rules.noMatches && <p className="text-sm text-muted-foreground">No statement entries match the column filters.</p>}
               <Table mobileLayout="cards">
                 <TableHeader>
                   <TableRow>
@@ -127,9 +142,9 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
                 <DirectoryChunks
                   table
                   columns={5}
-                  count={entries.length}
+                  count={shown.length}
                   render={(start, end) =>
-                    entries.slice(start, end).map((e) => (
+                    shown.slice(start, end).map((e) => (
                       <TableRow key={e.id} data-testid={`row-entry-${e.id}`}>
                         <TableCell className="whitespace-nowrap">{formatDisplayDate(e.voucherDate)}</TableCell>
                         <TableCell className="font-mono text-xs">{e.voucherNumber}</TableCell>

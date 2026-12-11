@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gitDetailTotals, gitFlatKinds, gitFlatValues } from "@/pages/git-mockup/gitFlatHeaders";
-import { isCompleteGitReport } from "@/pages/git-mockup/gitReportScope";
+import { gitDetailCompany, groupGitDetailCompanies, isCompleteGitReport } from "@/pages/git-mockup/gitReportScope";
 import type { EnrichedContainerApi } from "@/pages/git-mockup/types";
 import { applyLoadedColumnHeaders, loadedColumnFacet } from "@shared/loadedColumnHeaders";
 
@@ -111,5 +111,52 @@ describe("GIT Detail flat table header filters", () => {
     expect(isCompleteGitReport({ asOf: "t", mode: "all", total: 1, containers: data.containers }, "all", 19)).toBe(
       true
     );
+  });
+});
+
+
+describe("GIT Detail destination-company grouping", () => {
+  it("combines linked and company-owned rows by destination while preserving physical IDs and exact totals", () => {
+    const linked = row(1, {
+      companyId: 7,
+      companyName: "Hassan Trading",
+      linkedDestinationCompanies: [{ id: 19, name: "Zambia" }],
+      shopName: "Main",
+      grandTotal: "100.25",
+    });
+    const owned = row(2, { shopName: "Branch", grandTotal: "200.50" });
+    const kinshasa = row(3, {
+      companyId: 7,
+      companyName: "Hassan Trading",
+      linkedDestinationCompanies: [{ id: 21, name: "Kinshasa" }],
+      grandTotal: "50.25",
+    });
+    const source = [linked, owned, kinshasa];
+    const groups = groupGitDetailCompanies(source);
+    expect(groups.map((group) => [group.name, group.rows.map((r) => r.id), gitDetailTotals(group.rows).amount])).toEqual([
+      ["Kinshasa", [3], 50.25],
+      ["Zambia", [1, 2], 300.75],
+    ]);
+    expect(groups.flatMap((group) => group.rows).length).toBe(source.length);
+    expect(groups.reduce((sum, group) => sum + gitDetailTotals(group.rows).amount, 0)).toBe(gitDetailTotals(source).amount);
+    expect(linked.companyId).toBe(7);
+    expect(linked.companyName).toBe("Hassan Trading");
+    expect(gitFlatValues.company(linked)).toBe("Zambia");
+    expect(gitFlatValues.company(owned)).toBe("Zambia");
+  });
+
+  it("does not double count ambiguous destination links or duplicate IDs", () => {
+    const zambia = { id: 19, name: "Zambia" };
+    const kinshasa = { id: 21, name: "Kinshasa" };
+    const ambiguous = row(4, { linkedDestinationCompanies: [kinshasa, zambia, kinshasa] });
+    expect(gitDetailCompany(ambiguous)).toEqual({
+      id: "multiple:19,21",
+      name: "Multiple destinations — Zambia / Kinshasa",
+    });
+    expect(groupGitDetailCompanies([ambiguous])[0].rows).toEqual([ambiguous]);
+    expect(gitDetailCompany(row(5, { linkedDestinationCompanies: [zambia, zambia] }))).toEqual({
+      id: "company:19",
+      name: "Zambia",
+    });
   });
 });

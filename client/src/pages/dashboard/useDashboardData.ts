@@ -21,9 +21,6 @@ import type {
 } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { API } from "@/lib/api/endpoints";
-import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
-import { useGcLshiMovement } from "../netprofitdetails/GcLshiMovementRow";
-import { getErpNetPositionAdjustments } from "../netprofitdetails/erpNetPositionAdjustments";
 import { getDashboardFinancialStatus } from "./dashboardFinancialStatus";
 
 type GlobalErrorMarker = {
@@ -66,19 +63,15 @@ export function useDashboardData() {
   const [importCycleExpanded, setImportCycleExpanded] = useState(false);
 
   const useErpAdjustments = appMode === "erp" && selectedCompany?.companyType === "erp";
-  const gcMovement = useGcLshiMovement(
-    selectedCompany?.id,
-    useErpAdjustments && selectedCompany?.id === GC_LSHI_MOVEMENT_COMPANY_ID
-  );
   const {
-    data: rawProfitData,
+    data: profitData,
     isLoading: profitLoading,
     isError: profitError,
     refetch: refetchBaseProfit,
   } = useQuery<ProfitData>({
-    // Keep the report with adjustment data separate from old unadjusted cached responses.
+    // The canonical server report includes all financial contributions.
     queryKey: useErpAdjustments
-      ? ["/api/stats/net-profit", selectedCompany?.id, "dashboard-adjustments"]
+      ? ["/api/stats/net-profit", selectedCompany?.id, "dashboard-canonical-position"]
       : ["/api/stats/net-profit", selectedCompany?.id],
     queryFn: async () => {
       const url = useErpAdjustments ? "/api/stats/net-profit?stockAdjustments=1" : "/api/stats/net-profit";
@@ -90,35 +83,17 @@ export function useDashboardData() {
     ...(useErpAdjustments ? { staleTime: 30_000, refetchOnMount: "always" as const, refetchOnWindowFocus: true } : {}),
   });
 
-  const adjustment = useErpAdjustments && rawProfitData
-    ? getErpNetPositionAdjustments(rawProfitData, gcMovement.result?.netPayableUsd)
-    : undefined;
-  const profitData = rawProfitData && adjustment ? {
-    ...rawProfitData,
-    onUsTotal: adjustment.onUsTotal,
-    netPosition: adjustment.netPos,
-    netPositionLabel: adjustment.netPositionLabel,
-    onUs: {
-      ...rawProfitData.onUs,
-      total: adjustment.onUsTotal,
-      breakdown: [...rawProfitData.onUs.breakdown, ...adjustment.rows],
-      accounts: [...rawProfitData.onUs.accounts, ...adjustment.rows],
-    },
-  } : rawProfitData;
   const { incomeStatus, netPositionStatus } = getDashboardFinancialStatus({
     profitLoading,
     profitError,
-    hasProfitData: !!rawProfitData,
-    gcRequired: gcMovement.visible,
-    gcPending: gcMovement.isPending,
-    gcAmount: gcMovement.result?.netPayableUsd,
+    hasProfitData: !!profitData,
+    gcRequired: false,
+    gcPending: false,
+    gcAmount: undefined,
   });
   const isLoading = netPositionStatus === "loading";
   const isError = netPositionStatus === "unavailable";
-  const refetchProfit = () => {
-    void gcMovement.refetch();
-    return refetchBaseProfit();
-  };
+  const refetchProfit = refetchBaseProfit;
 
   const {
     data: importCycleData,

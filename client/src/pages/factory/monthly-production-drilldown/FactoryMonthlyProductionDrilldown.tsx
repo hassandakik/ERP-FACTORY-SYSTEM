@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import { DrilldownBack, format, kg, monthText, validMonths } from "./FactoryMonthlyProductionWorkers";
 import { PaginationBar } from "@/components/PaginationBar";
 import { useFactoryMonthlyProductionBalesState } from "./useFactoryMonthlyProductionBalesState";
+import { MonthlyProductionBaleFilters } from "./MonthlyProductionBaleFilters";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 export { FactoryMonthlyProductionWorkers } from "./FactoryMonthlyProductionWorkers";
 const dateLabel = (value: string | null) => (value ? value.slice(0, 10) : "—");
 
 export function FactoryMonthlyProductionBales() {
+  const state = useFactoryMonthlyProductionBalesState();
   const {
     backToWorkers,
     changeView,
@@ -25,7 +27,7 @@ export function FactoryMonthlyProductionBales() {
     setPage,
     totalPages,
     view,
-  } = useFactoryMonthlyProductionBalesState();
+  } = state;
 
   return (
     <main className="space-y-4 p-3 sm:p-5" data-testid="monthly-production-bales">
@@ -41,6 +43,7 @@ export function FactoryMonthlyProductionBales() {
           <Button variant="outline" size="sm" className="ms-3" onClick={() => void refetch()}>
             Retry
           </Button>
+          {state.headerFilters && <Button variant="ghost" size="sm" onClick={() => state.setHeaderFilters("")}>Clear column filters</Button>}
         </div>
       ) : (
         data && (
@@ -83,6 +86,7 @@ export function FactoryMonthlyProductionBales() {
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
+            <MonthlyProductionBaleFilters state={state} />
             <section
               className="space-y-3 md:hidden phone-land:block"
               aria-label={`${dt("produced")} ${dt("bales")}`}
@@ -141,7 +145,7 @@ export function FactoryMonthlyProductionBales() {
                     </article>
                   ))}
               {data.totalRows === 0 && (
-                <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">{dt("noBales")}</p>
+                <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">{state.headerFilters ? "No bales match the column filters." : dt("noBales")}</p>
               )}
             </section>
             <div className="hidden overflow-x-auto rounded-xl border bg-card md:block phone-land:hidden">
@@ -213,7 +217,7 @@ export function FactoryMonthlyProductionBales() {
               )}
               {data.totalRows === 0 && (
                 <p className="p-6 text-center text-muted-foreground">
-                  No bales for this worker in the selected months.
+                  {state.headerFilters ? "No bales match the column filters." : "No bales for this worker in the selected months."}
                 </p>
               )}
             </div>

@@ -5,8 +5,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatNumber } from "@/lib/formatNumber";
 import { breakdownTitle, profitClassName } from "./StockInSalesReportDetailModel";
 import type { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { salesDetailColumns } from "./stockInSalesColumns";
 
 export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useStockInSalesReportDetailModel> }) {
+  const { selectedCompany } = useCompany();
+  const complete = !m.isLoading && !m.data?.stockOut.truncated;
+  const rules = useToolbarColumnRules(
+    complete ? m.groupedSales : [],
+    salesDetailColumns,
+    `stock-out-detail:${selectedCompany?.id ?? "none"}:${m.detailScopeKey}`,
+    "stock-out-detail",
+    "Sales column filters"
+  );
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-2">
@@ -14,6 +27,7 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
         <h2 className="text-lg font-semibold">Sales</h2>
         <span className="text-xs text-muted-foreground">{formatNumber(m.groupedSales.length, 0)} item/day totals</span>
       </div>
+      {rules.controls}
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table className="min-w-[1100px]" mobileLayout="cards">
@@ -46,7 +60,8 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                 </TableRow>
               ) : (
                 <>
-                  {m.groupedSales.map((row) => (
+                  {rules.noMatches && <NoMatches colSpan={8} />}
+                  {rules.filteredRows.map((row) => (
                     <TableRow key={row.key}>
                       <TableCell>{m.displayDate(row.activityDate)}</TableCell>
                       <TableCell

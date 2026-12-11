@@ -220,7 +220,8 @@ export async function reverseOriginalSaleInventory(
     Pick<SalesItemRow, "id" | "stockItemId" | "quantity" | "costPrice"> &
       Partial<Pick<SalesItemRow, "totalCost" | "valueMoved">>
   >,
-  canonicalRevision?: number
+  canonicalRevision?: number,
+  onRestatementResidual?: (item: { stockItemId: number; locationId: number; value: Decimal }) => void
 ): Promise<Decimal> {
   // Wave 11: each line comes back with the value it relieved (value_moved;
   // legacy lines: the COGS journal pro rata, else total_cost / qty × cost_price).
@@ -238,9 +239,19 @@ export async function reverseOriginalSaleInventory(
       value: entry?.value,
       exact: entry?.exact,
     });
-    subLedgerDelta = subLedgerDelta.plus(
-      new Decimal(restored.newTotalValue.toFixed(VALUE_DP)).minus(restored.previousTotalValue.toFixed(VALUE_DP))
-    );
+    const actualRestore = new Decimal(restored.newTotalValue.toFixed(VALUE_DP)).minus(restored.previousTotalValue.toFixed(VALUE_DP));
+    subLedgerDelta = subLedgerDelta.plus(actualRestore);
+    // Only restoration in excess of the old recorded issue is an additional
+    // movement when the sale lines are rewritten at their effective date.
+    if (onRestatementResidual && existingVoucher.locationId != null) {
+      const originalDocumentValue = oldItem.valueMoved != null
+        ? decimal(oldItem.valueMoved)
+        : decimal(oldItem.totalCost ?? decimal(oldItem.quantity).times(decimal(oldItem.costPrice)).toFixed(2)).abs();
+      const value = actualRestore.minus(originalDocumentValue).toDecimalPlaces(VALUE_DP);
+      if (!value.isZero()) onRestatementResidual({
+        stockItemId: oldItem.stockItemId, locationId: existingVoucher.locationId, value
+      });
+    }
 
     // Include the sales_item id in the canonical identity. A valid sale can
     // contain more than one row for the same stock item, and each row must post

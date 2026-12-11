@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryEmployeeDetail.tsx to keep that module under the source-size cap.
 import { Building, CreditCard, Phone } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,10 +13,16 @@ import { PersonAttendancePanel } from "@/pages/factory/people/PersonAttendancePa
 import { EmployeeAdvancesCard } from "@/pages/factory/people/EmployeeAdvancesCard";
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
 import { EmployeeFormFields } from "@/pages/factory/people/EmployeeFormFields";
-import type { Employee, EmployeeDetailTab } from "./FactoryEmployeeDetailTypes";
+import type { Employee, EmployeeDetailTab, StatementRow } from "./FactoryEmployeeDetailTypes";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+
+const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const statementColumns = defineLoadedTableColumns(
+  ["date", "voucher"] as const, { date: "Date", voucher: "Voucher" }, { date: "date", voucher: "text" },
+  { date: (r: StatementRow) => day(r.voucherDate), voucher: (r: StatementRow) => r.voucherNumber }
+);
 
 export function FactoryEmployeeDetailSection({
   activeTab,
@@ -46,6 +55,10 @@ export function FactoryEmployeeDetailSection({
   | "stmtLoading"
 > & { employee: Employee; fullName: string }) {
   const fmt = useDisplayUsdFormatter();
+  const { selectedCompany } = useCompany();
+  const rules = useToolbarColumnRules(stmtLoading || stmtError ? [] : statementRows, statementColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, employee.id, stmtLoading, stmtError]), "employee-statement", "Employee statement filters");
+  const shown = stmtError ? statementRows : rules.filteredRows;
   return (
     <div className="flex-1 min-w-0">
       <Tabs value={activeTab} onValueChange={(value) => setRequestedTab(value as EmployeeDetailTab)}>
@@ -109,6 +122,8 @@ export function FactoryEmployeeDetailSection({
               <CardTitle className="text-sm text-muted-foreground">Running Statement</CardTitle>
             </CardHeader>
             <CardContent className="px-5 pb-4 overflow-x-auto">
+              {rules.controls}
+              {rules.noMatches && <p className="text-sm text-muted-foreground">No transactions match the column filters.</p>}
               {stmtLoading ? (
                 <div className="space-y-2">
                   {[...Array(5)].map((_, i) => (
@@ -132,7 +147,7 @@ export function FactoryEmployeeDetailSection({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {statementRows.map((row) => (
+                    {shown.map((row) => (
                       <TableRow key={row.id} data-testid={`row-stmt-${row.id}`}>
                         <TableCell className="text-sm">{formatDate(row.voucherDate)}</TableCell>
                         <TableCell className="font-mono text-xs text-muted-foreground">{row.voucherNumber}</TableCell>

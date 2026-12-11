@@ -10,6 +10,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { fmt, today, type Employee, type CashAccount } from "./FactoryEmployeeWithdrawalsTabHelpers";
 import { API } from "@/lib/api/endpoints";
+import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
 
 export function useFactoryEmployeeWithdrawalsTabState() {
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
@@ -35,18 +36,17 @@ export function useFactoryEmployeeWithdrawalsTabState() {
   const [bulkAmounts, setBulkAmounts] = useState<Record<number, string>>({});
 
   const {
-    data: employeesData,
+    data: directory,
     isError,
     refetch,
-  } = useQuery<Employee[]>({
-    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+  } = useQuery({
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, "withdrawal-directory", selectedCompany?.role),
+    placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch(API.factory.employees.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
-      return res.json();
-    },
+    queryFn: ({ signal }) => readEmployeeDirectory<Employee>(API.factory.employees.path, (url) => fetch(url, { credentials: "include", signal }), signal),
   });
+  const employeesData = directory?.rows;
+  const listComplete = directory?.complete === true && !isError;
   const employees = employeesData ?? [];
 
   const { data: cashAccounts = [] } = useQuery<CashAccount[]>({
@@ -149,6 +149,7 @@ export function useFactoryEmployeeWithdrawalsTabState() {
     setBulkAmounts,
     isError,
     employeesData,
+    listComplete,
     refetch,
     employees,
     cashAccounts,

@@ -13,6 +13,8 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { type WeightEditBale } from "@/components/BaleWeightEditDialog";
 import type { BaleItem } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { baleHistoryColumns } from "./baleHistoryColumns";
 
 export function useFactoryBaleProductAllMonthsState() {
   const params = useParams();
@@ -72,11 +74,19 @@ export function useFactoryBaleProductAllMonthsState() {
   const data = responseData?.bales;
   const sellingPricePerBale = parseFloat(responseData?.sellingPrice || "0");
 
-  const filteredData = (data ?? []).filter((bale) => {
+  const toolbarData = (data ?? []).filter((bale) => {
     const effectiveStatus = getBaleHistoryDisplayStatus(bale);
     if (statusFilter !== "all" && effectiveStatus !== statusFilter) return false;
     return true;
   });
+  const columnRules = useToolbarColumnRules(
+    toolbarData,
+    baleHistoryColumns,
+    JSON.stringify(["factory-bale-all-months", selectedCompany?.id, productId, locationId, year]),
+    "factory-bale-all-months",
+    "Bale details"
+  );
+  const filteredData = columnRules.filteredRows;
 
   const formatNumber = (num: number) => {
     if (num % 1 === 0) return num.toLocaleString();
@@ -122,6 +132,7 @@ export function useFactoryBaleProductAllMonthsState() {
     data,
     sellingPricePerBale,
     filteredData,
+    columnRules,
     formatNumber,
     formatDateTime,
     handleWeightSuccess,

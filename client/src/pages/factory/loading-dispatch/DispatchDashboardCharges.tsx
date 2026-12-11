@@ -1,18 +1,30 @@
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx
 import { Badge } from "@/components/ui/badge";
 import { fmtAmount, type Overview } from "./FactoryDispatchOrderDashboardTypes";
 
-export function DispatchDashboardCharges({ value, label }: { value: Overview; label: (status: string) => string }) {
+type Charge = Overview["charges"][number];
+const chargeColumns = defineLoadedTableColumns(
+  ["name", "kind", "status", "trip"] as const,
+  { name: "Charge", kind: "Type", status: "Status", trip: "Trip" },
+  { name: "text", kind: "text", status: "text", trip: "text" },
+  { name: (r: Charge) => r.name, kind: (r: Charge) => r.kind === "ORDER" ? "Original order" : r.kind, status: (r: Charge) => r.status, trip: (r: Charge) => r.dispatchNumber === null ? "Parent loading" : "Trip #" + r.dispatchNumber }
+);
+export function DispatchDashboardCharges({ value, label, filterScope, canFilter }: { value: Overview; label: (status: string) => string; filterScope: string; canFilter: boolean }) {
+  const rules = useToolbarColumnRules(canFilter ? value.charges : [], chargeColumns, JSON.stringify([filterScope, canFilter]), "dispatch-overview-charges", "Charge column filters");
+  const shown = canFilter ? rules.filteredRows : value.charges;
   return (
     <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
         Billable trip charges and discounts are included in posted trip totals; original loading charges are separate.
         Internal costs do not increase the customer invoice.
       </p>
-      {!value.charges.length && (
-        <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">No charges recorded.</p>
+      {rules.controls}
+      {!shown.length && (
+        <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">{rules.active ? "No matching charges." : "No charges recorded."}</p>
       )}
-      {value.charges.map((c) => (
+      {shown.map((c) => (
         <div
           key={c.kind + "-" + c.id}
           className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3 text-xs"

@@ -12,6 +12,11 @@ import { apiRequest, keyStartsWith } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { UNDO_TIMEOUT_MS, type PendingLoad, type Proforma, type UndoItem } from "./FactoryPendingLoadingsTypes";
 import { API } from "@/lib/api/endpoints";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
+import { readCompleteOrderSummary, type CompleteOrderList } from "../shared/readCompleteOrderSummary";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { pendingLoadingColumns } from "./pendingLoadingColumns";
 
 const NO_LOADS: PendingLoad[] = [];
 
@@ -75,6 +80,7 @@ const useView = scopedHistoryViewState("factory-pending-loadings");
 
 export function useFactoryPendingLoadingsData() {
   const { formatDisplayDate } = useDateFormat();
+  const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -134,14 +140,19 @@ export function useFactoryPendingLoadingsData() {
     };
   }, []);
   const {
-    data: loads = NO_LOADS,
+    data: loadList,
     isLoading,
     isError: loadsError,
     refetch: refetchLoads,
-  } = useQuery<PendingLoad[]>({
-    queryKey: ["/api/factory/customer-orders?status=LOADING&profile=summary&pageSize=250"],
+  } = useQuery<CompleteOrderList<PendingLoad>>({
+    queryKey: companyQueryKey("/api/factory/customer-orders?status=LOADING&profile=summary&pageSize=250", selectedCompany?.id, "complete-directory", selectedCompany?.role ?? null),
+    queryFn: ({ signal }) => readCompleteOrderSummary<PendingLoad>("/api/factory/customer-orders?status=LOADING&profile=summary&pageSize=250", signal),
+    enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
     refetchInterval: visibleTabInterval(60_000),
   });
+  const loads = loadList?.rows ?? NO_LOADS;
+  const listComplete = loadList?.complete === true;
 
   const { data: proformas = [], isLoading: proformasLoading } = useQuery<Proforma[]>({
     queryKey: ["/api/factory/customer-proformas", linkTarget?.customerId],
@@ -270,13 +281,19 @@ export function useFactoryPendingLoadingsData() {
   // The search box updates immediately; the list follows at a lower priority,
   // so fast typing never waits on filtering and re-rendering the cards.
   const deferredSearchTerm = useDeferredValue(searchTerm);
-  const { visibleLoads, groups } = useMemo(() => {
-    const visibleLoads = filterAndSortLoads(loads, customerFilter, deferredSearchTerm, sortOrder);
-    return { visibleLoads, groups: groupLoadsByCustomer(visibleLoads) };
-  }, [loads, customerFilter, deferredSearchTerm, sortOrder]);
+  const baseLoads = useMemo(() => filterAndSortLoads(loads, customerFilter, deferredSearchTerm, sortOrder), [loads, customerFilter, deferredSearchTerm, sortOrder]);
+  const ready = listComplete && !isLoading && !loadsError;
+  const columnRules = useToolbarColumnRules(ready ? baseLoads : [], pendingLoadingColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, customerFilter, deferredSearchTerm, sortOrder, ready]), "pending-loadings", "Pending loading column filters");
+  const visibleLoads = ready ? columnRules.filteredRows : baseLoads;
+  const groups = useMemo(() => groupLoadsByCustomer(visibleLoads), [visibleLoads]);
+  const exportGroups = useMemo(() => groupLoadsByCustomer(baseLoads), [baseLoads]);
   return {
     refetchLoads,
     loadsError,
+    listComplete,
+    columnRules,
+    exportGroups,
     canStartLoading,
     cancelMutation,
     closeLinkDialog,

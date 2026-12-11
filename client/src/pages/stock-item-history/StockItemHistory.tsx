@@ -10,6 +10,7 @@ import { PeriodFilter } from "@/components/ui/period-filter";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { useStockItemHistoryState } from "./useStockItemHistoryState";
 import { StockItemHistoryCardContent } from "./StockItemHistoryCardContent";
+import { useCompany } from "@/contexts/CompanyContext";
 
 export default function StockItemHistory() {
   const {
@@ -28,6 +29,7 @@ export default function StockItemHistory() {
     handleMonthClick,
     formatNumber,
   } = useStockItemHistoryState();
+  const { selectedCompany } = useCompany();
 
   if (isLoading) {
     return (
@@ -121,6 +123,13 @@ export default function StockItemHistory() {
           formatAmount={formatAmount}
           formatNumber={formatNumber}
           handleMonthClick={handleMonthClick}
+          filterScope={[
+            selectedCompany?.id ?? "none",
+            data?.stockItem.id ?? "none",
+            selectedYear,
+            periodFilter.fromDate,
+            periodFilter.toDate,
+          ].join("|")}
         />
       </Card>
 

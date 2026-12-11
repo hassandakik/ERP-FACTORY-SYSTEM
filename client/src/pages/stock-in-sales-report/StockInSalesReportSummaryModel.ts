@@ -254,6 +254,7 @@ export function useStockInSalesReportSummaryModel() {
     refetch,
     summary,
     rows,
+    reportScopeKey: queryUrl,
     formatSignedAmount,
     formatRoundedAmount,
     formatSignedRoundedAmount,

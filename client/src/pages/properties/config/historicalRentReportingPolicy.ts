@@ -24,3 +24,28 @@ export function hasHassanPropertiesHistoricalReportingPolicy(
     company.code === HASSAN_PROPERTIES_REPORTING_COMPANY_CODE
   );
 }
+
+
+/** The historical reporting policy tracks these verified production ledger
+ * identities, not their editable account names. All rows are already scoped to
+ * the selected company by /api/accounts/all-ledger. Never use a name fallback
+ * that could silently pick a replacement account. */
+export function resolveHistoricalRentalLedgerAccounts<T extends { id: number; code: string }>(
+  companyId: number | undefined,
+  accounts: readonly T[]
+) {
+  const unique = (matches: T[]) => matches.length === 1 ? matches[0] : undefined;
+  if (companyId !== HASSAN_PROPERTIES_REPORTING_COMPANY_ID) {
+    return { withdrawal: undefined, deposits: undefined, ali: undefined, cashbox: undefined, cashboxAmbiguous: false };
+  }
+  const cashboxes = accounts.filter((account) => account.code.trim().toUpperCase() === "PROP-RENT-CASH");
+  return {
+    // Current names: RENT CASH (ALREADY TAKEN), Guarantees for Renters,
+    // and ALI KOLWEZI RENT CASH. Future renames must not hide these balances.
+    withdrawal: unique(accounts.filter((account) => account.id === 969)),
+    deposits: unique(accounts.filter((account) => account.id === 861)),
+    ali: unique(accounts.filter((account) => account.id === 4134)),
+    cashbox: unique(cashboxes),
+    cashboxAmbiguous: cashboxes.length > 1,
+  };
+}

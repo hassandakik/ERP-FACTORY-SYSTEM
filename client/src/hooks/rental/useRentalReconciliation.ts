@@ -8,6 +8,7 @@ import {
   type ReceiptRow,
 } from "@/pages/properties/property-rental/paymentsReceiptMath";
 import { HISTORICAL_RENT_CUTOFF } from "@/pages/properties/property-rental/historicalRentSnapshot";
+import { resolveHistoricalRentalLedgerAccounts } from "@/pages/properties/config/historicalRentReportingPolicy";
 
 /** Read-only ledger reconciliation. Fetches accounting statements but NEVER writes. */
 export type ReconciliationSnapshot = {
@@ -32,7 +33,7 @@ export type ReconciliationPayment = ReceiptRow & {
   currency?: string;
 };
 
-type LedgerAccount = { id: number; name: string };
+type LedgerAccount = { id: number; code: string; name: string };
 type LedgerMovement = { debitAmount?: string | number | null; creditAmount?: string | number | null };
 type LedgerStatement = { transactions: LedgerMovement[] };
 
@@ -69,14 +70,10 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
     },
   });
 
-  const uniqueAccount = (match: (account: LedgerAccount) => boolean) => {
-    const matches = (accounts ?? []).filter(match);
-    return matches.length === 1 ? matches[0] : undefined;
-  };
-  const withdrawal = uniqueAccount((a) => a.name.trim().toUpperCase().startsWith("HP RENTAL WITHDRAWAL"));
-  const deposits = uniqueAccount((a) => a.name.trim().toUpperCase() === "TENANT DEPOSITS");
-  const ali = uniqueAccount((a) => a.name.trim().toUpperCase() === "ALI KOLWEZI RENT CASH");
-  const cashbox = uniqueAccount((a) => a.name.trim().toUpperCase() === "PROPERTIES RENT CASHBOX");
+  const { withdrawal, deposits, ali, cashbox, cashboxAmbiguous } = resolveHistoricalRentalLedgerAccounts(
+    companyId,
+    accountsError ? [] : accounts ?? []
+  );
 
   const {
     data: withdrawalStatement,
@@ -148,10 +145,14 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
       ),
     [payments, aliLedgerId, cashboxLedgerId]
   );
-  const withdrawalAmount = postedMovement(withdrawalStatement, "debit");
-  const depositAmount = postedMovement(depositsStatement, "credit");
-  const aliAmount = postedMovement(aliStatement, "debit");
-  const cashboxAmount = cashbox ? postedMovement(cashboxStatement, "debit") : 0;
+  // Each ledger total is independent of payment-history reconciliation.
+  // A missing or failed statement must never become a fabricated zero.
+  const withdrawalAmount = withdrawal && !withdrawalError ? postedMovement(withdrawalStatement, "debit") : null;
+  const depositAmount = deposits && !depositsError ? postedMovement(depositsStatement, "credit") : null;
+  const aliAmount = ali && !aliError ? postedMovement(aliStatement, "debit") : null;
+  const cashboxAmount = accountsError || !accounts || cashboxAmbiguous || cashboxError
+    ? null
+    : cashbox ? postedMovement(cashboxStatement, "debit") : 0;
   // Account-balance presentation: cash may also include guarantee deposits.
   // Do not label this rent-only or count the result as distinct receipts.
   const { rentAndCashBalance, accountSum } = propertiesAccountBalanceSplit(
@@ -171,6 +172,7 @@ export function useRentalReconciliation({ payments, companyId, isLoading, isErro
     depositsError ||
     aliError ||
     cashboxError ||
+    cashboxAmbiguous ||
     !withdrawal ||
     !deposits ||
     !ali ||

@@ -203,6 +203,31 @@ describe("monthly production drill-down: bales", () => {
     });
   });
 
+  it("filters complete date groups and detailed bales before pagination", async () => {
+    await withFactoryWorld(async (world) => {
+      const { productId, amina } = await seedProduction(world);
+      const base = { productId, months: "2026-01,2026-02", workerId: String(amina) };
+      const filter = JSON.stringify({ filters: {}, conditions: { quantity: { operator: "gte", value: "2" } } });
+      const groups = await world.agent.get(BALES).query({ ...base, headerFilters: filter });
+      expect(groups.status, groups.text).toBe(200);
+      expect(groups.body).toMatchObject({ totalBales: 3, totalRows: 1, unfilteredRows: 2, headerFilters: filter });
+      expect(groups.body.groups).toEqual([{ date: "2026-01-05", productName: "Mixed Cotton", quantity: 2, weightKg: "210.000" }]);
+      const facets = await world.agent.get(BALES).query({ ...base, headerFilters: filter, headerField: "quantity" });
+      expect(facets.status, facets.text).toBe(200);
+      expect(facets.body).toEqual({ values: ["1", "2"], nextOffset: null });
+      const detailFilter = JSON.stringify({ filters: { status: { mode: "include", values: ["SOLD"] } }, sort: { field: "weight", direction: "desc" } });
+      const detail = await world.agent.get(BALES).query({ ...base, view: "detailed", headerFilters: detailFilter });
+      expect(detail.status, detail.text).toBe(200);
+      expect(detail.body).toMatchObject({ totalBales: 3, totalRows: 1, unfilteredRows: 3, headerFilters: detailFilter });
+      expect(detail.body.bales).toEqual([expect.objectContaining({ status: "SOLD", weightKg: "90.000" })]);
+      const afterEnd = await world.agent.get(BALES).query({ ...base, view: "detailed", headerFilters: detailFilter, page: "2" });
+      expect(afterEnd.body.bales).toEqual([]);
+      expect(afterEnd.body.totalRows).toBe(1);
+      expect((await world.agent.get(BALES).query({ ...base, headerField: "amount" })).status).toBe(400);
+      expect((await world.agent.get(BALES).query({ ...base, headerField: "reference" })).status).toBe(400);
+    });
+  });
+
   it("validates worker, view and product", async () => {
     await withFactoryWorld(async (world) => {
       const { productId } = await seedProduction(world);

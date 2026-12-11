@@ -65,6 +65,8 @@ export interface NetPositionPartyOptions {
   codes: "erp" | "factory";
   /** Report the payroll page's employees.current_balance over the ledger as a memo line. */
   payrollCurrentBalanceMemo?: boolean;
+  /** ERP financial reports use posted employee balances and dated worker advances. */
+  canonicalErpPayroll?: boolean;
   /** Bank accounts (bank_accounts master rows) as cash/bank lines. */
   banks?: boolean;
   /**

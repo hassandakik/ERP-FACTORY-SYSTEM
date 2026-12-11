@@ -8,6 +8,8 @@ import { PillTabButton, TabsList } from "@/components/ui/tabs";
 import { PAGE_SIZE, printNumber, StatusBadge } from "./FactoryLoadingDispatchCompareParts";
 import { useFactoryLoadingDispatchCompareState } from "./useFactoryLoadingDispatchCompareState";
 import { SearchField } from "@/components/ui/search-field";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { dispatchCompareArticleColumns } from "./dispatchCompareArticleColumns";
 
 const mono = { align: "end", className: "font-mono" } as const;
 
@@ -85,6 +87,8 @@ export function useFactoryLoadingDispatchCompareState2() {
 }
 
 export function FactoryLoadingDispatchCompareCardSection({
+  filterScope,
+  canFilter,
   filter,
   rows,
   search,
@@ -95,7 +99,16 @@ export function FactoryLoadingDispatchCompareCardSection({
 }: Pick<
   ReturnType<typeof useFactoryLoadingDispatchCompareState2>,
   "filter" | "rows" | "search" | "setFilter" | "setSearch" | "setVisibleCount" | "visibleCount"
->) {
+> & { filterScope: string; canFilter: boolean }) {
+  const rules = useToolbarColumnRules(
+    canFilter ? rows : [],
+    dispatchCompareArticleColumns,
+    JSON.stringify([filterScope, filter, search, canFilter]),
+    "dispatch-compare-articles",
+    "Article column filters",
+    () => setVisibleCount(PAGE_SIZE)
+  );
+  const shown = canFilter ? rules.filteredRows : rows;
   return (
     <Card className="min-w-0 border-border bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
       <CardContent className="space-y-3 p-4">
@@ -144,6 +157,7 @@ export function FactoryLoadingDispatchCompareCardSection({
             </TabsList>
           </div>
         </div>
+        {canFilter && rules.controls}
         <DataTable
           className="text-xs"
           minimumWidth="900px"
@@ -203,13 +217,13 @@ export function FactoryLoadingDispatchCompareCardSection({
             },
             { id: "result", header: "Result", cell: (article) => <StatusBadge value={article.status} /> },
           ]}
-          rows={rows.slice(0, visibleCount)}
+          rows={shown.slice(0, visibleCount)}
           rowKey={(article) => article.articleCode}
           rowProps={(article) => ({ "data-testid": "compare-article-" + article.articleCode })}
         />
-        {rows.length > visibleCount && (
+        {shown.length > visibleCount && (
           <Button size="sm" variant="outline" onClick={() => setVisibleCount((v) => v + PAGE_SIZE)}>
-            Show more ({printNumber(rows.length - visibleCount)} remaining)
+            Show more ({printNumber(shown.length - visibleCount)} remaining)
           </Button>
         )}
       </CardContent>

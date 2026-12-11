@@ -16,6 +16,7 @@ import {
   type Product,
 } from "./FactoryMonthlyProductionWorkers";
 
+const ENDPOINT = "/api/factory/monthly-production-matrix/bales";
 type BaleView = "condensed" | "detailed";
 
 type BaleResponse = {
@@ -28,6 +29,8 @@ type BaleResponse = {
   totalBales: number;
   totalWeightKg: string;
   totalRows: number;
+  unfilteredRows?: number;
+  headerFilters?: string;
   groups: DailyProductionGroup[];
   bales: Bale[];
 };
@@ -43,12 +46,18 @@ export function useFactoryMonthlyProductionBalesState() {
   const productId = Number(match?.productId);
   const workerId = Number(match?.workerId);
   const { selectedCompany } = useCompany();
-  const [page, setPage] = useState(1);
   const [view, setView] = useState<BaleView>("condensed");
-  const changeView = (nextView: BaleView) => {
-    setView(nextView);
-    setPage(1);
-  };
+  const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, productId, workerId, months, view]);
+  const empty = { scope, page: 1, headerFilters: "" };
+  const [saved, setSaved] = useState(empty);
+  if (saved.scope !== scope) setSaved(empty);
+  const { page, headerFilters } = saved.scope === scope ? saved : empty;
+  const setPage = (nextPage: number) => setSaved({ scope, page: nextPage, headerFilters });
+  const setHeaderFilters = (encoded: string) => setSaved({ scope, page: 1, headerFilters: encoded });
+  const changeView = (nextView: BaleView) => setView(nextView);
+  const baseParams = periodQuery(productId, months) + "&workerId=" + workerId;
+  const rowParams = new URLSearchParams(baseParams + "&page=" + page + "&view=" + view);
+  if (headerFilters) rowParams.set("headerFilters", headerFilters);
   const enabled =
     Number.isSafeInteger(productId) &&
     productId > 0 &&
@@ -57,26 +66,23 @@ export function useFactoryMonthlyProductionBalesState() {
     validMonths(months);
   const { data, error, isLoading, refetch } = useQuery<BaleResponse>({
     queryKey: companyQueryKey(
-      "/api/factory/monthly-production-matrix/bales",
+      ENDPOINT,
       selectedCompany?.id,
       productId,
       workerId,
       months,
       view,
-      page
+      page,
+      selectedCompany?.role ?? null,
+      headerFilters
     ),
     enabled: !!selectedCompany?.id && enabled,
-    queryFn: () =>
-      requestJson<BaleResponse>(
-        "/api/factory/monthly-production-matrix/bales?" +
-          periodQuery(productId, months) +
-          "&workerId=" +
-          workerId +
-          "&page=" +
-          page +
-          "&view=" +
-          view
-      ),
+    queryFn: async () => {
+      const response = await requestJson<BaleResponse>(ENDPOINT + "?" + rowParams.toString());
+      if (headerFilters && response.headerFilters !== headerFilters) throw new Error("Column-filtered response does not match this request");
+      return response;
+    },
+    placeholderData: () => undefined,
     staleTime: 60_000,
   });
   const backToWorkers = () =>
@@ -84,6 +90,10 @@ export function useFactoryMonthlyProductionBalesState() {
   const totalPages = Math.max(1, Math.ceil((data?.totalRows ?? 0) / (data?.limit ?? 100)));
   return {
     backToWorkers,
+    filterScope: scope,
+    headerFilters,
+    setHeaderFilters,
+    facetParams: baseParams + "&view=" + view,
     changeView,
     data,
     dt,

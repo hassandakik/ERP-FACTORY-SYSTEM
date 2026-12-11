@@ -188,7 +188,7 @@ export function FactorySupplierStatementCardSection({
                   setSupplierId("");
                 }}
               >
-                <SelectTrigger className="w-48" data-testid="select-company">
+                <SelectTrigger className="w-48" data-testid="select-company" aria-label="Company">
                   <SelectValue placeholder="Select company" />
                 </SelectTrigger>
                 <SelectContent>
@@ -209,7 +209,7 @@ export function FactorySupplierStatementCardSection({
               onValueChange={(val) => setSupplierId(val)}
               disabled={!companyId || suppliersLoading}
             >
-              <SelectTrigger className="w-56" data-testid="select-supplier">
+              <SelectTrigger className="w-56" data-testid="select-supplier" aria-label="Supplier">
                 <SelectValue placeholder="Select supplier..." />
               </SelectTrigger>
               <SelectContent>

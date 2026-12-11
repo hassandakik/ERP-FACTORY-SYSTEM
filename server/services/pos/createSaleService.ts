@@ -86,7 +86,7 @@ export async function createPosSale(
       voucherNumber = txVoucher.voucherNumber;
 
       const posSaleItemsAndRelieveStock = await createPosSaleItemsAndRelieveStock(
-        { inventoryValidation, parsedLocationId, canSellNegativeStock, currentCompanyId, txVoucher },
+        { inventoryValidation, parsedLocationId, canSellNegativeStock, currentCompanyId, txVoucher, isSpCompany },
         tx
       );
       const { txSaleItems, relievedTotal } = posSaleItemsAndRelieveStock;

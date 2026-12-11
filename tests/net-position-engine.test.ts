@@ -154,6 +154,7 @@ async function cleanup() {
   const companies = await pool.query<{ id: number }>("SELECT id FROM companies WHERE name LIKE $1", [`${PREFIX}%`]);
   for (const { id } of companies.rows) {
     await pool.query("DELETE FROM customer_orders WHERE company_id = $1", [id]);
+    await pool.query("DELETE FROM salary_advances WHERE company_id = $1", [id]);
     await withFixtureTransaction(async (client) => {
       await client.query("DELETE FROM vouchers WHERE company_id = $1", [id]);
     });
@@ -240,7 +241,7 @@ beforeAll(async () => {
     ],
     "2026-09-03"
   );
-  await voucher(
+  const advanceVoucher = await voucher(
     erp,
     [
       { ledger: sales, debit: "300.00", credit: "0" },
@@ -250,6 +251,9 @@ beforeAll(async () => {
     ],
     "2026-09-04"
   );
+
+  await pool.query(`INSERT INTO salary_advances (company_id, employee_id, advance_date, amount, remaining_balance, voucher_id, fully_paid)
+    VALUES ($1, $2, '2026-09-04', 40, 40, $3, false)`, [erp, workerId, advanceVoucher]);
 
   // ── Factory: a customer with an unposted invoice, a POS credit sale and a pending order ──
   const fCash = await ledger(factory, "FCASH", "Asset");
@@ -356,9 +360,9 @@ describe("net position party lines equal the engine", () => {
     const snapshot = await asCompany(erp, () => calculateNetPositionAsOf(erp, AS_OF));
     expect(snapshot.onUsLines).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ label: "Supplier Payables", value: 150 }),
-        // #2178: each ERP employee is listed at their payroll current balance.
-        expect.objectContaining({ label: "Pay Roll", value: 999, category: "Payroll" }),
+        expect.objectContaining({ label: `${PREFIX} supplier`, value: 150 }),
+        // Dated and live financial reports use the posted payroll balance.
+        expect.objectContaining({ label: "Pay Roll", value: 300, category: "Payroll" }),
       ])
     );
     expect(snapshot.forUsLines).toEqual(
@@ -366,7 +370,7 @@ describe("net position party lines equal the engine", () => {
     );
   });
 
-  it("in the live net position, with employees.current_balance reported apart", async () => {
+  it("in the dated net position, without the mutable payroll cache", async () => {
     const { statusCode, body } = await call("GET /api/stats/net-profit", {
       session: { currentCompanyId: erp },
       query: { toDate: AS_OF },
@@ -378,17 +382,16 @@ describe("net position party lines equal the engine", () => {
       [`${PREFIX} new customer`]: 620,
       "Worker Advances (Prepaid)": 40,
     });
-    // #2178: each ERP employee is listed at their payroll current balance.
-    expect(names(body.onUs.accounts)).toMatchObject({ [`${PREFIX} supplier`]: 150, "Pay Roll": 999 });
+    expect(names(body.onUs.accounts)).toMatchObject({ [`${PREFIX} supplier`]: 150, "Pay Roll": 300 });
     // The CUST ledger is rolled into the customer, never listed on its own.
     expect(
       body.forUs.accounts.some(
         (account: { id?: number }) => account.id === customerLedgerId && account.name.includes("Customer Account")
       )
     ).toBe(false);
-    // The payroll page's 999 over the ledger's 300 is shown apart: we would owe 699 more.
-    expect(body.notInLedger.lines).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "NOT_IN_LEDGER_PAYROLL_CURRENT_BALANCE", value: -699 })])
+    // A current cache cannot be a historical memo either.
+    expect(body.notInLedger.lines).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: "NOT_IN_LEDGER_PAYROLL_CURRENT_BALANCE" })])
     );
     expect(body.netPosition).toBeCloseTo(body.forUsTotal - body.onUsTotal, 2);
   });

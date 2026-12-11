@@ -1,40 +1,37 @@
-import type { ReactNode } from "react";
-import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { ProductionDonutPlot } from "@/pages/factory/dailyproductionreport/components/ProductionDonutPlot";
 
-const resize = vi.hoisted(() => ({
-  notify: undefined as ((width: number, height: number) => void) | undefined,
-}));
+describe("responsive production 3D pie", () => {
+  it("uses a proportional viewBox, renders front depth and keeps exact slice values accessible", () => {
+    render(<ProductionDonutPlot slices={[
+      { name: "Grade #1", value: 420, color: "#6366f1" },
+      { name: "Grade #2", value: 580, color: "#d97706" },
+      { name: "Empty", value: 0, color: "#64748b" },
+    ]} total={1000} />);
+    const pie = screen.getByTestId("production-pie-3d");
+    expect(pie).toHaveAttribute("viewBox", "0 0 152 116");
+    expect(pie).toHaveAttribute("preserveAspectRatio", "xMidYMin meet");
+    expect(within(pie).getAllByTestId("production-pie-slice")).toHaveLength(2);
+    expect(within(pie).getAllByTestId("production-pie-wall")).toHaveLength(2);
+    expect(within(pie).getByRole("img", { name: "Grade #1: 420 kg (42.0%)" })).toHaveAttribute("tabindex", "0");
+    expect(within(pie).getByRole("img", { name: "Grade #2: 580 kg (58.0%)" })).toBeInTheDocument();
+    expect(screen.getByText("1,000 kg")).toBeInTheDocument();
+  });
 
-vi.mock("recharts", () => ({
-  ResponsiveContainer: ({ children, onResize }: {
-    children: ReactNode;
-    onResize: (width: number, height: number) => void;
-  }) => {
-    resize.notify = onResize;
-    return <div>{children}</div>;
-  },
-  PieChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  Pie: ({ innerRadius, outerRadius }: { innerRadius: number | string; outerRadius: number | string }) => (
-    <div data-testid="pie-radii" data-inner-radius={innerRadius} data-outer-radius={outerRadius} />
-  ),
-  Cell: () => null,
-  Tooltip: () => null,
-}));
-
-describe("responsive production donut", () => {
-  it("uses the measured smaller dimension, leaving space around the full circle as the window resizes", () => {
+  it("draws a 100 percent slice as a full ellipse, using two valid arcs", () => {
     render(<ProductionDonutPlot slices={[{ name: "Grade #1", value: 420, color: "#6366f1" }]} total={420} />);
-    const pie = screen.getByTestId("pie-radii");
-    expect(pie).toHaveAttribute("data-outer-radius", "94%");
+    const slice = screen.getByRole("img", { name: "Grade #1: 420 kg (100.0%)" });
+    const path = slice.getAttribute("d") ?? "";
+    expect(path.match(/A 70 40/g)).toHaveLength(2);
+    expect(path).not.toMatch(/NaN|Infinity/);
+    expect(screen.getByTestId("production-pie-wall")).toBeInTheDocument();
+  });
 
-    for (const [width, height, expected] of [[144, 144, 69], [110, 144, 52], [144, 90, 42], [80, 80, 37], [144, 144, 69]]) {
-      act(() => resize.notify!(width, height));
-      expect(Number(pie.getAttribute("data-outer-radius"))).toBe(expected);
-      expect(Number(pie.getAttribute("data-inner-radius"))).toBeCloseTo(expected * 0.65);
-      expect(expected * 2).toBeLessThanOrEqual(Math.min(width, height) - 6);
-    }
-    expect(screen.getByText("420 kg")).toBeInTheDocument();
+  it("uses unique gradients for each chart on the same page", () => {
+    const slices = [{ name: "Grade #1", value: 420, color: "#6366f1" }];
+    render(<><ProductionDonutPlot slices={slices} total={420} /><ProductionDonutPlot slices={slices} total={420} /></>);
+    const fills = screen.getAllByTestId("production-pie-slice").map((slice) => slice.getAttribute("fill"));
+    expect(new Set(fills).size).toBe(2);
   });
 });

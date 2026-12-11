@@ -44,8 +44,12 @@ export function NetProfitDetailsPageHeaderSection({
             label: "Export Excel (Full)",
             testId: "button-export-excel",
             onSelect: () => {
-              const url = toDate ? `/api/stats/net-position-excel?toDate=${toDate}` : "/api/stats/net-position-excel";
-              return downloadExcel(url, exportFileName("net position", "xlsx", toDate ? { date: toDate } : {}));
+              const params = new URLSearchParams();
+              if (fromDate) params.set("fromDate", fromDate);
+              const end = toDate || (fromDate ? toIsoLocalDate(new Date()) : "");
+              if (end) params.set("toDate", end);
+              const url = "/api/stats/net-position-excel" + (params.size ? "?" + params : "");
+              return downloadExcel(url, exportFileName("net position", "xlsx", fromDate && end ? { from: fromDate, to: end } : end ? { date: end } : {}));
             },
           },
           {

@@ -79,7 +79,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
               <Loader2 className="h-5 w-5 animate-spin mx-auto" />
             </TableCell>
           </TableRow>
-        ) : m.filtered.length === 0 ? (
+        ) : m.tableRowCount === 0 ? (
           <TableRow>
             <TableCell colSpan={18} className="text-center py-10 text-muted-foreground">
               {m.allDisplayRows.length === 0 ? "No active records." : "No records match the current filters."}

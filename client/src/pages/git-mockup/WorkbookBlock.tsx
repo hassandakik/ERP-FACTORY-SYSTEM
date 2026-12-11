@@ -149,13 +149,13 @@ export function RealWorkbookBlock({
 
   const shopGroups: Array<{ name: string; rows: EnrichedContainerApi[] }> = [];
   for (const r of rows) {
-    const key = r.shopName ?? companyName;
+    const key = r.shopName?.trim() || "Unassigned location";
     const existing = shopGroups.find((g) => g.name === key);
     if (existing) existing.rows.push(r);
     else shopGroups.push({ name: key, rows: [r] });
   }
   shopGroups.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
-  const hasShops = shopGroups.length > 1;
+  const hasShops = shopGroups.length > 0;
 
   const columnHeaders = (
     <tr className="border-b border-border/70 bg-muted/75 text-muted-foreground">
@@ -186,7 +186,7 @@ export function RealWorkbookBlock({
           <span className="text-sm font-bold tracking-wide">{companyName}</span>
         </div>
         <span className="rounded-full bg-black/10 px-3 py-1 text-xs font-bold tabular-nums dark:bg-white/10 lg:col-start-3 lg:justify-self-end">
-          {rows.length} containers — {formatUsd(total.amount, 2)}
+          {rows.length} OTW container{rows.length !== 1 ? "s" : ""} — {formatUsd(total.amount, 2)}
         </span>
       </div>
 
