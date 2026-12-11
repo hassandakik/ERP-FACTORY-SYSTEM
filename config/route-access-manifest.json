@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2622,
+  "routeCount": 2625,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /api/admin/operational-monitoring#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Admin","Owner"]}},"permission":"none"},
@@ -1252,6 +1252,7 @@
     {"id":"GET /api/screen-feed/admin/rollout#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"PATCH /api/screen-feed/admin/rollout#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"POST /api/screen-feed/admin/rollout/rollback#1","guards":"requireAuth > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
+    {"id":"GET /api/offline-reports/stock-query-page#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","page_stock_query"]},
     {"id":"GET /api/stock-query/directory#1","guards":"requireAuth > requireNonPOS > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory"]},
     {"id":"GET /api/stock-items#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"]},
     {"id":"GET /api/inventory#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"]},
@@ -1435,6 +1436,7 @@
     {"id":"POST /api/stock-items/bulk-update-uom#1","guards":"requireAuth > requireNonPOS > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","act_bulk_operations"]},
     {"id":"POST /api/stock-items/bulk-rename#1","guards":"requireAuth > requireNonPOS > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","act_bulk_operations"]},
     {"id":"GET /api/stock-items/cost-dubai#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"]},
+    {"id":"GET /api/offline-reports/offload-search#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","page_stock_items"]},
     {"id":"GET /api/offload-item-search#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"]},
     {"id":"GET /api/stock-items/last-sales-export#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory","exp_stock_report"]},
     {"id":"GET /api/stock-items/export-grade-category-template#1","guards":"requireAuth > requireNonPOS > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","exp_stock_report"]},
@@ -2267,6 +2269,7 @@
     {"id":"GET /api/stock-items/:id/vouchers/:year/:month#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"],"policies":["company-resource"]},
     {"id":"GET /api/locations/:locationId/stock-items/:stockItemId/monthly-summary#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"],"policies":["company-resource"]},
     {"id":"GET /api/locations/:locationId/stock-items/:stockItemId/monthly-detail#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"],"policies":["company-resource"]},
+    {"id":"GET /api/offline-reports/location-stock-movements/:locationId/stock-items/:stockItemId/vouchers/:year/:month#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_inventory","page_location_inventory"],"policies":["company-resource"]},
     {"id":"GET /api/locations/:locationId/stock-items/:stockItemId/vouchers/:year/:month#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"],"policies":["company-resource"]},
     {"id":"GET /api/locations/:locationId/stock-items/:stockItemId/transactions#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_inventory"],"policies":["company-resource"]},
     {"id":"GET /api/chatbot/status#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},

@@ -10,7 +10,7 @@ revision. A partial/capped request is never promoted.
 |---:|---|---|---|---|
 | 1 | Stock Query | exact selected variant | exact normalized query and independently labelled page | unsaved queries; cross-page totals without one revision |
 | 2 | Stock Items | paginated/coherent required | verified exact search/status selection and minimized all-page projection under one atomic statement revision | scopes over 5,000 rows, group/grade/category/header filters not selected in Prepare, and unsaved filters |
-| 3 | Offload Search | exact selected variant | exact search result | unsaved search text and detail fields not minimized for storage |
+| 3 | Offload Search | exact selected variant | exact minimized search result | unsaved search text, supplier/PO/container detail and editor surfaces |
 | 4 | Daybook | paginated/coherent required | exact dates, order, historical-OTW option and all pages from one atomic capture | column facets, cost-center/retail variants and scopes over 5,000 rows |
 | 5 | Containers | native single complete capture | complete authorized active-container list | files, attachments and editor actions |
 | 6 | Inventory by Location | paginated/coherent | selected permitted location, quantity-only, all pages from one revision | costs, values and locations outside the actor scope |
@@ -41,7 +41,7 @@ revision. A partial/capped request is never promoted.
 | 31 | Sales Comparison | exact multi-company variant | exact authorized canonical company set, dates and basis | changed company sets, silent company omission and partial totals |
 
 Current Phase 2 vertical slices include Inventory by Location, Daybook/Vouchers,
-Stock Items, Sales Detail and Opening Stock (published or locally verified). Sales Detail
+Stock Items, Sales Detail, Opening Stock and the exact stock operational batch (published or locally verified). Sales Detail
 prepares the exact date/location/group/search selection as a bounded Cartesian
 set of its stock-in and stock-out pages from one repeatable-read server revision,
 then publishes every normal page-pair key in one browser transaction. Routes in the table keep
@@ -78,12 +78,12 @@ does not claim Phase 2 readiness.
 | Transfer History | Prepared — browser | exact selected start/end date under the existing `erp.stock_transfers:view` screen permission; minimized read-only transfer rows; cancelled replacement preserves the prior generation and a successful replacement switches all saved data to the new generation; disconnected `/sales-tools?tab=transfers` normal URL |
 | Stock & Sales | Prepared — browser | exact dates, grouping, permitted location IDs, stock group IDs and search; one complete server-authorized summary response; cancelled replacement preserves the prior generation and disconnected `/stock-in-sales-report` reopens only the final selected capture |
 | Item Market | Prepared — browser | exact dates, stock-group names and search, bound to the active company as the only requested and returned company; multi-company mode stays unavailable; cancelled replacement preserves the prior generation and disconnected `/item-market-analysis` reopens the final minimized capture |
-| Stock Query | Pending — authorization gate | normal screen requires `page_stock_query`; `/api/stock-query/directory` currently enforces only broader `mod_inventory` plus non-POS, so preparation needs an exact screen-permission guard before it can capture selected pages |
-| Offload Search | Pending — authorization gate | normal screen requires `page_stock_items`; `/api/offload-item-search` currently enforces only broader `mod_inventory`, so preparation needs the exact screen permission while retaining active-company scope |
-| Location Stock Movements | Pending — authorization gate | normal screen requires `page_location_inventory`; its readers currently enforce only broader `mod_inventory` and company resource scope, so preparation needs the exact screen permission plus the actor's permitted-location restriction |
+| Stock Query | Prepared — browser | dedicated offline-only `page_stock_query` projection captures one exact normalized page/search; it never claims whole-dataset readiness or cross-page totals; disconnected normal Stock Query URL reopens the final saved generation |
+| Offload Search | Prepared — browser | dedicated offline-only `page_stock_items` projection captures one complete bounded search with only rendered item/quantity/rate/line/container/date fields; supplier, PO and contact data never enter the encrypted payload; disconnected normal Offload Search URL reopens the final generation |
+| Location Stock Movements | Prepared — browser | dedicated offline-only `page_location_inventory` projection requires the exact permitted location and item/month, persists quantity-only movement rows, rejects extra date/filter scope, and reopens the normal monthly URL after a disconnected restart |
 | Account Monthly Summary, Account Period Summary | Pending — authorization gate | both normal routes require `page_accounts`; their report readers currently declare only `mod_analytics`, so preparation needs a dedicated minimized offline projection or the exact Accounts screen guard without exposing voucher rows |
 | POS Daybook | Pending — authorization gate | normal ERP screen requires `page_pos_daybook`, while `/api/vouchers` is a broader accounting reader; a dedicated minimized offline projection must retain POS terminal/assigned-location scoping and require the exact ERP screen permission for non-POS users |
 
-Phase 2 count at this checkpoint: **25 of 31 routes prepared or safely derived;
-6 pending**. A route is not counted merely because a Phase 1 snapshot reader
+Phase 2 count at this checkpoint: **28 of 31 routes prepared or safely derived;
+3 pending**. A route is not counted merely because a Phase 1 snapshot reader
 exists.

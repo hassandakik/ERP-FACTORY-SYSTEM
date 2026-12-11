@@ -36,6 +36,9 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
   const [transferHistory, setTransferHistory] = useState({ enabled: false, startDate: getAppDate(), endDate: getAppDate() });
   const [stockInSales, setStockInSales] = useState({ enabled: false, startDate: getAppDate(), endDate: getAppDate(), grouping: "daily" as "daily" | "monthly" | "yearly", locationIds: "", stockGroupIds: "", search: "" });
   const [itemMarket, setItemMarket] = useState({ enabled: false, startDate: getAppDate(), endDate: getAppDate(), stockGroupNames: "", search: "" });
+  const [stockQueryPage, setStockQueryPage] = useState({ enabled: false, page: "1", search: "" });
+  const [offloadSearch, setOffloadSearch] = useState({ enabled: false, query: "" });
+  const [locationMovements, setLocationMovements] = useState({ enabled: false, locationId: "", stockItemId: "", year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1) });
   const [saved, setSaved] = useState(false);
   const [inventoryReady, setInventoryReady] = useState<string | null>(null);
   const [daybookReady, setDaybookReady] = useState<string | null>(null);
@@ -63,6 +66,9 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
       if (existing.singleCapture.transferHistory) setTransferHistory({ enabled: true, ...existing.singleCapture.transferHistory });
       if (existing.singleCapture.stockInSales) setStockInSales({ enabled: true, ...existing.singleCapture.stockInSales, locationIds: existing.singleCapture.stockInSales.locationIds.join(","), stockGroupIds: existing.singleCapture.stockInSales.stockGroupIds.join(",") });
       if (existing.singleCapture.itemMarket) setItemMarket({ enabled: true, ...existing.singleCapture.itemMarket, stockGroupNames: existing.singleCapture.itemMarket.stockGroupNames.join(",") });
+      if (existing.singleCapture.stockQueryPage) setStockQueryPage({ enabled: true, page: String(existing.singleCapture.stockQueryPage.page), search: existing.singleCapture.stockQueryPage.search });
+      if (existing.singleCapture.offloadSearch) setOffloadSearch({ enabled: true, query: existing.singleCapture.offloadSearch });
+      if (existing.singleCapture.locationStockMovements) setLocationMovements({ enabled: true, locationId: String(existing.singleCapture.locationStockMovements.locationId), stockItemId: String(existing.singleCapture.locationStockMovements.stockItemId), year: String(existing.singleCapture.locationStockMovements.year), month: String(existing.singleCapture.locationStockMovements.month) });
     }
     if (actor) void readPreparedInventorySelection(actor).then((value) => setInventoryReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedDaybookSelection(actor).then((value) => setDaybookReady(value ? `${value.pages} pages ready` : null));
@@ -97,7 +103,10 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         openingStockLocationIds: openingStock.enabled ? parseIds(openingStock.locationIds) : null,
         transferHistory: transferHistory.enabled ? { startDate: transferHistory.startDate, endDate: transferHistory.endDate } : null,
         stockInSales: stockInSales.enabled ? { startDate: stockInSales.startDate, endDate: stockInSales.endDate, grouping: stockInSales.grouping, locationIds: parseIds(stockInSales.locationIds), stockGroupIds: parseIds(stockInSales.stockGroupIds), search: stockInSales.search } : null,
-        itemMarket: itemMarket.enabled ? { startDate: itemMarket.startDate, endDate: itemMarket.endDate, stockGroupNames: itemMarket.stockGroupNames.split(",").map((name) => name.trim()).filter(Boolean), search: itemMarket.search } : null });
+        itemMarket: itemMarket.enabled ? { startDate: itemMarket.startDate, endDate: itemMarket.endDate, stockGroupNames: itemMarket.stockGroupNames.split(",").map((name) => name.trim()).filter(Boolean), search: itemMarket.search } : null,
+        stockQueryPage: stockQueryPage.enabled ? { page: Number(stockQueryPage.page), pageSize: 100 as const, search: stockQueryPage.search } : null,
+        offloadSearch: offloadSearch.enabled ? offloadSearch.query.trim() : null,
+        locationStockMovements: locationMovements.enabled ? { locationId: Number(locationMovements.locationId), stockItemId: Number(locationMovements.stockItemId), year: Number(locationMovements.year), month: Number(locationMovements.month) } : null });
       setSaved(true);
     } catch {
       setSaved(false);
@@ -295,6 +304,23 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
           <label className="text-xs">Item Market search<Input value={itemMarket.search} maxLength={100} disabled={disabled} onChange={(event) => { setSaved(false); setItemMarket((value) => ({ ...value, search: event.target.value })); }} /></label>
         </div>}
         {singleCaptureReady.includes("itemMarket") ? <p className="text-xs text-muted-foreground">Item Market ready</p> : null}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={stockQueryPage.enabled} disabled={disabled} onChange={(event) => { setSaved(false); setStockQueryPage((value) => ({ ...value, enabled: event.target.checked })); }} />Save exact Stock Query page</label>
+        {stockQueryPage.enabled && <div className="grid gap-2 sm:grid-cols-2">
+          <label className="text-xs">Stock Query page<Input inputMode="numeric" value={stockQueryPage.page} disabled={disabled} onChange={(event) => { setSaved(false); setStockQueryPage((value) => ({ ...value, page: event.target.value })); }} /></label>
+          <label className="text-xs">Stock Query search<Input value={stockQueryPage.search} maxLength={100} disabled={disabled} onChange={(event) => { setSaved(false); setStockQueryPage((value) => ({ ...value, search: event.target.value })); }} /></label>
+        </div>}
+        {singleCaptureReady.includes("stockQueryPage") ? <p className="text-xs text-muted-foreground">Exact Stock Query page ready</p> : null}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={offloadSearch.enabled} disabled={disabled} onChange={(event) => { setSaved(false); setOffloadSearch((value) => ({ ...value, enabled: event.target.checked })); }} />Save exact Offload Search</label>
+        {offloadSearch.enabled ? <label className="block max-w-xs text-xs">Offload search<Input value={offloadSearch.query} minLength={2} maxLength={100} disabled={disabled} onChange={(event) => { setSaved(false); setOffloadSearch((value) => ({ ...value, query: event.target.value })); }} /></label> : null}
+        {singleCaptureReady.includes("offloadSearch") ? <p className="text-xs text-muted-foreground">Exact Offload Search ready</p> : null}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={locationMovements.enabled} disabled={disabled} onChange={(event) => { setSaved(false); setLocationMovements((value) => ({ ...value, enabled: event.target.checked })); }} />Save exact Location Stock Movements month</label>
+        {locationMovements.enabled && <div className="grid gap-2 sm:grid-cols-4">
+          <label className="text-xs">Movement location ID<Input inputMode="numeric" value={locationMovements.locationId} disabled={disabled} onChange={(event) => { setSaved(false); setLocationMovements((value) => ({ ...value, locationId: event.target.value })); }} /></label>
+          <label className="text-xs">Movement stock item ID<Input inputMode="numeric" value={locationMovements.stockItemId} disabled={disabled} onChange={(event) => { setSaved(false); setLocationMovements((value) => ({ ...value, stockItemId: event.target.value })); }} /></label>
+          <label className="text-xs">Movement year<Input inputMode="numeric" value={locationMovements.year} disabled={disabled} onChange={(event) => { setSaved(false); setLocationMovements((value) => ({ ...value, year: event.target.value })); }} /></label>
+          <label className="text-xs">Movement month<Input inputMode="numeric" value={locationMovements.month} disabled={disabled} onChange={(event) => { setSaved(false); setLocationMovements((value) => ({ ...value, month: event.target.value })); }} /></label>
+        </div>}
+        {singleCaptureReady.includes("locationStockMovements") ? <p className="text-xs text-muted-foreground">Location Stock Movements ready</p> : null}
       </fieldset>
       {inventory.enabled && (
         <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>

@@ -4,7 +4,7 @@ import { discardPageResponse, pageReadContext, readPageResponse, savePageRespons
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
-type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" | "supplierProfit" | "salesComparison" | "salesSummary" | "transferHistory" | "stockInSales" | "itemMarket" };
+type Spec = { key: string; page: string; url: string; sourceUrl?: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" | "supplierProfit" | "salesComparison" | "salesSummary" | "transferHistory" | "stockInSales" | "itemMarket" | "stockQueryPage" | "offloadSearch" | "locationStockMovements" };
 type OpeningStockQuantity = { quantity: number };
 type OpeningStockItem = { id: number; code: string; name: string; uom: string; opening: OpeningStockQuantity; closing: OpeningStockQuantity };
 type OpeningStockGroup = { id: number; code: string; name: string; itemCount: number; opening: OpeningStockQuantity; closing: OpeningStockQuantity; items: OpeningStockItem[] };
@@ -70,6 +70,24 @@ function specs(actor: OfflineReadActor): Spec[][] {
     if (value.search) query.set("search", value.search);
     if (value.stockGroupNames.length) query.set("stockGroupNames", value.stockGroupNames.join(","));
     result.push([{ key: "itemMarket", page: "/item-market-analysis", url: `/api/reports/item-market-analysis?${query}`, maxRows: 10_000, shape: "itemMarket" }]);
+  }
+  if (selected.stockQueryPage) {
+    const value = selected.stockQueryPage;
+    const query = new URLSearchParams({ page: String(value.page), pageSize: String(value.pageSize) });
+    if (value.search) query.set("search", value.search);
+    result.push([{ key: "stockQueryPage", page: "/stock", url: `/api/stock-query/directory?${query}`, sourceUrl: `/api/offline-reports/stock-query-page?${query}`, maxRows: value.pageSize, shape: "stockQueryPage" }]);
+  }
+  if (selected.offloadSearch) {
+    const query = new URLSearchParams({ q: selected.offloadSearch });
+    result.push([{ key: "offloadSearch", page: "/stock", url: `/api/offload-item-search?${query}`, sourceUrl: `/api/offline-reports/offload-search?${query}`, maxRows: 5_000, shape: "offloadSearch" }]);
+  }
+  if (selected.locationStockMovements) {
+    const value = selected.locationStockMovements;
+    const startDate = `${value.year}-${String(value.month).padStart(2, "0")}-01`;
+    const endDate = new Date(Date.UTC(value.year, value.month, 0)).toISOString().slice(0, 10);
+    const normalQuery = new URLSearchParams({ startDate, endDate });
+    const path = `${value.locationId}/stock-items/${value.stockItemId}/vouchers/${value.year}/${value.month}`;
+    result.push([{ key: "locationStockMovements", page: `/locations/${path}`, url: `/api/locations/${path}?${normalQuery}`, sourceUrl: `/api/offline-reports/location-stock-movements/${path}`, maxRows: 20_000, shape: "locationStockMovements" }]);
   }
   return result;
 }
@@ -197,6 +215,29 @@ function assertCompleteCapture(value: unknown, spec: Spec, response: Response, c
     ) throw new Error("OFFLINE_ITEM_MARKET_CAPTURE_INVALID");
     return;
   }
+  if (spec.shape === "stockQueryPage") {
+    const record = value as Record<string, unknown>;
+    const scope = record?.scope as Record<string, unknown> | undefined;
+    const url = new URL(spec.url, "https://offline.invalid");
+    if (!record || record.basisVersion !== "offline-stock-query-page-v1" || record.companyId !== companyId || record.completePage !== true || !scope || scope.page !== Number(url.searchParams.get("page")) || scope.pageSize !== Number(url.searchParams.get("pageSize")) || scope.search !== (url.searchParams.get("search") ?? "") || record.page !== scope.page || record.pageSize !== scope.pageSize || !Array.isArray(record.data) || record.data.length > spec.maxRows || !Number.isSafeInteger(record.total) || Number(record.total) < record.data.length || !Number.isSafeInteger(record.totalPages) || record.totalPages !== Math.ceil(Number(record.total) / Number(record.pageSize)) || Number(record.page) > Math.max(1, Number(record.totalPages))) throw new Error("OFFLINE_STOCK_QUERY_PAGE_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "offloadSearch") {
+    const record = value as Record<string, unknown>;
+    const url = new URL(spec.url, "https://offline.invalid");
+    if (!record || record.basisVersion !== "offline-offload-search-v1" || record.companyId !== companyId || record.complete !== true || record.query !== url.searchParams.get("q") || !Array.isArray(record.rows) || record.rows.length > spec.maxRows) throw new Error("OFFLINE_OFFLOAD_SEARCH_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "locationStockMovements") {
+    const record = value as Record<string, unknown>;
+    const scope = record?.scope as Record<string, unknown> | undefined;
+    const match = spec.sourceUrl?.match(/^\/api\/offline-reports\/location-stock-movements\/(\d+)\/stock-items\/(\d+)\/vouchers\/(\d{4})\/(\d{1,2})$/);
+    const data = record.data as Record<string, unknown> | undefined;
+    const stockItem = data?.stockItem as Record<string, unknown> | undefined;
+    const location = data?.location as Record<string, unknown> | undefined;
+    if (!record || record.basisVersion !== "offline-location-stock-movements-v1" || record.companyId !== companyId || record.complete !== true || !match || !scope || scope.locationId !== Number(match[1]) || scope.stockItemId !== Number(match[2]) || scope.year !== Number(match[3]) || scope.month !== Number(match[4]) || !data || stockItem?.id !== scope.stockItemId || location?.id !== scope.locationId || data.year !== scope.year || data.month !== scope.month || !Array.isArray(data.transactions) || data.transactions.length > spec.maxRows) throw new Error("OFFLINE_LOCATION_STOCK_MOVEMENTS_CAPTURE_INVALID");
+    return;
+  }
   if (!Array.isArray(value) || value.length > spec.maxRows) throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);
   const pages = Number(response.headers.get("X-Total-Pages") ?? "1");
   const total = Number(response.headers.get("X-Total-Count") ?? value.length);
@@ -256,6 +297,14 @@ function derivedResponse(body: unknown, source: Response): Response {
   const scope = source.headers.get("X-ERP-Offline-Read-Scope");
   if (scope) headers.set("X-ERP-Offline-Read-Scope", scope);
   return new Response(JSON.stringify(body), { status: 200, headers });
+}
+
+function publishedBody(value: unknown, spec: Spec): unknown {
+  const record = value as Record<string, unknown>;
+  if (spec.shape === "stockQueryPage") return { data: record.data, page: record.page, pageSize: record.pageSize, total: record.total, totalPages: record.totalPages };
+  if (spec.shape === "offloadSearch") return record.rows;
+  if (spec.shape === "locationStockMovements") return record.data;
+  return value;
 }
 
 async function prepareOpeningStock(actor: OfflineReadActor, signal: AbortSignal | undefined, company: ReturnType<typeof captureCompanyReadSnapshot>) {
@@ -327,7 +376,7 @@ export async function prepareSelectedSingleCaptures(actor: OfflineReadActor, sig
     for (const spec of group) {
       const context = pageReadContext(spec.url, { signal }, company, spec.page);
       if (!context) throw new Error("OFFLINE_SINGLE_CAPTURE_SCOPE_INVALID");
-      const response = await transport(spec.url, {
+      const response = await transport(spec.sourceUrl ?? spec.url, {
         credentials: "include", cache: "no-store", redirect: "error", signal,
         headers: { "X-ERP-Offline-Read": "1" },
       });
@@ -337,7 +386,7 @@ export async function prepareSelectedSingleCaptures(actor: OfflineReadActor, sig
       }
       const body = await response.clone().json();
       assertCompleteCapture(body, spec, response, actor.companyId);
-      publication.push({ context, response });
+      publication.push({ context, response: spec.sourceUrl ? derivedResponse(publishedBody(body, spec), response) : response });
       ready.push(spec.key);
     }
     if (!(await savePageResponsesAtomically(publication))) throw new Error("OFFLINE_SINGLE_CAPTURE_NOT_PUBLISHED");

@@ -20,6 +20,7 @@ import {
 } from "../../services/inventory/stockQueryDirectoryQuery";
 import { apiError } from "@shared/i18n/serverMessages";
 import { createHash } from "node:crypto";
+import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 
 function parsePage(value: unknown): number {
   return Math.max(1, Number.parseInt(String(value), 10) || 1);
@@ -37,6 +38,54 @@ function parseInventoryPageSize(value: unknown): number {
 }
 
 export function registerCommonInventoryPerformanceRoutes(app: Express): void {
+  app.get(
+    "/api/offline-reports/stock-query-page",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_inventory"),
+    requirePageAccess("page_stock_query"),
+    async (req: Request, res: Response) => {
+      try {
+        const allowed = new Set(["page", "pageSize", "search", "headerFilters"]);
+        if (Object.keys(req.query).some((key) => !allowed.has(key)))
+          return res.status(400).json({ message: "Unsupported offline Stock Query scope" });
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const pageRaw = req.query.page;
+        const pageSizeRaw = req.query.pageSize;
+        if (typeof pageRaw !== "string" || !/^[1-9]\d*$/.test(pageRaw) || Number(pageRaw) > 100_000)
+          return res.status(400).json({ message: "Invalid Stock Query page" });
+        if (typeof pageSizeRaw !== "string" || ![25, 50, 100].includes(Number(pageSizeRaw)))
+          return res.status(400).json({ message: "Unsupported Stock Query page size" });
+        const page = Number(pageRaw);
+        const pageSize = Number(pageSizeRaw);
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        if (search.length > 100 || search.includes("\0"))
+          return res.status(400).json({ message: "Invalid Stock Query search" });
+        const headers = stockQueryDirectoryContract.parse(req.query.headerFilters);
+        if (!headers) return res.status(400).json({ message: "Invalid Stock Query column filters" });
+        const baseConditions: (SQL | undefined)[] = [eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)];
+        if (search) baseConditions.push(or(punctuationInsensitiveSearch(stockItems.name, search), punctuationInsensitiveSearch(stockItems.code, search)));
+        const where = and(...baseConditions, ...stockQueryDirectoryConditions(headers));
+        const [countRows, data] = await Promise.all([
+          db.select({ total: sql<number>`count(*)::int` }).from(stockItems).where(where),
+          db.select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, active: stockItems.active })
+            .from(stockItems).where(where).orderBy(...stockQueryDirectoryOrder(headers))
+            .limit(pageSize).offset((page - 1) * pageSize),
+        ]);
+        const total = countRows[0]?.total ?? 0;
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json({
+          basisVersion: "offline-stock-query-page-v1", companyId, capturedAt: new Date().toISOString(), completePage: true,
+          scope: { page, pageSize, search, headerFilters: req.query.headerFilters ?? null }, data, page, pageSize, total,
+          totalPages: Math.ceil(total / pageSize),
+        });
+      } catch (error: unknown) {
+        return res.status(500).json({ message: getErrorMessage(error) });
+      }
+    }
+  );
+
   app.get("/api/stock-query/directory", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;

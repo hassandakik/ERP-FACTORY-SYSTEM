@@ -32,6 +32,7 @@ describe("bounded offline preparation selections", () => {
       netProfitStartDate: null, netProfitEndDate: null,
       supplierProfit: null, salesComparison: null, salesSummary: null, openingStockLocationIds: null,
       transferHistory: null, stockInSales: null, itemMarket: null,
+      stockQueryPage: null, offloadSearch: null, locationStockMovements: null,
     });
     expect(loadOfflinePreparationSelections({ ...actor, companyId: 8 })).toBeNull();
     expect(loadOfflinePreparationSelections({ ...actor, userId: "actor-b" })).toBeNull();

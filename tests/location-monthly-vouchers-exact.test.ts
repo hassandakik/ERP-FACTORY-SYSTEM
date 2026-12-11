@@ -13,7 +13,10 @@ const harness = vi.hoisted(() => ({
   locationCompanyId: 7,
 }));
 
-vi.mock("../server/auth", () => ({ requireAuth: (_q: unknown, _s: unknown, next: () => void) => next() }));
+vi.mock("../server/auth", () => ({
+  requireAuth: (_q: unknown, _s: unknown, next: () => void) => next(),
+  requireNonPOS: (_q: unknown, _s: unknown, next: () => void) => next(),
+}));
 vi.mock("../server/storage", () => ({
   storage: {
     getStockItemById: async (id: number) => ({ id, name: "Sacks", companyId: harness.stockCompanyId }),
