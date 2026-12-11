@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
-import { formatDaybookOriginal, formatDaybookViewAmount, sumDaybookViewAmounts } from "./daybookViewMoney";
+import { formatDaybookOriginal, formatDaybookViewAmount, sumDaybookViewAmounts, type DaybookMoney } from "./daybookViewMoney";
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { formatTxType, getFactoryTxTypeBadge, mergeBaleEntries } from "./daybookUtils";
@@ -30,7 +30,7 @@ const GROUPS_PER_PAGE = 100;
 // Groups render as several table bodies; each carries the table body styling.
 const BODY_CLASS = "text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70";
 
-function groupMoney(row: CondensedRow) {
+function groupMoney(row: CondensedRow): DaybookMoney[] {
   return row.entries?.length ? row.entries : [{
     currencyCode: row.currencyCode, amountCurrency: row.totalAmountCurrency, amountUsd: row.totalAmountUsd,
   }];
