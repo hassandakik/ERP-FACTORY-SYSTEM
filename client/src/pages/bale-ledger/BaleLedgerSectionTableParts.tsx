@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./BaleLedgerSectionTable.tsx
 import { useQuery } from "@tanstack/react-query";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -71,6 +72,7 @@ export function BaleDetailRows({
   baleCount: number;
   colSpan: number;
 }) {
+  const fmtMoney = useDisplayUsdFormatter();
   const { data, isLoading } = useQuery<{ baleDetails: BaleDetail[] }>({
     queryKey: ["/api/factory/bale-ledger/details", section, productId ?? "null"],
     queryFn: async () => {

@@ -9,12 +9,13 @@ import { Switch } from "@/components/ui/switch";
 import { FactorySuppliersDialogBundle } from "./FactorySuppliersDialogBundle";
 import type { SupplierFilter } from "./useFactorySuppliersModel";
 import { Metric, type SuppliersModel } from "./FactorySuppliersDirectoryMetric";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { SuppliersDirectoryExport } from "./SuppliersDirectoryExport";
 import { FactorySuppliersDirectoryIdentity } from "./FactorySuppliersDirectoryIdentity";
 import { FactorySuppliersDirectoryActions } from "./FactorySuppliersDirectoryActions";
 
 export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) {
+  const formatUsd = useDisplayUsdFormatter();
   // Search only narrows displayed rows; balances remain based on all suppliers.
   const [supplierSearch, setSupplierSearch] = useState("");
   const searchQuery = supplierSearch.trim().toLocaleLowerCase();
@@ -82,7 +83,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-muted-foreground">
-                Supplier balances (USD equivalent)
+                Supplier balances (display equivalent)
               </p>
               <div className="mt-1 text-sm">
                 <span className="text-muted-foreground">You owe </span>
@@ -216,10 +217,10 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
               >
                 <div className="text-xs text-muted-foreground">
                   {usdEquivalent === null || Math.abs(usdEquivalent) <= 0.005
-                    ? "Balance (USD equivalent)"
+                    ? "Balance (display equivalent)"
                     : usdEquivalent > 0
-                      ? "You owe this supplier (USD equivalent)"
-                      : "This supplier owes you (USD equivalent)"}
+                      ? "You owe this supplier (display equivalent)"
+                      : "This supplier owes you (display equivalent)"}
                 </div>
                 {usdEquivalent === null ? (
                   <div className="text-xs text-warning-soft-foreground" role="alert">
@@ -237,7 +238,7 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
                     data-testid={`text-directory-usd-equivalent-${supplier.id}`}
                   >
                     {Math.abs(usdEquivalent) <= 0.005
-                      ? "$0.00"
+                      ? formatUsd(0, 2)
                       : `${usdEquivalent > 0 ? "-" : ""}${formatUsd(Math.abs(usdEquivalent), 2)}`}
                   </div>
                 )}

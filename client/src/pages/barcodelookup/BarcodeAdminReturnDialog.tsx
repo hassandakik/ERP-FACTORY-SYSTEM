@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { BarcodeLookupModel } from "./ChangeLinkedProductDialog";
 
 type OrderInfo = NonNullable<BarcodeLookupModel["returnToStockOrderInfo"]>;
@@ -25,6 +25,7 @@ function OrderRow({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function ReturnToStockOrderSummary({ info }: { info: OrderInfo }) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="rounded-md border p-3 space-y-1.5 text-sm">
       <OrderRow label="Order status">

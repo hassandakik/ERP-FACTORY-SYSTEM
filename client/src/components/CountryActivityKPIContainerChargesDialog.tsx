@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Receipt } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { API } from "@/lib/api/endpoints";
 
 export interface ContainerEntry {
@@ -124,6 +124,7 @@ export function ContainerChargesDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const formatUsd = useDisplayUsdFormatter();
   const { data, isLoading, isError } = useQuery<OffloadChargesData>({
     queryKey: [API.containers.list.path, containerId, "offload-charges"],
     queryFn: async () => {

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-state";
 import { Input } from "@/components/ui/input";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useBaleProductsModel } from "./useBaleProductsModel";
@@ -59,6 +59,7 @@ export function BaleProductsCategoryManager({
   hideAvgRate: boolean;
   hideSellingPriceBP: boolean;
 }) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">

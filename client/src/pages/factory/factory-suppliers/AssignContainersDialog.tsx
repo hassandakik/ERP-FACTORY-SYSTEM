@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { searchAny } from "@shared/searchNormalization";
 import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -52,6 +53,7 @@ export function AssignContainersDialog({
   onAssign,
   isPending,
 }: AssignContainersDialogProps) {
+  const displayAmount = useDisplayUsdFormatter();
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [search, setSearch] = useState("");
 
@@ -139,7 +141,7 @@ export function AssignContainersDialog({
                       {fmtKg(c.totalKg) && <span>{fmtKg(c.totalKg)}</span>}
                       {fmtAmt(c.finalPayableAmount, c.currencyCode) && (
                         <span className="font-medium text-foreground">
-                          {fmtAmt(c.finalPayableAmount, c.currencyCode)}
+                          {c.currencyCode === "USD" ? displayAmount(c.finalPayableAmount, 2) : fmtAmt(c.finalPayableAmount, c.currencyCode)}
                         </span>
                       )}
                       {c.arrivalDate && <span>{c.arrivalDate}</span>}

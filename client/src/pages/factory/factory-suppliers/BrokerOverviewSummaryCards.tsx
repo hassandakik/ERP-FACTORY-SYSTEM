@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./BrokerOverviewPanel.tsx
 import { Clock } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -23,6 +24,7 @@ export function BrokerOverviewSummaryCards({
   brokerOwnBalances: { currencyCode: string; balance: number; isBrokerPool: boolean }[];
   formatNum: (val: string) => string;
 }) {
+  const displayAmount = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
       <div className="rounded-xl border p-4">
@@ -36,7 +38,7 @@ export function BrokerOverviewSummaryCards({
         <div className="text-2xl font-bold mt-1">{children.length}</div>
       </div>
       <div className="rounded-xl border p-4">
-        <div className="text-xs text-muted-foreground">Net broker pools (USD equivalent)</div>
+        <div className="text-xs text-muted-foreground">Net broker pools (display equivalent)</div>
         {parentSup.usdEquivalentBalance === null ? (
           <div className="text-sm text-warning-soft-foreground mt-1" role="alert">
             FX rate missing: {parentSup.usdEquivalentMissingRates?.join(", ") || "broker statement unavailable"}
@@ -53,7 +55,7 @@ export function BrokerOverviewSummaryCards({
             data-testid="text-broker-usd-equivalent"
           >
             {Number(parentSup.usdEquivalentBalance ?? 0) < 0 ? "-" : ""}
-            {usdText(Math.abs(Number(parentSup.usdEquivalentBalance ?? 0)).toFixed(2))}
+            {displayAmount(Math.abs(Number(parentSup.usdEquivalentBalance ?? 0)), 2)}
           </div>
         )}
       </div>
