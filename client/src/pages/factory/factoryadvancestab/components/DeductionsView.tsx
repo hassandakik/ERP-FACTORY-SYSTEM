@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 /**
  * DeductionsView — extracted sub-component.
  *
@@ -52,6 +53,10 @@ export function DeductionsView() {
     pendingCount,
   } = useDeductionsViewState();
 
+  const [page, setPage] = useState(1);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 100));
+  const currentPage = Math.min(page, pageCount);
+  useEffect(() => setPage(1), [filterWorker, filterStatus]);
   if (isError) return <div role="alert" className="space-y-2 p-4"><p>{error?.message ?? "Complete deductions are unavailable."}</p><Button variant="outline" onClick={() => void refetch()}>Retry</Button></div>;
   if (isLoading) return <p role="status">Loading complete worker deductions…</p>;
   return (
@@ -140,7 +145,7 @@ export function DeductionsView() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filtered.map((d) => (
+                  filtered.slice((currentPage - 1) * 100, currentPage * 100).map((d) => (
                     <TableRow key={d.id} data-testid={`row-deduction-${d.id}`}>
                       <TableCell className="font-medium" data-testid={`text-deduction-worker-${d.id}`}>
                         {d.workerName || "\u2014"}
@@ -184,6 +189,8 @@ export function DeductionsView() {
           </div>
         </CardContent>
       </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{filtered.length} matching deductions · Page {currentPage} / {pageCount}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</Button><Button size="sm" variant="outline" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next</Button></div></div>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent data-testid="dialog-add-deduction">

@@ -25,6 +25,7 @@ export async function readCompleteHistory<T, M = unknown>(
     }
     const value: unknown = await response.json();
     assertCompanyReadSnapshot(scope);
+    if (signal?.aborted) throw new DOMException("History request cancelled", "AbortError");
     const page = validateCompleteHistoryPage<T, M>(value, { companyId, offset, token, total });
     if (offset === 0) metadata = page.metadata;
     token = page.snapshotToken; total = page.total;

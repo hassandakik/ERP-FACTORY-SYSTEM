@@ -105,6 +105,8 @@ export function useAgentLedger(
       return { transactions: transactionsIncludingCustomerMemo({ transactions: posted, notInLedger: { rows: memo } }), opening: metadata.opening };
     },
     enabled: !!selectedAccount && !!selectedCompany?.id,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
   const transactionsQuery = { ...completeStatement, data: completeStatement.isError ? undefined : completeStatement.data?.transactions };
   const openingBalanceQuery = { ...completeStatement, data: completeStatement.isError ? undefined : completeStatement.data?.opening };

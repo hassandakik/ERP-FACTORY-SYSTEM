@@ -43,7 +43,7 @@ export default function StockInSalesReportDetail() {
           size="sm"
           className="gap-2 print:hidden"
           busy={m.isExporting}
-          disabled={m.isLoading}
+          disabled={m.isLoading || m.isFetching || m.isError || !m.data}
           options={[
             { id: "stock-flow-excel", label: "Export Excel", kind: "excel", onSelect: m.exportExcel },
             { id: "stock-flow-print", label: "Print", kind: "print", onSelect: () => window.print() },
@@ -52,7 +52,7 @@ export default function StockInSalesReportDetail() {
       </PageHeader>
 
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        {m.isLoading ? (
+        {m.isError ? null : m.isLoading ? (
           Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-[98px] rounded-xl" />)
         ) : (
           <>
@@ -206,7 +206,7 @@ export default function StockInSalesReportDetail() {
 
       {(m.data?.stockIn.truncated || m.data?.stockOut.truncated || m.data?.adjustments?.truncated) && (
         <p className="text-xs text-warning-soft-foreground">
-          Detail data reached the 20,000-line safety limit; totals above remain based on the report summary.
+          Detail data is incomplete. Refresh or narrow the reporting period before exporting.
         </p>
       )}
 

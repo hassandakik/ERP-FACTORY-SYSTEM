@@ -9,8 +9,8 @@ export function validateCompleteHistoryPage<T, M>(
   if (!value || typeof value !== "object") throw new Error("Invalid history response");
   const page = value as CompleteHistoryPage<T, M>;
   if (page.companyId !== expected.companyId || typeof page.snapshotToken !== "string" || !page.snapshotToken ||
-      page.offset !== expected.offset || !Number.isSafeInteger(page.total) || page.total < 0 ||
-      !Array.isArray(page.items) || page.offset + page.items.length > page.total ||
+      page.offset !== expected.offset || !Number.isSafeInteger(page.total) || page.total < 0 || page.total > 250_000 ||
+      !Array.isArray(page.items) || page.items.length > 1000 || page.offset + page.items.length > page.total ||
       (expected.token !== undefined && page.snapshotToken !== expected.token) ||
       (expected.total !== undefined && page.total !== expected.total))
     throw new Error("History scope or snapshot changed; reload the report");

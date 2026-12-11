@@ -8,9 +8,15 @@ const MAX_BYTES = 64 * 1024 * 1024;
 const TOTAL_BYTES = 128 * 1024 * 1024;
 const IDLE_MS = 120_000;
 const MAX_SNAPSHOTS = 24;
+const MAX_CONCURRENT_LOADS = 2;
+let activeLoads = 0;
 
 export class HistoryCapacityError extends Error {
-  constructor() { super("This history exceeds the safe snapshot capacity. Narrow the reporting period or use a server-paged report."); }
+  constructor() { super("This history exceeds the safe snapshot capacity (250,000 rows or 64 MiB). Narrow the reporting period or use a server-paged report."); }
+}
+
+class HistoryBusyError extends Error {
+  constructor() { super("Too many histories are being prepared. Retry shortly."); }
 }
 
 type Entry = { scope: string; companyId: number; items: unknown[]; metadata: unknown; bytes: number; expires: number };
@@ -76,18 +82,23 @@ export async function serveCompleteHistory<T>(
     entries.delete(decoded.id); entries.set(decoded.id, entry);
     snapshotToken = token;
   } else {
-    const result = await load();
-    assertHistoryCapacity(result.items.length);
-    // Serialize once to determine transport/memory size and freeze Date values.
-    const encoded = JSON.stringify({ items: result.items, metadata: result.metadata ?? null });
-    const bytes = Buffer.byteLength(encoded, "utf8");
-    if (bytes > MAX_BYTES) throw new HistoryCapacityError();
-    const frozen = JSON.parse(encoded) as { items: unknown[]; metadata: unknown };
-    const id = randomUUID();
-    entry = { scope, companyId: context.companyId, ...frozen, bytes, expires: Date.now() + IDLE_MS };
-    entries.set(id, entry);
-    prune(Date.now());
-    snapshotToken = encodeContinuousCursor(scope, { id } satisfies Token);
+    if (activeLoads >= MAX_CONCURRENT_LOADS) throw new HistoryBusyError();
+    activeLoads++;
+    try {
+      const result = await load();
+      if (!Array.isArray(result.items)) throw new Error("Invalid complete history source");
+      assertHistoryCapacity(result.items.length);
+      // Serialize once to determine transport/memory size and freeze Date values.
+      const encoded = JSON.stringify({ items: result.items, metadata: result.metadata ?? null });
+      const bytes = Buffer.byteLength(encoded, "utf8");
+      if (bytes > MAX_BYTES) throw new HistoryCapacityError();
+      const frozen = JSON.parse(encoded) as { items: unknown[]; metadata: unknown };
+      const id = randomUUID();
+      entry = { scope, companyId: context.companyId, ...frozen, bytes, expires: Date.now() + IDLE_MS };
+      entries.set(id, entry);
+      prune(Date.now());
+      snapshotToken = encodeContinuousCursor(scope, { id } satisfies Token);
+    } finally { activeLoads--; }
   }
   if (offset > entry.items.length) return res.status(400).json({ message: "History page is out of range." });
   const items = entry.items.slice(offset, offset + limit);
@@ -101,6 +112,7 @@ export async function serveCompleteHistory<T>(
 }
 
 export function sendHistoryCapacityError(res: Response, error: unknown): boolean {
+  if (error instanceof HistoryBusyError) { res.setHeader("Retry-After", "2"); res.status(429).json({ message: error.message }); return true; }
   if (!(error instanceof HistoryCapacityError)) return false;
   res.status(413).json({ message: error.message }); return true;
 }
