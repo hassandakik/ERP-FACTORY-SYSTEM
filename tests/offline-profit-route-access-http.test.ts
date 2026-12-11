@@ -12,6 +12,35 @@ async function denyRole(w: FactoryWorld, role: string, permission: string) {
 }
 
 describe("offline profit source HTTP authorization", () => {
+  it("keeps the newly prepared Net Position summary identical to the live Zambia ERP result", () =>
+    withFactoryWorld(async (w) => {
+      await w.q(
+        `UPDATE companies SET company_type = 'erp', name = 'Synthetic Zambia', base_currency = 'USD' WHERE id = $1`,
+        [w.companyId]
+      );
+      const actor = await w.agentFor("Manager");
+      const query = { currency: "USD", toDate: "2026-12-11" };
+      const live = await actor.get("/api/stats/net-profit").query({ toDate: query.toDate });
+      const prepared = await actor
+        .get("/api/offline-reports/net-position-summary")
+        .set("X-ERP-Offline-Read", "1")
+        .query(query);
+      expect(live.status).toBe(200);
+      expect(prepared.status).toBe(200);
+      expect(prepared.body).toMatchObject({
+        basisVersion: "net-position-canonical-v3-3868",
+        companyId: w.companyId,
+        currency: "USD",
+        asOf: query.toDate,
+        forUsTotal: live.body.forUsTotal,
+        onUsTotal: live.body.onUsTotal,
+        netPosition: live.body.netPosition,
+        netPositionLabel: live.body.netPositionLabel,
+      });
+      expect(prepared.body).not.toHaveProperty("forUs");
+      expect(prepared.body).not.toHaveProperty("onUs");
+    }));
+
   it("binds the canonical net-profit statement to analytics, a non-POS actor, and the active company", () =>
     withFactoryWorld(async (w) => {
       const allowedActor = await w.agentFor("Manager");

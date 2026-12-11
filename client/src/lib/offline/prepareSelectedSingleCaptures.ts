@@ -133,7 +133,7 @@ function assertCompleteCapture(value: unknown, spec: Spec, response: Response, c
     const record = value as Record<string, unknown>;
     if (
       !record ||
-      record.basisVersion !== "net-position-canonical-v2-3858" ||
+      record.basisVersion !== "net-position-canonical-v3-3868" ||
       record.companyId !== companyId ||
       record.currency !== "USD" ||
       typeof record.asOf !== "string" ||

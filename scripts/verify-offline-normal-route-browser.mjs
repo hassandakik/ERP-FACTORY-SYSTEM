@@ -128,7 +128,7 @@ const seedBundle = await build({
         const combinedBody = JSON.stringify({ basisVersion: "combined-inventory-atomic-v1", companyId: 7, actorId: "SECRET-ACTOR", locationIds: [61], capturedAt: "2026-12-11T09:00:00.000Z", complete: true, rows: [{ stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockGroupId: 91, stockGroupName: "Cloth", inHandQty: 11, otwQty: 4, totalQty: 15, avgRate: 999, combinedValue: 14985 }] });
         if (!combinedContext || !(await savePageResponse(combinedContext, new Response(combinedBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Combined Inventory snapshot failed");
         const netPositionContext = pageReadContext("/api/offline-reports/net-position-summary?currency=USD&toDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/net-position-details");
-        const netPositionBody = JSON.stringify({ basisVersion: "net-position-canonical-v2-3858", companyId: 7, currency: "USD", asOf: "2026-12-11", forUsTotal: 1500, onUsTotal: 400, netPosition: 1100, netPositionLabel: "We have more than we owe", capturedAt: "2026-12-11T09:00:00.000Z", forUs: [{ secret: "SECRET-ACCOUNT" }] });
+        const netPositionBody = JSON.stringify({ basisVersion: "net-position-canonical-v3-3868", companyId: 7, currency: "USD", asOf: "2026-12-11", forUsTotal: 1500, onUsTotal: 400, netPosition: 1100, netPositionLabel: "We have more than we owe", capturedAt: "2026-12-11T09:00:00.000Z", forUs: [{ secret: "SECRET-ACCOUNT" }] });
         if (!netPositionContext || !(await savePageResponse(netPositionContext, new Response(netPositionBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Net Position snapshot failed");
         const staleBasisRejected = !(await savePageResponse(netPositionContext, new Response(JSON.stringify({ ...JSON.parse(netPositionBody), basisVersion: "legacy-pre-3858" }), { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })));
         const netProfitContext = pageReadContext("/api/reports/net-profit-statement?startDate=2026-12-01&endDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/net-profit-report");
@@ -301,7 +301,7 @@ const server = createServer(async (request, response) => {
     if (url.pathname === "/api/offline-reports/net-position-summary") {
       singleCapturePrepareRequests++;
       response.writeHead(200, scope);
-      return response.end(JSON.stringify({ basisVersion: "net-position-canonical-v2-3858", companyId: 7, currency: "USD", asOf: "2026-12-11", forUsTotal: 900, onUsTotal: 123, netPosition: 777, netPositionLabel: "Prepared canonical net position", capturedAt: "2026-12-11T12:00:00.000Z", rawLedger: "SECRET-LEDGER" }));
+      return response.end(JSON.stringify({ basisVersion: "net-position-canonical-v3-3868", companyId: 7, currency: "USD", asOf: "2026-12-11", forUsTotal: 900, onUsTotal: 123, netPosition: 777, netPositionLabel: "Prepared canonical net position", capturedAt: "2026-12-11T12:00:00.000Z", rawLedger: "SECRET-LEDGER" }));
     }
     if (url.pathname === "/api/reports/net-profit-statement") {
       singleCapturePrepareRequests++;

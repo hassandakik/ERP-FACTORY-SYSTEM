@@ -102,13 +102,14 @@ export async function sealOfflineReadRows(
   passphrase: string | undefined,
   input: ReadBatchInput,
   now: number,
-  lifetime: number
+  lifetime: number,
+  reusableVaultSalt?: string
 ): Promise<SealedReadBatch> {
   let vault: OfflineVaultKey | null = null;
   let vaultCheck: string | undefined;
   let preparationLedger: string | undefined;
   if (passphrase !== undefined) {
-    vault = await deriveOfflineVaultKey(passphrase);
+    vault = await deriveOfflineVaultKey(passphrase, reusableVaultSalt);
     for (const row of rows) {
       row.body = await sealOfflineVaultBody(row.body, vault, row);
     }

@@ -16,7 +16,10 @@ import { computeNetProfitBalances } from "./computeNetProfitBalances";
 import { isRentalRateRequiredError } from "../../services/rental/rentalPaymentRate";
 import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 
-export const OFFLINE_NET_POSITION_BASIS = "net-position-canonical-v2-3858" as const;
+// #3868 changed the canonical ERP period/reconciliation result. Keep the
+// persisted basis explicit so a pre-3868 encrypted summary cannot be shown as
+// though it were calculated by the current accounting rules.
+export const OFFLINE_NET_POSITION_BASIS = "net-position-canonical-v3-3868" as const;
 
 export function parseOfflineNetPositionSummaryQuery(query: Record<string, unknown>) {
   if (Object.keys(query).some((key) => !["currency", "toDate"].includes(key)) || query.currency !== "USD") return null;
@@ -91,7 +94,7 @@ async function sendNetPositionResult(req: Request, res: Response, project?: NetP
           return res.status(503).json({ message: "Inventory reconciliation unavailable" });
         }
       }
-      const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res);
+      const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res, project);
       if (netProfitIncomeStatementResult.done) return netProfitIncomeStatementResult.value;
       const {
         snp1,

@@ -89,6 +89,7 @@
     "test:a11y:browser": "node scripts/verify-axe-browser-scan.mjs",
     "test:offline:browser": "node scripts/verify-offline-read-browser.mjs",
     "test:offline:normal-route": "node scripts/verify-offline-normal-route-browser.mjs",
+    "test:offline:phase3": "node scripts/verify-offline-phase3-browser.mjs",
     "test:watch": "node node_modules/vitest/vitest.mjs",
     "lint": "node --max-old-space-size=6144 scripts/run-lint.mjs",
     "lint:promises": "node --max-old-space-size=10240 scripts/audit-promise-lint-ratchet.mjs",

@@ -1,6 +1,6 @@
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
-const BASIS = "net-position-canonical-v2-3858";
+const BASIS = "net-position-canonical-v3-3868";
 type Summary = { basisVersion: string; companyId: number; currency: "USD"; asOf: string; forUsTotal: number; onUsTotal: number; netPosition: number; netPositionLabel: string; capturedAt: string };
 
 function parse(read: SavedStockQueryRead, companyId: number, now: number): Summary | null {

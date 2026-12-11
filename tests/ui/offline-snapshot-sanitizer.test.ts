@@ -90,7 +90,7 @@ describe("offline snapshot storage minimization", () => {
   });
   it("rejects stale-basis and cross-company Net Position captures", () => {
     const response = {
-      basisVersion: "net-position-canonical-v2-3858",
+      basisVersion: "net-position-canonical-v3-3868",
       companyId: 7,
       currency: "USD",
       asOf: "2026-12-11",

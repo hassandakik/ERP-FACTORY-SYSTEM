@@ -19,7 +19,20 @@ function loadNetProfitPartiesAndSettings(companyId: number, toDate: string | nul
   ]);
 }
 
-export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res: Response }) {
+type CachedResultProjector = (
+  result: Record<string, unknown>,
+  meta: { companyId: number; asOf: string }
+) => Record<string, unknown>;
+
+export async function statsNetProfitRoutesStep({
+  req,
+  res,
+  projectCachedResult,
+}: {
+  req: Request;
+  res: Response;
+  projectCachedResult?: CachedResultProjector;
+}) {
   const companyId = req.session.currentCompanyId;
   if (!companyId) {
     return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
@@ -53,7 +66,17 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   // Dated historical snapshots use locked posted USD and may remain cached.
   const freshStockRead = req.query.stockAdjustments === "1";
   const _cached = toDate && !freshStockRead ? _getCached(_cacheKey) : null;
-  if (_cached) return { done: true as const, value: res.json(_cached) };
+  if (_cached) {
+    const cachedResult = _cached as Record<string, unknown>;
+    return {
+      done: true as const,
+      value: res.json(
+        projectCachedResult
+          ? projectCachedResult(cachedResult, { companyId, asOf: toDate || businessToday })
+          : cachedResult
+      ),
+    };
+  }
   if (!toDate || freshStockRead) res.setHeader?.("Cache-Control", "private, no-store");
 
   // All the report's raw inputs - company row, ledger accounts and the three

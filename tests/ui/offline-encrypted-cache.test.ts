@@ -60,6 +60,36 @@ describe("Phase 5 encrypted read-cache integration", () => {
     expect(await (await cache.readPreparedOfflineResponse("GET", source))?.json()).toEqual(JSON.parse(body));
   });
 
+  it("keeps the same verified vault generation across a same-passphrase refresh", async () => {
+    const cache = await api();
+    cache.activateVerifiedOfflineReadScope(actor);
+    await cache.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [{ url: source, body }], total: 1 }, passphrase);
+    const firstSalt = [...store.grants.values()][0].vaultSalt;
+    await cache.saveVerifiedOfflineReadBatch(
+      { ...actor, snapshots: [{ url: source, body: JSON.stringify({ data: [{ batch: "REFRESHED", kg: 101 }] }) }], total: 1 },
+      passphrase
+    );
+    expect([...store.grants.values()][0].vaultSalt).toBe(firstSalt);
+    expect(await (await cache.readPreparedOfflineResponse("GET", source))?.json()).toEqual({
+      data: [{ batch: "REFRESHED", kg: 101 }],
+    });
+  });
+
+  it("starts a new vault generation when the preparation passphrase changes", async () => {
+    const cache = await api();
+    cache.activateVerifiedOfflineReadScope(actor);
+    await cache.saveVerifiedOfflineReadBatch({ ...actor, snapshots: [{ url: source, body }], total: 1 }, passphrase);
+    const firstSalt = [...store.grants.values()][0].vaultSalt;
+    await cache.saveVerifiedOfflineReadBatch(
+      { ...actor, snapshots: [{ url: source, body }], total: 1 },
+      "a-different-device-passphrase"
+    );
+    expect([...store.grants.values()][0].vaultSalt).not.toBe(firstSalt);
+    cache.lockVerifiedOfflineReadVault();
+    expect(await cache.unlockVerifiedOfflineReadVault(passphrase)).toBe(false);
+    expect(await cache.unlockVerifiedOfflineReadVault("a-different-device-passphrase")).toBe(true);
+  });
+
   it("cannot cold-start or switch actor/company into a previous user's vault", async () => {
     const cache = await api();
     cache.activateVerifiedOfflineReadScope(actor);

@@ -194,7 +194,31 @@ export async function saveVerifiedOfflineReadBatch(input: ReadBatchInput, passph
   // An encrypted cache may serve a read-only cold start for 24 hours (decision 10).
   const lifetime = passphrase !== undefined ? COLD_START_WINDOW_MS : MAX_OFFLINE_READ_AGE;
   const rows = buildOfflineReadRows(input, now, lifetime);
-  const sealed = await sealOfflineReadRows(rows, passphrase, input, now, lifetime);
+  let reusableVaultSalt: string | undefined;
+  if (passphrase !== undefined) {
+    const previous = await getOfflineReadGrant(input);
+    if (
+      previous?.status === "ready" &&
+      previous.protection === OFFLINE_VAULT_SCHEME &&
+      typeof previous.vaultSalt === "string" &&
+      typeof previous.vaultCheck === "string" &&
+      previous.expiresAt > now
+    ) {
+      try {
+        const candidate = await deriveOfflineVaultKey(passphrase, previous.vaultSalt);
+        const check = await openOfflineVaultBody(
+          previous.vaultCheck,
+          candidate,
+          vaultCheckScope(input, previous.preparedAt, previous.expiresAt)
+        );
+        if (check === VAULT_CHECK_VALUE) reusableVaultSalt = previous.vaultSalt;
+      } catch {
+        // A changed passphrase starts a new vault generation. Old page
+        // snapshots stay sealed under their prior salt and cannot reappear.
+      }
+    }
+  }
+  const sealed = await sealOfflineReadRows(rows, passphrase, input, now, lifetime, reusableVaultSalt);
   const { vault } = sealed;
   const stillVerified = getVerifiedOfflineReadScope();
   if (verificationVersion !== currentVersion || !isSameOfflineReadActor(stillVerified, input)) {
