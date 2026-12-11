@@ -1,4 +1,8 @@
-import { columnsFromOperationalRows, exportOperationalWorkbook } from "@/lib/operationalExcelExport";
+import {
+  columnsFromOperationalRows,
+  exportOperationalWorkbook,
+  type OperationalExcelExportInput,
+} from "@/lib/operationalExcelExport";
 import type { SaleRow, APIInventoryItem, Location } from "../pos-components/posTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -108,12 +112,12 @@ export function usePosSaleExports({
   return { onInventory: handleExportInventory, onSummary: handleSummaryExport, onDetailed: handleDetailedExport };
 }
 
-export async function exportInventoryWorkbook(
+export function buildPosInventoryWorkbookSpec(
   apiInventory: APIInventoryItem[],
   activeLocation: Location,
   canSeeFinancials: boolean,
   projection: UsdReportProjection
-) {
+): OperationalExcelExportInput {
   const avg = `Avg Rate (${projection.currencyCode})`;
   const total = `Total Value (${projection.currencyCode})`;
   const data = (Array.isArray(apiInventory) ? apiInventory : []).map((item) => ({
@@ -131,7 +135,7 @@ export async function exportInventoryWorkbook(
   }));
   const headers = ["Code", "Item Name", "UOM", "Stock Qty", ...(canSeeFinancials ? [avg, total] : []), "Group"];
   const fileName = "Inventory_" + activeLocation.name.replace(/\s+/g, "_") + "_" + toIsoLocalDate(new Date()) + ".xlsx";
-  await exportOperationalWorkbook({
+  return {
     title: "POS Inventory",
     currencyCode: projection.currencyCode,
     fileName,
@@ -154,8 +158,18 @@ export async function exportInventoryWorkbook(
         rows: data,
       },
     ],
-  });
-  return fileName;
+  };
+}
+
+export async function exportInventoryWorkbook(
+  apiInventory: APIInventoryItem[],
+  activeLocation: Location,
+  canSeeFinancials: boolean,
+  projection: UsdReportProjection
+) {
+  const spec = buildPosInventoryWorkbookSpec(apiInventory, activeLocation, canSeeFinancials, projection);
+  await exportOperationalWorkbook(spec);
+  return spec.fileName;
 }
 
 function exportSummaryWorkbook(validRows: SaleRow[], currencyCode: string) {
@@ -183,12 +197,12 @@ function exportSummaryWorkbook(validRows: SaleRow[], currencyCode: string) {
   });
 }
 
-export function exportDetailedWorkbook(
+export function buildPosDetailedWorkbookSpec(
   validRows: SaleRow[],
   canSeeFinancials: boolean,
   currencyCode: string,
   exchangeRate: number | null
-) {
+): OperationalExcelExportInput {
   const profitCurrency = posProfitCurrency(currencyCode, exchangeRate);
   const rateHeader = `Rate (${currencyCode})`;
   const profitUnit = `P/L per unit (${profitCurrency})`;
@@ -207,7 +221,7 @@ export function exportDetailedWorkbook(
         }
       : {}),
   }));
-  return exportOperationalWorkbook({
+  return {
     title: "POS Sale Details",
     currencyCode,
     fileName: "POS_Detailed_" + toIsoLocalDate(new Date()) + ".xlsx",
@@ -244,5 +258,14 @@ export function exportDetailedWorkbook(
         rows: data,
       },
     ],
-  });
+  };
+}
+
+export function exportDetailedWorkbook(
+  validRows: SaleRow[],
+  canSeeFinancials: boolean,
+  currencyCode: string,
+  exchangeRate: number | null
+) {
+  return exportOperationalWorkbook(buildPosDetailedWorkbookSpec(validRows, canSeeFinancials, currencyCode, exchangeRate));
 }

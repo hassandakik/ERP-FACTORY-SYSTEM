@@ -17,7 +17,7 @@ import {
   addLocationUsdSales,
   emptyLocationDisplaySales,
   loadFinancialSalesLocationNativeTotals,
-} from "./financialSalesLocationNativeTotals";
+} from "../services/pos/financialSalesLocationNativeTotals";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
 import { apiError } from "@shared/i18n/serverMessages";

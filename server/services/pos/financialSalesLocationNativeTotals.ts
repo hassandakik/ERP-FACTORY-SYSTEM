@@ -1,8 +1,8 @@
 import { and, eq, sql, type SQL } from "drizzle-orm";
 import { salesItems, vouchers } from "@shared/schema";
-import { db } from "../db";
-import { toMoney } from "../lib/money";
-import { withPosZmwNativeTotals } from "../services/pos/posVoucherNativeTotals";
+import { db } from "../../db";
+import { toMoney } from "../../lib/money";
+import { withPosZmwNativeTotals } from "./posVoucherNativeTotals";
 
 type LocalCurrency = "ZMW" | "CFA";
 export type LocationNativeSales = Partial<Record<LocalCurrency, { amount: string; usdCovered: string }>>;
