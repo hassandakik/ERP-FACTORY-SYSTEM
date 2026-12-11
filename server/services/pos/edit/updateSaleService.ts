@@ -32,6 +32,8 @@ import { capturePosSaleEditOfflineTx } from "./posSaleEditOfflineCapture";
 import { preparePosSaleUpdate, type PosSaleUpdateTransactionResult } from "./preparePosSaleUpdate";
 export type { PosSaleUpdateTransactionResult } from "./preparePosSaleUpdate";
 import { rebuildPosSaleUpdate } from "./rebuildPosSaleUpdate";
+import { postClosedPosPriceCorrectionTx } from "./postClosedPosPriceCorrection";
+import { VoucherCorrectionError } from "../../accounting/voucherCorrection";
 
 function err(result: HandlerErrorResult): { status: number; body: PosSaleUpdateResponseBody } {
   // HandlerErrorResult bodies are plain JSON message objects; the response
@@ -151,6 +153,16 @@ export async function updatePosSale(
       status: 409,
       body: { code: "EDGE_POS_OFFLINE_COMPANY_UNSUPPORTED", message: offlineEdgeText("posCompanyOnlineOnly") },
     });
+  }
+
+  if (body.closedPeriodCorrectionRevision !== undefined) {
+    if (lanCapture) return err({ status: 409, body: { code: "CLOSED_POS_CORRECTION_ONLINE_ONLY", message: "Closed-period corrections require the online ERP." } });
+    try {
+      return await db.transaction((tx) => postClosedPosPriceCorrectionTx(tx, params));
+    } catch (error) {
+      if (error instanceof VoucherCorrectionError) return err({ status: error.statusCode, body: error.body() });
+      throw error;
+    }
   }
 
   // Phase 21 (B): the edit audit is written on the edit's transaction.

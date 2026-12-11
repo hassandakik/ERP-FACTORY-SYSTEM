@@ -61,6 +61,8 @@ export interface UpdatePosSaleParams {
   canSellNegativeStock: boolean;
   posDaybookEditAuthorization?: { editDays: number; businessDate: string };
   body: {
+    /** Explicit revision of the immutable closed-sale price state. */
+    closedPeriodCorrectionRevision?: number;
     description: unknown;
     items: unknown[];
     paymentAccountType: unknown;

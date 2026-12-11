@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../../db";
-import { companyClosedThroughTx, dateOnly } from "../../accounting/voucherCorrection";
+import { companyClosedThroughTx, dateOnly } from "../../accounting/voucherCorrectionHelpers";
+import { voucherMutationBlockReason } from "../../../lib/migratedVoucherGuard";
 import { CLOSED_POS_PRICE_SOURCE, CLOSED_POS_PRICE_MODULE, buildClosedPosPriceState, ClosedPosPriceError, type ClosedPosOriginalLine, type ClosedPosPriceEvidence } from "@shared/closedPosPriceCorrection";
 import type { VoucherRow } from "./posEditSaleTypes";
 
@@ -37,7 +38,7 @@ export async function readClosedPosPriceState(executor: DatabaseOrTransaction, v
 
 export async function readClosedPosPriceEditor(voucher: VoucherRow, lines: readonly ClosedPosOriginalLine[], role: string | undefined) {
   if (!canCorrectClosedPosPrice(role) || voucher.voucherType !== "Sales" || voucher.sourceModule === CLOSED_POS_PRICE_MODULE ||
-      voucher.optional || voucher.deletedAt || voucher.reversalOfVoucherId != null || voucher.currency !== "USD") return null;
+      voucherMutationBlockReason(voucher) || voucher.optional || voucher.deletedAt || voucher.reversalOfVoucherId != null || voucher.currency !== "USD") return null;
   const closedThrough = await companyClosedThroughTx(db, voucher.companyId);
   if (!closedThrough || ![voucher.voucherDate, voucher.effectiveDate].map(dateOnly).some(day => day != null && day <= closedThrough)) return null;
   try {

@@ -18,6 +18,7 @@ import {
 } from "../../services/pos/posDaybookTransferAccess";
 import { withPropertiesRentalTenantNames } from "../../services/rental/rentalVoucherTenantRead";
 import { registerVoucherListRoutes } from "./registerVoucherListRoutes";
+import { readClosedPosPriceEditor } from "../../services/pos/edit/closedPosPriceCorrectionState";
 import { readVoucherEditVersionForClient } from "../../services/accounting/voucher/voucherEditVersion";
 
 /**
@@ -170,6 +171,7 @@ export function registerVoucherQueryRoutes(app: Express) {
         transferData,
         customerName,
         editVersion,
+        closedPosPriceCorrection: await readClosedPosPriceEditor(voucher, salesItemsList ?? [], liveContext.role),
       });
     } catch (error: unknown) {
       return sendCompanyAccessError(res, error);
