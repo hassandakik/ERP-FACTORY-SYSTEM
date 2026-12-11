@@ -84,6 +84,20 @@ describe("All Daybook (Transaction Journal)", () => {
     );
   });
 
+  it("saves several hidden rows in voucher order", async () => {
+    const view = open(journalApi(JOURNAL, (api) => api.put("/api/user-preferences", {})));
+    for (const text of ["Sales for 103", "Payment for 101"]) {
+      const row = (await within(await screen.findByRole("table")).findByText(text)).closest("tr")!;
+      await view.user.click(within(row).getByTitle("Hide row"));
+    }
+    await waitFor(() =>
+      expect(view.sent("PUT", "/api/user-preferences").at(-1)).toEqual({
+        hiddenTransactionJournalVoucherIds: [101, 103],
+      })
+    );
+    expect(within(table()).queryByText("Payment for 101")).toBeNull();
+  });
+
   it("warns when the hidden rows could not be saved", async () => {
     const view = open(
       journalApi(JOURNAL, (api) => api.put("/api/user-preferences", respond(500, { message: "nope" })))

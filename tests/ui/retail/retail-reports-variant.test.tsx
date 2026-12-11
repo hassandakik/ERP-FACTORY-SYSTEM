@@ -183,6 +183,16 @@ describe("Retail variant reports", () => {
     expect(options.fileName).toMatch(/^variant-sales-report.*\.csv$/);
   });
 
+  it("asks to try again when an export fails without an error message", async () => {
+    const page = openReports();
+    await screen.findByTestId("stock-report");
+    mocks.downloadFromUrl.mockRejectedValueOnce("offline");
+    await page.user.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(await screen.findByText("Export failed")).toBeInTheDocument();
+    expect(screen.getByText("Please try again.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export CSV" })).toBeEnabled();
+  });
+
   it("filters complete stock rows, preserves CSV scope, and clears rules on a toolbar change", async () => {
     const page = openReports();
     const table = await screen.findByTestId("stock-report");
