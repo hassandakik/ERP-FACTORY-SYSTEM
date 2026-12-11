@@ -52,6 +52,13 @@ const currencyAudit = JSON.parse(audit);
 if (currencyAudit.missingScopes.length || !currencyAudit.filesScanned) fail("currency scan has incomplete source scopes");
 await fs.writeFile(path.join(outputDir, "currency-source-audit.json"), audit);
 console.log(`Currency inventory: ${currencyAudit.filesScanned} source files, ${currencyAudit.candidateCount} review candidates, ${currencyAudit.exportCandidates} export candidates`);
+// Preserve the actual full-checkout inventory so source-bound security findings
+// can be reconciled without guessing fingerprints or suppressing any checks.
+const sqlInventory = execFileSync(process.execPath, ["scripts/verify-raw-sql-allowlist.mjs", "--inventory"], {
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024,
+});
+await fs.writeFile(path.join(outputDir, "raw-sql-inventory.json"), sqlInventory);
 const pool = new pg.Pool({ connectionString: databaseUrl });
 const client = await pool.connect();
 try {

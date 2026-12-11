@@ -339,8 +339,8 @@ Design plans and specs for in-flight work.
 | Doc | What it covers |
 |---|---|
 | [plans/2026-10-03-retail-fashion-variants-wave1.md](superpowers/plans/2026-10-03-retail-fashion-variants-wave1.md) | Implementation and verification plan for the current Retail fashion-variant rollout |
-| [plans/2026-12-09-linked-receipt-corrections.md](superpowers/plans/2026-12-09-linked-receipt-corrections.md) | Linked ERP receipt corrections implementation plan |
-| [specs/2026-12-09-linked-receipt-corrections.md](superpowers/specs/2026-12-09-linked-receipt-corrections.md) | Linked ERP receipt corrections design |
+| [Linked receipt corrections plan](archive/linked-receipt-corrections/2026-12-09-plan.md) | Linked ERP receipt corrections implementation plan |
+| [Linked receipt corrections design](archive/linked-receipt-corrections/2026-12-09-spec.md) | Linked ERP receipt corrections design |
 | [plans/2026-10-05-retail-wave2-customers-pricing-tax-stock-count.md](superpowers/plans/2026-10-05-retail-wave2-customers-pricing-tax-stock-count.md) | Implementation and verification plan for the current Retail Wave 2 rollout |
 | [plans/2026-10-29-offline-phase1.md](superpowers/plans/2026-10-29-offline-phase1.md) | Phase 1 outbox scope and acceptance |
 | [plans/2026-10-29-offline-phase2.md](superpowers/plans/2026-10-29-offline-phase2.md) | Phase 2 prepared reads and identity requirements |

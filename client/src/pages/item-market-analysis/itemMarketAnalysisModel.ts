@@ -1,10 +1,12 @@
 import { useMemo } from "react";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { getTopProfitCompanyByItem, groupMarketRows } from "./itemMarketAnalysisGrouping";
 import { fetchSalePriceExportRows } from "./itemMarketAnalysisSalePrices";
 import { normalizeItemCode } from "./itemMarketAnalysisParts";
 import { useItemMarketAnalysisData } from "./useItemMarketAnalysisData";
 
 export function useItemMarketAnalysisModel() {
+  const viewingProjection = useUsdReportProjection();
   const itemMarketAnalysisData = useItemMarketAnalysisData();
   const {
     selectedCompany,
@@ -118,6 +120,7 @@ export function useItemMarketAnalysisModel() {
       const { exportItemMarketAnalysisExcel } = await import("./itemMarketAnalysisExport");
       await exportItemMarketAnalysisExcel({
         groups: groupedRows,
+        viewingProjection,
         rows,
         companySummaries,
         summary,

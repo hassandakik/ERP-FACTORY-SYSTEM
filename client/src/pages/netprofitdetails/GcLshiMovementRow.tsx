@@ -2,13 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { erpCompanyDataKey } from "@/erp-core/erpData";
 import { getQueryFn } from "@/lib/queryClient";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { GC_LSHI_MOVEMENT_START, type GcLshiMovement } from "@shared/gcLshiMovement";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-function movementLabel(amount: number | null | undefined) {
+function movementLabel(amount: number | null | undefined, formatAmount: (amount: number) => string) {
   if (amount == null || !Number.isFinite(amount)) return "Unavailable";
-  if (amount === 0) return usd.format(0);
-  return amount > 0 ? `${usd.format(amount)} owed` : `${usd.format(-amount)} net reduction`;
+  if (amount === 0) return formatAmount(0);
+  return amount > 0 ? `${formatAmount(amount)} owed` : `${formatAmount(-amount)} net reduction`;
 }
 
 export function useGcLshiMovement(companyId: number | undefined, enabled: boolean, asOf?: string, fromDate?: string) {
@@ -24,11 +24,12 @@ export function useGcLshiMovement(companyId: number | undefined, enabled: boolea
     enabled: enabled && (!asOf || asOf >= GC_LSHI_MOVEMENT_START),
   });
   const visible = enabled && (!asOf || asOf >= GC_LSHI_MOVEMENT_START);
-  const result = visible && !isError && data?.companyId === companyId ? data : undefined;
+  const result = visible && !isError && data != null && data.companyId === companyId ? data : undefined;
   return { visible, result, isPending, refetch: () => visible && refetchMovement() };
 }
 
 export function GcLshiMovementRow({ result, isPending, fromDate }: { result?: GcLshiMovement; isPending: boolean; fromDate?: string }) {
+  const formatAmount = useDisplayUsdFormatter();
   const included = result?.netPayableUsd != null && Number.isFinite(result.netPayableUsd);
   const start = fromDate && fromDate > GC_LSHI_MOVEMENT_START ? fromDate : GC_LSHI_MOVEMENT_START;
 
@@ -46,7 +47,7 @@ export function GcLshiMovementRow({ result, isPending, fromDate }: { result?: Gc
           </span>
         </span>
         <span className="ms-auto font-mono font-bold tabular-nums text-destructive-soft-foreground">
-          {isPending ? "Loading…" : movementLabel(result?.netPayableUsd)}
+          {isPending ? "Loading…" : movementLabel(result?.netPayableUsd, formatAmount)}
         </span>
       </summary>
       <div className="space-y-2 border-t px-3 py-2 text-sm">
@@ -69,7 +70,7 @@ export function GcLshiMovementRow({ result, isPending, fromDate }: { result?: Gc
               </a>
               {voucher.description ? ` · ${voucher.description}` : ""}
             </span>
-            <span className="tabular-nums">{movementLabel(voucher.movementUsd)}</span>
+            <span className="tabular-nums">{movementLabel(voucher.movementUsd, formatAmount)}</span>
           </div>
         ))}
       </div>
