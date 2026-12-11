@@ -34,6 +34,8 @@ export default function FactoryInsurance() {
     editMember,
     extraChargesMutation,
     filteredMembers,
+    visibleMembers,
+    columnRules,
     formatDisplayDate,
     genMonth,
     genYear,
@@ -141,8 +143,10 @@ export default function FactoryInsurance() {
       </div>
 
       {/* Members Table — cosmetic treatment only; all member actions and data sources are unchanged. */}
+      {columnRules.controls}
+      {columnRules.noMatches && <p className="text-sm text-muted-foreground">No members match the column filters.</p>}
       <FactoryInsuranceCardSection
-        filteredMembers={filteredMembers}
+        filteredMembers={visibleMembers}
         formatDisplayDate={formatDisplayDate}
         isError={isError}
         isLoading={isLoading}

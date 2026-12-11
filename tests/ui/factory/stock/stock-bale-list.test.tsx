@@ -1,7 +1,7 @@
 /**
  * In-stock bales of one article: available / reserved / loading counts, each
  * bale's weight and date, correcting a bale weight with the exact request, the
- * way back, and the empty and read-only states.
+ * way back, the Status column rule, and the empty and read-only states.
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -126,6 +126,21 @@ describe("Factory in-stock bale list", () => {
     await page.user.click(within(screen.getByTestId("row-bale-R-1")).getByRole("button", { name: /45.50/ }));
     await screen.findByRole("dialog", { name: "Correct Bale Weight" });
     expect(screen.queryByTestId("button-confirm-weight")).not.toBeInTheDocument();
+  });
+
+  it("narrows the bales by the Status column and keeps every bale in the counts", async () => {
+    const page = openList();
+    await screen.findByTestId("row-bale-R-1");
+    await page.user.click(screen.getByTestId("factory-stock-bales-desktop-status"));
+    const filter = within(await screen.findByRole("dialog", { name: "Status column filter" }));
+    await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
+    await page.user.click(filter.getByRole("checkbox", { name: "Reserved" }));
+    await page.user.click(filter.getByRole("button", { name: "Apply", exact: true }));
+    await waitFor(() => expect(screen.queryByTestId("row-bale-R-1")).not.toBeInTheDocument());
+    expect(screen.queryByTestId("row-bale-R-2")).not.toBeInTheDocument();
+    expect(screen.getByTestId("row-bale-R-3")).toBeInTheDocument();
+    expect(screen.getByText("1 available")).toBeInTheDocument();
+    expect(screen.getByText("1 locked in loading")).toBeInTheDocument();
   });
 
   it("says when the article has no bales in stock and goes back", async () => {

@@ -20,6 +20,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
     exportingExcel,
     filterTrip,
     filteredTrips,
+    filterScope,
     gate,
     history,
     historyRows,
@@ -40,6 +41,7 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
     source,
     value,
   } = useFactoryDispatchOrderDashboardState(props);
+  const canFilter = Boolean(value) && !info.isError && !info.isPlaceholderData;
   return (
     <Card
       className="overflow-hidden border-border bg-background shadow-sm dark:border-blue-500/20"
@@ -181,14 +183,16 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
               <DispatchDashboardTripRows
                 date={date}
                 filteredTrips={filteredTrips}
+                filterScope={filterScope}
+                canFilter={canFilter}
                 label={label}
                 onOpenTrip={onOpenTrip}
                 search={search}
                 setSearch={setSearch}
               />
             )}
-            {section === "CHARGES" && <DispatchDashboardCharges value={value} label={label} />}
-            {section === "PO_FILES" && <DispatchDashboardPoFiles value={value} date={date} onOpenTrip={onOpenTrip} />}
+            {section === "CHARGES" && <DispatchDashboardCharges value={value} label={label} filterScope={filterScope} canFilter={canFilter && value.schemaReady} />}
+            {section === "PO_FILES" && <DispatchDashboardPoFiles value={value} date={date} onOpenTrip={onOpenTrip} filterScope={filterScope} canFilter={canFilter && value.schemaReady} />}
             {section === "HISTORY" && (
               <DispatchDashboardHistoryPanel
                 date={date}
@@ -196,6 +200,8 @@ export default function FactoryDispatchOrderDashboard(props: Props) {
                 filterTrip={filterTrip}
                 history={history}
                 historyRows={historyRows}
+                filterScope={filterScope}
+                canFilter={canFilter}
                 label={label}
                 setExpanded={setExpanded}
                 setFilterTrip={setFilterTrip}

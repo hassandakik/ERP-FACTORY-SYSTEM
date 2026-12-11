@@ -27,6 +27,7 @@ export {
 export function InvoiceOrderRow({
   order,
   indented,
+  disableReorder = false,
   isDropTarget,
   isDragging,
   onDragStart,
@@ -59,17 +60,17 @@ export function InvoiceOrderRow({
       className={`cursor-pointer transition-colors hover:bg-blue-500/[0.04] dark:hover:bg-blue-400/[0.06] ${order.isHidden ? "opacity-50" : ""} ${
         !indented && isDropTarget ? "border-t-2 border-primary" : ""
       } ${!indented && isDragging ? "opacity-40" : ""}`}
-      draggable={!indented}
-      onDragStart={!indented ? onDragStart : undefined}
-      onDragOver={!indented ? onDragOver : undefined}
-      onDrop={!indented ? onDrop : undefined}
-      onDragEnd={!indented ? onDragEnd : undefined}
+      draggable={!indented && !disableReorder}
+      onDragStart={!indented && !disableReorder ? onDragStart : undefined}
+      onDragOver={!indented && !disableReorder ? onDragOver : undefined}
+      onDrop={!indented && !disableReorder ? onDrop : undefined}
+      onDragEnd={!indented && !disableReorder ? onDragEnd : undefined}
       onClick={() => onRowClick(order)}
       data-testid={`row-order-${order.id}`}
     >
       {/* Drag handle — only for top-level (non-indented) rows */}
       <TableCell className="w-7 px-1" onClick={(e) => e.stopPropagation()}>
-        {!indented && (
+        {!indented && !disableReorder && (
           <>
             <GripVertical className="h-4 w-4 text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing max-sm:hidden pointer-coarse:hidden" />
             <MoveButtons label={order.customerName ?? "loading"} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />

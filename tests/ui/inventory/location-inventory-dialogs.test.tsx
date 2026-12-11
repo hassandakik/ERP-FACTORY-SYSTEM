@@ -132,6 +132,37 @@ describe("Location Inventory – location dialogs", () => {
     expect(within(dialog).getByText("Shop B")).toBeInTheDocument();
   });
 
+  it("filters negative stock by quantity and location after the search", async () => {
+    const page = openLocationInventory({
+      api: (api) =>
+        api.get("/api/inventory/negative", [
+          { id: 1, locationId: 5, locationName: "Warehouse A", stockItemId: 21, code: "C21", name: "Coat", quantity: "-2" },
+          { id: 2, locationId: 6, locationName: "Shop B", stockItemId: 31, code: "C31", name: "Hat", quantity: "-1.5" },
+          { id: 3, locationId: 6, locationName: "Shop B", stockItemId: 41, code: "C41", name: "Cap", quantity: "-7" },
+        ]),
+    });
+    await screen.findByText("2 of 2 locations");
+    await page.user.click(screen.getAllByTestId("button-negative-stock")[0]);
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("Cap");
+
+    await page.user.click(within(dialog).getByTestId("negative-stock-desktop-quantity"));
+    const picker = await screen.findByRole("dialog", { name: "Qty column filter" });
+    await page.user.click(within(picker).getByText("Filter by condition"));
+    await page.user.selectOptions(within(picker).getByLabelText("Condition operator"), "lte");
+    await page.user.type(within(picker).getByLabelText("Condition value"), "-2");
+    await page.user.click(within(picker).getByRole("button", { name: "Apply condition" }));
+
+    await waitFor(() => expect(within(dialog).queryByText("Hat")).toBeNull());
+    expect(within(dialog).getByText("Coat")).toBeInTheDocument();
+    expect(within(dialog).getByTestId("negative-stock-filtered")).toHaveTextContent("Showing 2 of 3");
+
+    await page.user.type(within(dialog).getByTestId("input-negative-stock-search"), "shop");
+    await waitFor(() => expect(within(dialog).queryByText("Coat")).toBeNull());
+    expect(within(dialog).getByText("Cap")).toBeInTheDocument();
+    expect(within(dialog).getByTestId("negative-stock-filtered")).toHaveTextContent("Showing 1 of 2");
+  });
+
   it("links a WhatsApp group to a location and enables its stock reports", async () => {
     const page = openLocationInventory({
       api: (api) => {

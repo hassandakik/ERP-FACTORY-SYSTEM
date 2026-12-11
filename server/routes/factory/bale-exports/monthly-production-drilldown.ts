@@ -8,6 +8,7 @@ import { db } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../lib/factoryAccessControl";
+import { monthlyBaleFacet, monthlyBaleFilteredRows, parseMonthlyBaleHeaderRequest } from "./monthly-production-bale-headers";
 
 type Row = Record<string, unknown>;
 type Period = { productId: number; months: string[] };
@@ -146,6 +147,8 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
     const view = req.query.view === undefined ? "condensed" : req.query.view;
     if (view !== "condensed" && view !== "detailed")
       return res.status(400).json({ message: "Invalid bale view" });
+    const headerRequest = parseMonthlyBaleHeaderRequest(req.query, view);
+    if (!headerRequest) return res.status(400).json({ message: "Invalid bale column filters" });
     const page = Math.min(readPage(req.query.page), 100000);
     const limit = 100;
     const offset = (page - 1) * limit;
@@ -154,10 +157,16 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
       const product = await productFor(companyId, period.productId);
       if (!product) return res.status(404).json({ message: "Item not found" });
       const workerFilter = workerId === 0 ? sql`b.finalized_by IS NULL` : sql`b.finalized_by = ${workerId}`;
+      const source = sql`${productionSource(companyId, period)} AND ${workerFilter}`;
+      if (headerRequest.facet) {
+        const facets = await monthlyBaleFacet(source, view, product, headerRequest);
+        res.set("Cache-Control", "private, no-store");
+        return res.json(facets);
+      }
       // Daily groups are paginated in SQL, not grouped after paginating bales:
       // otherwise one production day can be split into several partial totals.
       const dateExpr = sql`COALESCE(b.stock_entry_date::date, b.created_at::date)`;
-      const [totalsResult, rowsResult] = await Promise.all([
+      const [totalsResult, rowsResult, filtered] = await Promise.all([
         db.execute(sql`
           SELECT COUNT(*)::int AS "totalBales",
                  COUNT(DISTINCT ${dateExpr})::int AS "totalGroups",
@@ -165,7 +174,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
           ${productionSource(companyId, period)}
           AND ${workerFilter}
         `),
-        view === "condensed"
+        headerRequest.encoded ? null : view === "condensed"
           ? db.execute(sql`
               SELECT ${dateExpr}::text AS date,
                      MAX(p.name) AS "productName",
@@ -190,12 +199,14 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
               ORDER BY b.stock_entry_date DESC NULLS LAST, b.created_at DESC, b.id DESC
               LIMIT ${limit} OFFSET ${offset}
             `),
+        headerRequest.encoded ? monthlyBaleFilteredRows(source, view, product, headerRequest.headers, limit, offset) : null,
       ]);
       const totals = resultRows<Row>(totalsResult)[0];
       const totalBales = number(totals?.totalBales);
       const totalWeightKg = String(totals?.totalWeightKg ?? "0");
-      const totalRows = view === "condensed" ? number(totals?.totalGroups) : totalBales;
-      const rows = resultRows<Row>(rowsResult);
+      const unfilteredRows = view === "condensed" ? number(totals?.totalGroups) : totalBales;
+      const totalRows = filtered?.totalRows ?? unfilteredRows;
+      const rows = filtered?.rows ?? (rowsResult ? resultRows<Row>(rowsResult) : []);
       const groups = view === "condensed"
         ? rows.map((row) => ({
             date: String(row.date),
@@ -215,7 +226,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
             quantity: number(row.quantity),
             status: String(row.status ?? ""),
             stockEntryDate: row.stockEntryDate == null ? null : String(row.stockEntryDate),
-            finalizedAt: row.finalizedAt == null ? null : String(row.finalizedAt),
+            finalizedAt: row.finalizedAt == null ? null : row.finalizedAt instanceof Date ? row.finalizedAt.toISOString() : String(row.finalizedAt),
             category: row.category == null ? null : String(row.category),
             grade: row.grade == null ? null : String(row.grade),
             workerName: row.workerName == null ? null : String(row.workerName),
@@ -226,6 +237,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
       return res.json({
         product, months: period.months, workerId, view, page, limit,
         totalBales, totalWeightKg, totalRows, groups, bales,
+        ...(headerRequest.encoded ? { unfilteredRows, headerFilters: headerRequest.encoded } : {}),
       });
     } catch (error: unknown) {
       logger.error("Monthly production bale details failed", { error });

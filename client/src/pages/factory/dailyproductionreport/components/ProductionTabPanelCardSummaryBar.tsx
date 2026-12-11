@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -153,6 +156,15 @@ export function ProductionTabPanelCardSummaryBar({
   );
 }
 
+type MixRow = NonNullable<ReturnType<typeof useProductionTabPanelState>["data"]>["rawMaterial"]["batches"][number];
+const batchColumns = defineLoadedTableColumns(
+  ["code", "name", "date", "weight"] as const,
+  { code: "Batch Code", name: "Name", date: "Date", weight: "Weight (kg)" },
+  { code: "text", name: "text", date: "date", weight: "number" },
+  { code: (r: MixRow) => r.batchCode, name: (r: MixRow) => r.name, date: (r: MixRow) => (r.batchDate || r.createdAt)?.slice(0, 10) || null,
+    weight: (r: MixRow) => r.totalWeightKg }
+);
+
 export function ProductionTabPanelExpandableCardSection({
   costsHidden,
   data,
@@ -162,6 +174,9 @@ export function ProductionTabPanelExpandableCardSection({
   ReturnType<typeof useProductionTabPanelState>,
   "costsHidden" | "data" | "isLoading" | "setSelectedMixBatchId"
 >) {
+  const { selectedCompany } = useCompany();
+  const rules = useToolbarColumnRules(isLoading ? [] : data?.rawMaterial.batches ?? [], batchColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, data?.from, data?.to, data?.valuationMode, costsHidden]), "production-overview-batches", "Mix batch filters");
   return (
     <ExpandableCard
       title="Mix Batches"
@@ -183,6 +198,8 @@ export function ProductionTabPanelExpandableCardSection({
         <p className="text-center text-muted-foreground py-6 text-sm">No mix batches in this period</p>
       ) : (
         <div className="table-responsive">
+          {rules.controls}
+          {rules.noMatches && <p className="text-sm text-muted-foreground">No batches match the column filters.</p>}
           <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
@@ -195,7 +212,7 @@ export function ProductionTabPanelExpandableCardSection({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.rawMaterial.batches.map((b) => (
+              {rules.filteredRows.map((b) => (
                 <TableRow
                   key={b.id}
                   data-testid={`row-batch-${b.id}`}

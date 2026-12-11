@@ -106,11 +106,12 @@ export function useFactoryMonthlyProductionWorkersState() {
   const [search, setSearch] = useState("");
   const enabled = Number.isSafeInteger(productId) && productId > 0 && validMonths(months);
   const { data, error, isLoading, refetch } = useQuery<WorkerResponse>({
-    queryKey: companyQueryKey("/api/factory/monthly-production-matrix/workers", selectedCompany?.id, productId, months),
+    queryKey: companyQueryKey("/api/factory/monthly-production-matrix/workers", selectedCompany?.id, productId, months, selectedCompany?.role ?? null),
     enabled: !!selectedCompany?.id && enabled,
     queryFn: () =>
       requestJson<WorkerResponse>("/api/factory/monthly-production-matrix/workers?" + periodQuery(productId, months)),
     staleTime: 60_000,
+    placeholderData: () => undefined,
   });
   const filtered = useMemo(
     () =>
@@ -127,5 +128,6 @@ export function useFactoryMonthlyProductionWorkersState() {
     if (selectedMonth && selectedMonth !== months) params.set("returnMonths", months);
     navigate(root + "/" + productId + "/bales/" + worker.workerId + "?" + params.toString());
   };
-  return { backToMatrix, data, dt, enabled, error, filtered, isLoading, months, openBales, refetch, search, setSearch };
+  const filterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, productId, months, search]);
+  return { backToMatrix, data, dt, enabled, error, filtered, filterScope, isLoading, months, openBales, refetch, search, setSearch };
 }

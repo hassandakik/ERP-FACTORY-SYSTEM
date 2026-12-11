@@ -4,6 +4,7 @@ import { useFactoryMonthlyProductionMatrixData } from "./useFactoryMonthlyProduc
 import { useFactoryMonthlyProductionMatrixCategories } from "./useFactoryMonthlyProductionMatrixCategories";
 import { useFactoryMonthlyProductionMatrixRows } from "./useFactoryMonthlyProductionMatrixRows";
 import { useFactoryMonthlyProductionMatrixReordering } from "./useFactoryMonthlyProductionMatrixReordering";
+import { useMonthlyMatrixColumnRules } from "./useMonthlyMatrixColumnRules";
 
 export function useFactoryMonthlyProductionMatrixState({ embedded = false }: EmbeddablePageProps) {
   const factoryMonthlyProductionMatrixData = useFactoryMonthlyProductionMatrixData();
@@ -80,9 +81,15 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
   });
   const { rowPositionById, visibleProducts, canReorder, byId, openWorkerBreakdown, rowTotal, persistOrder } =
     factoryMonthlyProductionMatrixRows;
+  const columnRules = useMonthlyMatrixColumnRules({
+    visibleProducts, months, monthLabel, mhd, byId, rowTotal,
+    scope: JSON.stringify([queryKey, search, selectedCategories, months, mhd.mode, language]),
+    ready: !!data && !error && !isLoading,
+    onChange: () => { setMoveItemId(null); setDraggingId(null); },
+  });
   const factoryMonthlyProductionMatrixReordering = useFactoryMonthlyProductionMatrixReordering({
-    canReorder,
-    persistOrder,
+    canReorder: canReorder && !columnRules.active,
+    persistOrder: (next) => columnRules.active ? Promise.resolve(false) : persistOrder(next),
     rowPositionById,
     visibleProducts,
     byId,
@@ -136,7 +143,8 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
   return {
     addMonth,
     byId,
-    canReorder,
+    canReorder: canReorder && !columnRules.active,
+    columnRules,
     categories,
     currentPosition,
     data,
@@ -151,7 +159,7 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
     mode,
     monthLabel,
     months,
-    moveItemId,
+    moveItemId: columnRules.active ? null : moveItemId,
     moveMatches,
     moveNextToItem,
     moveOne,
@@ -159,7 +167,7 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
     moveSearch,
     moveToPosition,
     movingProduct,
-    openMoveDialog,
+    openMoveDialog: (id: number) => { if (!columnRules.active) openMoveDialog(id); },
     openWorkerBreakdown,
     orderedProducts,
     overallTotal,
@@ -190,6 +198,6 @@ export function useFactoryMonthlyProductionMatrixState({ embedded = false }: Emb
     toggleCategory,
     totals,
     validMoveRow,
-    visibleProducts,
+    visibleProducts: columnRules.filteredRows,
   };
 }

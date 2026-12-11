@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryEmployeeBonusesTab.tsx to keep that module under the source-size cap.
 import { Columns3, Filter, Gift, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,10 +16,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { fmt, useFactoryEmployeeBonusesTabState } from "./useFactoryEmployeeBonusesTabState";
+import { fmt, bonusName, bonusDate, useFactoryEmployeeBonusesTabState } from "./useFactoryEmployeeBonusesTabState";
 import { SearchField } from "@/components/ui/search-field";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { FactoryEmployeeBonusesTabSectionContent } from "./FactoryEmployeeBonusesTabSectionContent";
+
+type Row = ReturnType<typeof useFactoryEmployeeBonusesTabState>["shownBonuses"][number];
+const columns = defineLoadedTableColumns(
+  ["employee", "date"] as const, { employee: "Employee Name", date: "Date" }, { employee: "text", date: "date" },
+  { employee: (r: Row) => bonusName(r), date: (r: Row) => bonusDate(r).slice(0, 10) || null }
+);
 
 export function FactoryEmployeeBonusesTabSection({
   bonuses,
@@ -64,6 +73,9 @@ export function FactoryEmployeeBonusesTabSection({
   | "totalBonuses"
   | "visibleColumns"
 >) {
+  const { selectedCompany } = useCompany();
+  const rules = useToolbarColumnRules(isLoading ? [] : shownBonuses, columns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, empFilter, startDate, endDate, search]), "employee-bonuses", "Bonus column filters");
   return (
     <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
       {/* Employees hub "Bonuses" tab: the Payroll hub PageHeader titles the page; keep the record count only. */}
@@ -196,20 +208,21 @@ export function FactoryEmployeeBonusesTabSection({
             data-testid="bonus-total-banner"
           >
             <Gift className="h-4 w-4 text-success-soft-foreground shrink-0" />
-            <span className="text-sm font-medium text-success-soft-foreground">Total bonuses shown</span>
+            <span className="text-sm font-medium text-success-soft-foreground">Total bonuses (period and employee filters)</span>
             <strong className="text-lg font-bold tabular-nums text-success-soft-foreground">
               {fmt(totalBonuses)}
             </strong>
           </div>
         )}
 
+        {rules.controls}
         {isLoading ? (
           <div className="space-y-2">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
-        ) : shownBonuses.length === 0 ? (
+        ) : rules.filteredRows.length === 0 ? (
           <Card className="border-dashed bg-muted/20">
             <CardContent className="py-12 text-center text-muted-foreground">
               <Gift className="h-10 w-10 mx-auto mb-3 opacity-40" />
@@ -220,7 +233,7 @@ export function FactoryEmployeeBonusesTabSection({
           <FactoryEmployeeBonusesTabSectionContent
             recordChanges={recordChanges}
             setDeleteConfirm={setDeleteConfirm}
-            shownBonuses={shownBonuses}
+            shownBonuses={rules.filteredRows}
             visibleColumns={visibleColumns}
           />
         )}
