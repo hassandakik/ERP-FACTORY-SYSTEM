@@ -575,3 +575,12 @@ Focused check: a Code rule hides an article while the Totals row and Total Produ
 - `/factory/bale-tracking` is a single-bale search with a details card (excluded). `/factory/bale-ledger` redirects to the production report's product comparison (group 9). The `/factory/bales`, `/factory/bale-history` and `/factory/stock-bales` routes do not exist.
 
 Focused checks: a Status rule on the Stock Bale List keeps only the reserved bale while the badges are unchanged; a Scanned rule on the article references hides the unscanned label.
+
+## Factory bale relabeling, merge, reprint and the product bale drilldowns
+
+- `/factory/bale-relabeling`: the upload preview (Current Reference, Product, Weight, Stock Status, Valid) feeds the relabel action, so it is a workflow. Recent Relabeling Sessions reads `/api/factory/bales/relabel/sessions`, which returns only the 10 newest sessions by design. Rules over that window would read as a full history, so it is excluded.
+- `/factory/bale-relabeling/wipers-re-entry` (product cart and confirm table), `/factory/merge-bale-products` (merge picker) and `/factory/reprint-labels` (print selection with checkboxes) are workflows.
+- `/factory/bale-product-history/:productId/:locationId/:year/:month` and `/.../:year/all`: the month and all-months reads return every bale of the product and location for the period with no row limit. Bale Code, Reference, Weight (KG), Status (the badge text, so a bale on a loading order reads Loading) and Date/Time (local day) rules run after the search and status toolbar and feed the desktop table, the phone cards and the rows export (which already followed the toolbar). The month header keeps the month's full bale count; the all-months header shows "n of total". Cost/KG, Cost Price and Sell Price are role-gated money columns and are never facets. The weight correction dialog is a form.
+- `/factory/bale-product-history/:productId/:locationId/:year` is a fixed 12-month summary with server grand totals (excluded). The worker and bale drilldowns under `/factory/monthly-production-matrix` are reviewed in group 9.
+
+Focused checks: a Status rule on the month list keeps only the deleted bale while the month count stays 3; a Reference rule on the all-months list shows "1 of 3 bale(s)".
