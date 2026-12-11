@@ -18,8 +18,10 @@ import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
-import { formatNumber } from "@/lib/formatNumber";
-import { currencySymbol, formatTxType, getFactoryTxTypeBadge, mergeBaleEntries } from "./daybookUtils";
+import { formatDaybookOriginal, formatDaybookViewAmount, sumDaybookViewAmounts } from "./daybookViewMoney";
+import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
+import type { UsdReportProjection } from "@/lib/usdReportProjection";
+import { formatTxType, getFactoryTxTypeBadge, mergeBaleEntries } from "./daybookUtils";
 import { FactoryDaybookEntryRow } from "./FactoryDaybookEntryRow";
 import type { CondensedRow, FactoryDaybookModel } from "./useFactoryDaybookModel";
 
@@ -27,6 +29,22 @@ import type { CondensedRow, FactoryDaybookModel } from "./useFactoryDaybookModel
 const GROUPS_PER_PAGE = 100;
 // Groups render as several table bodies; each carries the table body styling.
 const BODY_CLASS = "text-foreground dark:[&_td]:border-border/70 dark:[&_tr]:border-border/70";
+
+function groupMoney(row: CondensedRow) {
+  return row.entries?.length ? row.entries : [{
+    currencyCode: row.currencyCode, amountCurrency: row.totalAmountCurrency, amountUsd: row.totalAmountUsd,
+  }];
+}
+
+function ViewingEquivalent({ rows, projection }: { rows: readonly CondensedRow[]; projection?: UsdReportProjection }) {
+  if (!projection || rows.every((row) => normalizeAccountingCurrencyAlias(row.currencyCode) === projection.currencyCode)) return null;
+  const value = sumDaybookViewAmounts(rows.flatMap(groupMoney), projection);
+  return (
+    <span className="block text-xs text-muted-foreground whitespace-nowrap tabular-nums" data-testid="daybook-view-equivalent">
+      View: {formatDaybookViewAmount(value, projection)}
+    </span>
+  );
+}
 
 function BaleSummaryRow({ row, model }: { row: CondensedRow; model: FactoryDaybookModel }) {
   return (
@@ -39,8 +57,8 @@ function BaleSummaryRow({ row, model }: { row: CondensedRow; model: FactoryDaybo
         <div className="flex items-center justify-end gap-1">
           {model.showAmounts && (
             <span className="whitespace-nowrap font-mono text-sm font-medium tabular-nums">
-              {currencySymbol(row.currencyCode)}
-              {formatNumber(row.totalAmountCurrency)}
+              {formatDaybookOriginal(row.totalAmountCurrency, row.currencyCode)}
+              <ViewingEquivalent rows={[row]} projection={model.exportProjection} />
             </span>
           )}
           {row.entries.length > 0 && (
@@ -106,9 +124,9 @@ function CondensedGroupRows({ row, model }: { row: CondensedRow; model: FactoryD
           <TableCell className="text-end font-mono font-medium tabular-nums">
             {model.showAmounts && (
               <>
-                {currencySymbol(row.currencyCode)}
-                {formatNumber(row.totalAmountCurrency)}
+                {formatDaybookOriginal(row.totalAmountCurrency, row.currencyCode)}
                 {row.currencyCode !== "USD" && <div className="text-xs text-muted-foreground">{row.currencyCode}</div>}
+                <ViewingEquivalent rows={[row]} projection={model.exportProjection} />
               </>
             )}
           </TableCell>
@@ -168,6 +186,7 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
   const { paginate } = pagination;
   const dateGroups = useMemo(() => groupsByDate(paginate(condensedRows)), [paginate, condensedRows]);
   const dayTotals = useMemo(() => currencyTotalsByDate(condensedRows), [condensedRows]);
+  const allDateGroups = useMemo(() => groupsByDate(condensedRows), [condensedRows]);
   const showState = isLoading || isError || filteredEntries.length === 0;
 
   return (
@@ -244,13 +263,13 @@ export function FactoryDaybookTable({ model }: { model: FactoryDaybookModel }) {
                       <div className="space-y-0.5">
                         {dayTotals.get(date)!.map(([currency, total]) => (
                           <div key={currency} className="whitespace-nowrap">
-                            {currencySymbol(currency)}
-                            {formatNumber(total)}
+                            {formatDaybookOriginal(total, currency)}
                             {currency !== "USD" && (
                               <span className="ms-1 text-xs text-muted-foreground">{currency}</span>
                             )}
                           </div>
                         ))}
+                        <ViewingEquivalent rows={allDateGroups.get(date) ?? []} projection={model.exportProjection} />
                       </div>
                     )}
                   </TableCell>

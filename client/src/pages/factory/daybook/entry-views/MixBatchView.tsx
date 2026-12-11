@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/formatNumber";
 import type { DaybookEntry, DisplayDate, MixBatchDetail, MixBatchSource, Navigate } from "./types";
 import { apiNumber } from "./types";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function MixBatchView({
@@ -30,8 +31,8 @@ export function MixBatchView({
   mixBatchSources: MixBatchSource[];
   onNavigate: Navigate;
 }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
-  const usd = (value: number) => formatDisplayUsd(value, 0, 2);
+  const projection = useUsdReportProjection();
+  const usd = (value: number) => formatProjectedUsd(projection, value, 0, 2);
   const mb = mixBatchDetail;
   const totalKg = mb ? apiNumber(mb.totalWeightKg || "0") : 0;
   const totalCost = mb ? apiNumber(mb.totalCost || "0") : 0;
@@ -121,7 +122,7 @@ export function MixBatchView({
                       Weight
                     </th>
                     <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      $/kg
+                      Cost / kg ({projection.currencyCode})
                     </th>
                     <th className="text-end px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                       Total

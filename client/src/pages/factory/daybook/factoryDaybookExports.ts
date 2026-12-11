@@ -13,6 +13,7 @@ import type { DaybookEntry } from "./types";
 import { loadDaybookVoucherLines } from "./loadDaybookVoucherLines";
 import { exportFileName } from "@/lib/exportFile";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
+import { daybookViewAmount } from "./daybookViewMoney";
 
 type FormatDisplayDate = (value: string) => string;
 
@@ -67,9 +68,9 @@ function viewingColumns(columns: UniversalExcelColumn[], projection?: UsdReportP
   }];
 }
 
-function viewingValue(amountUsd: number, projection?: UsdReportProjection) {
+function viewingValue(entry: DaybookEntry, projection?: UsdReportProjection) {
   return projection && projection.currencyCode !== "USD"
-    ? { "View equivalent": projection.amount(amountUsd) } : {};
+    ? { "View equivalent": daybookViewAmount(entry, projection) } : {};
 }
 
 export async function exportFactoryDaybookSummary(
@@ -85,7 +86,7 @@ export async function exportFactoryDaybookSummary(
     Amount: parseFloat(e.amountCurrency || "0"),
     "FX Rate": parseFloat(e.fxRateToUsd || "1"),
     "Amount (USD)": parseFloat(e.amountUsd || "0"),
-    ...viewingValue(parseFloat(e.amountUsd || "0"), projection),
+    ...viewingValue(e, projection),
     Optional: e.optional ? "Yes" : "No",
   }));
   const fileName = exportFileName("factory daybook", "xlsx");
@@ -139,7 +140,7 @@ export async function exportFactoryDaybookDetailed(
       Currency: entry.currencyCode,
       Amount: parseFloat(entry.amountCurrency || "0"),
       "Amount (USD)": parseFloat(entry.amountUsd || "0"),
-      ...viewingValue(parseFloat(entry.amountUsd || "0"), projection),
+      ...viewingValue(entry, projection),
       Optional: entry.optional ? "Yes" : "No",
     };
     if (isVoucherBacked) {

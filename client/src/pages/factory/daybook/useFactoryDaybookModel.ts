@@ -149,6 +149,7 @@ export function useFactoryDaybookModel(transactionsActive: boolean) {
     AdminDialog: fd.AdminDialog,
     isAdminOrOwner: fd.isAdminOrOwner,
     showAmounts: fd.showAmounts,
+    exportProjection: fd.exportProjection,
     navigate: fd.navigate,
     formatDisplayDate: fd.formatDisplayDate,
     formatDisplayTime: fd.formatDisplayTime,

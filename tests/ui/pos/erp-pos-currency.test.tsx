@@ -44,6 +44,20 @@ describe("ERP POS in CFA", () => {
 });
 
 describe("ERP POS in Kwacha", () => {
+  it("switches an already populated POS cart USD to Kwacha and back without changing its USD price", async () => {
+    const page = openErpPos({
+      currency: { base: "USD", display: "ZMW", rate: 20.8, selected: "USD" },
+      withCurrencyToggle: true,
+    });
+    await pickItem(page, 0, "Rice");
+    await waitFor(() => expect(screen.getByRole("spinbutton", { name: "Rate, line 1" })).toHaveValue(30));
+    await page.user.click(screen.getByTestId("button-currency-toggle"));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Amt, line 1" })).toHaveValue("K624.00"));
+    await page.user.click(screen.getByTestId("button-currency-toggle"));
+    await waitFor(() => expect(screen.getByRole("spinbutton", { name: "Rate, line 1" })).toHaveValue(30));
+    expect(screen.getByRole("textbox", { name: "Amt, line 1" })).toHaveValue("$ 30");
+  });
+
   it("uses the approved dated rate and rounds each line before the total", async () => {
     const page = openErpPos({ currency: { base: "USD", display: "ZMW", rate: 20.8, selected: "ZMW" } });
     await pickItem(page, 0, "Rice");

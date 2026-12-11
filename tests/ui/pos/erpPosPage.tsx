@@ -2,6 +2,7 @@
 import React from "react";
 import { screen, waitFor } from "@testing-library/react";
 import POS from "@/pages/pos/POS";
+import { CurrencyToggle } from "@/components/CurrencyToggle";
 import { renderPage, type RenderedPage, type RenderPageOptions } from "../pageHarness";
 
 export const SHOP = { id: 7, code: "SH", name: "Market Shop", city: null, state: null, country: null };
@@ -31,9 +32,9 @@ export const CASH_LEDGER = { id: 31, name: "Shop Cash", code: "1000", accountTyp
 export const CUSTOMER = { id: 61, name: "Ahmed Traders", code: "CU1", accountType: "Asset" };
 export const BANK = { id: 41, name: "City Bank", code: "BK1", accountNumber: "001", currency: "USD" };
 
-export function openErpPos(options: RenderPageOptions & { editVoucherId?: string } = {}): RenderedPage {
-  const { editVoucherId, ...rest } = options;
-  return renderPage(<POS editVoucherId={editVoucherId} />, {
+export function openErpPos(options: RenderPageOptions & { editVoucherId?: string; withCurrencyToggle?: boolean } = {}): RenderedPage {
+  const { editVoucherId, withCurrencyToggle, ...rest } = options;
+  return renderPage(<>{withCurrencyToggle && <CurrencyToggle />}<POS editVoucherId={editVoucherId} /></>, {
     location: SHOP,
     ...rest,
     api: (api) => {

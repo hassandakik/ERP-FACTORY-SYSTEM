@@ -117,7 +117,7 @@ describe("Phase 7 Factory Daybook exports", () => {
     const sheet = mocked.exporter.mock.calls[0][0].sheets[0];
     expect(sheet.rows[0].Amount).toBe(120.5);
     expect(sheet.rows[0]["Amount (USD)"]).toBe(107.11);
-    expect(sheet.rows[0]["View equivalent"]).toBeCloseTo(2227.888);
+    expect(sheet.rows[0]["View equivalent"]).toBe(2227.89);
     expect(sheet.columns.find((col: { key: string }) => col.key === "View equivalent").numberFormatOptions.currencyCode).toBe("ZMW");
   });
 
@@ -183,6 +183,15 @@ describe("Phase 7 Factory Daybook exports", () => {
       /Could not verify all Daybook voucher lines/
     );
     expect(mocked.exporter).not.toHaveBeenCalled();
+  });
+
+  it("exports the original historical Kwacha even when today's viewing rate has changed", async () => {
+    await exportFactoryDaybookSummary([daybookEntry({
+      currencyCode: "ZMW", amountCurrency: "2000.00", amountUsd: "96.15",
+    })], (v) => v, { currencyCode: "ZMW", amount: (v) => v == null ? null : Number(v) * 21 });
+    const row = mocked.exporter.mock.calls[0][0].sheets[0].rows[0];
+    expect(row["View equivalent"]).toBe(2000);
+    expect(row["Amount (USD)"]).toBe(96.15);
   });
 
   it("retains an empty workbook with declared columns for an empty filter", async () => {
