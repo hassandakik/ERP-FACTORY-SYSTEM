@@ -6,6 +6,11 @@ const rounded = (value: Decimal.Value) => {
   return roundedValue === 0 ? 0 : roundedValue;
 };
 const difference = (a: number, b: number) => rounded(new Money(a).minus(b));
+/** Missing optional sources count as zero on both sides. */
+const differenceOrZero = (a: number | undefined, b: number | undefined) => difference(a ?? 0, b ?? 0);
+/** Unknown when either side is unknown. */
+const knownDifference = (a: number | null | undefined, b: number | null | undefined) =>
+  a != null && b != null ? difference(a, b) : undefined;
 
 /** Source observations, not new balance-sheet entries. */
 export interface ErpNetPositionReconciliation {
@@ -38,15 +43,9 @@ export interface ErpNetPositionReconciliation {
   inventoryQuantityMismatchCount?: number | null;
 }
 
-export function calculateErpOperatingBridge(
-  sources: ErpNetPositionReconciliation,
-  report: { incomeTotal: number; expensesTotal: number; netPosition: number }
-) {
-  const costProfit = new Money(sources.salesRevenue).minus(sources.salesCost);
-  const capitalizedReceiptCharges = new Money(sources.capitalizedReceiptCharges ?? 0);
-  const operatingResult = costProfit.minus(report.expensesTotal).plus(capitalizedReceiptCharges);
-  // A full cost-basis comparison already includes sale/receipt variances.
-  // For dated periods that comparison is unavailable: use exact event values.
+/** A full cost-basis comparison already includes sale/receipt variances.
+ * For dated periods that comparison is unavailable: use exact event values. */
+function datedEventDifferences(sources: ErpNetPositionReconciliation) {
   const salesCostBasisDifference =
     sources.inventoryCostBasisDifference == null && sources.salesInventoryCost != null
       ? new Money(sources.salesCost).minus(sources.salesInventoryCost)
@@ -59,6 +58,18 @@ export function calculateErpOperatingBridge(
     sources.inventoryCostBasisDifference == null
       ? new Money(sources.inventoryExcludedAnomalyValue ?? 0).negated()
       : new Money(0);
+  return { salesCostBasisDifference, receiptValuationDifference, inventoryExclusionEffect };
+}
+
+export function calculateErpOperatingBridge(
+  sources: ErpNetPositionReconciliation,
+  report: { incomeTotal: number; expensesTotal: number; netPosition: number }
+) {
+  const costProfit = new Money(sources.salesRevenue).minus(sources.salesCost);
+  const capitalizedReceiptCharges = new Money(sources.capitalizedReceiptCharges ?? 0);
+  const operatingResult = costProfit.minus(report.expensesTotal).plus(capitalizedReceiptCharges);
+  const { salesCostBasisDifference, receiptValuationDifference, inventoryExclusionEffect } =
+    datedEventDifferences(sources);
   // This includes non-sales income, return margins and any difference between
   // the posted Sales Revenue account and the recorded sale-line revenue.
   const otherIncome = new Money(report.incomeTotal).minus(sources.salesRevenue);
@@ -97,27 +108,21 @@ export function differenceErpReconciliation(
     periodicInventory: closing.periodicInventory && opening.periodicInventory,
     salesRevenue: difference(closing.salesRevenue, opening.salesRevenue),
     salesCost: difference(closing.salesCost, opening.salesCost),
-    salesInventoryCost:
-      closing.salesInventoryCost != null && opening.salesInventoryCost != null
-        ? difference(closing.salesInventoryCost, opening.salesInventoryCost)
-        : undefined,
-    capitalizedReceiptCharges: difference(
-      closing.capitalizedReceiptCharges ?? 0,
-      opening.capitalizedReceiptCharges ?? 0
+    salesInventoryCost: knownDifference(closing.salesInventoryCost, opening.salesInventoryCost),
+    capitalizedReceiptCharges: differenceOrZero(closing.capitalizedReceiptCharges, opening.capitalizedReceiptCharges),
+    containerCostCorrectionEffect: differenceOrZero(
+      closing.containerCostCorrectionEffect,
+      opening.containerCostCorrectionEffect
     ),
-    containerCostCorrectionEffect: difference(
-      closing.containerCostCorrectionEffect ?? 0,
-      opening.containerCostCorrectionEffect ?? 0
+    advanceDeductionEffect: differenceOrZero(closing.advanceDeductionEffect, opening.advanceDeductionEffect),
+    linkedReceiptValuationDifference: differenceOrZero(
+      closing.linkedReceiptValuationDifference,
+      opening.linkedReceiptValuationDifference
     ),
-    advanceDeductionEffect: difference(closing.advanceDeductionEffect ?? 0, opening.advanceDeductionEffect ?? 0),
-    linkedReceiptValuationDifference: difference(
-      closing.linkedReceiptValuationDifference ?? 0,
-      opening.linkedReceiptValuationDifference ?? 0
+    inventoryExcludedAnomalyValue: knownDifference(
+      closing.inventoryExcludedAnomalyValue,
+      opening.inventoryExcludedAnomalyValue
     ),
-    inventoryExcludedAnomalyValue:
-      closing.inventoryExcludedAnomalyValue != null && opening.inventoryExcludedAnomalyValue != null
-        ? difference(closing.inventoryExcludedAnomalyValue, opening.inventoryExcludedAnomalyValue)
-        : undefined,
     stockMixingAdjustment: difference(closing.stockMixingAdjustment, opening.stockMixingAdjustment),
     postedMixingAdjustment: difference(closing.postedMixingAdjustment, opening.postedMixingAdjustment),
     mixingVoucherCount: closing.mixingVoucherCount - opening.mixingVoucherCount,
