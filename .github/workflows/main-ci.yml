@@ -84,5 +84,7 @@ jobs:
         run: npm run verify:boot-no-ddl
       - name: Record main smoke evidence
         if: always()
+        env:
+          SMOKE_JOB_STATUS: ${{ job.status }}
         run: |
-          printf '## Main CI\n\nTested SHA: `%s`\n\nJob status: %s\n\nFull Main Certification remains separate.\n' "$GITHUB_SHA" '${{ job.status }}' >> "$GITHUB_STEP_SUMMARY"
+          printf '## Main CI\n\nTested SHA: %s\n\nJob status: %s\n\nFull Main Certification remains separate.\n' "$GITHUB_SHA" "$SMOKE_JOB_STATUS" >> "$GITHUB_STEP_SUMMARY"

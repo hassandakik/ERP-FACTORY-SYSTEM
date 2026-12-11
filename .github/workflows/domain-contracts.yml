@@ -785,7 +785,10 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: ./.github/workflows/e2e.yml
+    # Both ./ and $/ resolve reusable workflows at the caller's exact commit.
+    # actionlint 1.7.12 rejects $/ (upstream issue rhysd/actionlint#760).
+    # Remove this single compatibility exception when the pinned linter supports $/.
+    uses: ./.github/workflows/e2e.yml # zizmor: ignore[self-repository]
 
   business-gate:
     name: Business CI
