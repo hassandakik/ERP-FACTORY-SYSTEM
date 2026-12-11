@@ -29,6 +29,17 @@ export function OfflineDaybook({
   const metadata = key ? options.get(key) : undefined;
   const current = available.find((item) => item.key === key && item.page === view.page);
   const savedPages = available.filter((item) => item.key === key);
+  const coherentRevision =
+    current?.revision &&
+    savedPages.length === Math.max(1, current.totalPages) &&
+    savedPages.every(
+      (item) =>
+        item.revision === current.revision &&
+        item.total === current.total &&
+        item.totalPages === current.totalPages
+    )
+      ? current.revision
+      : null;
 
   return (
     <DaybookPage className="sm:p-4 md:p-6" data-testid="offline-daybook">
@@ -92,7 +103,12 @@ export function OfflineDaybook({
           )}
         </>
       )}
-      <OfflineSavedPagePicker page={view.page} pages={savedPages} onPageChange={(page) => setView({ key, page })} />
+      <OfflineSavedPagePicker
+        page={view.page}
+        pages={savedPages}
+        coherentRevision={coherentRevision}
+        onPageChange={(page) => setView({ key, page })}
+      />
     </DaybookPage>
   );
 }

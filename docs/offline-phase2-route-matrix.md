@@ -1,0 +1,46 @@
+# Offline Phase 2 route matrix
+
+This is the preparation denominator for the 31 normal read-only routes in
+`OfflineSavedWorkspace`. “Qualified” means the normal URL has a safe Phase 1
+reader; it does not mean every possible filter has been prepared. Readiness is
+earned per exact actor, company (or authorized company set), query and dataset
+revision. A partial/capped request is never promoted.
+
+| # | Normal route | Capture class | Phase 2 preparation contract | Options that remain unavailable offline |
+|---:|---|---|---|---|
+| 1 | Stock Query | exact selected variant | exact normalized query and independently labelled page | unsaved queries; cross-page totals without one revision |
+| 2 | Stock Items | paginated/coherent required | bounded all-page stock-item projection | unbounded catalogs and unsaved filters |
+| 3 | Offload Search | exact selected variant | exact search result | unsaved search text and detail fields not minimized for storage |
+| 4 | Daybook | paginated/coherent required | exact dates, order, historical-OTW option and all pages from one atomic capture | column facets, cost-center/retail variants and scopes over 5,000 rows |
+| 5 | Containers | native single complete capture | complete authorized active-container list | files, attachments and editor actions |
+| 6 | Inventory by Location | paginated/coherent | selected permitted location, quantity-only, all pages from one revision | costs, values and locations outside the actor scope |
+| 7 | Accounts | native single complete capture | minimized authorized directory | statements not explicitly selected/prepared |
+| 8 | Parties | native single complete capture | minimized customer/supplier directory | contact details and unsaved statements |
+| 9 | Vouchers | derived from coherent Daybook | read-only voucher rows from the exact prepared Daybook revision | opening, editing, importing, finalizing or posting |
+| 10 | Closing Stock Summary | native single complete capture | one complete sanitized inventory generation | value/cost totals and partial inventory generations |
+| 11 | Closing Stock Detail | native single complete capture | detail derived from the same complete inventory generation | groups absent from that generation |
+| 12 | Location Summary | native single complete capture | quantity-only complete authorized inventory generation | value/cost totals and unauthorized locations |
+| 13 | Combined Inventory | native single atomic capture | complete in-hand and deduplicated OTW under one server snapshot | independently combined or truncated inputs |
+| 14 | Net Position | native single atomic capture | canonical basis, company, currency and as-of date | old accounting basis and raw ledger details |
+| 15 | Net Profit Report | exact selected variant | canonical company/currency/date statement | differently dated statements and raw ledger rows |
+| 16 | Analytics | exact selected variant | same canonical Net Profit statement | live-only analytics panels not in the saved statement |
+| 17 | Supplier Profit | exact selected variant | complete supplier/group/date/grouping result | truncated detail and unselected suppliers/groups |
+| 18 | Location Stock Movements | exact selected variant | exact item, location and month | other months/items/locations |
+| 19 | Account Monthly Summary | exact selected variant | exact account and month | other accounts/months and voucher drilldown not captured |
+| 20 | Sales Summary | exact selected variant | complete authorized summary response | unsaved periods/filters |
+| 21 | Sales Detail | paginated/coherent required | exact bounded filter and complete authoritative pages | bulk export and partial pages |
+| 22 | Account Period Summary | exact selected variant | exact account and date range | other accounts/ranges and raw voucher detail |
+| 23 | POS Customers | native single complete capture | location-scoped minimized balances | personal contact data and other locations |
+| 24 | POS Daybook | exact selected variant | exact permitted location and date | other dates/locations and posting actions |
+| 25 | Price List | native single complete capture | authorized read-only price list | editing and unsaved price groups |
+| 26 | Stock & Sales | exact selected variant | exact dates/grouping/location/group/search scope | mismatched filters and partial datasets |
+| 27 | Item Market | exact selected variant | active-company-only exact dates/groups/search | multi-company mode and unselected filters |
+| 28 | Transfer History | exact selected variant | exact date range under Stock Transfers permission | creation/editing and unsaved ranges |
+| 29 | Opening Stock Summary | native single complete capture | configured opening quantities | historical as-of balances and values |
+| 30 | Opening Stock Detail | native single complete capture | configured opening quantities for the selected group | historical as-of balances and absent groups |
+| 31 | Sales Comparison | exact multi-company variant | exact authorized canonical company set, dates and basis | changed company sets, silent company omission and partial totals |
+
+Current Phase 2 vertical slices are Inventory by Location (published) and
+Daybook/Vouchers (implementation under verification). Routes in the table keep
+their Phase 1 explicit-unavailable behavior until their exact preparation
+contract has completed and durable readiness has been promoted.

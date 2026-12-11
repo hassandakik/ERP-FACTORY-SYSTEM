@@ -9,6 +9,7 @@ import {
   type DaybookPreparationSelection,
 } from "@/lib/offline/offlinePreparationSelections";
 import { readPreparedInventorySelection } from "@/lib/offline/prepareSelectedInventoryPages";
+import { readPreparedDaybookSelection } from "@/lib/offline/prepareSelectedDaybookPages";
 
 const initial = (): DaybookPreparationSelection => ({
   enabled: false,
@@ -24,6 +25,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
   const [inventory, setInventory] = useState({ enabled: true, locationId: "", pageSize: 100 as 100 | 250 });
   const [saved, setSaved] = useState(false);
   const [inventoryReady, setInventoryReady] = useState<string | null>(null);
+  const [daybookReady, setDaybookReady] = useState<string | null>(null);
 
   useEffect(() => {
     const actor = getVerifiedOfflineReadScope();
@@ -37,6 +39,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
       });
     }
     if (actor) void readPreparedInventorySelection(actor).then((value) => setInventoryReady(value ? `${value.pages} pages ready` : null));
+    if (actor) void readPreparedDaybookSelection(actor).then((value) => setDaybookReady(value ? `${value.pages} pages ready` : null));
   }, []);
 
   const persist = () => {
@@ -99,6 +102,9 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>
       )}
       {scope.enabled && (
+        <p className="text-xs text-muted-foreground">{daybookReady ?? "Daybook scope not prepared yet."}</p>
+      )}
+      {scope.enabled && (
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-xs font-medium">
             Start date
@@ -131,7 +137,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
           Save preparation scope
         </Button>
         <span className="text-xs text-muted-foreground">
-          {saved ? "Request saved · pending coherent all-page support." : ""}
+          {saved ? "Exact preparation scope saved." : ""}
         </span>
       </div>
     </section>

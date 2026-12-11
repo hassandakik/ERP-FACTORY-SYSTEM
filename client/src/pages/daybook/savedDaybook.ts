@@ -140,6 +140,7 @@ export function parseSavedDaybook(read: SavedStockQueryRead, now: number) {
       pageSize,
       total: value.total as number,
       totalPages: value.totalPages as number,
+      revision: typeof value.revision === "string" && /^[a-f0-9]{64}$/.test(value.revision) ? value.revision : null,
       cachedAt: read.cachedAt,
       rows: rows as SavedDaybookRow[],
     };

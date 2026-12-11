@@ -2,10 +2,12 @@ export function OfflineSavedPagePicker({
   page,
   pages,
   onPageChange,
+  coherentRevision,
 }: {
   page: number;
   pages: readonly { page: number; cachedAt: number }[];
   onPageChange: (page: number) => void;
+  coherentRevision?: string | null;
 }) {
   const available = [...new Map(pages.map((item) => [item.page, item])).values()].sort((a, b) => a.page - b.page);
   if (available.length < 2) return null;
@@ -25,7 +27,9 @@ export function OfflineSavedPagePicker({
         ))}
       </select>
       <span className="text-muted-foreground">
-        Pages may come from different dataset revisions; no combined total is shown.
+        {coherentRevision
+          ? "All pages were prepared from one verified dataset revision."
+          : "Pages may come from different dataset revisions; no combined total is shown."}
       </span>
     </label>
   );

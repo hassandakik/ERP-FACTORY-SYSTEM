@@ -158,6 +158,7 @@ if (!seedJs) throw new Error("OFFLINE_NORMAL_ROUTE_SEED_MISSING");
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg" };
 let prepareGeneration = 0;
+let daybookPrepareRequests = 0;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
   if (url.pathname === "/seed.mjs") {
@@ -182,6 +183,32 @@ const server = createServer(async (request, response) => {
       await new Promise((resolveDelay) => setTimeout(resolveDelay, prepareGeneration >= 2 ? 2000 : 75));
     }
     const scope = { "Content-Type": "application/json", "X-ERP-Offline-Core-Scope": "7:synthetic-user" };
+    if (url.pathname === "/api/daybook" && url.searchParams.get("profile") === "offline-pages") {
+      daybookPrepareRequests++;
+      const revision = "a".repeat(64);
+      const selectedDate = url.searchParams.get("startDate") || "2026-12-11";
+      const items = Array.from({ length: 101 }, (_, index) => ({
+        _type: "voucher",
+        data: {
+          id: index + 1,
+          voucherNumber: index === 100 ? "PREPARED-DAYBOOK-PAGE-2" : `PREPARED-${index + 1}`,
+          voucherDate: selectedDate,
+          voucherType: "Receipt",
+          description: index === 100 ? "Prepared later page" : "Prepared fixture",
+          optional: false,
+          totalAmount: String(index + 1),
+          currency: "USD",
+          locationName: "Lusaka Warehouse",
+        },
+      }));
+      response.writeHead(200, { "Content-Type": "application/json" });
+      return response.end(JSON.stringify({ basisVersion: "offline-daybook-pages-v1", companyId: 7,
+        capturedAt: "2026-12-11T12:00:00.000Z", revision, complete: true,
+        pages: [
+          { page: 1, limit: 100, total: 101, totalPages: 2, summary: null, revision, items: items.slice(0, 100) },
+          { page: 2, limit: 100, total: 101, totalPages: 2, summary: null, revision, items: items.slice(100) },
+        ] }));
+    }
     const objects = new Set(["/api/company-settings", "/api/my-erp-pages"]);
     const paged = url.pathname === "/api/inventory"
       ? { data: [{ inventoryId: 71, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.5" }], total: 1, page: 1, pageSize: 1, totalPages: 1 }
@@ -235,11 +262,29 @@ try {
   if (verifyPrepareUi) {
     await page.click('[data-testid="offline-read-preparation"]');
     await page.waitForSelector('#offline-vault-passphrase');
+    await page.evaluate(() => {
+      const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save Daybook for an exact date range"));
+      const checkbox = label?.querySelector('input[type="checkbox"]');
+      if (!(checkbox instanceof HTMLInputElement)) throw new Error("OFFLINE_DAYBOOK_SCOPE_CHECKBOX_MISSING");
+      if (!checkbox.checked) checkbox.click();
+    });
+    await page.waitForFunction(() => {
+      const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save Daybook for an exact date range"));
+      const checkbox = label?.querySelector('input[type="checkbox"]');
+      return checkbox instanceof HTMLInputElement && checkbox.checked;
+    });
+    await page.evaluate(() => {
+      const save = [...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === "Save preparation scope");
+      if (!(save instanceof HTMLButtonElement)) throw new Error("OFFLINE_SCOPE_SAVE_MISSING");
+      save.click();
+    });
+    await page.waitForFunction(() => document.body.innerText.includes("Exact preparation scope saved."));
     await page.type('#offline-vault-passphrase', passphrase);
     await page.click('[data-testid="button-prepare-offline"]');
     await page.waitForFunction(() => document.body.innerText.includes("Prepared offline scopes"), { timeout: 30000 });
     const firstLedger = await page.evaluate(() => document.body.innerText.includes("Inventory levels") && document.body.innerText.includes("complete"));
     assert.equal(firstLedger, true, "OFFLINE_PREP_UI_LEDGER_MISSING");
+    assert.equal(daybookPrepareRequests, 1, "OFFLINE_DAYBOOK_PREP_REQUEST_MISSING");
     const firstLedgerText = await page.$eval('[aria-label="Prepared offline scopes"]', (element) => element.textContent);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
@@ -275,11 +320,23 @@ try {
   const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
   assert.deepEqual(seeded, {
     tickets: 1,
-    snapshots: verifyPrepareUi ? 37 : 29,
+    snapshots: verifyPrepareUi ? 39 : 29,
     mismatchedScopeRejected: true,
     staleBasisRejected: true,
     salesDetailBulkRejected: true,
   });
+  if (verifyPrepareUi) {
+    await page.type('#offline-vault-passphrase', passphrase);
+    await page.click('[data-testid="button-prepare-offline"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared offline scopes"), { timeout: 30000 });
+    const deadline = Date.now() + 30000;
+    while (daybookPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    assert.equal(daybookPrepareRequests, 2, "OFFLINE_DAYBOOK_FINAL_PREP_REQUEST_MISSING");
+    await page.waitForFunction(() => {
+      const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
+      return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data");
+    }, { timeout: 30000 });
+  }
   await page.evaluate(async (asset) => import(asset), workspaceAsset);
   await page.evaluate(async (asset) => {
     const response = await fetch(asset);
@@ -358,8 +415,35 @@ try {
   await page.type('input[type="password"]', passphrase);
   await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-containers-heading"]', { timeout: 15000 });
+  verification: {
   const text = await page.evaluate(() => document.body.innerText);
   assert.match(text, /Synthetic Company/);
+  if (verifyPrepareUi) {
+    await page.goto(`${origin}/daybook`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+    await page.type('input[type="password"]', passphrase);
+    await page.click('button[type="submit"]');
+    await page.waitForSelector('[data-testid="offline-daybook"]', { timeout: 15000 });
+    await page.evaluate(() => {
+      const selects = document.querySelectorAll('[data-testid="offline-daybook"] select');
+      const picker = selects.item(selects.length - 1);
+      if (!(picker instanceof HTMLSelectElement) || selects.length < 2)
+        throw new Error(`OFFLINE_DAYBOOK_PAGE_PICKER_MISSING:${selects.length}:${document.body.innerText.slice(0, 800)}`);
+      picker.value = "2";
+      picker.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await page.waitForFunction(() => document.body.innerText.includes("PREPARED-DAYBOOK-PAGE-2"));
+    const preparedText = await page.evaluate(() => document.body.innerText);
+    assert.match(preparedText, /Prepared later page/);
+    assert.match(preparedText, /one verified dataset revision/i);
+    await page.click('a[href="/vouchers"]');
+    await page.waitForSelector('[aria-labelledby="offline-voucher-list-heading"]', { timeout: 15000 });
+    const voucherText = await page.evaluate(() => document.body.innerText);
+    assert.match(voucherText, /101 USD/);
+    assert.match(voucherText, /Creating, opening, editing, finalizing, importing, or posting vouchers requires a connection/);
+    console.log("Normal Prepare selected one exact Daybook dataset; its coherent second page and derived read-only Voucher list reopened after a genuinely disconnected browser restart.");
+    break verification;
+  }
   assert.match(text, /MSCU-SYN-051/);
   assert.match(text, /Synthetic cloth/);
   assert.match(text, /Costs, suppliers, documents, tracking, sold containers, details, exports, and edits require a connection/);
@@ -506,6 +590,7 @@ try {
   assert.match(combinedText, /Combined Inventory/); assert.match(combinedText, /Synthetic cloth/); assert.match(combinedText, /15/); assert.doesNotMatch(combinedText, /SECRET-ACTOR|14985|999/);
   await page.goto(`${origin}/location-summary`, { waitUntil: "domcontentloaded" }); await page.waitForSelector('input[type="password"]',{timeout:10000}); await page.type('input[type="password"]',passphrase); await page.click('button[type="submit"]'); await page.waitForSelector('[aria-labelledby="offline-location-summary-heading"]',{timeout:15000}); const locationSummaryText=await page.evaluate(()=>document.body.innerText); assert.match(locationSummaryText,/Lusaka Warehouse/); assert.match(locationSummaryText,/12\.5/); assert.match(locationSummaryText,/No other snapshot is combined/); assert.doesNotMatch(locationSummaryText,/112\.50/);
   console.log("Disconnected browser restart reopened exact multi-company Sales Comparison, canonical Net Profit on Net Profit and Analytics, atomic quantity-only Combined Inventory, canonical-basis Net Position, exact-date Transfer History, view-only Saved Vouchers, and bounded Sales Detail, plus all previously qualified routes and explicit unavailable states.");
+  }
 } finally {
   await browser?.close();
   if (serverOpen) await new Promise((resolveClose) => server.close(resolveClose));
