@@ -455,10 +455,10 @@ describe("factory container loading scan behavior", () => {
   });
 
   it("rejects repeated barcode reads until the overload is explicitly confirmed", async () => {
-    const overloadError = Object.assign(new Error("Quantity exceeded (2/2). Confirm the override to add this bale."), {
-      status: 400,
-      overloaded: true,
-    });
+    const overloadError = Object.assign(
+      new Error("Quantity exceeded (2/2). Confirm the override to add this bale."),
+      { status: 400, overloaded: true }
+    );
     harness.apiRequest.mockRejectedValueOnce(overloadError).mockRejectedValueOnce(overloadError).mockResolvedValueOnce({
       json: async () => ({
         ...orderDetail,
