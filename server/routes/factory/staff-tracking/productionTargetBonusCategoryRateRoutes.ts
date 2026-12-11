@@ -14,6 +14,9 @@ import {
   type ProductionBonusCategoryRateVersion,
 } from "@shared/productionTargetBonusCategoryRates";
 import { apiError } from "@shared/i18n/serverMessages";
+import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
+import { completeHistoryRequested, serveCompleteHistory, COMPLETE_HISTORY_ROW_LIMIT, sendHistoryCapacityError } from "../../../lib/completeHistorySnapshot";
+import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
 
 // The handler keeps its own checks and message; this fixes the shape the
 // category rates panel sends.
@@ -52,7 +55,7 @@ type DbRate = {
   createdAt: string;
 };
 
-async function readVersions(companyId: number): Promise<StoredCategoryRate[]> {
+async function readVersions(companyId: number, limit = 3001): Promise<StoredCategoryRate[]> {
   const found = await db.execute(sql`
     SELECT id, category_key AS "categoryKey", category_label AS "categoryLabel",
            effective_from::text AS "effectiveFrom", enabled,
@@ -62,7 +65,7 @@ async function readVersions(companyId: number): Promise<StoredCategoryRate[]> {
     FROM factory_production_target_bonus_category_rates
     WHERE company_id = ${companyId}
     ORDER BY effective_from DESC, id DESC
-    LIMIT 3001
+    LIMIT ${limit}
   `);
   return (resultRows(found) as DbRate[]).map((row) => ({ ...row, id: Number(row.id) }));
 }
@@ -81,6 +84,13 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
       const asOf = req.query.asOf;
       if (!isBonusCategoryDate(asOf)) return res.status(400).json({ message: "Valid asOf date required" });
       try {
+        if (completeHistoryRequested(req)) {
+          const context = await getActiveCompanyPermissionContext(req);
+          if (context.companyId !== companyId || !["Admin", "Owner"].includes(context.role) || context.assignedLocationId !== null) return res.status(403).json(apiError("ADMIN_OR_OWNER_REQUIRED"));
+          return await serveCompleteHistory(req, res, context, { asOf }, () => withHistoryReadSnapshot(async () => ({
+            items: await readVersions(companyId, COMPLETE_HISTORY_ROW_LIMIT + 1),
+          })));
+        }
         const [versions, known] = await Promise.all([
           readVersions(companyId),
           db.execute(sql`
@@ -145,6 +155,7 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
           configuredForPayments: true,
         });
       } catch (error) {
+        if (sendHistoryCapacityError(res, error)) return;
         logger.error("Cannot load Production Targets category rates", { error });
         return res.status(500).json({ message: "Cannot load category bonus rate settings" });
       }
