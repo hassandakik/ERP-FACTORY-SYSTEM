@@ -41,6 +41,21 @@ describe("Monthly production by worker", () => {
     expect(screen.getAllByText("No workers match your search.")).toHaveLength(2);
   });
 
+  it("filters worker month columns on both layouts and retains full totals", async () => {
+    const page = openWorkers();
+    await screen.findByTestId("worker-production-bales-7");
+    await page.user.click(screen.getByTestId("monthly-production-worker-desktop-2026-10"));
+    const picker = await screen.findByRole("dialog", { name: "Oct 2026 column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "30" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(screen.queryByTestId("worker-production-bales-0")).toBeNull();
+    expect(screen.queryByTestId("worker-mobile-bales-0")).toBeNull();
+    expect(screen.getByTestId("worker-production-bales-7")).toBeInTheDocument();
+    expect(screen.getByText("Total produced bales").nextSibling).toHaveTextContent("65");
+    expect(tableRows("table tfoot tr")).toEqual([["Total (all workers)", "40", "25", "5,850.5", "65"]]);
+  });
+
   it("opens one month's bales for a worker and remembers the months to return to", async () => {
     const page = openWorkers();
     await page.user.click(await screen.findByRole("button", { name: "View 30 bales for Amos Banda in Oct 2026" }));
@@ -136,6 +151,29 @@ describe("Produced bales for one worker", () => {
       )
     );
     expect(within(screen.getByTestId("monthly-production-bales-mobile")).getByText("REF-0101")).toBeInTheDocument();
+  });
+
+  it("requests server facets and filters detailed bales before pagination", async () => {
+    const page = openBales();
+    await screen.findByTestId("bales-condensed-table");
+    page.api.get("/api/factory/monthly-production-matrix/bales", ({ query }) => {
+      if (query.get("headerField") === "reference") return { values: ["REF-0101", "REF-0102"], nextOffset: null };
+      const headerFilters = query.get("headerFilters");
+      return headerFilters
+        ? { ...BALES, view: "detailed", totalRows: 1, unfilteredRows: 30, headerFilters, bales: [BALES.bales[0]] }
+        : BALES;
+    });
+    await page.user.click(screen.getByTestId("bales-view-detailed"));
+    await screen.findByTestId("bales-detailed-table");
+    await page.user.click(screen.getByTestId("monthly-production-bale-filter-reference"));
+    const picker = await screen.findByRole("dialog", { name: "Reference number column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "REF-0101" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(await screen.findByTestId("monthly-production-bale-filtered")).toHaveTextContent("Matching 1 of 30");
+    expect(tableRows("[data-testid=bales-detailed-table] tbody tr")).toHaveLength(1);
+    expect(screen.getByText("Total produced bales").nextSibling).toHaveTextContent("30");
+    expect(page.api.callsTo("GET", "/api/factory/monthly-production-matrix/bales").at(-1)?.query.get("page")).toBe("1");
   });
 
   it("returns to the worker list for the months it came from", async () => {

@@ -11,6 +11,10 @@ import { OpeningStockDetailDialogContent } from "./OpeningStockDetailDialogConte
 import { activationProps } from "@/lib/keyboardActivation";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
+import { useParams } from "wouter";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { openingClosingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 
 export default function OpeningStockDetail() {
   const {
@@ -32,6 +36,16 @@ export default function OpeningStockDetail() {
     selectedItem,
   } = useOpeningStockDetailState();
   const isPhone = useErpPhoneLayout();
+  const { groupId } = useParams<{ groupId: string }>();
+  const allItems = data?.items ?? [];
+  const items = useLoadedTableColumnMenus(
+    allItems,
+    openingClosingColumns,
+    [selectedCompany?.id ?? "none", groupId].join("|"),
+    "opening-stock-items"
+  );
+  const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
+  const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
 
   return (
     <div className="space-y-6 sm:p-6">
@@ -77,6 +91,22 @@ export default function OpeningStockDetail() {
         />
       </PageHeader>
 
+      {allItems.length > 0 && (
+        <ColumnFilterToolbar testId="opening-stock-items-filters" label="Opening stock item column filters">
+          {openingClosingColumns.fields.map((field) => (
+            <span key={field}>{items.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {items.active && (
+        <FilteredNote
+          shown={items.filteredRows.length}
+          total={allItems.length}
+          clear={items.clear}
+          testId="opening-stock-items-filtered"
+        />
+      )}
+
       {isPhone ? (
         <div className="space-y-3" data-testid="opening-stock-detail-phone">
           {data?.grandTotal && (
@@ -102,7 +132,8 @@ export default function OpeningStockDetail() {
               isEmpty={!data?.items?.length}
               empty={<EmptyState title="No items in this stock group." />}
             >
-              {data?.items?.map((item) => (
+              {filteredOut && noMatches}
+              {items.filteredRows.map((item) => (
                 <ErpMobileRecordCard
                   key={item.id}
                   data-testid={`card-stock-item-${item.id}`}
@@ -162,9 +193,11 @@ export default function OpeningStockDetail() {
                 </div>
               ) : isError && !data ? (
                 <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-              ) : data?.items && data.items.length > 0 ? (
+              ) : filteredOut ? (
+                noMatches
+              ) : allItems.length > 0 ? (
                 <>
-                  {data.items.map((item) => (
+                  {items.filteredRows.map((item) => (
                     <div
                       key={item.id}
                       className="grid grid-cols-7 p-3 cursor-pointer hover-elevate"

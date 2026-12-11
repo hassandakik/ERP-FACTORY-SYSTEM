@@ -1,5 +1,7 @@
 // Extracted from ./SalesReportComparison.tsx: state, queries and handlers for SalesReportComparison.
 import { searchAny } from "@shared/searchNormalization";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +11,22 @@ import { getAiResult, type SalesItem, type ItemRow, type ViewFilter } from "./sa
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+/*
+ * /api/dashboard/sales-report-comparison returns every item line of the
+ * selected companies the user may access for the period, with no limit. Only
+ * Item and Group are facets: quantity, price and profit columns belong to
+ * different companies and currencies.
+ */
+const comparisonColumns = defineLoadedTableColumns(
+  ["item", "group"] as const,
+  { item: "Item", group: "Group" },
+  { item: "text", group: "text" },
+  {
+    item: (row: ItemRow) => row.stockItemName.trim() || null,
+    group: (row: ItemRow) => row.stockGroupName.trim() || null,
+  }
+);
+
 export function useSalesReportComparisonModel() {
   const [, navigate] = useLocation();
   const { formatAmount } = useCurrencyContext();
@@ -64,7 +82,7 @@ export function useSalesReportComparisonModel() {
     [allCompanies, selectedCodes]
   );
 
-  const tableData = useMemo((): ItemRow[] => {
+  const toolbarRows = useMemo((): ItemRow[] => {
     // Pass 1: group by barcode (stockItemCode) for cross-company matching
     const codeMap = new Map<string, ItemRow>();
 
@@ -136,6 +154,18 @@ export function useSalesReportComparisonModel() {
     return rows;
   }, [rawItems, stockGroupFilter, viewFilter, search, displayCompanies]);
 
+  // Rules start empty for each request (period and company set) and run after
+  // the group, gain/loss and search controls. Cards and the export follow the
+  // visible rows, as they followed those controls before.
+  const columnRules = useToolbarColumnRules(
+    enabled && !isLoading ? toolbarRows : [],
+    comparisonColumns,
+    `sales-report-comparison:${queryString}`,
+    "sales-comparison",
+    "Comparison column filters"
+  );
+  const tableData = enabled && !isLoading ? columnRules.filteredRows : toolbarRows;
+
   const fmt = (n: number) => formatAmount(n);
 
   const fmtQty = (n: number) => (n % 1 === 0 ? n.toFixed(0) : n.toFixed(2));
@@ -196,6 +226,7 @@ export function useSalesReportComparisonModel() {
     stockGroups,
     displayCompanies,
     tableData,
+    columnRules,
     fmt,
     fmtQty,
     fmtAvgPrice,

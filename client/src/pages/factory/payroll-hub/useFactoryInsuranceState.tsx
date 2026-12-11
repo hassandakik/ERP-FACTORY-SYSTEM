@@ -1,3 +1,5 @@
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryInsurance.tsx to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { searchAny } from "@shared/searchNormalization";
@@ -14,6 +16,15 @@ import type { InsuranceMember } from "../factoryinsurance/types";
 import { useInsuranceDialogs } from "../factoryinsurance/useInsuranceDialogs";
 import { useInsuranceExtraCharges } from "../factoryinsurance/useInsuranceExtraCharges";
 import { formatUsd } from "@/lib/moneyDisplay";
+
+const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const memberColumns = defineLoadedTableColumns(
+  ["name", "position", "startDate", "status"] as const,
+  { name: "Name", position: "Position", startDate: "Start Date", status: "Status" },
+  { name: "text", position: "text", startDate: "date", status: "text" },
+  { name: (r: InsuranceMember) => r.name, position: (r: InsuranceMember) => r.positionWorking,
+    startDate: (r: InsuranceMember) => day(r.startDate), status: (r: InsuranceMember) => r.active ? "Active" : "Inactive" }
+);
 
 export function useFactoryInsuranceState() {
   const { toast } = useToast();
@@ -34,7 +45,8 @@ export function useFactoryInsuranceState() {
     isError,
     error: membersError,
   } = useQuery<InsuranceMember[]>({
-    queryKey: ["/api/insurance/members", selectedCompany?.id, includeInactive],
+    queryKey: ["/api/insurance/members", selectedCompany?.id, includeInactive, selectedCompany?.role],
+    placeholderData: () => undefined,
     enabled: !!selectedCompany,
     queryFn: (context) =>
       getQueryFn<InsuranceMember[]>({ on401: "throw" })({
@@ -107,6 +119,8 @@ export function useFactoryInsuranceState() {
     return members.filter((m) => searchAny(search, m.name, m.nationality, m.positionWorking));
   }, [members, search]);
 
+  const columnRules = useToolbarColumnRules(isLoading || isError ? [] : filteredMembers, memberColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, includeInactive, search, isLoading, isError]), "insurance-members", "Insurance member filters");
   const stats = useMemo(() => {
     const active = members.filter((m) => m.active);
     const inactive = members.filter((m) => !m.active);
@@ -120,6 +134,8 @@ export function useFactoryInsuranceState() {
     canClearInsurance,
     deleteMutation,
     filteredMembers,
+    visibleMembers: columnRules.filteredRows,
+    columnRules,
     formatDisplayDate,
     generateMutation,
     includeInactive,

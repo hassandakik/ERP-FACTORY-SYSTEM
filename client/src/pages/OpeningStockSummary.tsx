@@ -11,6 +11,9 @@ import { EmptyState, LoadingRows } from "@/components/ui/display-state";
 import { ErrorState } from "@/components/ui/page-state";
 import { financialNumberClassName } from "@/components/ui/page-shell";
 import { cn } from "@/lib/utils";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { openingClosingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 
 interface StockGroupSummary {
   id: number;
@@ -51,6 +54,14 @@ export default function OpeningStockSummary() {
     queryKey: erpCompanyDataKey("/api/reports/opening-stock-summary", selectedCompany?.id),
     enabled: !!selectedCompany?.id,
   });
+
+  const allGroups = data?.stockGroups ?? [];
+  const groups = useLoadedTableColumnMenus(
+    allGroups,
+    openingClosingColumns,
+    String(selectedCompany?.id ?? "none"),
+    "opening-stock-groups"
+  );
 
   const handleGroupClick = (groupId: number, groupName: string) => {
     navigate(`/opening-stock/${groupId}?name=${encodeURIComponent(groupName)}`);
@@ -100,6 +111,21 @@ export default function OpeningStockSummary() {
         />
       }
     >
+      {allGroups.length > 0 && (
+        <ColumnFilterToolbar testId="opening-stock-groups-filters" label="Opening stock column filters">
+          {openingClosingColumns.fields.map((field) => (
+            <span key={field}>{groups.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {groups.active && (
+        <FilteredNote
+          shown={groups.filteredRows.length}
+          total={allGroups.length}
+          clear={groups.clear}
+          testId="opening-stock-groups-filtered"
+        />
+      )}
       <Card className="overflow-hidden">
         <div className="bg-primary text-primary-foreground">
           <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
@@ -125,8 +151,10 @@ export default function OpeningStockSummary() {
             <LoadingRows />
           ) : isError && !data ? (
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-          ) : data?.stockGroups?.length ? (
-            data.stockGroups.map((group) => (
+          ) : groups.active && allGroups.length > 0 && groups.filteredRows.length === 0 ? (
+            <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
+          ) : allGroups.length ? (
+            groups.filteredRows.map((group) => (
               <button
                 type="button"
                 key={group.id}

@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 /**
  * CategoryProductBreakdown — extracted sub-component.
  *
@@ -10,12 +13,28 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChevronDown, ChevronRight, Tag } from "lucide-react";
 import { fmtKg, fmtMoney } from "../utils";
 
+type CategoryRow = { categoryName: string; qty: number; totalWeightKg: number; totalValue: number };
+type ProductRow = { articleCode: string; productName: string; categoryName: string; qty: number; totalWeightKg: number; costPricePerBale: number; pricePerBale: number; totalValue: number };
+const categoryColumns = defineLoadedTableColumns(
+  ["category", "quantity", "weight"] as const, { category: "Category", quantity: "Qty", weight: "Weight" },
+  { category: "text", quantity: "number", weight: "number" },
+  { category: (r: CategoryRow) => r.categoryName, quantity: (r: CategoryRow) => String(r.qty), weight: (r: CategoryRow) => String(r.totalWeightKg) }
+);
+const productColumns = defineLoadedTableColumns(
+  ["article", "product", "category", "quantity", "weight"] as const,
+  { article: "Article Code", product: "Product", category: "Category", quantity: "Qty", weight: "Weight" },
+  { article: "text", product: "text", category: "text", quantity: "number", weight: "number" },
+  { article: (r: ProductRow) => r.articleCode, product: (r: ProductRow) => r.productName, category: (r: ProductRow) => r.categoryName,
+    quantity: (r: ProductRow) => String(r.qty), weight: (r: ProductRow) => String(r.totalWeightKg) }
+);
+
 export function CategoryProductBreakdown({
   categories,
   products,
   totalBales,
   totalWeightKg,
   totalValue,
+  periodScope = "",
   hideCosts = false,
   valuationMode = "cost",
 }: {
@@ -33,12 +52,17 @@ export function CategoryProductBreakdown({
   totalBales: number;
   totalWeightKg: number;
   totalValue: number;
+  periodScope?: string;
   hideCosts?: boolean;
   valuationMode?: "cost" | "selling";
 }) {
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
+  const { selectedCompany } = useCompany();
+  const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, periodScope, valuationMode, hideCosts]);
+  const categoryRules = useToolbarColumnRules(categories, categoryColumns, scope, "production-categories", "Category filters");
+  const productRules = useToolbarColumnRules(products, productColumns, scope, "production-category-products", "Product filters");
 
-  const allOpen = categories.length > 0 && openCats.size === categories.length;
+  const allOpen = categoryRules.filteredRows.length > 0 && categoryRules.filteredRows.every((cat) => openCats.has(cat.categoryName));
 
   function toggle(cat: string) {
     setOpenCats((prev) => {
@@ -53,22 +77,26 @@ export function CategoryProductBreakdown({
     if (allOpen) {
       setOpenCats(new Set());
     } else {
-      setOpenCats(new Set(categories.map((c) => c.categoryName)));
+      setOpenCats(new Set(categoryRules.filteredRows.map((c) => c.categoryName)));
     }
   }
 
   const productsByCategory = useMemo(() => {
     const map = new Map<string, typeof products>();
-    for (const p of products) {
+    for (const p of productRules.filteredRows) {
       const key = p.categoryName;
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(p);
     }
     return map;
-  }, [products]);
+  }, [productRules.filteredRows]);
 
   return (
     <div className="overflow-x-auto">
+      {categoryRules.controls}
+      {productRules.controls}
+      {categoryRules.noMatches && <p className="text-sm text-muted-foreground">No categories match the column filters.</p>}
+      {productRules.noMatches && <p className="text-sm text-muted-foreground">No products match the column filters.</p>}
       <div className="space-y-1 min-w-[420px]">
         {/* Header row */}
         <div
@@ -101,7 +129,7 @@ export function CategoryProductBreakdown({
           )}
         </div>
 
-        {categories.map((cat) => {
+        {categoryRules.filteredRows.map((cat) => {
           const isOpen = openCats.has(cat.categoryName);
           const catProducts = productsByCategory.get(cat.categoryName) ?? [];
           return (

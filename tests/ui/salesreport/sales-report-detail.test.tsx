@@ -183,3 +183,26 @@ describe("Sales Report detail states", () => {
     expect(page.path()).toBe("/sales-report");
   });
 });
+
+describe("Sales Report detail column filters", () => {
+  it("narrows the lines before grouping, in both views, with the cards following", async () => {
+    const page = open();
+    await screen.findByTestId("row-item-101");
+    expect(screen.queryByTestId("sales-report-lines-desktop-sales")).toBeNull();
+
+    await page.user.click(screen.getByTestId("sales-report-lines-desktop-location"));
+    const filter = await screen.findByRole("dialog", { name: "Location column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "Downtown Store" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getByTestId("sales-report-lines-filtered")).toHaveTextContent(/2.*3/);
+    expect(kpi("Total Qty")).toHaveTextContent("3");
+    expect(kpi("Total Sales")).toHaveTextContent("$ 170");
+    expect(screen.getByTestId("row-item-102")).toHaveTextContent("Slim Jeans");
+
+    await page.user.click(screen.getByTestId("button-view-by-sale"));
+    expect(screen.getByTestId("row-voucher-41")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-voucher-42")).toBeNull();
+  });
+});

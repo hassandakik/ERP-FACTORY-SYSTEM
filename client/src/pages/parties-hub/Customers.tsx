@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useCompanyCustomersState } from "./useCompanyCustomersState";
 import { CompanyCustomersDialogSection } from "./CompanyCustomersDialogSection";
 import { CompanyCustomersContent } from "./CompanyCustomersContent";
+import { customerDirectoryColumns } from "./customerColumns";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 
 // Remount the filters on company switches, so the Retail default does not
 // inherit the previous company's hide-zero preference while context loads.
@@ -51,6 +53,13 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
     txnsLoading,
     withBalance,
   } = useCompanyCustomersState();
+  const customerRules = useToolbarColumnRules(
+    filteredCustomers,
+    customerDirectoryColumns,
+    `customers:${selectedCompany?.id ?? "none"}`,
+    "customers",
+    "Customers"
+  );
 
   const headerActions = (
     <>
@@ -148,10 +157,11 @@ function CompanyCustomers({ embedded }: { embedded: boolean }) {
       />
 
       {/* Table */}
+      {!isLoading && customerRules.controls}
       <CompanyCustomersContent
         customers={customers}
         customersError={customersError}
-        filteredCustomers={filteredCustomers}
+        filteredCustomers={customerRules.filteredRows}
         formatHistoricalBaseAmount={formatHistoricalBaseAmount}
         handleEditClick={handleEditClick}
         isLoading={isLoading}
