@@ -4,7 +4,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { salesReportDetailColumns } from "./salesReportDetailColumns";
 import { useQuery } from "@tanstack/react-query";
-import { useCompany } from "@/contexts/CompanyContext";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
