@@ -25,6 +25,7 @@ export interface ContainerDetail {
 export interface ContainerImportDetail extends ContainerDetail {
   currencyCode?: string | null;
   fxRateToUsd?: ApiValue;
+  fxRateConfirmed?: boolean | null;
   totalKg?: ApiValue;
   ratePerKg?: ApiValue;
   freight?: ApiValue;

@@ -12,7 +12,8 @@ import { formatNumber } from "@/lib/formatNumber";
 import { currencySymbol } from "../daybookUtils";
 import type { ContainerImportDetail, DaybookEntry, DisplayDate, Navigate, SupplierBalance } from "./types";
 import { apiNumber } from "./types";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { ContainerImportTotal } from "./ContainerImportTotal";
+import { resolveContainerImportTotals } from "./containerImportAmounts";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -35,16 +36,11 @@ export function ContainerImportView({
   const projection = useUsdReportProjection();
   const c = containerDetail;
   const csym = c ? currencySymbol(c.currencyCode || "USD") : "$";
-  const fx = c ? apiNumber(c.fxRateToUsd || "1") || 1 : 1;
   const totalKg = c ? apiNumber(c.totalKg || "0") : 0;
   const ratePerKg = c ? apiNumber(c.ratePerKg || "0") : 0;
   const goodsTotal = totalKg * ratePerKg;
   const freight = c ? apiNumber(c.freight || "0") : 0;
   const commission = c ? apiNumber(c.commissionAmount || "0") : 0;
-  const grandTotal = c
-    ? apiNumber(c.finalPayableAmount || String(goodsTotal + freight + commission)) || goodsTotal + freight + commission
-    : 0;
-  const grandTotalUsd = c ? apiNumber(c.finalPayableAmountUsd || "0") || grandTotal * fx : 0;
   const balanceValue = supplierBalance?.balance ?? supplierBalance?.outstandingUsd;
   const balanceUsd = balanceValue == null ? null : apiNumber(balanceValue);
 
@@ -185,20 +181,7 @@ export function ContainerImportView({
                     Grand Total
                   </td>
                   <td className="px-3 py-2 text-end font-mono">
-                    <div>
-                      {csym}
-                      {formatNumber(grandTotal)}
-                    </div>
-                    {c.currencyCode !== "USD" && grandTotalUsd > 0 && (
-                      <div className="text-xs text-muted-foreground font-normal">{formatUsd(grandTotalUsd, 0, 2)}</div>
-                    )}
-                    {projection.currencyCode !== "USD" &&
-                      projection.currencyCode !== (c.currencyCode || "USD") &&
-                      grandTotalUsd > 0 && (
-                        <div className="text-xs text-muted-foreground font-normal">
-                          View equivalent: {formatProjectedUsd(projection, grandTotalUsd, 0, 2)}
-                        </div>
-                      )}
+                    <ContainerImportTotal totals={resolveContainerImportTotals(c)} projection={projection} />
                   </td>
                 </tr>
               </tfoot>
