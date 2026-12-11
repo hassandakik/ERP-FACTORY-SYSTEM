@@ -208,7 +208,8 @@ export function registerFinancialSalesRoutes(app: Express) {
           const voucher = voucherById.get(entry.voucherId);
           if (!voucher) continue;
           // A negative sale reverses the payment side.
-          const paymentAmount = toMoney(voucher.totalAmount).lt(0) ? entry.creditAmount : entry.debitAmount;
+          const signedTotal=voucher.sourceModule==="ERP_POS_CORRECTION"?sumMoney((itemsByVoucher.get(voucher.id)??[]).map(item=>item.totalSales)):toMoney(voucher.totalAmount);
+          const paymentAmount = signedTotal.lt(0) ? entry.creditAmount : entry.debitAmount;
           if (!toMoney(paymentAmount).gt(0)) continue;
 
           const id = voucher.id;
@@ -233,7 +234,7 @@ export function registerFinancialSalesRoutes(app: Express) {
         const transactions = salesVouchers.map((voucher) => {
           const items = itemsByVoucher.get(voucher.id) || [];
           const totalQty = sumMoney(items.map((item) => item.quantity)).toNumber();
-          const totalAmt = toMoney(voucher.totalAmount).toNumber();
+          const totalAmt = (voucher.sourceModule==="ERP_POS_CORRECTION"?sumMoney(items.map(item=>item.totalSales)):toMoney(voucher.totalAmount)).toNumber();
           const cashAccountName = cashAccountByVoucher.get(voucher.id) ?? null;
           const creditAccountName = creditAccountByVoucher.get(voucher.id)?.name ?? null;
 

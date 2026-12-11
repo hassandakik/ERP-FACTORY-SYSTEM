@@ -103,6 +103,7 @@ export function buildExactVoucherReversal(input: {
       "Locked original voucher belongs to a different company"
     );
   }
+  if (originalVoucher.sourceModule === "ERP_MANAGEMENT_REVERSAL") throw new PostingValidationError("MANAGEMENT_REVERSAL_IMMUTABLE","Edit the linked replacement voucher instead.");
   if (isClosedPosCorrectionVoucher(originalVoucher)) {
     throw new PostingValidationError("CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE);
   }

@@ -158,6 +158,7 @@ export interface VoucherEditContext {
 }
 
 async function requireExternallyEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
+  if (voucher.sourceModule === "ERP_MANAGEMENT_REVERSAL") throw new VoucherCorrectionError(409,"MANAGEMENT_REVERSAL_IMMUTABLE","Edit the linked replacement voucher instead.");
   if (isClosedPosCorrectionVoucher(voucher)) throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE, { voucherId });
   if (isRetailSackVoucher(voucher) || (await isTrackedRetailPosVoucherTx(tx, voucher.companyId, voucher))) {
     throw new VoucherCorrectionError(409, "RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE, {

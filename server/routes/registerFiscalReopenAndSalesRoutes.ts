@@ -262,7 +262,11 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
       const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, { startDate, endDate, locationId });
       const totalQuantity = salesVouchers.length + retailTransactions.reduce((sum, row) => sum + Number(row.totalQuantity), 0);
       const totalAmount = sumMoney([
-        ...salesVouchers.map((voucher) => voucher.totalAmount),
+        ...await Promise.all(salesVouchers.map(async voucher=>{
+          if(voucher.sourceModule!=="ERP_POS_CORRECTION")return voucher.totalAmount;
+          const rows=await db.select({total:salesItems.totalSales}).from(salesItems).where(eq(salesItems.voucherId,voucher.id));
+          return sumMoney(rows.map(r=>r.total)).toFixed(2);
+        })),
         ...retailTransactions.map((row) => String(row.totalAmount)),
       ]).toNumber();
 

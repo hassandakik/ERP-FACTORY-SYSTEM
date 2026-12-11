@@ -1,3 +1,10 @@
+import { correctClosedManagementLedgerTx } from "../../services/accounting/closedManagementLedgerCorrection";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { computePaymentReceiptVoucherTotals } from "../../services/accounting/payment-receipt-voucher-posting/computePaymentReceiptVoucherTotals";
+import { buildPaymentReceiptVoucherEntries } from "../../services/accounting/payment-receipt-voucher-posting/buildPaymentReceiptVoucherEntries";
+import { companyClosedThroughTx } from "../../services/accounting/voucherCorrection";
+import { dateOnly } from "../../services/accounting/voucherCorrectionHelpers";
+import { pcLocalEntryMode } from "../../offline/pcLocal/pcCapture";
 import type { Express } from "express";
 import { getErrorMessage, errorStatus } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -109,7 +116,16 @@ export function registerVoucherPaymentRoutes(app: Express) {
 
         // Use database transaction for atomic operation (the edit itself: applyPaymentReceiptEditTx).
         const lanCapture = phase9PaymentFollowUpCaptureActive();
+        const liveAccess=await getActiveCompanyPermissionContext(req);
         const result = await db.transaction(async (tx) => {
+          const through=await companyClosedThroughTx(tx,liveAccess.companyId);
+          if(!lanCapture&&!pcLocalEntryMode()&&through&&[priorVoucher.voucherDate,priorVoucher.effectiveDate].map(dateOnly).some(d=>d!=null&&d<=through)){
+            const input={...editBody,companyId:liveAccess.companyId,currency:editPlan.currency,exchangeRate:editPlan.rate==null?null:String(editPlan.rate),sourceId:"preview-only",actor:{userId:req.session.userId,username:req.session.username},reason:"Closed-period payment correction"};
+            const plan=computePaymentReceiptVoucherTotals(input,tx);
+            const built=await buildPaymentReceiptVoucherEntries(plan);
+            const correction=await correctClosedManagementLedgerTx(tx,{companyId:liveAccess.companyId,voucherId,role:liveAccess.role,actor:{userId:liveAccess.userId,username:req.session.username||"unknown"},proposed:{voucher:{companyId:liveAccess.companyId,voucherType,voucherDate,effectiveDate:effectiveDate||null,currency:editPlan.currency,optional:optional??false,totalAmount:editPlan.baseTotal.toFixed(6),description:notes||null},entries:built.voucherEntriesToCreate},versionCheck:{expectedVersion:expectedVoucherVersion(req.body),route:"PATCH /api/vouchers/:id/payment-receipt"}});
+            if(correction)return correction;
+          }
           const before = lanCapture
             ? await phase9PaymentSnapshotTx(tx, req.session.currentCompanyId!, voucherId)
             : null;
@@ -146,6 +162,7 @@ export function registerVoucherPaymentRoutes(app: Express) {
           return edited;
         });
 
+        if("closedPeriodCorrection" in result&&result.closedPeriodCorrection)return res.json({...result,message:"Correction posted in the current period; original retained."});
         // WhatsApp rule check — prompt the frontend instead of auto-sending
         let waResultPatch: { prompt: boolean; accountId?: number; voucherDate?: string; month?: string } = {
           prompt: false,

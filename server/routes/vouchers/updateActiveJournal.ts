@@ -1,3 +1,5 @@
+import { correctClosedManagementLedgerTx } from "../../services/accounting/closedManagementLedgerCorrection";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 // Extracted from ./centralJournalLifecycleRoute.ts to keep that module under the source-size cap.
 import { sendPropertiesCutoverRefusal } from "../../services/accounting/voucherCorrectionHelpers";
 import type { NextFunction, Request, Response } from "express";
@@ -125,10 +127,15 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
           )
         : work();
 
+    const liveAccess = await getActiveCompanyPermissionContext(req);
     const result = await inEditScope(() =>
       db.transaction(async (tx) => {
         // A PC in entry mode records the edit for the cloud with the voucher as
         // it saw it before (Phase D1); elsewhere this does nothing.
+        if (!counterpart && !pcLocalEntryMode()) {
+          const correction=await correctClosedManagementLedgerTx(tx,{companyId,voucherId,role:liveAccess.role,actor:{userId:String(userId),username:req.session.username||"unknown"},proposed:built.request,versionCheck:{expectedVersion:expectedVoucherVersion(req.body),route:"PATCH /api/vouchers/:id/journal"}});
+          if(correction)return correction;
+        }
         const beforeSha256 = await pcJournalEditSnapshotTx(tx, companyId, voucherId, counterpart);
         const edited = await updateActiveJournalTx(tx, {
           companyId,
@@ -149,6 +156,10 @@ export async function updateActiveJournal(req: Request, res: Response, next: Nex
       })
     );
 
+    if ("closedPeriodCorrection" in result && result.closedPeriodCorrection) {
+      res.json({...result,message:"Correction posted in the current period; original retained."});
+      return;
+    }
     let whatsapp: {
       prompt: boolean;
       accountId?: number;
