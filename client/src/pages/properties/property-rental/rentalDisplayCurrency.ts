@@ -12,6 +12,7 @@ export type RentalDisplayState = {
 };
 
 function localRentalCurrency(state: RentalDisplayState): "ZMW" | "CFA" | null {
+  if (state.baseCurrency === "CFA" && state.displayCurrency === "USD") return "CFA";
   if (state.baseCurrency !== "USD") return null;
   return state.displayCurrency === "ZMW" || state.displayCurrency === "CFA" ? state.displayCurrency : null;
 }

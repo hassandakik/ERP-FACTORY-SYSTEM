@@ -8,6 +8,7 @@ import { MONTH_NAMES, billingDayLabel } from "../utils";
 import { useRentalDisplayMoney } from "../rentalDisplayCurrency";
 import { useLedgerViewState } from "./useLedgerViewState";
 import { LedgerViewSection } from "./LedgerViewSection";
+import { RentalPaymentAmountCell } from "./RentalPaymentAmountCell";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export // ──────────────────────────────────────────────────────────
@@ -142,7 +143,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-end tabular-nums">{fmtMoneyCurrency(p.amount, p.currency)}</td>
+                  <RentalPaymentAmountCell payment={p} />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>
@@ -191,9 +192,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-end tabular-nums font-medium">
-                    {fmtMoneyCurrency(p.amount, p.currency)}
-                  </td>
+                  <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>
@@ -239,9 +238,7 @@ function LedgerView(props: {
                   <td className="px-2 py-1">
                     {MONTH_NAMES[p.forMonth]} {p.forYear}
                   </td>
-                  <td className="px-2 py-1 text-end tabular-nums font-medium">
-                    {fmtMoneyCurrency(p.amount, p.currency)}
-                  </td>
+                  <RentalPaymentAmountCell payment={p} emphasized />
                   <td className="px-2 py-1 text-muted-foreground" data-mobile-cell={p.notes ? undefined : "hidden"}>
                     {p.notes || ""}
                   </td>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createUsdReportProjection } from "@/lib/usdReportProjection";
 import { sumDaybookViewAmounts } from "./daybookViewMoney";
 import { formatVoucherSide, voucherSideMoney } from "./voucherViewMoney";
+import { getVoucherViewingAmounts } from "./voucherViewingAmounts";
 
 const kwacha = createUsdReportProjection({
   baseCurrency: "USD",
@@ -54,6 +55,29 @@ describe("Factory voucher viewing currency", () => {
     );
     expect(formatVoucherSide(side, cfa)).toBe("CFA 40,000");
     expect(formatVoucherSide(side, usd)).toBe("$66.12 (CFA 40,000)");
+  });
+
+  it("reconciles the displayed voucher footer to posted local lines after toggling", () => {
+    const rows = [
+      {
+        id: 1,
+        debitAmount: "96.15",
+        transactionCurrency: "ZMW",
+        transactionDebitAmount: "2000",
+        baseDebitAmount: "96.15",
+      },
+      {
+        id: 2,
+        creditAmount: "96.15",
+        transactionCurrency: "ZMW",
+        transactionCreditAmount: "2000",
+        baseCreditAmount: "96.15",
+      },
+    ];
+    expect(getVoucherViewingAmounts(rows, "ZMW", "Payment", kwacha).totalAmount).toBe(2000);
+    expect(getVoucherViewingAmounts(rows, "ZMW", "Receipt", usd).totalAmount).toBe(96.15);
+    expect(getVoucherViewingAmounts(rows, "ZMW", "Journal", kwacha).totalDebit).toBe(2000);
+    expect(getVoucherViewingAmounts(rows, "ZMW", "Journal", kwacha).totalCredit).toBe(2000);
   });
 
   it("does not expose redacted entries or fabricate missing historical base amounts", () => {

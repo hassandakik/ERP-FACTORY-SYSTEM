@@ -3,8 +3,8 @@ import { EmptyState } from "@/components/ui/page-state";
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
-import { formatDaybookViewAmount, sumDaybookViewAmounts } from "./daybookViewMoney";
-import { voucherSideMoney, formatVoucherSide } from "./voucherViewMoney";
+import { formatDaybookViewAmount } from "./daybookViewMoney";
+import { getVoucherViewingAmounts } from "./voucherViewingAmounts";
 import { DaybookEntryAmount } from "./DaybookEntryAmount";
 import type { DaybookEntry } from "./types";
 import { apiNumber } from "./entry-views/types";
@@ -44,19 +44,12 @@ export function ViewEntryVoucherView({
       ? viewEntries.find((e) => apiNumber(e.debitAmount) > 0)
       : null;
 
-  const debit = viewEntries.map((row) => voucherSideMoney(row, "debit", entry.currencyCode));
-  const credit = viewEntries.map((row) => voucherSideMoney(row, "credit", entry.currencyCode));
-  const totalDebit = sumDaybookViewAmounts(debit, projection);
-  const totalCredit = sumDaybookViewAmounts(credit, projection);
-  const totalAmount = isPayment
-    ? totalDebit
-    : isReceipt
-      ? totalCredit
-      : totalDebit === null || totalCredit === null
-        ? null
-        : Math.max(totalDebit, totalCredit);
-  const formatSide = (row: (typeof viewEntries)[number], side: "debit" | "credit") =>
-    formatVoucherSide(voucherSideMoney(row, side, entry.currencyCode), projection);
+  const { totalDebit, totalCredit, totalAmount, formatSide } = getVoucherViewingAmounts(
+    viewEntries,
+    entry.currencyCode,
+    voucherType,
+    projection
+  );
 
   // Display entries: Payment = debit side only, Receipt = credit side only, Journal = all
   const displayEntries = isPayment

@@ -12,8 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { daybookComparisonOrderId } from "./daybookComparisonOrder";
-import { daybookViewAmount, formatDaybookOriginal, formatDaybookViewAmount } from "./daybookViewMoney";
-import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
+import { DaybookRowMoney } from "./DaybookRowMoney";
 import { cn } from "@/lib/utils";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { formatDaybookDescription, VOUCHER_TX_TYPES } from "./daybookUtils";
@@ -108,16 +107,7 @@ export function FactoryDaybookEntryRow({ entry, model }: { entry: DaybookEntry; 
       <TableCell className="text-end">
         <div className="flex items-center justify-end gap-1">
           {showAmounts && (
-            <span className="whitespace-nowrap font-mono text-sm tabular-nums">
-              {formatDaybookOriginal(entry.amountCurrency, entry.currencyCode)}
-              {model.exportProjection &&
-                normalizeAccountingCurrencyAlias(entry.currencyCode) !== model.exportProjection.currencyCode && (
-                  <span className="block text-xs text-muted-foreground">
-                    View:{" "}
-                    {formatDaybookViewAmount(daybookViewAmount(entry, model.exportProjection), model.exportProjection)}
-                  </span>
-                )}
-            </span>
+            <DaybookRowMoney entry={entry} projection={model.exportProjection} />
           )}
           {comparisonOrderId !== null && <FactoryDocumentCompareButton kind="invoice" id={comparisonOrderId} />}
           {viewButton}

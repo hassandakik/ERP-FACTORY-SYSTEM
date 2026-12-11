@@ -23,6 +23,15 @@ describe("rental viewing currency", () => {
     expect(rentalDisplayFactor("ZMW", view("CFA", "USD", 600))).toBeNull();
   });
 
+  it("supports the Mali CFA-base, USD-display company pair", () => {
+    const mali: RentalDisplayState = { ...view("USD", "CFA", 600), baseCurrency: "CFA" };
+    expect(formatRentalViewingAmount(100, "USD", mali)).toBe("CFA 60,000");
+    expect(formatRentalViewingAmount("40000", "CFA", mali)).toBe("CFA 40,000");
+    expect(formatRentalViewingAmount("60000", "CFA", { ...mali, selectedCurrency: "USD" })).toBe("$100");
+    expect(formatRentalViewingAmount(100, "USD", { ...mali, exchangeRate: null })).toBe("$100");
+    expect(rentalDisplayFactor("ZMW", mali)).toBeNull();
+  });
+
   it("does not invent an exchange rate or missing original denomination", () => {
     expect(formatRentalViewingAmount(100, "USD", view("CFA", "CFA", null))).toBe("$100");
     expect(formatRentalViewingAmount(100, null, view("CFA", "CFA", 600))).toBe("Unverified currency");

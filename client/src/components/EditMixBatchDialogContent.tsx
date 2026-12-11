@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
 import { ViewUsd } from "@/components/ViewUsd";
+import { EditMixBatchSourceRateCell } from "./EditMixBatchSourceRateCell";
 
 export function EditMixBatchDialogContent({
   handleRemoveSource,
@@ -29,7 +30,7 @@ export function EditMixBatchDialogContent({
             <TableHead>Type</TableHead>
             <TableHead>Source</TableHead>
             <TableHead className="text-end">Weight (kg)</TableHead>
-            <TableHead className="text-end">Current $/kg</TableHead>
+            <TableHead className="text-end">Current cost / kg</TableHead>
             <TableHead className="text-end">Estimated cost</TableHead>
             <TableHead className="w-12"></TableHead>
           </TableRow>
@@ -54,39 +55,11 @@ export function EditMixBatchDialogContent({
                   data-testid={`input-weight-${sel.type}-${sel.sourceId}`}
                 />
               </TableCell>
-              <TableCell className="text-end">
-                {sel.type === "supplier" ? (
-                  <div className="text-end">
-                    <span
-                      className="font-mono text-xs text-muted-foreground"
-                      data-testid={`text-cost-per-kg-${sel.type}-${sel.sourceId}`}
-                      title={
-                        historicalSourcesLocked
-                          ? "Recorded weighted-average supplier rate at the time of the mix"
-                          : "Current supplier rate, used only for an edit estimate"
-                      }
-                    >
-                      <ViewUsd value={sel.costPerKg} precision={4} />
-                    </span>
-                    {!historicalSourcesLocked && originalSupplierRates.has(sel.sourceId) && (
-                      <div
-                        className="text-[11px] text-muted-foreground"
-                        title="Saved weighted-average supplier cost in this batch"
-                      >
-                        Recorded: <ViewUsd value={originalSupplierRates.get(sel.sourceId)!} precision={4} />
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <span
-                    className="font-mono text-xs text-muted-foreground"
-                    title="Recorded cost of the upstream batch. Only its source/weight can be changed."
-                    data-testid={`text-cost-per-kg-${sel.type}-${sel.sourceId}`}
-                  >
-                    <ViewUsd value={sel.costPerKg} precision={4} />
-                  </span>
-                )}
-              </TableCell>
+              <EditMixBatchSourceRateCell
+                sel={sel}
+                historicalSourcesLocked={historicalSourcesLocked}
+                originalSupplierRates={originalSupplierRates}
+              />
               <TableCell className="text-end font-mono text-sm">
                 <ViewUsd value={sel.totalCost} precision={[0, 4]} />
               </TableCell>
