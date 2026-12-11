@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { DaybookOverview } from "./DaybookOverview";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Plus, LayoutList, Layers } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { DaybookUser } from "./types";
 import { saveDaybookState } from "./state";
 import { DaybookFilters } from "./DaybookFilters";

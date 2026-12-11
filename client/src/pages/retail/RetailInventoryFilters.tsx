@@ -16,6 +16,7 @@ import {
 } from "./retailInventoryFilterOptions";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type State = ReturnType<typeof useRetailInventoryState>;
 type CatalogView = "grid" | "table";
@@ -53,29 +54,14 @@ function FilterSelect({
 function CatalogViewToggle({ view, onView }: { view: CatalogView; onView: (view: CatalogView) => void }) {
   const { t } = useModuleTranslation(retailCatalog);
   return (
-    <div
-      className="ms-auto inline-flex rounded-lg border p-1"
-      aria-label={t("retail.retailInventoryFilters.catalogView")}
-    >
-      <Button
-        size="sm"
-        variant={view === "grid" ? "secondary" : "ghost"}
-        aria-pressed={view === "grid"}
-        onClick={() => onView("grid")}
-        className="h-9 gap-1"
-      >
+    <ToggleGroup className="ms-auto" aria-label={t("retail.retailInventoryFilters.catalogView")}>
+      <ToggleGroupItem pressed={view === "grid"} onClick={() => onView("grid")}>
         <Grid2X2 className="h-4 w-4" /> {t("retail.retailInventoryFilters.grid")}
-      </Button>
-      <Button
-        size="sm"
-        variant={view === "table" ? "secondary" : "ghost"}
-        aria-pressed={view === "table"}
-        onClick={() => onView("table")}
-        className="h-9 gap-1"
-      >
+      </ToggleGroupItem>
+      <ToggleGroupItem pressed={view === "table"} onClick={() => onView("table")}>
         <List className="h-4 w-4" /> {t("retail.retailInventoryFilters.table")}
-      </Button>
-    </div>
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }
 

@@ -31,14 +31,8 @@ function Card({
       "border-blue-500/30 dark:bg-[hsl(var(--factory-hue)_63%_17%)] ",
       "bg-blue-500/15 text-blue-700 dark:text-blue-300",
     ],
-    green: [
-      "border-success-soft-border dark:from-[#10352d] dark:to-[#132b2d]",
-      "bg-success-soft text-success-soft-foreground",
-    ],
-    amber: [
-      "border-warning-soft-border dark:from-[#382b19] dark:to-[#262622]",
-      "bg-warning-soft text-warning-soft-foreground",
-    ],
+    green: ["border-success-soft-border", "bg-success-soft text-success-soft-foreground"],
+    amber: ["border-warning-soft-border", "bg-warning-soft text-warning-soft-foreground"],
     violet: [
       "border-violet-500/30 dark:bg-[hsl(var(--factory-hue)_42%_18%)] ",
       "bg-violet-500/15 text-violet-700 dark:text-violet-300",

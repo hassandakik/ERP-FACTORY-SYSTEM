@@ -52,7 +52,7 @@ export function StockGroupsViewSection({
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{selectedLocationLocal.name}</h2>
+            <SectionHeading className="truncate">{selectedLocationLocal.name}</SectionHeading>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-success-soft-border bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-soft-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Stock Groups
             </span>

@@ -229,9 +229,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
           className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-2.5 pb-2.5 pt-2.5 [scrollbar-color:#a8b8de_transparent] [scrollbar-width:thin] dark:[scrollbar-color:#576489_transparent] sm:px-3"
         >
           {filteredCompanies.length === 0 && (
-            <div className="px-3 py-8 text-center text-sm text-muted-foreground">
-              No matching workspaces
-            </div>
+            <div className="px-3 py-8 text-center text-sm text-muted-foreground">No matching workspaces</div>
           )}
           {filteredCompanies.map((company, index) => {
             const { color, label } = getTypeMeta(company.companyType);
@@ -253,7 +251,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
                 aria-current={isActive ? "true" : undefined}
                 className={`relative min-h-[48px] cursor-pointer gap-2.5 rounded-[13px] border px-2.5 py-1.5 outline-none transition-[background-color,border-color,box-shadow] duration-150 focus:bg-blue-100/85 focus:text-foreground dark:focus:bg-white/15 dark:focus:text-white ${
                   isActive
-                    ? "border-blue-500/75 bg-gradient-to-r from-blue-100/90 via-indigo-100/85 to-violet-100/85 text-foreground shadow-[0_0_0_1px_rgba(59,130,246,.18),0_3px_12px_rgba(99,102,241,.09)] dark:border-blue-400/75 dark:bg-[linear-gradient(100deg,rgba(37,82,165,.40),rgba(54,91,151,.38))] dark:text-white dark:shadow-[0_0_0_1px_rgba(96,165,250,.16),0_3px_12px_rgba(76,68,177,.12)]"
+                    ? "border-blue-500/75 text-foreground shadow-[0_0_0_1px_rgba(59,130,246,.18),0_3px_12px_rgba(99,102,241,.09)] dark:border-blue-400/75 dark:bg-[linear-gradient(100deg,rgba(37,82,165,.40),rgba(54,91,151,.38))] dark:text-white dark:shadow-[0_0_0_1px_rgba(96,165,250,.16),0_3px_12px_rgba(76,68,177,.12)]"
                     : "border-slate-200/75 bg-white/45 text-foreground hover:border-blue-300/80 hover:bg-blue-50/85 dark:border-white/10 dark:bg-white/[.045] dark:hover:border-blue-400/35 dark:hover:bg-white/[.09]"
                 }`}
               >

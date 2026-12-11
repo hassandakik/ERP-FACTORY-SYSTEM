@@ -225,7 +225,7 @@ export function FactoryInsuranceSection({
           </div>
         </CardContent>
       </Card>
-      <Card className="relative overflow-hidden rounded-2xl border-success-soft-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100/70 shadow-sm dark:from-[#0e443f] dark:via-[#0c3335] dark:to-[hsl(var(--factory-hue)_62%_11%)]">
+      <Card className="relative overflow-hidden rounded-2xl border-success-soft-border bg-emerald-50 shadow-sm dark:bg-card  ">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
             <UserCheck className="h-10 w-10 shrink-0 rounded-xl bg-success-soft p-2 text-success-soft-foreground" />
@@ -254,7 +254,7 @@ export function FactoryInsuranceSection({
         </CardContent>
       </Card>
       <Card
-        className={`relative overflow-hidden rounded-2xl border-warning-soft-border bg-gradient-to-br from-amber-50 via-white to-amber-100/70 shadow-sm dark:from-[#573b1d] dark:via-[#3a2b24] dark:to-[hsl(var(--factory-hue)_20%_17%)] ${insuranceExpenseAccount ? "cursor-pointer transition-all hover:ring-2 hover:ring-amber-500/30" : ""}`}
+        className={`relative overflow-hidden rounded-2xl border-warning-soft-border bg-amber-50 shadow-sm dark:bg-card ${insuranceExpenseAccount ? "cursor-pointer transition-all hover:ring-2 hover:ring-amber-500/30" : ""}`}
         onClick={() =>
           insuranceExpenseAccount &&
           window.open(`/factory/accounts?accountId=${insuranceExpenseAccount.id}&accountType=ledger`, "_blank")

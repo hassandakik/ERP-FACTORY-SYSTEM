@@ -55,8 +55,8 @@ function CompanyPriceTable({
       wrapperClassName="rounded-none border-x-0 border-b-0 border-t-0 shadow-inner shadow-slate-200/20 dark:shadow-blue-400/5"
       className="[&_tbody_tr:hover]:bg-blue-50/70 dark:[&_tbody_tr:hover]:bg-blue-500/10 [&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10 [&_th]:border-slate-200/80 dark:[&_th]:border-blue-200/10"
     >
-      <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-[#1b2c4d]">
-        <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
+      <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
+        <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
           <TableHead className="w-8">
             <Checkbox
               checked={activeProducts.length > 0 && activeProducts.every((p) => selectedIds.has(p.id))}
@@ -81,9 +81,7 @@ function CompanyPriceTable({
             <span className="flex items-center gap-1">{headers.render("source", "desktop")}</span>
           </TableHead>
           <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-            <span className="flex items-center justify-end gap-1">
-              {headers.render("weight", "desktop")}
-            </span>
+            <span className="flex items-center justify-end gap-1">{headers.render("weight", "desktop")}</span>
           </TableHead>
           {!hideAvgRate && (
             <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
@@ -94,9 +92,7 @@ function CompanyPriceTable({
           )}
           {!hideSellingPriceBP && (
             <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              <span className="flex items-center justify-end gap-1">
-                {headers.render("sellingPrice", "desktop")}
-              </span>
+              <span className="flex items-center justify-end gap-1">{headers.render("sellingPrice", "desktop")}</span>
             </TableHead>
           )}
           <TableHead className="w-[60px]"></TableHead>
@@ -116,9 +112,7 @@ function CompanyPriceTable({
                 data-testid={`checkbox-product-${product.id}`}
               />
             </TableCell>
-            <TableCell className="font-mono font-semibold text-foreground">
-              {product.articleCode || "-"}
-            </TableCell>
+            <TableCell className="font-mono font-semibold text-foreground">{product.articleCode || "-"}</TableCell>
             <TableCell className="font-medium">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span>{mhd.nameFor(product.articleCode, product.name)}</span>

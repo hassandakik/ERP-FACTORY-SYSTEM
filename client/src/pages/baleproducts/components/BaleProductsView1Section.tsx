@@ -126,7 +126,7 @@ export function BaleProductsView1Section({
           }}
           placeholder="Search by name or code..."
           wrapperClassName="w-56"
-          className="h-9 rounded-xl border-border bg-white/90 text-sm shadow-sm focus-visible:ring-blue-500 dark:border-blue-300/20 dark:bg-[#0d192c]"
+          className="h-9 rounded-xl border-border bg-white/90 text-sm shadow-sm focus-visible:ring-blue-500 dark:border-blue-300/20 dark:bg-card"
           data-testid="input-search-products"
           clearTestId="button-clear-search"
         />
@@ -139,7 +139,7 @@ export function BaleProductsView1Section({
             }}
           >
             <SelectTrigger
-              className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+              className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
               data-testid="select-filter-category"
             >
               <SelectValue placeholder="All categories" />
@@ -162,7 +162,7 @@ export function BaleProductsView1Section({
           }}
         >
           <SelectTrigger
-            className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+            className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
             data-testid="select-filter-source"
           >
             <SelectValue placeholder="All sources" />
@@ -186,7 +186,7 @@ export function BaleProductsView1Section({
             }}
           >
             <SelectTrigger
-              className="h-9 w-32 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+              className="h-9 w-32 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
               data-testid="select-filter-weight"
             >
               <SelectValue placeholder="All weights" />

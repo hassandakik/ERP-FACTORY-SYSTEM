@@ -176,7 +176,7 @@ function AgentStatementBody({
           </p>
           <p className="text-xs text-muted-foreground">{openingSide}</p>
         </div>
-        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-destructive-soft-border bg-gradient-to-br from-rose-50 to-red-50 p-4 shadow-sm dark:from-[#542238] dark:to-[#361725]">
+        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-destructive-soft-border bg-rose-50 p-4 shadow-sm dark:bg-card ">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold uppercase tracking-wider text-destructive-soft-foreground">Debit</p>
             <span className="rounded-xl bg-destructive-soft p-2 text-destructive-soft-foreground">
@@ -188,7 +188,7 @@ function AgentStatementBody({
           </p>
           <p className="text-xs text-muted-foreground">this period</p>
         </div>
-        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-success-soft-border bg-gradient-to-br from-emerald-50 to-green-50 p-4 shadow-sm dark:from-[#0b5038] dark:to-[#073324]">
+        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-success-soft-border bg-emerald-50 p-4 shadow-sm dark:bg-card ">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold uppercase tracking-wider text-success-soft-foreground">Credit</p>
             <span className="rounded-xl bg-success-soft p-2 text-success-soft-foreground">

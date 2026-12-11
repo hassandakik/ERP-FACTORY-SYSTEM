@@ -72,8 +72,8 @@ export function AdvanceRow({ adv, isLoan, isExpanded, onToggleExpand, onRepay, f
             variant="outline"
             className={
               isLoan
-                ? "border-blue-400 text-blue-700 dark:text-blue-400"
-                : "border-slate-400 text-foreground"
+                ? "border-transparent bg-info-soft text-info-soft-foreground"
+                : "border-transparent bg-muted text-muted-foreground text-foreground"
             }
             data-testid={`badge-advance-type-${adv.id}`}
           >

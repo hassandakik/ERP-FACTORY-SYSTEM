@@ -269,7 +269,7 @@ function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
                 ? "text-muted-foreground border-muted-foreground/40"
                 : container.statusOffloaded
                   ? "text-success-soft-foreground border-success-soft-border"
-                  : "text-blue-600 border-blue-600/40"
+                  : "border-transparent bg-info-soft text-info-soft-foreground"
             }
           >
             {container.statusLabel}

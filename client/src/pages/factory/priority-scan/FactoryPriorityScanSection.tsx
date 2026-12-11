@@ -36,7 +36,7 @@ export function FactoryPriorityScanSection({
 >) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(290px,0.9fr)]">
-      <section className="relative overflow-hidden rounded-2xl border border-blue-200/80 bg-gradient-to-br from-white via-blue-50/70 to-sky-100/60 p-4 shadow-md shadow-blue-950/5 dark:border-blue-400/35 dark:bg-gradient-to-br dark:from-[hsl(var(--factory-hue)_65%_19%)] dark:via-[hsl(var(--factory-hue)_70%_16%)] dark:to-[hsl(var(--factory-hue)_69%_13%)] dark:shadow-blue-950/25 sm:p-5">
+      <section className="relative overflow-hidden rounded-2xl border border-blue-200/80 bg-white p-4 shadow-md shadow-blue-950/5 dark:border-blue-400/35 dark:bg-[hsl(var(--factory-hue)_65%_19%)] dark:shadow-blue-950/25 sm:p-5">
         <div className="pointer-events-none absolute -end-20 -top-24 h-56 w-56 rounded-full bg-blue-400/10 blur-3xl dark:bg-blue-400/15" />
         <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -44,7 +44,7 @@ export function FactoryPriorityScanSection({
               <ScanLine className="h-6 w-6" />
             </span>
             <div>
-              <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{tr("priorityScan")}</h2>
+              <SectionHeading>{tr("priorityScan")}</SectionHeading>
               <p className="mt-1 text-sm text-muted-foreground dark:text-blue-100/75">{tr("scanDescription")}</p>
             </div>
           </div>
@@ -133,7 +133,7 @@ export function FactoryPriorityScanSection({
           "relative flex min-h-[230px] flex-col overflow-hidden rounded-2xl border shadow-md transition-colors duration-150",
           currentPriorityBale
             ? "border-slate-400/40 shadow-slate-950/15 dark:border-white/20 dark:shadow-black/25"
-            : "border-border bg-white dark:bg-gradient-to-br dark:from-[hsl(var(--factory-hue)_54%_18%)] dark:to-[hsl(var(--factory-hue)_64%_12%)]",
+            : "border-border bg-white dark:bg-[hsl(var(--factory-hue)_54%_18%)] ",
         ].join(" ")}
         style={
           currentPriorityBale

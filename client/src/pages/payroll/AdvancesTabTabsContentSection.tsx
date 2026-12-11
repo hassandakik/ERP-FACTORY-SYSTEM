@@ -76,9 +76,7 @@ export function AdvancesTabTabsContentSection({
                     </TableCell>
                     <TableCell>
                       {d.applied ? (
-                        <Badge variant="default" className="bg-green-600">
-                          Paid
-                        </Badge>
+                        <Badge variant="success">Paid</Badge>
                       ) : (
                         <Badge variant="outline" className="border-warning text-warning-soft-foreground">
                           Pending

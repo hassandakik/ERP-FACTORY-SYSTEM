@@ -21,8 +21,7 @@ export function roleAccent(role: string): string {
     return "border-violet-300 bg-violet-100 text-violet-800 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-200";
   if (/forklift|electric|maintenance/.test(value))
     return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
-  if (/bank|account/.test(value))
-    return "border-success-soft-border bg-success-soft text-success-soft-foreground";
+  if (/bank|account/.test(value)) return "border-success-soft-border bg-success-soft text-success-soft-foreground";
   if (/fire|extinguish/.test(value))
     return "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground";
   if (/attorney|legal/.test(value))
@@ -116,14 +115,14 @@ export function useFactoryContactsState() {
       label: "With Phone Number",
       value: contacts.filter((c) => c.numbers.some((n) => n.number.trim())).length,
       icon: PhoneCall,
-      tone: "border-success-soft-border bg-gradient-to-br from-emerald-50 via-white to-teal-50 dark:from-emerald-900/50 dark:via-emerald-950/65 dark:to-slate-950",
+      tone: "border-success-soft-border bg-emerald-50 dark:bg-emerald-900/50  ",
       iconTone: "bg-success-soft text-success-soft-foreground",
     },
     {
       label: "With Notes",
       value: contacts.filter((c) => Boolean(c.notes?.trim())).length,
       icon: NotebookText,
-      tone: "border-warning-soft-border bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:from-amber-900/50 dark:via-amber-950/65 dark:to-slate-950",
+      tone: "border-warning-soft-border bg-amber-50 dark:bg-amber-900/50  ",
       iconTone: "bg-warning-soft text-warning-soft-foreground",
     },
     {

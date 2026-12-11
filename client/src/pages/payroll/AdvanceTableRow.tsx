@@ -51,9 +51,7 @@ export function AdvanceTableRow({
       </TableCell>
       <TableCell>
         {advance.fullyPaid ? (
-          <Badge variant="default" className="bg-green-500">
-            Fully Paid
-          </Badge>
+          <Badge variant="success">Fully Paid</Badge>
         ) : (
           <Badge variant="outline" className="border-warning text-warning-soft-foreground">
             Outstanding

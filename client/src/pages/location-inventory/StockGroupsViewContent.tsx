@@ -124,7 +124,7 @@ export function StockGroupsViewContent({
         <div className="overflow-x-auto rounded-2xl border border-violet-200/80 bg-card shadow-[0_14px_36px_-24px_rgba(79,70,229,0.55)] dark:border-violet-500/25 dark:bg-card">
           <MobileCardsTable className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-[#172447]">
+              <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-card">
                 <th className="text-start px-4 py-3 font-medium">{renderGroupHeader?.("name", "desktop") ?? "Name"}</th>
                 <th className="text-center px-4 py-3 font-medium">
                   {renderGroupHeader?.("items", "desktop") ?? "Items"}

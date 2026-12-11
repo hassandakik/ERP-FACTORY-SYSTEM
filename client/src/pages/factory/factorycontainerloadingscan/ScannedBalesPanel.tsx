@@ -133,7 +133,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
               ? "bg-success-soft"
               : scanFlash === "error"
                 ? "bg-destructive-soft"
-                : "bg-gradient-to-r from-blue-50/90 via-white to-white dark:from-[hsl(var(--factory-hue)_58%_18%)] dark:via-[hsl(var(--factory-hue)_57%_15%)] dark:to-[hsl(var(--factory-hue)_50%_13%)]"
+                : " bg-blue-50/90 dark:bg-[hsl(var(--factory-hue)_58%_18%)] "
           }`}
         >
           <div className="flex min-w-0 items-center gap-3">

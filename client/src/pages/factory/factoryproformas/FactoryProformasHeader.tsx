@@ -78,7 +78,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
               <div className="text-xs text-muted-foreground">Total Lines</div>
             </div>
           </div>
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-success-soft-border bg-gradient-to-br from-emerald-500/[0.12] to-teal-500/[0.04] p-3.5 shadow-sm dark:from-emerald-500/20 dark:to-teal-500/[0.06]">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-success-soft-border bg-emerald-500/[0.12] p-3.5 shadow-sm dark:bg-emerald-500/20 ">
             <span className="rounded-xl bg-success-soft p-2.5 text-success-soft-foreground">
               <Boxes className="h-5 w-5" />
             </span>
@@ -101,7 +101,7 @@ export function FactoryProformasHeader(props: FactoryProformasHeaderProps) {
             </div>
           </div>
           {!hideProformaPrice && (
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-warning-soft-border bg-gradient-to-br from-amber-500/[0.12] to-orange-500/[0.04] p-3.5 shadow-sm dark:from-amber-500/20 dark:to-orange-500/[0.06]">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-warning-soft-border bg-amber-500/[0.12] p-3.5 shadow-sm dark:bg-amber-500/20 ">
               <span className="rounded-xl bg-warning-soft p-2.5 text-warning-soft-foreground">
                 <Wallet className="h-5 w-5" />
               </span>

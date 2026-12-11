@@ -58,7 +58,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
 
   return (
     <div className="flex min-w-0 flex-col gap-4 pb-6">
-      <header className="relative isolate overflow-hidden rounded-2xl border border-blue-200/50 bg-gradient-to-r from-slate-50 via-blue-50/70 to-sky-100/60 p-5 shadow-sm dark:border-blue-400/15 dark:from-[hsl(var(--factory-hue)_58%_11%)] dark:via-[hsl(var(--factory-hue)_59%_14%)] dark:to-[hsl(var(--factory-hue)_71%_15%)] sm:p-6">
+      <header className="relative isolate overflow-hidden rounded-2xl border border-blue-200/50 bg-slate-50 p-5 shadow-sm dark:border-blue-400/15 dark:bg-[hsl(var(--factory-hue)_58%_11%)] sm:p-6">
         <div className="pointer-events-none absolute -end-12 -top-12 h-52 w-72 rounded-full bg-blue-500/15 blur-3xl" />
         <Ship
           className="pointer-events-none absolute -bottom-4 end-10 hidden h-36 w-36 text-blue-500/10 lg:block"
@@ -71,7 +71,7 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
             </div>
             <div>
               <div className="mb-1 flex flex-wrap items-center gap-2">
-                <h2 className="text-2xl font-bold tracking-tight text-foreground dark:text-white">OTW Tracking</h2>
+                <SectionHeading>OTW Tracking</SectionHeading>
                 <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-200">
                   Incoming shipments
                 </span>

@@ -75,15 +75,13 @@ export function FactorySuppliersDirectory({ model }: { model: SuppliersModel }) 
           icon={<Package className="h-5 w-5" />}
           tone="violet"
         />
-        <div className="rounded-2xl border border-warning-soft-border bg-gradient-to-br from-amber-50 to-white p-4 shadow-sm dark:from-[#382c1c] dark:to-[#211d1b]">
+        <div className="rounded-2xl border border-warning-soft-border bg-amber-50 p-4 shadow-sm dark:bg-card ">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
               <Wallet className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Supplier balances (USD equivalent)
-              </p>
+              <p className="text-xs font-semibold text-muted-foreground">Supplier balances (USD equivalent)</p>
               <div className="mt-1 text-sm">
                 <span className="text-muted-foreground">You owe </span>
                 <span

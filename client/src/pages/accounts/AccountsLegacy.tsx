@@ -81,18 +81,16 @@ export default function Accounts() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {showViewAccounts &&
-          !phoneStatementOpen &&
-          hasRolePermission(model.currentUser?.role, "system.admin") && (
-            <Button
-              variant="outline"
-              data-testid="button-account-groups"
-              className="h-10 rounded-xl border-border bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
-              onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
-            >
-              <Layers className="w-4 h-4 me-2" /> Account Groups
-            </Button>
-          )}
+        {showViewAccounts && !phoneStatementOpen && hasRolePermission(model.currentUser?.role, "system.admin") && (
+          <Button
+            variant="outline"
+            data-testid="button-account-groups"
+            className="h-10 rounded-xl border-border bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
+            onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
+          >
+            <Layers className="w-4 h-4 me-2" /> Account Groups
+          </Button>
+        )}
         {showViewAccounts && !phoneStatementOpen && (
           <Button
             data-testid="button-create-account"
@@ -111,7 +109,7 @@ export default function Accounts() {
           aria-label="Accounts overview figures"
           data-testid="accounts-summary"
         >
-          <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-white to-emerald-50/80 p-4 shadow-sm dark:border-emerald-500/20 dark:from-[#12283a] dark:to-[#0b1d30]">
+          <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-white p-4 shadow-sm dark:border-emerald-500/20 dark:bg-card ">
             <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground">
               <Layers className="h-6 w-6" aria-hidden="true" />
             </span>

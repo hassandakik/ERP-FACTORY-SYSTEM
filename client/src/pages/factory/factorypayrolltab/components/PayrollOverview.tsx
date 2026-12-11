@@ -83,7 +83,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               </div>
             </div>
 
-            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4 shadow-sm dark:border-amber-400/20 dark:bg-gradient-to-br dark:from-amber-500/15 dark:to-slate-950/60">
+            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4 shadow-sm dark:border-amber-400/20 dark:bg-amber-500/15 ">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
                 <Clock className="h-5 w-5" />
               </span>
@@ -98,7 +98,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               </div>
             </div>
 
-            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 p-4 shadow-sm dark:border-emerald-400/20 dark:bg-gradient-to-br dark:from-emerald-500/15 dark:to-slate-950/60">
+            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 p-4 shadow-sm dark:border-emerald-400/20 dark:bg-emerald-500/15 ">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
                 <CheckCircle2 className="h-5 w-5" />
               </span>

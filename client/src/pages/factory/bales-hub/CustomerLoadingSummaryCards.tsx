@@ -40,9 +40,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
         <div className="relative mt-1 text-xs text-blue-800/75 dark:text-blue-100/70">Products in catalog</div>
       </div>
 
-      <div
-        className={`${cardBase} border-success-soft-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100/80 dark:from-[#104b39] dark:via-[#103c31] dark:to-[#0d2926]`}
-      >
+      <div className={`${cardBase} border-success-soft-border bg-emerald-50 dark:bg-card  `}>
         <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
           <PackageCheck className="h-28 w-28 text-success-soft-foreground" />
         </div>
@@ -58,9 +56,7 @@ export function CustomerLoadingSummaryCards({ summary, formatNumber }: CustomerL
         <div className="relative mt-1 text-xs text-emerald-800/75 dark:text-emerald-100/70">Previously loaded</div>
       </div>
 
-      <div
-        className={`${cardBase} border-warning-soft-border bg-gradient-to-br from-amber-50 via-white to-orange-100/80 dark:from-[#60401f] dark:via-[#49311f] dark:to-[#30241e]`}
-      >
+      <div className={`${cardBase} border-warning-soft-border bg-amber-50 dark:bg-card  `}>
         <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
           <PackageX className="h-28 w-28 text-warning-soft-foreground" />
         </div>

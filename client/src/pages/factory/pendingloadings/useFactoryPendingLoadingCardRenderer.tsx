@@ -55,8 +55,8 @@ function PendingLoadSummary({ load, formatDate }: { load: PendingLoad; formatDat
         </Badge>
         {load.proformaIdUsed ? (
           <Badge
-            variant="outline"
-            className="max-w-full gap-1 rounded-lg border-border bg-slate-50/80 text-muted-foreground dark:bg-slate-800/50"
+            variant="muted"
+            className="max-w-full gap-1 rounded-lg border-border text-muted-foreground"
             data-testid={"badge-proforma-" + load.id}
           >
             <Link className="h-3 w-3 shrink-0" />

@@ -28,7 +28,7 @@ export function CustomerLoadingColumnsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md overflow-hidden rounded-2xl border-border p-0">
-        <DialogHeader className="border-b bg-gradient-to-r from-indigo-50 to-violet-50 px-5 py-4 dark:border-slate-700 dark:from-[hsl(var(--factory-hue)_51%_21%)] dark:to-[hsl(var(--factory-hue)_33%_22%)]">
+        <DialogHeader className="border-b bg-blue-50 px-5 py-4 dark:border-slate-700 dark:bg-[hsl(var(--factory-hue)_51%_21%)] ">
           <DialogTitle className="text-lg font-bold">Visible Columns</DialogTitle>
           <DialogDescription>
             Choose which columns to show. Your preferences are saved in this browser.

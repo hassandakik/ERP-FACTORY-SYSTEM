@@ -27,7 +27,7 @@ export default function FactoryPriorityScan() {
   } = useFactoryPriorityScanState();
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-gradient-to-b from-slate-50 via-slate-50 to-blue-50/40 p-3 text-foreground dark:from-[hsl(var(--factory-hue)_69%_9%)] dark:via-[hsl(var(--factory-hue)_66%_11%)] dark:to-[hsl(var(--factory-hue)_57%_12%)] sm:p-5">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-slate-50 p-3 text-foreground dark:bg-[hsl(var(--factory-hue)_69%_9%)] sm:p-5">
       {/* These counters are derived from the same queue and daily history as the scanner. */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="flex items-center gap-3 rounded-2xl border border-blue-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-blue-400/25 dark:bg-[hsl(var(--factory-hue)_59%_19%)] ">
@@ -35,20 +35,16 @@ export default function FactoryPriorityScan() {
             <Layers className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-              {tr("priorityQueue")}
-            </p>
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground">{tr("priorityQueue")}</p>
             <p className="text-2xl font-bold tabular-nums text-blue-700 dark:text-blue-300">{activeQueue.length}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-emerald-400/25 dark:bg-gradient-to-r dark:from-[hsl(var(--factory-hue)_52%_13%)] dark:to-[hsl(var(--factory-hue)_56%_14%)]">
+        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-emerald-400/25 dark:bg-[hsl(var(--factory-hue)_52%_13%)] ">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
             <PackageCheck className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-              {tr("thisSession")}
-            </p>
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground">{tr("thisSession")}</p>
             <p
               className="text-2xl font-bold tabular-nums text-success-soft-foreground"
               data-testid="priority-scan-today-count"
@@ -62,9 +58,7 @@ export default function FactoryPriorityScan() {
             <ListOrdered className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-wide text-muted-foreground">
-              {tr("currentPriority")}
-            </p>
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground">{tr("currentPriority")}</p>
             <p className="text-2xl font-bold tabular-nums text-violet-700 dark:text-violet-300">
               {activeQueue.length ? "#" + activeQueue[0].priority : "—"}
             </p>
@@ -86,7 +80,7 @@ export default function FactoryPriorityScan() {
       />
 
       <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-blue-400/20 dark:bg-[hsl(var(--factory-hue)_64%_12%)]/95">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-slate-50/80 px-4 py-3 dark:border-blue-400/20 dark:bg-gradient-to-r dark:from-[hsl(var(--factory-hue)_60%_18%)] dark:to-[hsl(var(--factory-hue)_56%_14%)] sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-slate-50/80 px-4 py-3 dark:border-blue-400/20 dark:bg-[hsl(var(--factory-hue)_60%_18%)] sm:px-5">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-sky-300">
               <Layers className="h-5 w-5" />
@@ -132,9 +126,7 @@ export default function FactoryPriorityScan() {
                   <span
                     className={[
                       "w-fit rounded-lg px-2 py-1 text-sm font-bold tabular-nums",
-                      index === 0
-                        ? "bg-success-soft text-success-soft-foreground"
-                        : "bg-muted text-muted-foreground",
+                      index === 0 ? "bg-success-soft text-success-soft-foreground" : "bg-muted text-muted-foreground",
                     ].join(" ")}
                   >
                     #{item.priority}
@@ -221,9 +213,7 @@ export default function FactoryPriorityScan() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{group.name}</div>
                       {group.articleCode && (
-                        <div className="truncate font-mono text-xs text-muted-foreground">
-                          {group.articleCode}
-                        </div>
+                        <div className="truncate font-mono text-xs text-muted-foreground">{group.articleCode}</div>
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-1">

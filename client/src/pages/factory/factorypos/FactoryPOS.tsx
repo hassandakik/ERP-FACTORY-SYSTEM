@@ -39,8 +39,11 @@ function FactoryPOSScreen() {
   return (
     <div className="space-y-4 pb-6" data-testid="factory-pos-page">
       <FactorySalesDispatchSwitcher />
-      <section className="relative overflow-hidden rounded-2xl border border-warning-soft-border bg-gradient-to-br from-card via-card to-orange-500/10 px-4 pt-4 shadow-sm sm:px-5 sm:pt-5">
-        <div className="pointer-events-none absolute -end-12 -top-32 h-60 w-80 rounded-full bg-warning-soft blur-3xl" aria-hidden="true" />
+      <section className="relative overflow-hidden rounded-2xl border border-warning-soft-border bg-card px-4 pt-4 shadow-sm sm:px-5 sm:pt-5">
+        <div
+          className="pointer-events-none absolute -end-12 -top-32 h-60 w-80 rounded-full bg-warning-soft blur-3xl"
+          aria-hidden="true"
+        />
         <div className="relative">
           <PageHeader
             title={editSaleId ? `Editing ${model.editSaleData?.saleNumber || "Sale"}` : "Factory POS"}
@@ -128,7 +131,10 @@ function FactoryPOSScreen() {
             <Layers3 className="h-6 w-6" />
           </span>
         </div>
-        <div className="col-span-2 flex items-center justify-between rounded-2xl border border-success-soft-border sm:col-span-1 bg-gradient-to-r from-emerald-600/15 to-emerald-500/5 p-4 shadow-sm" data-testid="pos-kpi-total">
+        <div
+          className="col-span-2 flex items-center justify-between rounded-2xl border border-success-soft-border sm:col-span-1 bg-emerald-600/15 p-4 shadow-sm"
+          data-testid="pos-kpi-total"
+        >
           <div className="min-w-0">
             <p className="text-xs font-medium text-muted-foreground">Total</p>
             <p className="mt-1 truncate text-2xl font-bold tabular-nums">
@@ -136,7 +142,9 @@ function FactoryPOSScreen() {
               {formatNum(model.total)}
             </p>
           </div>
-          <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground"><Wallet className="h-6 w-6" /></span>
+          <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground">
+            <Wallet className="h-6 w-6" />
+          </span>
         </div>
       </div>
 

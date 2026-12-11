@@ -86,7 +86,7 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
-              className="border-border bg-white/80 shadow-sm dark:border-blue-300/30 dark:bg-[#172a4e]/80"
+              className="border-border bg-white/80 shadow-sm dark:border-blue-300/30 dark:bg-card/80"
               data-testid="button-actions-menu"
             >
               Actions
@@ -95,7 +95,10 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuLabel className="text-xs text-muted-foreground">Display</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => setShowColors((visible) => !visible)} data-testid="menu-toggle-product-colors">
+            <DropdownMenuItem
+              onClick={() => setShowColors((visible) => !visible)}
+              data-testid="menu-toggle-product-colors"
+            >
               <Palette className="h-4 w-4 me-2" />
               {showColors ? "Hide Label Colors" : "Show Label Colors"}
             </DropdownMenuItem>
@@ -203,15 +206,13 @@ export function BaleProductsContent({ embedded = false }: { embedded?: boolean }
             label: "Active Products",
             value: (products ?? []).filter((product) => product.active !== false).length,
             icon: Layers3,
-            style:
-              "border-success-soft-border bg-emerald-50/80 text-success-soft-foreground dark:bg-emerald-500/15",
+            style: "border-success-soft-border bg-emerald-50/80 text-success-soft-foreground dark:bg-emerald-500/15",
           },
           {
             label: "Hidden Products",
             value: (products ?? []).filter((product) => product.active === false).length,
             icon: Archive,
-            style:
-              "border-warning-soft-border bg-amber-50/80 text-warning-soft-foreground dark:bg-amber-500/15",
+            style: "border-warning-soft-border bg-amber-50/80 text-warning-soft-foreground dark:bg-amber-500/15",
           },
         ].map(({ label, value, icon: Icon, style }) => (
           <div key={label} className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-3 shadow-sm ${style}`}>

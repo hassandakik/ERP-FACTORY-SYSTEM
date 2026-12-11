@@ -86,16 +86,14 @@ export function useTabDetailState() {
       label: "In Transit",
       value: statusSummary.inTransit,
       icon: Truck,
-      style:
-        "border-success-soft-border bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-500/20 dark:to-teal-950/20",
+      style: "border-success-soft-border bg-emerald-50 dark:bg-emerald-500/20 ",
       iconStyle: "bg-success-soft text-success-soft-foreground",
     },
     {
       label: "At Port / Docs Missing",
       value: statusSummary.portDocsPending,
       icon: Anchor,
-      style:
-        "border-warning-soft-border bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-500/20 dark:to-orange-950/20",
+      style: "border-warning-soft-border bg-amber-50 dark:bg-amber-500/20 ",
       iconStyle: "bg-warning-soft text-warning-soft-foreground",
     },
     {

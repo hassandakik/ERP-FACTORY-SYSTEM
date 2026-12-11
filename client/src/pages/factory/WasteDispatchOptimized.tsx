@@ -51,12 +51,18 @@ export default function WasteDispatchOptimized() {
       <div className="flex-1 space-y-5 overflow-y-auto p-3 sm:p-5 lg:p-6">
         <FactorySalesDispatchSwitcher />
         {/* Presentation only: all dispatch state, permissions, scanning, and accounting remain in the existing model. */}
-        <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-gradient-to-r from-white via-slate-50 to-orange-50/70 shadow-sm dark:from-card dark:via-blue-950/25 dark:to-card">
-          <div className="pointer-events-none absolute -end-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-warning-soft-border bg-gradient-to-br from-orange-400/15 via-sky-400/5 to-transparent text-orange-500/15 dark:text-orange-300/10 md:flex" aria-hidden="true">
+        <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:bg-card  ">
+          <div
+            className="pointer-events-none absolute -end-8 -top-12 hidden h-52 w-80 -rotate-12 items-center justify-center rounded-[3rem] border border-warning-soft-border bg-orange-400/15 text-orange-500/15 dark:text-orange-300/10 md:flex"
+            aria-hidden="true"
+          >
             <Boxes className="h-40 w-40 stroke-[0.7]" />
           </div>
           <div className="relative z-10 flex min-w-0 items-center gap-4 px-4 py-5 sm:px-6 sm:py-6">
-            <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-warning-soft-border bg-warning-soft text-warning-soft-foreground shadow-sm sm:flex" aria-hidden="true">
+            <div
+              className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-warning-soft-border bg-warning-soft text-warning-soft-foreground shadow-sm sm:flex"
+              aria-hidden="true"
+            >
               <Trash2 className="h-6 w-6" />
             </div>
             <div className="min-w-0 flex-1 [&_[data-testid=page-header]]:mb-0 [&_[data-testid=page-header]]:border-0 [&_[data-testid=page-header]]:pb-0 [&_[data-testid=text-page-title]]:text-xl sm:[&_[data-testid=text-page-title]]:text-2xl">
@@ -69,9 +75,15 @@ export default function WasteDispatchOptimized() {
           </div>
         </section>
 
-        <section className="grid gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm dark:bg-slate-900/80 sm:p-5 lg:grid-cols-[minmax(160px,0.75fr)_minmax(230px,1.6fr)_minmax(210px,1fr)] lg:gap-0" aria-label="Waste dispatch details">
+        <section
+          className="grid gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm dark:bg-slate-900/80 sm:p-5 lg:grid-cols-[minmax(160px,0.75fr)_minmax(230px,1.6fr)_minmax(210px,1fr)] lg:gap-0"
+          aria-label="Waste dispatch details"
+        >
           <div className="flex flex-col gap-2 lg:pe-5">
-            <label htmlFor="waste-dispatch-date" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <label
+              htmlFor="waste-dispatch-date"
+              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
               <CalendarDays className="h-4 w-4 text-warning-soft-foreground" /> Dispatch Date
             </label>
             <Input
@@ -84,7 +96,10 @@ export default function WasteDispatchOptimized() {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-2 lg:border-x lg:border-border lg:px-5">
-            <label htmlFor="waste-dispatch-notes" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <label
+              htmlFor="waste-dispatch-notes"
+              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
               <MessageSquareText className="h-4 w-4 text-warning-soft-foreground" /> Notes (optional)
             </label>
             <Textarea
@@ -98,7 +113,10 @@ export default function WasteDispatchOptimized() {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-2 lg:ps-5">
-            <label htmlFor="waste-dispatch-scan" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <label
+              htmlFor="waste-dispatch-scan"
+              className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
               <ScanLine className="h-4 w-4 text-warning-soft-foreground" /> Scan / Enter Ref
             </label>
             <div className="flex min-w-0 items-center gap-2">
@@ -131,7 +149,10 @@ export default function WasteDispatchOptimized() {
                 <div className="flex flex-wrap items-center gap-5">
                   <div className="flex items-center gap-2">
                     <CheckSquare className="h-4 w-4 text-warning-soft-foreground" />
-                    <span className="text-sm font-semibold text-warning-soft-foreground" data-testid="text-selected-count">
+                    <span
+                      className="text-sm font-semibold text-warning-soft-foreground"
+                      data-testid="text-selected-count"
+                    >
                       {selected.size} bale{selected.size !== 1 ? "s" : ""} selected
                     </span>
                   </div>

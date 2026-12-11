@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import type { DisplayRow } from "../types";
 import { formatUsd } from "@/lib/moneyDisplay";
-import { StatCard, statToneFromColor } from "@/components/StatCard";
 import { SectionHeading } from "@/components/ui/section-heading";
 
 export function isShippingEtaOverdue(row: DisplayRow, today: string): boolean {
@@ -99,7 +98,7 @@ export function ShippingDashboardOverview({
 
   return (
     <div className="space-y-3">
-      <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-r from-blue-50 via-slate-50 to-violet-50 p-3.5 dark:from-[hsl(var(--factory-hue)_63%_14%)] dark:via-[hsl(var(--factory-hue)_53%_13%)] dark:to-[hsl(var(--factory-hue)_49%_17%)] sm:p-4">
+      <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-blue-50 p-3.5 dark:bg-[hsl(var(--factory-hue)_63%_14%)] sm:p-4">
         <div className="pointer-events-none absolute -end-6 -top-10 h-28 w-64 rounded-full bg-blue-500/10 blur-2xl" />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">

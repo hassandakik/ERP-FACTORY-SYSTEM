@@ -295,9 +295,9 @@
   color: hsl(var(--factory-hue) 52% 41%);
 }
 .light .production-targets-modern .pt-category-row--1 {
-  --pt-category: #cc4b87;
-  --pt-category-bg: #fff0f6;
-  color: #9e2c64;
+  --pt-category: #4b7ccc;
+  --pt-category-bg: #f1f6fe;
+  color: #2c589e;
 }
 .light .production-targets-modern .pt-category-row--2 {
   --pt-category: hsl(var(--factory-hue) 70% 47%);
@@ -305,9 +305,9 @@
   color: hsl(var(--factory-hue) 69% 36%);
 }
 .light .production-targets-modern .pt-category-row--3 {
-  --pt-category: #159977;
-  --pt-category-bg: #e7fbf3;
-  color: #0a7659;
+  --pt-category: #154899;
+  --pt-category-bg: #e7effb;
+  color: #0a3376;
 }
 .light .production-targets-modern .pt-category-count {
   background: hsl(var(--factory-hue) 28% 38% / 0.11);

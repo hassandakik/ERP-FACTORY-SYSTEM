@@ -44,13 +44,13 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
         onValueChange={model.setFindQuery}
         data-testid="input-find-voucher"
         wrapperClassName="rounded-2xl shadow-sm"
-        className="h-14 rounded-2xl border-border bg-white/90 ps-11 pe-12 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 sm:h-14 dark:bg-[#111e31] dark:focus-visible:border-blue-500"
+        className="h-14 rounded-2xl border-border bg-white/90 ps-11 pe-12 text-sm shadow-sm transition-colors focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 sm:h-14 dark:bg-card dark:focus-visible:border-blue-500"
         clearOnEscape
         autoFocus
       />
 
       {!debouncedFindQuery ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-slate-50/70 px-5 py-20 text-center text-muted-foreground dark:bg-[#101b2b]/70">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-slate-50/70 px-5 py-20 text-center text-muted-foreground dark:bg-card/70">
           <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
             <FileText className="h-6 w-6" aria-hidden="true" />
           </span>
@@ -59,7 +59,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
         </div>
       ) : voucherSearchLoading ? (
         <div
-          className="flex items-center justify-center rounded-2xl border border-border bg-slate-50/70 py-16 text-sm text-muted-foreground dark:bg-[#101b2b]/70"
+          className="flex items-center justify-center rounded-2xl border border-border bg-slate-50/70 py-16 text-sm text-muted-foreground dark:bg-card/70"
           role="status"
         >
           Searching…
@@ -73,7 +73,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
         />
       ) : (
         <div
-          className="overflow-hidden rounded-2xl border border-border bg-white/90 shadow-sm divide-y divide-border dark:bg-[#111e31]/95"
+          className="overflow-hidden rounded-2xl border border-border bg-white/90 shadow-sm divide-y divide-border dark:bg-card/95"
           aria-label="Voucher search results"
         >
           {voucherSearchResults.map((v) => (
@@ -96,11 +96,7 @@ export function FindVoucherTab({ model }: { model: AccountsLegacyModel }) {
                   </Badge>
                   {v.locationName && <span className="text-xs text-muted-foreground">{v.locationName}</span>}
                 </div>
-                {v.description && (
-                  <p className="mt-1 truncate text-sm font-medium text-foreground">
-                    {v.description}
-                  </p>
-                )}
+                {v.description && <p className="mt-1 truncate text-sm font-medium text-foreground">{v.description}</p>}
               </div>
               <div className="ms-auto shrink-0 border-s border-border ps-3 text-end sm:min-w-36 sm:ps-5">
                 <div className="text-base font-bold tabular-nums text-foreground">

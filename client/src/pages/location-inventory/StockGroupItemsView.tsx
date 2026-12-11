@@ -128,7 +128,7 @@ export function StockGroupItemsView({
         </div>
         {canViewCost && (
           <>
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 to-teal-100/60 p-3 shadow-sm dark:border-emerald-400/25 dark:from-emerald-950/60 dark:to-teal-900/25 sm:p-4">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50 p-3 shadow-sm dark:border-emerald-400/25 dark:bg-emerald-950/60 sm:p-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
                 <DollarSign className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -142,7 +142,7 @@ export function StockGroupItemsView({
                 </p>
               </div>
             </div>
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-gradient-to-br from-amber-50 to-orange-100/60 p-3 shadow-sm dark:border-amber-400/25 dark:from-amber-950/50 dark:to-orange-900/25 sm:p-4">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50 p-3 shadow-sm dark:border-amber-400/25 dark:bg-amber-950/50 sm:p-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
                 <Gauge className="h-5 w-5" aria-hidden="true" />
               </span>

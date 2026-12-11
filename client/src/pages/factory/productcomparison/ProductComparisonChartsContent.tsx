@@ -2,7 +2,6 @@
 import { ArrowLeftRight, Package, Scale } from "lucide-react";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { pctChange } from "@/pages/factory/productioncomparison/utils";
-import { Button } from "@/components/ui/button";
 import { type ProductComparisonPeriod } from "./utils";
 import { localizedProductName, metricValue, productKey } from "./ProductComparisonChartsStat";
 import { useProductComparisonChartsState } from "./useProductComparisonChartsState";
