@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { calculateErpOperatingBridge } from "@shared/erpNetPositionReconciliation";
 import type { NetProfitData } from "./NetProfitDetailsTypes";
+import { ErpOperatingReconciliationNotes } from "./ErpOperatingReconciliationNotes";
 
 export function ErpOperatingReconciliation({
   data,
@@ -73,46 +74,7 @@ export function ErpOperatingReconciliation({
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Stock mixing is already included in inventory. This breakdown does not deduct it twice.
-        </p>
-        {(source.legacyMixingLineCount > 0 || source.missingMixingDocumentCount > 0) && (
-          <p className="text-xs text-muted-foreground">
-            {source.legacyMixingLineCount} legacy stock lines use saved document cost;{" "}
-            {source.missingMixingDocumentCount} mixing vouchers use posted accounting evidence because stock lines are
-            missing.
-          </p>
-        )}
-        {bridge.mixingPostingDifference !== 0 && (
-          <p className="text-xs text-muted-foreground">
-            Posted mixing amount: {formatAmount(source.postedMixingAdjustment)} (movement difference{" "}
-            {formatAmount(bridge.mixingPostingDifference)}).
-          </p>
-        )}
-        {(source.inventoryQuantityMismatchCount ?? 0) > 0 && (
-          <p role="status" className="text-xs text-destructive">
-            {source.inventoryQuantityMismatchCount} item quantity differences prevent a complete inventory cost
-            reconciliation.
-          </p>
-        )}
-        {source.unpostedSupplierOpeningDifference != null && (
-          <p className="text-xs text-muted-foreground">
-            The supplier opening difference is separately identified from the reviewed deleted purchase and
-            opening-balance audit; it is not yet a posted expense.
-          </p>
-        )}
-        {source.periodicInventory && bridge.otherBalanceSheetMovements !== 0 && (
-          <p className="text-xs text-muted-foreground">
-            Other movements include openings, funding, and valuation differences; they are not automatic journal
-            adjustments.
-          </p>
-        )}
-        {(source.offloadedUnpostedPurchaseCount ?? 0) > 0 && (
-          <p role="status" className="text-xs text-destructive">
-            {source.offloadedUnpostedPurchaseCount} offloaded purchase order(s) have no active purchase voucher. Review
-            source accounting.
-          </p>
-        )}
+        <ErpOperatingReconciliationNotes source={source} bridge={bridge} formatAmount={formatAmount} />
       </CardContent>
     </Card>
   );

@@ -1,15 +1,16 @@
 // Save / Update the sale: check it, send it, and keep its request identity.
 import { useRef } from "react";
-import { API } from "@/lib/api/endpoints";
-import { useQuery } from "@tanstack/react-query";
-import { visibleTabInterval } from "@/lib/queryPolicies";
-import { fetchCurrentPosShift } from "@/lib/api/posSaleReads";
-import type { PosShift } from "../pos-components/posTypes";
 import { usePosSaleSubmission, type PosSaleSaved } from "../hooks/usePosSaleSubmission";
 import type { PosCart, PosSaleCurrency, PosSaveAction, PosSettlementController } from "./posSaleContracts";
 import type { PosSaleSession } from "./usePosSaleSession";
 import { preparePosSale } from "./preparePosSale";
-import { confirmAction } from "@/components/ConfirmHost";
+import {
+  closedPosSaleCorrectionSaved,
+  confirmClosedPosSaleCorrection,
+  closedSaleCancelled,
+  isClosedPeriodEdit,
+} from "./closedPosSaleCorrection";
+import { useCurrentPosShift } from "./useCurrentPosShift";
 
 export interface PosSaleCheckout {
   /** The Save / Update button. */
@@ -32,12 +33,7 @@ export function usePosSaleCheckout(input: {
   const activeLocation = session.locations.active;
   const clientSaleIdRef = useRef<string>(crypto.randomUUID());
 
-  const { data: currentShift } = useQuery<PosShift | null>({
-    queryKey: posUser && activeLocation ? [API.pos.currentShift.path, { locationId: activeLocation.id }] : [],
-    queryFn: async () => (activeLocation ? fetchCurrentPosShift<PosShift>(activeLocation.id) : null),
-    enabled: !!posUser && !!activeLocation,
-    refetchInterval: visibleTabInterval(60_000),
-  });
+  const { data: currentShift } = useCurrentPosShift(posUser, activeLocation);
 
   const saveMutation = usePosSaleSubmission({
     activeLocation,
@@ -53,11 +49,7 @@ export function usePosSaleCheckout(input: {
     toast,
     onSaved: input.onSaved,
     onQueued: cart.reset,
-    onCorrectionSaved: () => {
-      cart.reset();
-      // The correction is a separate accounting voucher, not a replacement receipt.
-      session.navigate("/vouchers");
-    },
+    onCorrectionSaved: closedPosSaleCorrectionSaved(cart.reset, session),
   });
 
   const save = async () => {
@@ -81,14 +73,7 @@ export function usePosSaleCheckout(input: {
       goldenCoast,
     });
     if (check.ok) {
-      if (
-        editVoucher?.closedPosPriceCorrection &&
-        !(await confirmAction({
-          title: "Post correction in the current period",
-          description: `This sale belongs to a period locked through ${editVoucher.closedPosPriceCorrection.closedThrough}. The quantity, price, cost and payment differences will be posted on today's accounting date. The historical receipt remains unchanged. Continue?`,
-        }))
-      )
-        return;
+      if (isClosedPeriodEdit(editVoucher) && !(await confirmClosedPosSaleCorrection(editVoucher))) return;
       saveMutation.mutate(check.payload);
       return;
     }
@@ -102,11 +87,7 @@ export function usePosSaleCheckout(input: {
     action: {
       onSave: save,
       pending: saveMutation.isPending,
-      blocked:
-        goldenCoast.saveDisabled ||
-        session.writesDisabled ||
-        editNotReady ||
-        Boolean(editVoucher?.closedPosPriceCorrection?.cancelled),
+      blocked: goldenCoast.saveDisabled || session.writesDisabled || editNotReady || closedSaleCancelled(editVoucher),
       hasValidItems: cart.hasValidItems,
     },
     renewRequestId: () => {

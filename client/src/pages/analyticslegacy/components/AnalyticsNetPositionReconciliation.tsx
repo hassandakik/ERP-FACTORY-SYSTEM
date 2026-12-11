@@ -8,6 +8,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { calculateErpOperatingBridge, differenceErpReconciliation } from "@shared/erpNetPositionReconciliation";
 import type { NetProfitData } from "../../netprofitdetails/NetProfitDetailsTypes";
 import { formatSignedSmartCurrency } from "../accountMath";
+import { AnalyticsNetPositionReconciliationNotes } from "./AnalyticsNetPositionReconciliationNotes";
 
 type ReconciliationRow = { label: string; value: number | null; total?: boolean };
 const money = (value: Decimal.Value) => new Decimal(value).toDecimalPlaces(2).toNumber();
@@ -164,30 +165,14 @@ export function AnalyticsNetPositionReconciliation({
           ))}
         </TableBody>
       </Table>
-      {bridge.otherBalanceSheetMovements !== 0 && (
-        <p className="text-xs text-destructive" role="status">
-          Unexplained or other movements remain. Do not book a balancing entry to force a match.
-        </p>
-      )}
-      {provisional && (
-        <p className="text-xs text-muted-foreground">
-          {stale ? "Net Position is using a previous snapshot; refresh before reconciling. " : ""}
-          {dated ? "Live-only cost and opening evidence is unavailable for historical snapshots. " : ""}
-          {source.legacyMixingLineCount > 0 ? "Legacy mixing lines use stored document cost. " : ""}
-          {source.missingMixingDocumentCount > 0 ? "Some mixing vouchers lack stock lines. " : ""}
-          {data.currency?.totalsProvisional ? "Historical currency evidence is provisional. " : ""}
-          {source.inventoryQuantityMismatchCount ? "Inventory quantities require review. " : ""}A dash means the source
-          is unavailable or not applicable, not a zero expense.
-        </p>
-      )}
-      {source.unpostedSupplierOpeningDifference != null && (
-        <p className="text-xs text-muted-foreground">
-          Supplier opening difference is identified but has not been posted as an expense.
-        </p>
-      )}
-      <p className="text-xs text-muted-foreground">
-        Reconciliation only; inventory and posted expenses are not deducted twice.
-      </p>
+      <AnalyticsNetPositionReconciliationNotes
+        data={data}
+        source={source}
+        bridge={bridge}
+        stale={stale}
+        dated={dated}
+        provisional={provisional}
+      />
     </Card>
   );
 }

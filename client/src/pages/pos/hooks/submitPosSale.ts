@@ -88,45 +88,66 @@ function phase6PosResult(
   };
 }
 
+/** The voucher being edited, and the closed-period correction revision pinned for this editing session. */
+export interface PosSaleEditTarget {
+  voucherId: PosSaleSubmitContext["editVoucherId"];
+  closedPeriodCorrectionRevision?: number;
+}
+
+async function submitPosSaleEdit(
+  editVoucherId: string,
+  closedPeriodCorrectionRevision: number | undefined,
+  saleData: PosSalePayload,
+  posUser: PosSaleSubmitContext["posUser"],
+  goldenCoastParentCompanyId: PosSaleSubmitContext["goldenCoastParentCompanyId"]
+) {
+  const updateData = {
+    ...(closedPeriodCorrectionRevision === undefined ? {} : { closedPeriodCorrectionRevision }),
+    description: saleData.notes,
+    locationId: saleData.locationId,
+    // The Daybook POS edit API forbids changing the original payment.
+    // Admin/ERP edits retain their existing payment update behavior.
+    ...(!posUser
+      ? { paymentAccountType: saleData.paymentAccountType, paymentAccountId: saleData.paymentAccountId }
+      : {}),
+    isCreditSale: saleData.isCreditSale,
+    voucherDate: saleData.voucherDate,
+    currency: saleData.currency,
+    items: saleData.items.map((item: PosSaleItemPayload) => ({
+      id: item.salesItemId,
+      stockItemId: item.stockItemId,
+      quantity: String(item.quantity),
+      sellingPrice: String(item.rate),
+      ...(item.originalCurrencyRate !== undefined ? { originalCurrencyRate: item.originalCurrencyRate } : {}),
+    })),
+  };
+  const res = await apiRequest("PUT", `/api/vouchers/${editVoucherId}/sales`, {
+    ...updateData,
+    targetCompanyId: goldenCoastParentCompanyId ?? undefined,
+  });
+  return res.json();
+}
+
 export async function submitPosSale(
   writesDisabled: Exclude<PosSaleSubmitContext["writesDisabled"], undefined>,
-  editVoucherId: PosSaleSubmitContext["editVoucherId"],
+  edit: PosSaleEditTarget,
   saleData: PosSalePayload,
   posUser: PosSaleSubmitContext["posUser"],
   goldenCoastParentCompanyId: PosSaleSubmitContext["goldenCoastParentCompanyId"],
   isSpCompany: PosSaleSubmitContext["isSpCompany"],
   isGoldenCoastPhase6: PosSaleSubmitContext["isGoldenCoastPhase6"],
   activeLocation: PosSaleSubmitContext["activeLocation"],
-  rows: PosSaleSubmitContext["rows"],
-  closedPeriodCorrectionRevision?: number
+  rows: PosSaleSubmitContext["rows"]
 ) {
   if (writesDisabled) throw new Error("This POS account is view-only.");
-  if (editVoucherId) {
-    const updateData = {
-      ...(closedPeriodCorrectionRevision === undefined ? {} : { closedPeriodCorrectionRevision }),
-      description: saleData.notes,
-      locationId: saleData.locationId,
-      // The Daybook POS edit API forbids changing the original payment.
-      // Admin/ERP edits retain their existing payment update behavior.
-      ...(!posUser
-        ? { paymentAccountType: saleData.paymentAccountType, paymentAccountId: saleData.paymentAccountId }
-        : {}),
-      isCreditSale: saleData.isCreditSale,
-      voucherDate: saleData.voucherDate,
-      currency: saleData.currency,
-      items: saleData.items.map((item: PosSaleItemPayload) => ({
-        id: item.salesItemId,
-        stockItemId: item.stockItemId,
-        quantity: String(item.quantity),
-        sellingPrice: String(item.rate),
-        ...(item.originalCurrencyRate !== undefined ? { originalCurrencyRate: item.originalCurrencyRate } : {}),
-      })),
-    };
-    const res = await apiRequest("PUT", `/api/vouchers/${editVoucherId}/sales`, {
-      ...updateData,
-      targetCompanyId: goldenCoastParentCompanyId ?? undefined,
-    });
-    return res.json();
+  if (edit.voucherId) {
+    return submitPosSaleEdit(
+      edit.voucherId,
+      edit.closedPeriodCorrectionRevision,
+      saleData,
+      posUser,
+      goldenCoastParentCompanyId
+    );
   }
 
   if (isSpCompany && isGoldenCoastPhase6) {

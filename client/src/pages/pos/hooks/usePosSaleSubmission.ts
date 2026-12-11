@@ -3,14 +3,15 @@
 // business: it is told through onSaved.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
-import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { queryClient, invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
-import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
 import type { InvoiceSale } from "../pos-components/InvoiceTemplate";
 import type { Location, PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
 import { submitPosSale, type PosSaleSubmitContext } from "./submitPosSale";
-import { API } from "@/lib/api/endpoints";
+import {
+  announceClosedPeriodCorrection,
+  invalidatePosSaleQueries,
+  usePinnedCorrectionRevision,
+} from "./posSaleSubmissionEffects";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
@@ -51,13 +52,7 @@ export function usePosSaleSubmission({
   onCorrectionSaved,
 }: UsePosSaleSubmissionParams) {
   const { t } = useModuleTranslation(posCatalog);
-  // Pin the loaded correction revision to this editing session. A background
-  // refetch must not authorize a stale cart against a newer revision.
-  const revisionRef = useRef<{ id: string; revision: number } | null>(null);
-  if (!editVoucherId) revisionRef.current = null;
-  else if (editVoucher?.closedPosPriceCorrection && revisionRef.current?.id !== editVoucherId) {
-    revisionRef.current = { id: editVoucherId, revision: editVoucher.closedPosPriceCorrection.revision };
-  }
+  const pinnedCorrectionRevision = usePinnedCorrectionRevision(editVoucherId, editVoucher);
 
   return useMutation({
     // Only a new ERP POS sale may enter browser capture while the connection is down.
@@ -66,41 +61,22 @@ export function usePosSaleSubmission({
     mutationFn: async (saleData: PosSalePayload) => {
       return await submitPosSale(
         writesDisabled,
-        editVoucherId,
+        { voucherId: editVoucherId, closedPeriodCorrectionRevision: pinnedCorrectionRevision() },
         saleData,
         posUser,
         goldenCoastParentCompanyId,
         isSpCompany,
         isGoldenCoastPhase6,
         activeLocation,
-        rows,
-        revisionRef.current?.id === editVoucherId ? revisionRef.current?.revision : undefined
+        rows
       );
     },
     onSuccess: async (data) => {
       clientSaleIdRef.current = crypto.randomUUID();
 
-      const locationId = activeLocation?.id || data.location?.id || editVoucher?.locationId;
-      if (isSpCompany) {
-        void queryClient.invalidateQueries({ queryKey: [API.sp.stock.path] });
-        void queryClient.invalidateQueries({ queryKey: [API.sp.goldenCoastCashTransferReadiness.path] });
-      } else invalidateLocationInventoryQueries(locationId);
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      if (editVoucherId)
-        void queryClient.invalidateQueries({ queryKey: [`${API.vouchers.root.path}/${editVoucherId}`] });
-      if (isSpCompany) {
-        void queryClient.invalidateQueries({ predicate: keyStartsWith(API.sp.profitReport.path) });
-      }
-      invalidateCustomerBalances(data?.voucher?.customerId ?? undefined);
+      invalidatePosSaleQueries(data, { activeLocation, editVoucher, editVoucherId, isSpCompany });
 
-      if (data.closedPeriodCorrection === true) {
-        toast({
-          title: "Closed-period correction saved",
-          description: data.message + " Difference: USD " + data.correctionAmount,
-        });
-        onCorrectionSaved?.();
-        return;
-      }
+      if (announceClosedPeriodCorrection(data, toast, onCorrectionSaved)) return;
 
       toast({
         title: editVoucherId ? "Sale Updated" : "Sale Saved",

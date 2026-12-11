@@ -1,6 +1,6 @@
-import { ClosedPayrollCorrection } from "./ClosedPayrollCorrection";
+import { PaidPayrollRunActions } from "./PaidPayrollRunActions";
 // Extracted from ./ERPRunPayrollView.tsx to keep that module under the source-size cap.
-import { DollarSign, FileSpreadsheet, History, Printer, RotateCcw, Trash2 } from "lucide-react";
+import { DollarSign, FileSpreadsheet, History, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -140,24 +140,12 @@ export function ERPRunPayrollViewTabsContentSection({
                             </Button>
                           </>
                         )}
-                        {canChangeExistingRecords && run.managementCorrection?.available && (
-                          <ClosedPayrollCorrection run={run} cashAccounts={cashAccounts} />
-                        )}
-                        {canChangeExistingRecords &&
-                          run.status === "PAID" &&
-                          !run.managementCorrection?.locked &&
-                          !run.managementCorrection?.revision && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setUndoRunId(run.id)}
-                              className="text-destructive"
-                              title="Undo payroll — reverses ledger entries and advance deductions"
-                              data-testid={`button-undo-run-${run.id}`}
-                            >
-                              <RotateCcw className="h-4 w-4" />
-                            </Button>
-                          )}
+                        <PaidPayrollRunActions
+                          run={run}
+                          canChangeExistingRecords={canChangeExistingRecords}
+                          cashAccounts={cashAccounts}
+                          setUndoRunId={setUndoRunId}
+                        />
                       </div>
                     </TableCell>
                   </TableRow>
