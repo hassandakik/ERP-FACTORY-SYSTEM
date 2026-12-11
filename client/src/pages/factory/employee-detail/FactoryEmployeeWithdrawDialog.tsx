@@ -96,11 +96,15 @@ export function FactoryEmployeeWithdrawDialog({
             <div className="font-medium text-xs text-muted-foreground mb-1">Accounting Entry</div>
             <div className="flex justify-between">
               <span>DR: Employee Account ({employee.code})</span>
-              <span className="font-mono"><ViewUsd value={withdrawAmount || 0} /></span>
+              <span className="font-mono">
+                <ViewUsd value={withdrawAmount || 0} />
+              </span>
             </div>
             <div className="flex justify-between">
               <span>CR: Cash</span>
-              <span className="font-mono"><ViewUsd value={withdrawAmount || 0} /></span>
+              <span className="font-mono">
+                <ViewUsd value={withdrawAmount || 0} />
+              </span>
             </div>
           </div>
           <p className="text-xs text-muted-foreground">

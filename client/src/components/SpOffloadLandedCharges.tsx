@@ -59,7 +59,9 @@ export function SpOffloadLandedCharges({
           {costs.invoiceCharges.map((c) => (
             <div key={c.kind} className="flex items-center justify-between text-xs">
               <span>{c.description}</span>
-              <span className="tabular-nums font-medium"><ViewUsd value={c.amountUsd} /></span>
+              <span className="tabular-nums font-medium">
+                <ViewUsd value={c.amountUsd} />
+              </span>
             </div>
           ))}
         </div>

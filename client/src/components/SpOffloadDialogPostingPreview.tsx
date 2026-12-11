@@ -28,16 +28,22 @@ export function SpOffloadDialogPostingPreview({
           </p>
           <div className="flex justify-between text-sm">
             <span>Dr Stock on Floor</span>
-            <strong><ViewUsd value={costs.totalFinalCost} /></strong>
+            <strong>
+              <ViewUsd value={costs.totalFinalCost} />
+            </strong>
           </div>
           <div className="flex justify-between text-sm">
             <span>Cr Goods OTW</span>
-            <strong><ViewUsd value={costs.invoiceTotal} /></strong>
+            <strong>
+              <ViewUsd value={costs.invoiceTotal} />
+            </strong>
           </div>
           {costs.activeCharges.length > 0 && (
             <div className="flex justify-between text-sm">
               <span>Cr selected bank — additional charges only</span>
-              <strong><ViewUsd value={costs.activeCharges.reduce((sum, charge) => sum + Number(charge.amountUsd), 0)} /></strong>
+              <strong>
+                <ViewUsd value={costs.activeCharges.reduce((sum, charge) => sum + Number(charge.amountUsd), 0)} />
+              </strong>
             </div>
           )}
         </div>
@@ -75,11 +81,15 @@ export function SpOffloadDialogPostingPreview({
                     Dr
                   </Badge>
                 </span>
-                <span className="text-end tabular-nums font-semibold"><ViewUsd value={costs.invoiceTotal} /></span>
+                <span className="text-end tabular-nums font-semibold">
+                  <ViewUsd value={costs.invoiceTotal} />
+                </span>
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
                 <span className="min-w-0 wrap-anywhere ps-4">{costs.otwAcct?.name ?? "Goods OTW"} (Cr)</span>
-                <span className="text-end tabular-nums"><ViewUsd value={costs.invoiceTotal} /></span>
+                <span className="text-end tabular-nums">
+                  <ViewUsd value={costs.invoiceTotal} />
+                </span>
               </div>
             </div>
           </div>
@@ -104,13 +114,17 @@ export function SpOffloadDialogPostingPreview({
                     Dr
                   </Badge>
                 </span>
-                <span className="text-end tabular-nums font-semibold"><ViewUsd value={costs.totalFinalCost} /></span>
+                <span className="text-end tabular-nums font-semibold">
+                  <ViewUsd value={costs.totalFinalCost} />
+                </span>
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
                 <span className="min-w-0 wrap-anywhere ps-4">
                   {costs.costClrAcct?.name ?? "SP Cost Clearing"} — base supplier cost (Cr)
                 </span>
-                <span className="text-end tabular-nums"><ViewUsd value={costs.totalBaseCost} /></span>
+                <span className="text-end tabular-nums">
+                  <ViewUsd value={costs.totalBaseCost} />
+                </span>
               </div>
               {costs.invoiceCharges.map((c) => (
                 <div
@@ -120,7 +134,9 @@ export function SpOffloadDialogPostingPreview({
                   <span className="min-w-0 wrap-anywhere ps-4">
                     {costs.costClrAcct?.name ?? "Cost Clearing"} (Cr) — {c.description}
                   </span>
-                  <span className="text-end tabular-nums"><ViewUsd value={c.amountUsd} /></span>
+                  <span className="text-end tabular-nums">
+                    <ViewUsd value={c.amountUsd} />
+                  </span>
                 </div>
               ))}
               {costs.activeCharges.map((c, idx) => {
@@ -151,7 +167,9 @@ export function SpOffloadDialogPostingPreview({
                     <span className="min-w-0 wrap-anywhere ps-4">
                       {creditLabel} (Cr){c.description ? ` — ${c.description}` : ""}
                     </span>
-                    <span className="text-end tabular-nums"><ViewUsd value={amt} /></span>
+                    <span className="text-end tabular-nums">
+                      <ViewUsd value={amt} />
+                    </span>
                   </div>
                 );
               })}
@@ -202,7 +220,9 @@ export function SpOffloadDialogPostingPreview({
                       excluded from Net Position
                     </Badge>
                   </span>
-                  <span className="text-end tabular-nums"><ViewUsd value={costs.totalAgentCharges} /></span>
+                  <span className="text-end tabular-nums">
+                    <ViewUsd value={costs.totalAgentCharges} />
+                  </span>
                 </div>
               </div>
             </div>

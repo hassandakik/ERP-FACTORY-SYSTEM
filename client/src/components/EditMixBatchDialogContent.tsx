@@ -87,7 +87,9 @@ export function EditMixBatchDialogContent({
                   </span>
                 )}
               </TableCell>
-              <TableCell className="text-end font-mono text-sm"><ViewUsd value={sel.totalCost} precision={[0, 4]} /></TableCell>
+              <TableCell className="text-end font-mono text-sm">
+                <ViewUsd value={sel.totalCost} precision={[0, 4]} />
+              </TableCell>
               <TableCell>
                 <Button
                   aria-label="Remove"

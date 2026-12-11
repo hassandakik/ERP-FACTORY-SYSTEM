@@ -197,11 +197,7 @@ function TransferAmountCell({ value }: { value: string }) {
   const amount = fmtMoney(value, formatDisplayAmount);
   return (
     <td className="px-3 py-2 text-end tabular-nums text-xs">
-      {amount ? (
-        <span className="font-medium">{amount}</span>
-      ) : (
-        <span className="text-muted-foreground">—</span>
-      )}
+      {amount ? <span className="font-medium">{amount}</span> : <span className="text-muted-foreground">—</span>}
     </td>
   );
 }

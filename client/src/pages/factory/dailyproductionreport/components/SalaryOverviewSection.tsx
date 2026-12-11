@@ -213,9 +213,7 @@ function WorkerRemainingCard({
   return (
     <Card className="border-warning-soft-border" data-testid="card-worker-remaining">
       <CardContent className="py-3 px-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
-          Worker Remaining
-        </p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">Worker Remaining</p>
         {workerRemaining !== null ? (
           <p
             className={
@@ -227,9 +225,7 @@ function WorkerRemainingCard({
             }
             data-testid="text-worker-remaining"
           >
-            {workerRemaining < 0
-              ? `Overpaid ${fmtSalary(Math.abs(workerRemaining))}`
-              : fmtSalary(workerRemaining)}
+            {workerRemaining < 0 ? `Overpaid ${fmtSalary(Math.abs(workerRemaining))}` : fmtSalary(workerRemaining)}
           </p>
         ) : (
           <p className="text-xl font-bold tabular-nums text-muted-foreground">—</p>

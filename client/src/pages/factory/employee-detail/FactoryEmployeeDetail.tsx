@@ -197,11 +197,15 @@ export default function FactoryEmployeeDetail() {
               <div className="font-medium text-xs text-muted-foreground mb-1">Accounting Entry</div>
               <div className="flex justify-between">
                 <span>DR: Payroll Expense</span>
-                <span className="font-mono"><ViewUsd value={depositAmount || 0} /></span>
+                <span className="font-mono">
+                  <ViewUsd value={depositAmount || 0} />
+                </span>
               </div>
               <div className="flex justify-between">
                 <span>CR: Employee Account ({employee.code})</span>
-                <span className="font-mono"><ViewUsd value={depositAmount || 0} /></span>
+                <span className="font-mono">
+                  <ViewUsd value={depositAmount || 0} />
+                </span>
               </div>
             </div>
           </div>

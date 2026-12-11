@@ -129,7 +129,9 @@ export function InvoiceSummaryBar({
         </span>
         {!hideTotalsUsd && (
           <span>
-            <span className="font-medium text-foreground"><ViewUsd value={totalAmount} precision={[0, 2]} /></span>
+            <span className="font-medium text-foreground">
+              <ViewUsd value={totalAmount} precision={[0, 2]} />
+            </span>
           </span>
         )}
       </div>
@@ -160,7 +162,9 @@ export function InvoiceSummaryBar({
                   </span>
                   {!hideTotalsUsd && (
                     <span>
-                      <span className="font-medium text-foreground"><ViewUsd value={amount} precision={[0, 2]} /></span>
+                      <span className="font-medium text-foreground">
+                        <ViewUsd value={amount} precision={[0, 2]} />
+                      </span>
                     </span>
                   )}
                 </div>

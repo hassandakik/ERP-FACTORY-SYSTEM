@@ -257,19 +257,25 @@ export function LoadingCreatedView({
                     {subtotalBales > 0 && (
                       <tr className="border-b">
                         <td className="px-3 py-2 text-muted-foreground">Subtotal (bales)</td>
-                        <td className="px-3 py-2 text-end font-mono font-medium"><ViewUsd value={subtotalBales} precision={[0, 2]} /></td>
+                        <td className="px-3 py-2 text-end font-mono font-medium">
+                          <ViewUsd value={subtotalBales} precision={[0, 2]} />
+                        </td>
                       </tr>
                     )}
                     {freightAmount > 0 && (
                       <tr className="border-b">
                         <td className="px-3 py-2 text-muted-foreground">Freight</td>
-                        <td className="px-3 py-2 text-end font-mono font-medium"><ViewUsd value={freightAmount} precision={[0, 2]} /></td>
+                        <td className="px-3 py-2 text-end font-mono font-medium">
+                          <ViewUsd value={freightAmount} precision={[0, 2]} />
+                        </td>
                       </tr>
                     )}
                     {grandTotal > 0 && (
                       <tr className="bg-muted/50 font-bold">
                         <td className="px-3 py-2">Grand Total</td>
-                        <td className="px-3 py-2 text-end font-mono"><ViewUsd value={grandTotal} precision={[0, 2]} /></td>
+                        <td className="px-3 py-2 text-end font-mono">
+                          <ViewUsd value={grandTotal} precision={[0, 2]} />
+                        </td>
                       </tr>
                     )}
                   </tbody>

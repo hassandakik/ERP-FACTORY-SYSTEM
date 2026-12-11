@@ -132,7 +132,9 @@ export function BaleDetailRows({
                   <td className="py-1 pe-4 text-end text-muted-foreground">
                     {d.totalCost > 0 ? <ViewUsd value={d.totalCost} /> : "—"}
                   </td>
-                  <td className="py-1 text-end font-medium">{d.totalCost > 0 ? <ViewUsd value={d.totalCost} /> : "—"}</td>
+                  <td className="py-1 text-end font-medium">
+                    {d.totalCost > 0 ? <ViewUsd value={d.totalCost} /> : "—"}
+                  </td>
                 </tr>
               ))}
               {baleDetails.length > 1 && (

@@ -26,11 +26,7 @@ export function OffloadCorrectionFields({ m }: { m: ReturnType<typeof useOffload
       </label>
       <label>
         Correction reason
-        <Input
-          value={m.correctionReason}
-          onChange={(e) => m.setCorrectionReason(e.target.value)}
-          maxLength={1000}
-        />
+        <Input value={m.correctionReason} onChange={(e) => m.setCorrectionReason(e.target.value)} maxLength={1000} />
       </label>
       <label>
         Local charge correction evidence
@@ -47,8 +43,8 @@ export function OffloadCorrectionFields({ m }: { m: ReturnType<typeof useOffload
           checked={m.confirmedLocalChargeCorrection}
           onChange={(e) => m.setConfirmedLocalChargeCorrection(e.target.checked)}
         />
-        I confirm the actual local charge correction (or no local charges); do not reverse any supplier or
-        linked payment.
+        I confirm the actual local charge correction (or no local charges); do not reverse any supplier or linked
+        payment.
       </label>
     </div>
   );

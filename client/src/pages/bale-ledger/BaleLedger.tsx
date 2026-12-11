@@ -220,7 +220,9 @@ export default function BaleLedger() {
                       </div>
                       {grand.baleCount > 0 && grand.totalCost > 0 && (
                         <div className="text-center">
-                          <p className="text-xl font-bold"><ViewUsd value={grand.totalCost / grand.baleCount} /></p>
+                          <p className="text-xl font-bold">
+                            <ViewUsd value={grand.totalCost / grand.baleCount} />
+                          </p>
                           <p className="text-xs text-muted-foreground">avg/bale</p>
                         </div>
                       )}
@@ -271,7 +273,11 @@ export default function BaleLedger() {
                           <p className="text-muted-foreground">
                             {fmtN(s.bales)} bales · {fmtKg(s.kg)} kg
                           </p>
-                          {s.cost > 0 && <p className="text-muted-foreground"><ViewUsd value={s.cost} /></p>}
+                          {s.cost > 0 && (
+                            <p className="text-muted-foreground">
+                              <ViewUsd value={s.cost} />
+                            </p>
+                          )}
                         </div>
                       ))}
                     </div>

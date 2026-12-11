@@ -102,8 +102,15 @@ export function SectionTable({
                   {fmtN(total.baleCount)} bales
                 </Badge>
                 <span className="text-muted-foreground">{fmtKg(total.totalWeightKg)} kg</span>
-                <span className="font-semibold"><ViewUsd value={total.totalCost} /></span>
-                {avgRate > 0 && <span className="text-muted-foreground">avg <ViewUsd value={avgRate} />/bale</span>}
+                <span className="font-semibold">
+                  <ViewUsd value={total.totalCost} />
+                </span>
+                {avgRate > 0 && (
+                  <span className="text-muted-foreground">
+                    avg <ViewUsd value={avgRate} />
+                    /bale
+                  </span>
+                )}
               </div>
             </div>
           </CardHeader>
@@ -167,8 +174,17 @@ export function SectionTable({
                             <div className="flex items-center gap-4 font-normal">
                               <span>{fmtN(catBales)} bales</span>
                               <span>{fmtKg(catWeight)} kg</span>
-                              {catAvg > 0 && <span>avg <ViewUsd value={catAvg} />/bale</span>}
-                              {catCost > 0 && <span className="font-semibold"><ViewUsd value={catCost} /></span>}
+                              {catAvg > 0 && (
+                                <span>
+                                  avg <ViewUsd value={catAvg} />
+                                  /bale
+                                </span>
+                              )}
+                              {catCost > 0 && (
+                                <span className="font-semibold">
+                                  <ViewUsd value={catCost} />
+                                </span>
+                              )}
                             </div>
                           </div>
                         </TableCell>

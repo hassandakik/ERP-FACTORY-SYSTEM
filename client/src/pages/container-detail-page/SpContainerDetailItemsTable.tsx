@@ -53,7 +53,9 @@ export function SpContainerDetailItemsTable({
           <span>
             {spc.invoiceNumber} <span className="text-muted-foreground font-normal ms-2">Invoice currency: USD</span>
           </span>
-          <span className="tabular-nums"><ViewUsd value={baseCostAfterDiscount} /></span>
+          <span className="tabular-nums">
+            <ViewUsd value={baseCostAfterDiscount} />
+          </span>
         </div>
         <Table mobileLayout="cards">
           <TableHeader>

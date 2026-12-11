@@ -88,11 +88,15 @@ export function MixBatchView({
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
                   <p className="text-xs text-muted-foreground">Total Cost</p>
-                  <p className="font-semibold font-mono"><ViewUsd value={totalCost} precision={[0, 2]} /></p>
+                  <p className="font-semibold font-mono">
+                    <ViewUsd value={totalCost} precision={[0, 2]} />
+                  </p>
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
                   <p className="text-xs text-muted-foreground">Cost / kg</p>
-                  <p className="font-semibold font-mono"><ViewUsd value={costPerKg} precision={[0, 2]} /></p>
+                  <p className="font-semibold font-mono">
+                    <ViewUsd value={costPerKg} precision={[0, 2]} />
+                  </p>
                 </div>
               </div>
             </>
@@ -155,8 +159,12 @@ export function MixBatchView({
                           <p className="text-xs text-muted-foreground mt-0.5">{pct.toFixed(1)}% of batch</p>
                         </td>
                         <td className="px-3 py-2.5 text-end font-mono">{formatNumber(srcKg)} kg</td>
-                        <td className="px-3 py-2.5 text-end font-mono text-muted-foreground"><ViewUsd value={srcCpk} precision={[0, 2]} /></td>
-                        <td className="px-3 py-2.5 text-end font-mono font-medium"><ViewUsd value={srcTotal} precision={[0, 2]} /></td>
+                        <td className="px-3 py-2.5 text-end font-mono text-muted-foreground">
+                          <ViewUsd value={srcCpk} precision={[0, 2]} />
+                        </td>
+                        <td className="px-3 py-2.5 text-end font-mono font-medium">
+                          <ViewUsd value={srcTotal} precision={[0, 2]} />
+                        </td>
                       </tr>
                     );
                   })}

@@ -177,9 +177,14 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                   {historicalSourcesLocked ? "Recorded total cost" : "Estimated total cost if saved"}
                 </p>
                 <p className="text-2xl font-bold font-mono">
-                  {hasMissingCurrentRates
-                    ? "Unavailable"
-                    : <ViewUsd value={historicalSourcesLocked ? recordedBatchCost.totalCost : totalCost} precision={[0, 4]} />}
+                  {hasMissingCurrentRates ? (
+                    "Unavailable"
+                  ) : (
+                    <ViewUsd
+                      value={historicalSourcesLocked ? recordedBatchCost.totalCost : totalCost}
+                      precision={[0, 4]}
+                    />
+                  )}
                 </p>
               </div>
               <div>
@@ -187,9 +192,14 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                   {historicalSourcesLocked ? "Recorded blended cost/kg" : "Estimated blended cost/kg if saved"}
                 </p>
                 <p className="text-2xl font-bold font-mono" data-testid="text-edit-current-estimate">
-                  {hasMissingCurrentRates
-                    ? "Unavailable"
-                    : <ViewUsd value={historicalSourcesLocked ? recordedBatchCost.costPerKg : blendedCostPerKg} precision={4} />}
+                  {hasMissingCurrentRates ? (
+                    "Unavailable"
+                  ) : (
+                    <ViewUsd
+                      value={historicalSourcesLocked ? recordedBatchCost.costPerKg : blendedCostPerKg}
+                      precision={4}
+                    />
+                  )}
                 </p>
               </div>
             </div>

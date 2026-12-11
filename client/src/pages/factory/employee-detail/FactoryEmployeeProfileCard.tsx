@@ -107,7 +107,9 @@ export function FactoryEmployeeProfileCard({
               )}
               <div className="flex items-center gap-2 text-sm">
                 <DollarSign className="h-3 w-3 text-muted-foreground shrink-0" />
-                <span className="text-xs font-mono ms-auto"><ViewUsd value={employee.monthlySalary} /> / mo</span>
+                <span className="text-xs font-mono ms-auto">
+                  <ViewUsd value={employee.monthlySalary} /> / mo
+                </span>
               </div>
             </div>
 

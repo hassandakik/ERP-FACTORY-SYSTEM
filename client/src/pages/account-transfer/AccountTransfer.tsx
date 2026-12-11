@@ -148,12 +148,18 @@ export default function AccountTransfer() {
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                   {totalDebit > 0 && (
                     <span>
-                      Debit: <span className="font-medium text-foreground"><ViewUsd value={totalDebit} precision={[2, 3]} /></span>
+                      Debit:{" "}
+                      <span className="font-medium text-foreground">
+                        <ViewUsd value={totalDebit} precision={[2, 3]} />
+                      </span>
                     </span>
                   )}
                   {totalCredit > 0 && (
                     <span>
-                      Credit: <span className="font-medium text-foreground"><ViewUsd value={totalCredit} precision={[2, 3]} /></span>
+                      Credit:{" "}
+                      <span className="font-medium text-foreground">
+                        <ViewUsd value={totalCredit} precision={[2, 3]} />
+                      </span>
                     </span>
                   )}
                 </div>
