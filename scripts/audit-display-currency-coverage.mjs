@@ -13,13 +13,15 @@ const patterns = [
   ["explicit USD helper", /\bformatUsd\s*\(/],
   ["explicit currency formatter", /\bformatMoneyDisplay\s*\(|<MoneyAmount\b|\bformatNativeMoney\s*\(/],
   ["raw selected-currency amount", /\bformatAmountRaw\b/],
-  ["fixed dollar text", /\$\s*\{[^}]*\}|["'`]\$\s*["'`]/],
+  ["fixed dollar text", /\$\s*\$\{[^}]*\}|["'`]\$\s*["'`]|>\s*\$\s*\{/],
   ["transaction currency", /\bformatTransactionAmount\b/],
   ["explicit USD configuration", /\b(?:currencyCode|currency)\s*:\s*["']USD["']/],
   ["USD column label", /(?:\(USD\)|\bUSD equivalent\b|\bUSD total\b)/i],
+  ["hardcoded currency sign", /["'`]\s*(?:CFA|ZMW|USD|US\$|K)\s*["'`]\s*\+|(?:CFA|ZMW|USD|US\$|K)\s*\$\{/],
+  ["Intl currency option", /style\s*:\s*["'`]currency["'`]/],
   ["potential amount precision", /(?:amount|balance|price|cost|value|total|rate|profit)[\w.]*\s*\.toFixed\s*\(/i],
 ];
-const scopes = ["client/src", "server/helpers", "server/routes", "server/services", "shared/universal-excel"];
+const scopes = ["client/src", "server", "shared"];
 const candidates = [];
 const counts = {};
 const scopeCounts = {};
@@ -28,7 +30,7 @@ let exportCandidates = 0;
 function scan(dir, scope) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory() && !["node_modules", "dist", "__tests__"].includes(entry.name)) scan(path, scope);
+    if (entry.isDirectory() && !["node_modules", "dist", "__tests__", "tests", "fixtures"].includes(entry.name)) scan(path, scope);
     else if (entry.isFile() && /\.[cm]?[jt]sx?$/.test(path) && !/\.(test|spec)\.[cm]?[jt]sx?$/.test(path)) {
       filesScanned++;
       const exportSurface = /export|pdf|print|whatsapp|wasend|wahtml/i.test(path);

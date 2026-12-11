@@ -9,6 +9,13 @@ import { openErpPos, pickItem, setCell } from "./erpPosPage";
 const CFA = { base: "USD", display: "CFA", rate: 600, selected: "CFA" };
 
 describe("ERP POS in CFA", () => {
+  it("shows Mali CFA-base companies in CFA without changing the canonical USD rate", async () => {
+    const page = openErpPos({ currency: { base: "CFA", display: "USD", rate: 600, selected: "CFA" } });
+    await pickItem(page, 0, "Rice");
+    expect(screen.getByRole("spinbutton", { name: "Rate, line 1" })).toHaveValue(18000);
+    expect(screen.getByRole("textbox", { name: "Amt, line 1" })).toHaveValue("CFA 18,000");
+  });
+
   it("prices the line in CFA and posts the CFA sale with its rate", async () => {
     const page = openErpPos({
       currency: CFA,
@@ -33,5 +40,16 @@ describe("ERP POS in CFA", () => {
     await pickItem(page, 0, "Rice");
     // Rice last sold at USD 30, i.e. CFA 18,000 at 600.
     await waitFor(() => expect(screen.getByRole("spinbutton", { name: "Rate, line 1" })).toHaveValue(18000));
+  });
+});
+
+describe("ERP POS in Kwacha", () => {
+  it("uses the approved dated rate and rounds each line before the total", async () => {
+    const page = openErpPos({ currency: { base: "USD", display: "ZMW", rate: 20.8, selected: "ZMW" } });
+    await pickItem(page, 0, "Rice");
+    await waitFor(() => expect(screen.getByRole("spinbutton", { name: "Rate, line 1" })).toHaveValue(624));
+    await setCell(page, "Qty, line 1", "0.5");
+    await setCell(page, "Rate, line 1", "0.03");
+    expect(screen.getByRole("textbox", { name: "Amt, line 1" })).toHaveValue("K0.02");
   });
 });

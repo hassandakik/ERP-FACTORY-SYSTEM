@@ -67,6 +67,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
   });
   const exports = usePosSaleExports({
     currencyCode: currency.activeCurrency,
+    exchangeRate: currency.exchangeRate,
     rows: cart.rows,
     activeLocation: location.active,
     apiInventory: inventory.apiInventory,

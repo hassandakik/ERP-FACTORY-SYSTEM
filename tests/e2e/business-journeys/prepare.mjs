@@ -16,6 +16,7 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 import bcrypt from "bcryptjs";
 import pg from "pg";
@@ -42,6 +43,15 @@ try {
 if (!new Set(["localhost", "127.0.0.1", "::1"]).has(database.hostname)) fail("refusing a non-local database host");
 if (database.pathname !== "/heliumdb") fail("refusing anything except the dedicated heliumdb test database");
 
+// Save an exhaustive machine-readable candidate inventory with the CI evidence.
+await fs.mkdir(outputDir, { recursive: true });
+const audit = execFileSync(process.execPath, ["scripts/audit-display-currency-coverage.mjs"], {
+  encoding: "utf8", maxBuffer: 64 * 1024 * 1024,
+});
+const currencyAudit = JSON.parse(audit);
+if (currencyAudit.missingScopes.length || !currencyAudit.filesScanned) fail("currency scan has incomplete source scopes");
+await fs.writeFile(path.join(outputDir, "currency-source-audit.json"), audit);
+console.log(`Currency inventory: ${currencyAudit.filesScanned} source files, ${currencyAudit.candidateCount} review candidates, ${currencyAudit.exportCandidates} export candidates`);
 const pool = new pg.Pool({ connectionString: databaseUrl });
 const client = await pool.connect();
 try {
