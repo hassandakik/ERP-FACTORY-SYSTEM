@@ -28,7 +28,8 @@ function exportQuery(submittedFilters: RetailSalesExportFilters | null, customer
 /** Complete server-side CSV export; do not export the capped historyQuery results. */
 export function useRetailSalesHistoryExport(
   submittedFilters: RetailSalesExportFilters | null,
-  customer: RetailCustomerSummary | null
+  customer: RetailCustomerSummary | null,
+  headerFilters = ""
 ) {
   const { t } = useModuleTranslation(retailCatalog);
 
@@ -38,6 +39,8 @@ export function useRetailSalesHistoryExport(
   async function exportFilteredSales() {
     if (!submittedFilters && !customer) return;
     const query = exportQuery(submittedFilters, customer);
+    if (headerFilters) query.set("headerFilters", headerFilters);
+    query.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
     setExporting(true);
     try {
       await downloadFromUrl(`/api/pos/retail/sales/export.csv?${query.toString()}`, {

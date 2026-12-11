@@ -1,5 +1,6 @@
 import { SearchField } from "@/components/ui/search-field";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useCompany } from "@/contexts/CompanyContext";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,92 +18,8 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import type { FactoryCatalogLanguage } from "@shared/factoryBilingualContract";
 import { readFactoryCatalogLanguagePreference } from "@/lib/factoryCatalogPreference";
 import { BaleProductsContent } from "../baleproducts/BaleProducts";
-import { filterCatalog, type TranslationFilter, type BilingualProduct } from "./BaleProductsBilingualHelpers";
+import type { TranslationFilter } from "./BaleProductsBilingualHelpers";
 import { API } from "@/lib/api/endpoints";
-
-function CatalogFetchBoundary({
-  language,
-  search,
-  translationFilter,
-  embedded,
-}: {
-  language: FactoryCatalogLanguage;
-  search: string;
-  translationFilter: TranslationFilter;
-  embedded: boolean;
-}) {
-  const [ready, setReady] = useState(false);
-  const fullCatalogRef = useRef<BilingualProduct[] | null>(null);
-  const searchRef = useRef(search);
-  const translationFilterRef = useRef(translationFilter);
-  searchRef.current = search;
-  translationFilterRef.current = translationFilter;
-
-  // Install one fetch boundary per language. Search and translation-status are
-  // presentation state, so they must never remount this boundary or evict the
-  // underlying language catalog from React Query.
-  useLayoutEffect(() => {
-    const originalFetch = window.fetch;
-    const patchedFetch: typeof window.fetch = async (input, init) => {
-      const requestMethod = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-      if (requestMethod !== "GET") return originalFetch(input, init);
-      const rawUrl = typeof input === "string" || input instanceof URL ? input.toString() : input.url;
-      const parsed = new URL(rawUrl, window.location.origin);
-      const isRelative = rawUrl.startsWith("/");
-
-      if (parsed.pathname === API.factory.baleProducts.path) {
-        parsed.searchParams.delete("q");
-        parsed.searchParams.set("lang", language);
-        const response = await originalFetch(
-          isRelative ? `${parsed.pathname}${parsed.search}` : parsed.toString(),
-          init
-        );
-        if (!response.ok) return response;
-
-        const products = (await response.clone().json()) as BilingualProduct[];
-        fullCatalogRef.current = products;
-        const filtered = filterCatalog(products, searchRef.current, translationFilterRef.current);
-        if (filtered === products) return response;
-
-        const headers = new Headers(response.headers);
-        headers.set("content-type", "application/json; charset=utf-8");
-        headers.delete("content-length");
-        return new Response(JSON.stringify(filtered), {
-          status: response.status,
-          statusText: response.statusText,
-          headers,
-        });
-      }
-
-      if (parsed.pathname === API.factory.categories.path) {
-        parsed.searchParams.set("lang", language);
-        return originalFetch(isRelative ? `${parsed.pathname}${parsed.search}` : parsed.toString(), init);
-      }
-      return originalFetch(input, init);
-    };
-
-    window.fetch = patchedFetch;
-    queryClient.removeQueries({ queryKey: [API.factory.baleProducts.path] });
-    queryClient.removeQueries({ queryKey: [API.factory.categories.path] });
-    setReady(true);
-    return () => {
-      if (window.fetch === patchedFetch) window.fetch = originalFetch;
-      queryClient.removeQueries({ queryKey: [API.factory.baleProducts.path] });
-      queryClient.removeQueries({ queryKey: [API.factory.categories.path] });
-    };
-  }, [language]);
-
-  // Reuse the full language catalog already in memory. This updates the active
-  // BaleProducts observer directly, so typing/filtering performs no query
-  // removal, no refetch, and no extra catalog response.
-  useEffect(() => {
-    const products = fullCatalogRef.current;
-    if (!products) return;
-    queryClient.setQueryData([API.factory.baleProducts.path], filterCatalog(products, search, translationFilter));
-  }, [search, translationFilter]);
-
-  return ready ? <BaleProductsContent embedded={embedded} /> : null;
-}
 
 export default function BaleProductsBilingual({ embedded = false }: { embedded?: boolean }) {
   const [language, setLanguage] = useState<FactoryCatalogLanguage>(() =>
@@ -115,6 +32,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
   const [categoryNameEn, setCategoryNameEn] = useState("");
   const [categoryNameAr, setCategoryNameAr] = useState("");
   const appMode = useAppMode();
+  const { selectedCompany } = useCompany();
   const modeApiRequest = getApiRequest(appMode);
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
@@ -125,8 +43,7 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
     const handleLanguageChange = (event: Event) => {
       const next = (event as CustomEvent<FactoryCatalogLanguage>).detail;
       if (next !== "en" && next !== "ar" && next !== "fr") return;
-      // CatalogFetchBoundary remounts for the new language and clears its own
-      // React Query entries. Avoid clearing the same large catalogs twice here.
+      // The catalog query is keyed by company and language, not search text.
       setLanguage(next);
     };
     window.addEventListener(FACTORY_CATALOG_LANGUAGE_EVENT, handleLanguageChange);
@@ -223,11 +140,9 @@ export default function BaleProductsBilingual({ embedded = false }: { embedded?:
         </div>
       </div>
 
-      <CatalogFetchBoundary
-        key={language}
-        language={language}
-        search={requestSearch}
-        translationFilter={translationFilter}
+      <BaleProductsContent
+        key={JSON.stringify([selectedCompany?.id, selectedCompany?.role, language])}
+        catalogView={{ language, search: requestSearch, translationFilter }}
         embedded={embedded}
       />
       {isAdmin && recordChanges.allowed && <BaleProductArabicEditBridge />}

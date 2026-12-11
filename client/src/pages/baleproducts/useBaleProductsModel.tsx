@@ -4,7 +4,7 @@ import type { GroupedProduct, ImportPreviewRow } from "./types";
 import { useBaleProductsState } from "./useBaleProductsState";
 import { useBaleProductsMutations } from "./useBaleProductsMutations";
 
-export function useBaleProductsModel() {
+export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProductsState>[0]) {
   const {
     activeProducts,
     adminAuthOpen,
@@ -77,7 +77,7 @@ export function useBaleProductsModel() {
     toggleSelectAll,
     toggleSelectId,
     updateCategoryMutation,
-  } = useBaleProductsState();
+  } = useBaleProductsState(catalogView);
   const {
     bulkToggleActiveMutation,
     colorUpdateMutation,

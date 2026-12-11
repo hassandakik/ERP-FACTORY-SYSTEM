@@ -1,6 +1,7 @@
 // Extracted from ./statsCountryActivityRoutes.ts
 import { pool } from "../../db";
 import type { Request } from "express";
+import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 
 export async function loadCountryActivityCompanies(_req: Request) {
   let startDateStr: string;
@@ -23,7 +24,10 @@ export async function loadCountryActivityCompanies(_req: Request) {
     startDateStr = start.toISOString().substring(0, 10);
   }
 
-  // ── 1. Active ERP companies ──────────────────────────────────────────
+  // Only list active ERP companies the authenticated caller may access.
+  const userId = _req.session.userId;
+  const allowed = userId ? [...await getAccessibleCompanyIds(userId)] : [];
+  if (!allowed.length) return { startDateStr, endDateStr, days, companies: [] as { id: number; name: string; code: string }[] };
   const companiesResult = await pool.query<{
     id: number;
     name: string;
@@ -33,8 +37,9 @@ export async function loadCountryActivityCompanies(_req: Request) {
         FROM companies
         WHERE company_type = 'erp'
           AND active = true
+          AND id = ANY($1::int[])
         ORDER BY name ASC
-      `);
+      `, [allowed]);
   const companies = companiesResult.rows;
   return { startDateStr, endDateStr, days, companies };
 }

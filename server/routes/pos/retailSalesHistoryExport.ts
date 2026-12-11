@@ -2,7 +2,9 @@
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
 import type { z } from "zod";
-import { and, desc, eq, exists, gte, inArray, lt, lte, or, type SQL } from "drizzle-orm";
+import { and, eq, exists, gte, inArray, lte, or, type SQL } from "drizzle-orm";
+import { retailSalesHistoryHeaderContract, type RetailSalesHistoryHeaders } from "@shared/retailSalesHistoryHeaderFilters";
+import { historyHeaderPredicate, historyHeaderOrder, validHistoryTimeZone } from "./retailSalesHistoryHeaderQuery";
 import {
   retailBrands,
   retailPosSaleItems,
@@ -22,7 +24,6 @@ import {
   retailSaleFilterSchema,
 } from "./retailSaleSearchParsing";
 
-const PAGE_SIZE = 250;
 const MAX_EXPORT_ROWS = 10_000;
 const TOO_MANY_ROWS =
   "More than 10,000 sales match. Narrow the dates or filters before exporting; no partial file was created.";
@@ -103,9 +104,9 @@ function exportConditions(companyId: number, filters: RetailSaleFilters): Condit
   return { conditions };
 }
 
-function loadSalesPage(conditions: SQL[], beforeId: number | null) {
-  const pageConditions: SQL[] = beforeId === null ? conditions : [...conditions, lt(retailPosSales.id, beforeId)];
-  return db
+/** One bounded, consistently ordered query. Refuse a partial workbook at the existing export cap. */
+async function loadExportRows(conditions: SQL[], headers: RetailSalesHistoryHeaders, timeZone: string): Promise<Array<Record<string, unknown>> | null> {
+  const rows = await db
     .select({
       id: retailPosSales.id,
       createdAt: retailPosSales.createdAt,
@@ -119,35 +120,22 @@ function loadSalesPage(conditions: SQL[], beforeId: number | null) {
       totalAmount: retailPosSales.totalAmount,
     })
     .from(retailPosSales)
-    .where(and(...pageConditions))
-    .orderBy(desc(retailPosSales.id))
-    .limit(PAGE_SIZE);
-}
-
-/** Every matching sale, newest first, in keyset pages; null when more than MAX_EXPORT_ROWS match. */
-async function loadExportRows(conditions: SQL[]): Promise<Array<Record<string, unknown>> | null> {
-  const rows: Array<Record<string, unknown>> = [];
-  let beforeId: number | null = null;
-  for (;;) {
-    const batch = await loadSalesPage(conditions, beforeId);
-    for (const sale of batch) {
-      rows.push({
-        receipt: sale.id,
-        date: sale.createdAt.toISOString(),
-        location: sale.locationId,
-        customer: sale.customerName,
-        status: sale.status,
-        listSubtotal: sale.listSubtotal,
-        discount: sale.discountTotal,
-        subtotal: sale.subtotal,
-        tax: sale.taxAmount,
-        total: sale.totalAmount,
-      });
-    }
-    if (rows.length > MAX_EXPORT_ROWS) return null;
-    if (batch.length < PAGE_SIZE) return rows;
-    beforeId = batch[batch.length - 1].id;
-  }
+    .where(and(...conditions, historyHeaderPredicate(headers, timeZone)))
+    .orderBy(...historyHeaderOrder(headers, timeZone))
+    .limit(MAX_EXPORT_ROWS + 1);
+  if (rows.length > MAX_EXPORT_ROWS) return null;
+  return rows.map((sale) => ({
+    receipt: sale.id,
+    date: sale.createdAt.toISOString(),
+    location: sale.locationId,
+    customer: sale.customerName || "Walk-in",
+    status: sale.status,
+    listSubtotal: sale.listSubtotal,
+    discount: sale.discountTotal,
+    subtotal: sale.subtotal,
+    tax: sale.taxAmount,
+    total: sale.totalAmount,
+  }));
 }
 
 export function registerRetailSalesHistoryExport(app: Express): void {
@@ -162,7 +150,11 @@ export function registerRetailSalesHistoryExport(app: Express): void {
       const built = exportConditions(companyId, filters);
       if ("error" in built) return res.status(400).json({ message: built.error });
       if (scope.locations) built.conditions.push(inArray(retailPosSales.locationId, scope.locations));
-      const rows = await loadExportRows(built.conditions);
+      const headers = retailSalesHistoryHeaderContract.parse(req.query.headerFilters);
+      if (!headers) return res.status(400).json({ message: "Invalid column filters" });
+      const timeZone = validHistoryTimeZone(req.query.timeZone);
+      if (!timeZone) return res.status(400).json({ message: "Invalid time zone" });
+      const rows = await loadExportRows(built.conditions, headers, timeZone);
       if (!rows) return res.status(413).json({ message: TOO_MANY_ROWS });
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
       res.setHeader("Content-Disposition", 'attachment; filename="retail-sales-history.csv"');
