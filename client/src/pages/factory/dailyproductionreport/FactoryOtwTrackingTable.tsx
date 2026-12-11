@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./FactoryOtwTrackingTab.tsx
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,6 +19,9 @@ export function FactoryOtwTrackingTable({
   m: FactoryOtwTrackingTabModel;
   onEdit: OtwTrackingTabProps["onEdit"];
 }) {
+  const displayUsd = useDisplayUsdFormatter();
+  const displayNative = (currency: string | null | undefined, symbol: string, amount: number) =>
+    !currency || currency === "USD" ? displayUsd(amount, 2) : fmtAmt(symbol, amount);
   return (
     <section
       aria-label="OTW container list"
@@ -122,19 +126,19 @@ export function FactoryOtwTrackingTable({
                     />
                   </TableCell>
                   <TableCell className="py-3 text-end font-semibold tabular-nums">
-                    {cost.amount > 0 ? fmtAmt(cost.symbol, cost.amount) : "—"}
+                    {cost.amount > 0 ? displayNative(c.currencyCode, cost.symbol, cost.amount) : "—"}
                   </TableCell>
                   <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                    {num(c.freight) > 0 ? fmtAmt(frSym, num(c.freight)) : "—"}
+                    {num(c.freight) > 0 ? displayNative(c.freightCurrencyCode || c.currencyCode, frSym, num(c.freight)) : "—"}
                   </TableCell>
                   {m.detailedView && (
                     <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                      {num(c.commissionAmount) > 0 ? fmtAmt(commSym, num(c.commissionAmount)) : "—"}
+                      {num(c.commissionAmount) > 0 ? displayNative(c.commissionCurrencyCode || "USD", commSym, num(c.commissionAmount)) : "—"}
                     </TableCell>
                   )}
                   {m.detailedView && (
                     <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-                      {num(c.dutyAmount) > 0 ? fmtAmt(dutySym, num(c.dutyAmount)) : "—"}
+                      {num(c.dutyAmount) > 0 ? displayNative(c.currencyCode, dutySym, num(c.dutyAmount)) : "—"}
                     </TableCell>
                   )}
                   {m.detailedView && (

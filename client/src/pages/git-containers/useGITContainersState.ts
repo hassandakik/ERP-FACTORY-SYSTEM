@@ -18,7 +18,6 @@ import { useGITContainersData } from "./useGITContainersData";
 import { usePaginatedGITContainers } from "./usePaginatedGITContainers";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
-import { formatUsd } from "@/lib/moneyDisplay";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 export function useGITContainersState({ embedded = false }: { embedded?: boolean } = {}) {
   const formatDisplayUsd = useDisplayUsdFormatter();
@@ -136,8 +135,9 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const arrived = data?.summary?.arrived ?? localSummary.arrived;
   const delayed = data?.summary?.delayed ?? localSummary.delayed;
   const offloadOverdue = data?.summary?.overdue ?? localSummary.offloadOverdue;
-  // A cross-company total stays in common USD; a single-company view follows the toggle.
-  const summaryFormat = allCompanies ? formatUsd : formatDisplayUsd;
+  // All rows and totals share the USD accounting basis; the viewing currency
+  // translates them with the active company’s rate without modifying postings.
+  const summaryFormat = formatDisplayUsd;
   const totalCost = summaryFormat(data?.summary?.totalCost ?? localSummary.totalCostUsd, 0);
   const totalTransportDuty = summaryFormat(data?.summary?.totalTransportDuty ?? localSummary.totalTransportDutyUsd, 0);
 

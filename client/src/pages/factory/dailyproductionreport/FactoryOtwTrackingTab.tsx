@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -32,6 +33,7 @@ const IMPORT_INPUT = {
 } as const;
 
 export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = {}) {
+  const displayUsd = useDisplayUsdFormatter();
   const m = useFactoryOtwTrackingTabModel();
 
   if (m.isLoading) {
@@ -118,8 +120,8 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
         {Object.entries(m.totalByCurrencyWithUsdBalance).map(([ccy, item]) => (
           <SummaryCard
             key={"total-" + ccy}
-            label={"Total (" + ccy + ")"}
-            value={fmtAmt(item.symbol, item.amount)}
+            label={ccy === "USD" ? "Total (USD basis)" : "Total (" + ccy + ")"}
+            value={ccy === "USD" ? displayUsd(item.amount, 2) : fmtAmt(item.symbol, item.amount)}
             icon={<DollarSign className="h-5 w-5 text-success-soft-foreground" />}
             accent="bg-success-soft"
             helper={ccy === "USD" ? "Cost + freight + commission" : "Container cost"}
@@ -128,8 +130,8 @@ export default function FactoryOtwTrackingTab({ onEdit }: OtwTrackingTabProps = 
         {Object.entries(m.freightByCurrency).map(([ccy, item]) => (
           <SummaryCard
             key={"freight-" + ccy}
-            label={"Freight (" + ccy + ")"}
-            value={fmtAmt(item.symbol, item.amount)}
+            label={ccy === "USD" ? "Freight (USD basis)" : "Freight (" + ccy + ")"}
+            value={ccy === "USD" ? displayUsd(item.amount, 2) : fmtAmt(item.symbol, item.amount)}
             icon={<Ship className="h-5 w-5 text-sky-500" />}
             accent="bg-sky-500/10"
             helper="Filtered containers"
