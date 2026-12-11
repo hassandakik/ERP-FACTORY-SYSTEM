@@ -16,7 +16,14 @@ type Props = {
   companyId: number;
   fromDate?: string;
   toDate?: string;
-  reconciliation?: { whatWeHave: number; whatWeOwe: number; opening?: number; closing?: number; historicalStockDifference?: number };
+  reconciliation?: {
+    whatWeHave: number;
+    whatWeOwe: number;
+    opening?: number;
+    closing?: number;
+    historicalStockDifference?: number;
+    auditedStockDifferences?: ReadonlyArray<{ label: string; value: number }>;
+  };
 };
 
 /** Compare the Sales Report and Analytics expense figures with same-period balance movements. */
@@ -78,8 +85,11 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     : undefined;
   const mixing = indirect?.stockMixing?.netExpense ?? 0;
   const historicalStockDifference = reconciliation?.historicalStockDifference ?? 0;
-  const otherDifference = difference === undefined ? undefined
-    : differencePositionMoney(differencePositionMoney(difference, mixing), historicalStockDifference);
+  const auditedStockDifferences = reconciliation?.auditedStockDifferences ?? [];
+  const otherDifference = difference === undefined ? undefined : auditedStockDifferences.reduce(
+    (remaining, { value }) => differencePositionMoney(remaining, value),
+    differencePositionMoney(differencePositionMoney(difference, mixing), historicalStockDifference),
+  );
   const signedAmount = (amount: number) => amount > 0 ? `+${formatAmount(amount)}` : formatAmount(amount);
 
   return (
@@ -136,6 +146,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                   [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
                   ...(mixing === 0 ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
                   ...(historicalStockDifference === 0 ? [] : [["Historical stock difference", historicalStockDifference] as const]),
+                  ...auditedStockDifferences.map(({ label, value }) => [label, value] as const),
                   ...(otherDifference === 0 || otherDifference === undefined ? [] : [["Other amounts still to break down", otherDifference] as const]),
                 ] as const).map(([label, amount]) => (
                   <div key={label} className="flex justify-between gap-3">

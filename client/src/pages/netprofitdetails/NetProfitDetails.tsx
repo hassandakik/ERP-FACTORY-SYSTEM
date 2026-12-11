@@ -130,13 +130,18 @@ export default function NetProfitDetails() {
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
-  // Verified against Beira's retained inventory snapshot. This is a report
-  // explanation of value already in stock, with no corresponding journal.
+  const beira = selectedCompany?.id === 7 && selectedCompany.companyType === "erp";
   const historicalStockDate = "2026-09-14";
-  const historicalStockDifference = selectedCompany?.id === 7 && selectedCompany.companyType === "erp" &&
+  // These rows document the completed Beira audit. They are not journal entries.
+  const historicalStockDifference = beira &&
     (!fromDate || fromDate <= historicalStockDate) && (!toDate || toDate >= historicalStockDate)
     ? 114.66
     : 0;
+  const beiraAllTimeEvidence = beira && !fromDate && !toDate ? [
+    { label: "Offload allocation rounding · TLLU7562412", value: 0.09 },
+    { label: "Stock value difference · HS0173 and HS0085", value: 0.02 },
+    { label: "Sales cost field difference · six lines", value: -29.97 },
+  ] : [];
 
   const adjustmentMemo = (
     <div className="rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
@@ -161,6 +166,19 @@ export default function NetProfitDetails() {
             <span className="font-mono tabular-nums font-medium">{formatAmount(historicalStockDifference)}</span>
           </div>
           <p className="text-xs text-muted-foreground">Beira stock snapshot, September 14, 2026. Included in stock value.</p>
+        </div>
+      )}
+      {beiraAllTimeEvidence.length > 0 && (
+        <div className="mt-2 space-y-1">
+          <dl aria-label="Beira stock reconciliation">
+            {beiraAllTimeEvidence.map(({ label, value }) => (
+            <div className="flex items-center justify-between gap-2" key={label}>
+              <dt>{label}</dt>
+              <dd className="font-mono tabular-nums">{value > 0 ? "+" : ""}{formatAmount(value)}</dd>
+            </div>
+            ))}
+          </dl>
+          <p className="text-xs text-muted-foreground">Verified against Beira records on December 11, 2026.</p>
         </div>
       )}
     </div>
@@ -295,6 +313,7 @@ export default function NetProfitDetails() {
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
                   historicalStockDifference,
+                  auditedStockDifferences: beiraAllTimeEvidence,
                   opening: data.periodOpeningNetPosition,
                   closing: data.periodClosingNetPosition,
                 }}
