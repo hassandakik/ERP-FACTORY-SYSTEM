@@ -47,6 +47,7 @@ export interface InvoiceOrderRowContext {
 export interface InvoiceOrderRowProps extends InvoiceOrderRowContext {
   order: CustomerOrder;
   indented: boolean;
+  disableReorder?: boolean;
   isDropTarget: boolean;
   isDragging: boolean;
   onDragStart: () => void;
