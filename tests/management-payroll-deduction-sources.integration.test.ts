@@ -15,6 +15,7 @@ import { readErpWorkerAdvanceBalance } from "../server/services/accounting/balan
 import { loadSalaryAdvanceNetPositionAdjustments } from "../server/helpers/salaryAdvanceNetPosition";
 import { postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { companyBusinessDate } from "../server/services/accounting/companyBusinessDate";
+import { readErpNetPositionReconciliation } from "../server/routes/stats/erpNetPositionReconciliation";
 
 const HASH = "a".repeat(64);
 async function lockManagement(w: FactoryWorld, through: string) {
@@ -124,6 +125,10 @@ describe("payroll advance deduction sources", () => {
       expect(await readErpWorkerAdvanceBalance(w.companyId, "2026-02-28")).toBe(450);
       expect(await readErpWorkerAdvanceBalance(w.companyId, today)).toBe(380);
       expect((await readDeductionReviewQueue(db, w.companyId)).shortfalls).toEqual([]);
+      // The reconciliation explains the Worker Advances movement once, dated like the line itself.
+      const recon = (asOf: string) => readErpNetPositionReconciliation(w.companyId, asOf, true, false, []);
+      expect((await recon("2026-02-28")).advanceDeductionEffect).toBe(-50);
+      expect((await recon(today)).advanceDeductionEffect).toBe(-120);
       // Evidence is append-only.
       await expect(db.transaction((tx) => tx.execute(sql`UPDATE salary_advance_deduction_sources SET evidence='x' WHERE deduction_id=${d1}`))).rejects.toThrow();
       await expect(db.transaction((tx) => tx.execute(sql`DELETE FROM salary_advance_deduction_sources WHERE deduction_id=${d1}`))).rejects.toThrow();

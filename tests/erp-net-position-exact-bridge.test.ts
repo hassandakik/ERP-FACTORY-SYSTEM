@@ -20,6 +20,15 @@ describe("ERP signed inventory movement bridge", () => {
     expect(result.inventoryExclusionEffect).toBe(1.46);
     expect(result.otherBalanceSheetMovements).toBe(0);
   });
+  it("explains salary advances recovered through payroll deductions once, also over a dated range", () => {
+    // Salary 1000 gross: 850 paid in cash (expense), 150 recovered from an advance.
+    const closing = { ...opening, advanceDeductionEffect: -400 };
+    const start = { ...opening, advanceDeductionEffect: -250 };
+    const period = differenceErpReconciliation(closing, start)!;
+    const result = calculateErpOperatingBridge(period, { incomeTotal: 0, expensesTotal: 850, netPosition: -1000 });
+    expect(result.advanceDeductionEffect).toBe(-150);
+    expect(result.otherBalanceSheetMovements).toBe(0);
+  });
   it("does not count exact movement differences again when the complete basis already includes them", () => {
     const result=calculateErpOperatingBridge({...opening,salesRevenue:100,salesCost:50,salesInventoryCost:49,
       linkedReceiptValuationDifference:-2,inventoryCostBasisDifference:-1}, {incomeTotal:100,expensesTotal:0,netPosition:49});

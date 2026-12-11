@@ -11,6 +11,7 @@ import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactory
 import { postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
 import { correctClosedContainerLineTx } from "../server/services/containers/closedContainerLineCorrection";
 import { correctClosedOffloadCostTx } from "../server/services/containers/closedOffloadCostCorrection";
+import { readErpNetPositionReconciliation } from "../server/routes/stats/erpNetPositionReconciliation";
 import { companyStockValuationAsOf } from "../server/services/inventory/stock-valuation/stockValuation";
 
 async function containerWorld(w: FactoryWorld) {
@@ -110,6 +111,9 @@ describe("closed container purchase line corrections", () => {
       expect(down).toMatchObject({ revision: 2, delta: "-70.00", supplierDelta: "-56.00", returnedDelta: "-14.00", stockDelta: "-28.00", soldDelta: "-28.00" });
       expect(await supplierBalance(w, c.sup)).toBe(supplierBefore - 16);
       expect(await stockValue(w, c.item)).toBe(272);
+      // Purchases is outside operating expenses: Net Position moved by the sold share only (-20 then +28).
+      const recon = await readErpNetPositionReconciliation(w.companyId, up.date, true, false, []);
+      expect(recon.containerCostCorrectionEffect).toBe(8);
 
       const read = await w.agent.get("/api/purchase-orders/" + c.po + "/management-line-corrections");
       expect(read.status, read.text).toBe(200);
@@ -137,6 +141,8 @@ describe("closed container purchase line corrections", () => {
       expect(await stockValue(w, c.item)).toBe(300);
       expect(await accountBalance(w, c.dutyExpense)).toBe(150);
       expect(await accountBalance(w, c.cash)).toBe(-150);
+      // Duty expense is excluded from operating expenses here: sold (20) and returned (10) shares left Net Position.
+      expect((await readErpNetPositionReconciliation(w.companyId, result.date!, true, false, [])).containerCostCorrectionEffect).toBe(-30);
     });
   }, 60000);
 

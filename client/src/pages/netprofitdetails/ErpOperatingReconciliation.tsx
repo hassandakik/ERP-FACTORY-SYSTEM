@@ -28,6 +28,8 @@ export function ErpOperatingReconciliation({
     ...(source.periodicInventory
       ? [
           { label: "Other Income / Returns", value: bridge.otherIncome },
+          ...(bridge.containerCostCorrectionEffect !== 0 ? [{ label: "Dated Container Cost Corrections", value: bridge.containerCostCorrectionEffect }] : []),
+          ...(bridge.advanceDeductionEffect !== 0 ? [{ label: "Salary Advances Recovered Through Deductions", value: bridge.advanceDeductionEffect }] : []),
           ...(bridge.salesCostBasisDifference !== 0 ? [{ label: "Recorded vs Exact Sales Cost", value: bridge.salesCostBasisDifference }] : []),
           ...(bridge.receiptValuationDifference !== 0 ? [{ label: "Linked Receipt Valuation Difference", value: bridge.receiptValuationDifference }] : []),
           ...(bridge.inventoryExclusionEffect !== 0 ? [{ label: "Excluded Inventory Value Effect", value: bridge.inventoryExclusionEffect }] : []),

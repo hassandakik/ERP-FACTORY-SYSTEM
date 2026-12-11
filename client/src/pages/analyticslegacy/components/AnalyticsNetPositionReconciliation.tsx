@@ -111,6 +111,8 @@ export function AnalyticsNetPositionReconciliation({
     { label: "Supplier Settlement Difference (unposted)", value: source.unpostedSupplierOpeningDifference ?? null },
     { label: "Inventory Cost-Basis Difference", value: source.inventoryCostBasisDifference ?? null },
     { label: "Other Income / Returns", value: bridge.otherIncome },
+    ...(bridge.containerCostCorrectionEffect !== 0 ? [{ label: "Dated Container Cost Corrections", value: bridge.containerCostCorrectionEffect }] : []),
+    ...(bridge.advanceDeductionEffect !== 0 ? [{ label: "Salary Advances Recovered Through Deductions", value: bridge.advanceDeductionEffect }] : []),
     { label: "Unexplained / Other Movements", value: bridge.otherBalanceSheetMovements },
     { label: startDate ? "Net Position Change" : "Net Position", value: data.netPosition, total: true },
   ];

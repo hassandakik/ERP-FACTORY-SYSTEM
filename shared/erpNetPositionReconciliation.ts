@@ -18,6 +18,9 @@ export interface ErpNetPositionReconciliation {
   capitalizedReceiptCharges?: number;
   /** Dated landed-cost correction not already reflected in the operating formula. */
   containerCostCorrectionEffect?: number;
+  /** Worker Advances asset consumed by payroll/manual deductions and dated
+   * deduction corrections: salary cost settled without a cash expense line. */
+  advanceDeductionEffect?: number;
   /** Actual itemized receipt value less the documented landed cost and local charges. */
   linkedReceiptValuationDifference?: number;
   /** Signed cost on zero-quantity or wrong-sign rows excluded from dated financial stock. */
@@ -53,7 +56,7 @@ export function calculateErpOperatingBridge(
   // This includes non-sales income, return margins and any difference between
   // the posted Sales Revenue account and the recorded sale-line revenue.
   const otherIncome = new Money(report.incomeTotal).minus(sources.salesRevenue);
-  const explained = operatingResult.plus(sources.containerCostCorrectionEffect??0).plus(sources.stockMixingAdjustment).plus(otherIncome)
+  const explained = operatingResult.plus(sources.containerCostCorrectionEffect??0).plus(sources.advanceDeductionEffect??0).plus(sources.stockMixingAdjustment).plus(otherIncome)
     .plus(salesCostBasisDifference).plus(receiptValuationDifference).plus(inventoryExclusionEffect)
     .plus(sources.inventoryCostBasisDifference ?? 0)
     .plus(sources.unpostedSupplierOpeningDifference ?? 0);
@@ -62,6 +65,7 @@ export function calculateErpOperatingBridge(
     operatingResult: rounded(operatingResult),
     capitalizedReceiptCharges: rounded(capitalizedReceiptCharges),
     containerCostCorrectionEffect:rounded(sources.containerCostCorrectionEffect??0),
+    advanceDeductionEffect: rounded(sources.advanceDeductionEffect ?? 0),
     salesCostBasisDifference: rounded(salesCostBasisDifference),
     receiptValuationDifference: rounded(receiptValuationDifference),
     inventoryExclusionEffect: rounded(inventoryExclusionEffect),
@@ -85,6 +89,7 @@ export function differenceErpReconciliation(
       ? difference(closing.salesInventoryCost, opening.salesInventoryCost) : undefined,
     capitalizedReceiptCharges: difference(closing.capitalizedReceiptCharges ?? 0, opening.capitalizedReceiptCharges ?? 0),
     containerCostCorrectionEffect: difference(closing.containerCostCorrectionEffect??0,opening.containerCostCorrectionEffect??0),
+    advanceDeductionEffect: difference(closing.advanceDeductionEffect ?? 0, opening.advanceDeductionEffect ?? 0),
     linkedReceiptValuationDifference: difference(closing.linkedReceiptValuationDifference ?? 0, opening.linkedReceiptValuationDifference ?? 0),
     inventoryExcludedAnomalyValue: closing.inventoryExcludedAnomalyValue != null && opening.inventoryExcludedAnomalyValue != null
       ? difference(closing.inventoryExcludedAnomalyValue, opening.inventoryExcludedAnomalyValue) : undefined,
