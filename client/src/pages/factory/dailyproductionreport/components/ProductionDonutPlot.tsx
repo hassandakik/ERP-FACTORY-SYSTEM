@@ -11,12 +11,12 @@ const RY = 40;
 const DEPTH = 16;
 
 function point(angle: number, depth = 0) {
-  const radians = angle * Math.PI / 180;
+  const radians = (angle * Math.PI) / 180;
   return `${(CX + RX * Math.cos(radians)).toFixed(4)} ${(CY + RY * Math.sin(radians) + depth).toFixed(4)}`;
 }
 
 // Split a full circle (or any arc over 180 degrees) into valid SVG arcs.
-function arc(start: number, end: number, depth = 0) {
+function arc(start: number, end: number, depth = 0): string {
   const distance = end - start;
   if (Math.abs(distance) <= 180) {
     return `A ${RX} ${RY} 0 0 ${distance >= 0 ? 1 : 0} ${point(end, depth)}`;
@@ -42,7 +42,9 @@ function shade(color: string, amount: number) {
   const ratio = Math.abs(amount);
   const rgb = [1, 3, 5].map((offset) => {
     const channel = parseInt(color.slice(offset, offset + 2), 16);
-    return Math.round(channel + (target - channel) * ratio).toString(16).padStart(2, "0");
+    return Math.round(channel + (target - channel) * ratio)
+      .toString(16)
+      .padStart(2, "0");
   });
   return "#" + rgb.join("");
 }
@@ -55,7 +57,7 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
   let angle = -90;
   const segments = positive.map((slice, index) => {
     const start = angle;
-    const end = index === positive.length - 1 ? 270 : start + slice.value / sum * 360;
+    const end = index === positive.length - 1 ? 270 : start + (slice.value / sum) * 360;
     angle = end;
     return { ...slice, start, end, wall: frontWall(start, end), gradient: `${id}-${index}` };
   });
@@ -80,12 +82,20 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
         </defs>
         <ellipse cx={CX} cy={CY + RY + DEPTH + 3} rx="62" ry="4" fill="#000" opacity="0.16" aria-hidden="true" />
         <g aria-hidden="true" pointerEvents="none">
-          {segments.map((segment) => segment.wall && (
-            <path key={segment.name} d={segment.wall} fill={shade(segment.color, -0.35)} data-testid="production-pie-wall" />
-          ))}
+          {segments.map(
+            (segment) =>
+              segment.wall && (
+                <path
+                  key={segment.name}
+                  d={segment.wall}
+                  fill={shade(segment.color, -0.35)}
+                  data-testid="production-pie-wall"
+                />
+              )
+          )}
         </g>
         {segments.map((segment) => {
-          const label = `${segment.name}: ${Math.round(segment.value).toLocaleString()} kg (${(segment.value / sum * 100).toFixed(1)}%)`;
+          const label = `${segment.name}: ${Math.round(segment.value).toLocaleString()} kg (${((segment.value / sum) * 100).toFixed(1)}%)`;
           return (
             <path
               key={segment.name}
@@ -105,7 +115,8 @@ export function ProductionDonutPlot({ slices, total }: { slices: PieSlice[]; tot
         })}
       </svg>
       <div className="production-donut-total">
-        <span>{Math.round(total).toLocaleString()} kg</span><small>Total</small>
+        <span>{Math.round(total).toLocaleString()} kg</span>
+        <small>Total</small>
       </div>
     </div>
   );

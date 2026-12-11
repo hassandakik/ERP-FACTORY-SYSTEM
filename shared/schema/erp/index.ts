@@ -13,6 +13,7 @@ export * from "./stock-movements";
 export * from "./stock-transfer-order-approvals";
 export * from "./sales-intercompany";
 export * from "./payroll-advances";
+export * from "./management-period";
 export * from "./dashboards";
 export * from "./ai";
 export * from "./documents";

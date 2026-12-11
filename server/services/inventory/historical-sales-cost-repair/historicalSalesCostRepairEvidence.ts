@@ -264,20 +264,32 @@ export async function inventoryEvidenceFingerprint(
   return { hash: hash.digest("hex"), rowCount: result.rows.length };
 }
 
+// Reviewed guard-only triggers: they refuse writes (for example, to a locked
+// management period) and change nothing else, so the repair stays exact. Each is
+// matched by trigger and function name, so a different function under the same
+// trigger name is still refused.
+const REVIEWED_GUARD_TRIGGERS: ReadonlyArray<readonly [trigger: string, fn: string]> = [
+  ["sales_items_management_period_guard", "erp_management_document_guard"],
+];
+
 export async function assertSalesItemsUpdateHasNoSideEffectTriggers(client: PoolClient): Promise<void> {
-  const triggers = await client.query<{ trigger_name: string }>(
-    `SELECT tg.tgname AS trigger_name
+  const triggers = await client.query<{ trigger_name: string; function_name: string }>(
+    `SELECT tg.tgname AS trigger_name, p.proname AS function_name
        FROM pg_trigger tg
        JOIN pg_class c ON c.oid=tg.tgrelid
        JOIN pg_namespace n ON n.oid=c.relnamespace
+       JOIN pg_proc p ON p.oid=tg.tgfoid
       WHERE n.nspname='public'
         AND c.relname='sales_items'
         AND NOT tg.tgisinternal
       ORDER BY tg.tgname`
   );
-  if (triggers.rows.length > 0) {
+  const unreviewed = triggers.rows.filter(
+    (row) => !REVIEWED_GUARD_TRIGGERS.some(([trigger, fn]) => row.trigger_name === trigger && row.function_name === fn)
+  );
+  if (unreviewed.length > 0) {
     throw new Error(
-      `Historical sales cost repair refused because sales_items has unreviewed side-effect trigger(s): ${triggers.rows
+      `Historical sales cost repair refused because sales_items has unreviewed side-effect trigger(s): ${unreviewed
         .map((row) => row.trigger_name)
         .join(", ")}`
     );

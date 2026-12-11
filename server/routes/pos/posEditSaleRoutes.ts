@@ -20,6 +20,7 @@ export const posSaleEditInput = {
   params: z.strictObject({ id: stringParam }),
   query: emptyQuery,
   body: z.strictObject({
+    closedPeriodCorrectionRevision: z.number().int().nonnegative().optional(),
     description: optionalText,
     items: z
       .array(

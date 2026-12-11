@@ -1,5 +1,6 @@
+import { PaidPayrollRunActions } from "./PaidPayrollRunActions";
 // Extracted from ./ERPRunPayrollView.tsx to keep that module under the source-size cap.
-import { DollarSign, FileSpreadsheet, History, Printer, RotateCcw, Trash2 } from "lucide-react";
+import { DollarSign, FileSpreadsheet, History, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +12,7 @@ export { ERPRunPayrollViewDialogSection } from "./ERPRunPayrollViewDialogSection
 
 export function ERPRunPayrollViewTabsContentSection({
   canChangeExistingRecords,
+  cashAccounts,
   exportRunExcel,
   formatAmount,
   payrollRuns,
@@ -23,6 +25,7 @@ export function ERPRunPayrollViewTabsContentSection({
 }: Pick<
   ReturnType<typeof useERPRunPayrollViewState>,
   | "canChangeExistingRecords"
+  | "cashAccounts"
   | "exportRunExcel"
   | "formatAmount"
   | "payrollRuns"
@@ -81,7 +84,7 @@ export function ERPRunPayrollViewTabsContentSection({
                           variant="secondary"
                           className="bg-success-soft text-success-soft-foreground no-default-active-elevate"
                         >
-                          Paid
+                          Paid{run.managementCorrection?.revision ? " · corrected" : ""}
                         </Badge>
                       ) : (
                         <Badge
@@ -137,18 +140,12 @@ export function ERPRunPayrollViewTabsContentSection({
                             </Button>
                           </>
                         )}
-                        {canChangeExistingRecords && run.status === "PAID" && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setUndoRunId(run.id)}
-                            className="text-destructive"
-                            title="Undo payroll — reverses ledger entries and advance deductions"
-                            data-testid={`button-undo-run-${run.id}`}
-                          >
-                            <RotateCcw className="h-4 w-4" />
-                          </Button>
-                        )}
+                        <PaidPayrollRunActions
+                          run={run}
+                          canChangeExistingRecords={canChangeExistingRecords}
+                          cashAccounts={cashAccounts}
+                          setUndoRunId={setUndoRunId}
+                        />
                       </div>
                     </TableCell>
                   </TableRow>

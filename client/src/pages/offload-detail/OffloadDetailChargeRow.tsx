@@ -96,6 +96,20 @@ export interface OffloadDetailData {
   poCharges: PoCharges;
   additionalCharges: AdditionalCharge[];
   liveCharges?: LiveCharges;
+  managementCostDelta?: string;
+  managementCostCorrection?: {
+    charges: { id: number; number: string; amount: string; revision: number }[];
+    stock: {
+      stockItemId: number;
+      code: string;
+      name: string;
+      received: string;
+      locationId: number | null;
+      locationName: string | null;
+      available: string | null;
+    }[];
+    history: unknown[];
+  } | null;
 }
 
 function LiveBadge({ original, live }: { original: number; live: number }) {
