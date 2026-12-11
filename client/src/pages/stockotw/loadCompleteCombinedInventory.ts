@@ -41,8 +41,10 @@ export async function loadCompleteCombinedInventory(
       throw new Error("Inventory changed during loading; refresh and retry.");
     }
     for (const row of payload.data) {
-      const id = (row as InventoryRow & { inventoryId?: number }).inventoryId;
-      if (typeof id !== "number" || !Number.isSafeInteger(id) || ids.has(id)) {
+      const id = row && typeof row === "object"
+        ? (row as InventoryRow & { inventoryId?: number }).inventoryId
+        : undefined;
+      if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0 || ids.has(id)) {
         throw new Error("Inventory returned an invalid or repeated row; refresh and retry.");
       }
       ids.add(id);
