@@ -11,8 +11,8 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Plus, X } from "lucide-react";
-import { formatNumber } from "@/lib/formatNumber";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { OffloadCorrectionFields } from "./OffloadCorrectionFields";
+import { OffloadCalculationSummary } from "./OffloadCalculationSummary";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
 import { useOffloadDialogModel } from "./OffloadDialogModel";
 import { OffloadDialogSpChargeFields } from "./OffloadDialogSpChargeFields";
@@ -35,7 +35,6 @@ export function OffloadDialog({
   totalBales,
   linkedTrade,
 }: OffloadDialogProps) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
   const m = useOffloadDialogModel({ open, onOpenChange, containerId, containerNumber, totalBales, linkedTrade });
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -58,55 +57,7 @@ export function OffloadDialog({
         </DialogHeader>
 
         <form onSubmit={m.handleSubmit} className="space-y-5" noValidate>
-          {m.correcting && (
-            <div className="space-y-3 rounded border p-3 text-sm">
-              <Label>Correction action</Label>
-              <label className="flex gap-2">
-                <input
-                  type="radio"
-                  name="linked-correction"
-                  checked={m.correctionAction === "replace"}
-                  onChange={() => m.setCorrectionAction("replace")}
-                />
-                Edit and replace offload
-              </label>
-              <label className="flex gap-2">
-                <input
-                  type="radio"
-                  name="linked-correction"
-                  checked={m.correctionAction === "reverse"}
-                  onChange={() => m.setCorrectionAction("reverse")}
-                />
-                Reverse offload and return to OTW
-              </label>
-              <label>
-                Correction reason
-                <Input
-                  value={m.correctionReason}
-                  onChange={(e) => m.setCorrectionReason(e.target.value)}
-                  maxLength={1000}
-                />
-              </label>
-              <label>
-                Local charge correction evidence
-                <Input
-                  value={m.localChargeEvidence}
-                  onChange={(e) => m.setLocalChargeEvidence(e.target.value)}
-                  placeholder="Actual refund, reclassification or no local charges"
-                  maxLength={2000}
-                />
-              </label>
-              <label className="flex gap-2 items-start">
-                <input
-                  type="checkbox"
-                  checked={m.confirmedLocalChargeCorrection}
-                  onChange={(e) => m.setConfirmedLocalChargeCorrection(e.target.checked)}
-                />
-                I confirm the actual local charge correction (or no local charges); do not reverse any supplier or
-                linked payment.
-              </label>
-            </div>
-          )}
+          {m.correcting && <OffloadCorrectionFields m={m} />}
           {/* Offload Date */}
           <div className="space-y-1.5">
             <Label htmlFor="offload-date" className="text-sm font-medium">
@@ -287,44 +238,7 @@ export function OffloadDialog({
               />
             </div>
 
-            {/* Calculation Summary */}
-            {(m.totalCharges > 0 || totalBales > 0) && (
-              <div className="rounded-lg border bg-muted/30 p-4 space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Summary</p>
-                <div className="space-y-1.5 text-sm">
-                  {m.manualCharges > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Manual Charges</span>
-                      <span className="font-medium tabular-nums">{formatDisplayUsd(m.manualCharges, 0, 2)}</span>
-                    </div>
-                  )}
-                  {m.poChargesTotal > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">PO Charges (Freight, Docs, etc.)</span>
-                      <span className="font-medium tabular-nums">{formatDisplayUsd(m.poChargesTotal, 0, 2)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-semibold border-t pt-2 mt-1">
-                    <span>Total Charges</span>
-                    <span className="tabular-nums" data-testid="text-total-charges">
-                      {formatDisplayUsd(m.totalCharges, 0, 2)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Total Bales</span>
-                    <span className="tabular-nums" data-testid="text-total-bales">
-                      {formatNumber(totalBales)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between font-semibold border-t pt-2 mt-1">
-                    <span>Cost Added per Bale</span>
-                    <span className="tabular-nums" data-testid="text-cost-per-bale">
-                      {formatDisplayUsd(m.additionalCostPerBale, 0, 2)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
+            <OffloadCalculationSummary m={m} totalBales={totalBales} />
           </fieldset>
           <DialogFooter className="gap-2 pt-1">
             <Button

@@ -12,8 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/formatNumber";
 import type { DaybookEntry, DisplayDate, MixBatchDetail, MixBatchSource, Navigate } from "./types";
 import { apiNumber } from "./types";
-import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
-import { formatProjectedUsd } from "@/lib/usdReportProjection";
+import { ViewUsd } from "@/components/ViewUsd";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function MixBatchView({
@@ -31,8 +30,6 @@ export function MixBatchView({
   mixBatchSources: MixBatchSource[];
   onNavigate: Navigate;
 }) {
-  const projection = useUsdReportProjection();
-  const usd = (value: number) => formatProjectedUsd(projection, value, 0, 2);
   const mb = mixBatchDetail;
   const totalKg = mb ? apiNumber(mb.totalWeightKg || "0") : 0;
   const totalCost = mb ? apiNumber(mb.totalCost || "0") : 0;
@@ -91,11 +88,11 @@ export function MixBatchView({
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
                   <p className="text-xs text-muted-foreground">Total Cost</p>
-                  <p className="font-semibold font-mono">{usd(totalCost)}</p>
+                  <p className="font-semibold font-mono"><ViewUsd value={totalCost} precision={[0, 2]} /></p>
                 </div>
                 <div className="rounded-md bg-muted/40 px-3 py-2 text-center">
                   <p className="text-xs text-muted-foreground">Cost / kg</p>
-                  <p className="font-semibold font-mono">{usd(costPerKg)}</p>
+                  <p className="font-semibold font-mono"><ViewUsd value={costPerKg} precision={[0, 2]} /></p>
                 </div>
               </div>
             </>
@@ -158,8 +155,8 @@ export function MixBatchView({
                           <p className="text-xs text-muted-foreground mt-0.5">{pct.toFixed(1)}% of batch</p>
                         </td>
                         <td className="px-3 py-2.5 text-end font-mono">{formatNumber(srcKg)} kg</td>
-                        <td className="px-3 py-2.5 text-end font-mono text-muted-foreground">{usd(srcCpk)}</td>
-                        <td className="px-3 py-2.5 text-end font-mono font-medium">{usd(srcTotal)}</td>
+                        <td className="px-3 py-2.5 text-end font-mono text-muted-foreground"><ViewUsd value={srcCpk} precision={[0, 2]} /></td>
+                        <td className="px-3 py-2.5 text-end font-mono font-medium"><ViewUsd value={srcTotal} precision={[0, 2]} /></td>
                       </tr>
                     );
                   })}
@@ -171,7 +168,10 @@ export function MixBatchView({
                       <td className="px-3 py-2 text-end font-mono font-medium">{formatNumber(sourcesTotalKg)} kg</td>
                       <td />
                       <td className="px-3 py-2 text-end font-mono font-medium">
-                        {usd(mixBatchSources.reduce((s: number, src) => s + apiNumber(src.totalCost), 0))}
+                        <ViewUsd
+                          value={mixBatchSources.reduce((s: number, src) => s + apiNumber(src.totalCost), 0)}
+                          precision={[0, 2]}
+                        />
                       </td>
                     </tr>
                   </tfoot>

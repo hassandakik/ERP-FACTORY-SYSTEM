@@ -1,6 +1,6 @@
 // Extracted from ./SpContainerDetailView.tsx
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { SpContainerDetail } from "@/pages/containers/types";
 import { formatNumber } from "@/lib/format/numbers";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -37,8 +37,6 @@ export function SpContainerDetailItemsTable({
   baseCostAfterDiscount: number;
   discountFactor: number;
 }) {
-  const fmt2 = useDisplayUsdFormatter();
-  const fmt4 = (value: number) => fmt2(value, 4);
   const { selectedCompany } = useCompany();
   const rules = useToolbarColumnRules(
     spc.lines ?? [],
@@ -55,7 +53,7 @@ export function SpContainerDetailItemsTable({
           <span>
             {spc.invoiceNumber} <span className="text-muted-foreground font-normal ms-2">Invoice currency: USD</span>
           </span>
-          <span className="tabular-nums">{fmt2(baseCostAfterDiscount)}</span>
+          <span className="tabular-nums"><ViewUsd value={baseCostAfterDiscount} /></span>
         </div>
         <Table mobileLayout="cards">
           <TableHeader>
@@ -82,14 +80,14 @@ export function SpContainerDetailItemsTable({
                   <TableCell
                     className={"text-end tabular-nums " + (rate < 0 ? "text-destructive-soft-foreground" : "")}
                   >
-                    {fmt4(rate)}
+                    <ViewUsd value={rate} precision={4} />
                   </TableCell>
                   <TableCell
                     className={
                       "text-end tabular-nums font-semibold " + (total < 0 ? "text-destructive-soft-foreground" : "")
                     }
                   >
-                    {fmt2(total)}
+                    <ViewUsd value={total} />
                   </TableCell>
                 </TableRow>
               );

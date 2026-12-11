@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/formatNumber";
 import type { BadgeVariant, DaybookEntry, DisplayDate, PayrollSummary } from "./types";
 import { apiNumber } from "./types";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function PayrollPaymentView({
@@ -26,8 +26,6 @@ export function PayrollPaymentView({
   badgeVariant: BadgeVariant;
   badgeClass: string | undefined;
 }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
-  const usd = (value: number) => formatDisplayUsd(value, 0, 2);
   const p = payrollSummary;
   const n = apiNumber;
 
@@ -107,7 +105,7 @@ export function PayrollPaymentView({
                   {n(p.baseSalary) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2">Base Salary</td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.baseSalary))}</td>
+                      <td className="px-3 py-2 text-end font-mono"><ViewUsd value={n(p.baseSalary)} precision={[0, 2]} /></td>
                     </tr>
                   )}
                   {n(p.baleEarnings) > 0 && (
@@ -118,7 +116,7 @@ export function PayrollPaymentView({
                           <span className="text-xs text-muted-foreground ms-1">({p.balesCount} bales)</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.baleEarnings))}</td>
+                      <td className="px-3 py-2 text-end font-mono"><ViewUsd value={n(p.baleEarnings)} precision={[0, 2]} /></td>
                     </tr>
                   )}
                   {n(p.kgEarnings) > 0 && (
@@ -131,7 +129,7 @@ export function PayrollPaymentView({
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.kgEarnings))}</td>
+                      <td className="px-3 py-2 text-end font-mono"><ViewUsd value={n(p.kgEarnings)} precision={[0, 2]} /></td>
                     </tr>
                   )}
                   {n(p.overtimePay) > 0 && (
@@ -144,42 +142,42 @@ export function PayrollPaymentView({
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.overtimePay))}</td>
+                      <td className="px-3 py-2 text-end font-mono"><ViewUsd value={n(p.overtimePay)} precision={[0, 2]} /></td>
                     </tr>
                   )}
                   {n(p.bonuses) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2">Bonuses</td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.bonuses))}</td>
+                      <td className="px-3 py-2 text-end font-mono"><ViewUsd value={n(p.bonuses)} precision={[0, 2]} /></td>
                     </tr>
                   )}
                   {n(p.transport) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2">Transport</td>
-                      <td className="px-3 py-2 text-end font-mono">{usd(n(p.transport))}</td>
+                      <td className="px-3 py-2 text-end font-mono"><ViewUsd value={n(p.transport)} precision={[0, 2]} /></td>
                     </tr>
                   )}
                   <tr className="border-b bg-muted/20">
                     <td className="px-3 py-2 font-medium">Gross Earnings</td>
-                    <td className="px-3 py-2 text-end font-mono font-medium">{usd(grossEarnings)}</td>
+                    <td className="px-3 py-2 text-end font-mono font-medium"><ViewUsd value={grossEarnings} precision={[0, 2]} /></td>
                   </tr>
                   {n(p.deductions) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2 text-destructive">Deductions</td>
-                      <td className="px-3 py-2 text-end font-mono text-destructive">−{usd(n(p.deductions))}</td>
+                      <td className="px-3 py-2 text-end font-mono text-destructive">−<ViewUsd value={n(p.deductions)} precision={[0, 2]} /></td>
                     </tr>
                   )}
                   {n(p.advances) > 0 && (
                     <tr className="border-b">
                       <td className="px-3 py-2 text-destructive">Advance Recovery</td>
-                      <td className="px-3 py-2 text-end font-mono text-destructive">−{usd(n(p.advances))}</td>
+                      <td className="px-3 py-2 text-end font-mono text-destructive">−<ViewUsd value={n(p.advances)} precision={[0, 2]} /></td>
                     </tr>
                   )}
                 </tbody>
                 <tfoot>
                   <tr className="bg-muted/50 font-bold border-t">
                     <td className="px-3 py-2">Net Pay</td>
-                    <td className="px-3 py-2 text-end font-mono">{usd(netPay)}</td>
+                    <td className="px-3 py-2 text-end font-mono"><ViewUsd value={netPay} precision={[0, 2]} /></td>
                   </tr>
                 </tfoot>
               </MobileCardsTable>

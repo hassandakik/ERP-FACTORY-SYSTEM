@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { ArrowLeft, Package, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,8 +15,6 @@ import { BatchDetailInfoCard } from "./BatchDetailInfoCard";
 import { BatchDetailEditDialog } from "./BatchDetailEditDialog";
 
 export default function BatchDetail(props: BatchDetailProps) {
-  const displayAmount = useDisplayUsdFormatter();
-  const costPerKgText = (value: number | string) => displayAmount(value, 4);
   const {
     balesData,
     batch,
@@ -165,7 +163,7 @@ export default function BatchDetail(props: BatchDetailProps) {
                             {formatNumber(parseFloat(bale.weightKg || "0"))}
                           </TableCell>
                           <TableCell className="text-end font-mono text-muted-foreground">
-                            {costPerKgText(parseFloat(bale.costPerKg || "0"))}
+                            <ViewUsd value={parseFloat(bale.costPerKg || "0")} precision={4} />
                           </TableCell>
                           <TableCell>
                             <StatusBadge
@@ -200,7 +198,10 @@ export default function BatchDetail(props: BatchDetailProps) {
                   <span className="font-mono font-medium text-foreground">{formatNumber(totalBalesWeight)} kg</span>
                 </span>
                 <span>
-                  Avg Cost/kg: <span className="font-mono font-medium text-foreground">{costPerKgText(avgCost)}</span>
+                  Avg Cost/kg:{" "}
+                  <span className="font-mono font-medium text-foreground">
+                    <ViewUsd value={avgCost} precision={4} />
+                  </span>
                 </span>
               </div>
             </>
