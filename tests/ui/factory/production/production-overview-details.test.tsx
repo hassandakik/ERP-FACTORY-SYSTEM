@@ -39,6 +39,9 @@ describe("Production breakdown", () => {
         .getAllByRole("cell")
         .map((cell) => cell.textContent)
     ).toEqual(["SUM-A", "Summer Mix A", "20", "1,800 kg", "$120", "$2,400"]);
+    // Clicking an open category closes it again.
+    await page.user.click(within(summer).getByRole("button", { name: /Summer/ }));
+    expect(within(summer).queryByTestId("row-product-SUM-A")).toBeNull();
     await page.user.click(within(card).getByTestId("button-toggle-all-categories"));
     expect(within(card).getByTestId("row-product-WIP-1")).toBeInTheDocument();
     expect(within(card).getByTestId("button-toggle-all-categories")).toHaveTextContent("Collapse All");
