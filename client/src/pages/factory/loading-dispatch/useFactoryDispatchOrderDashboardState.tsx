@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet, History, ReceiptText, Truck } from "lucide-react";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
@@ -49,25 +50,29 @@ export function useFactoryDispatchOrderDashboardState({
       setExportingExcel(false);
     }
   };
-  const scopeKey = companyQueryKey(base, companyId);
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
+  const scopeKey = companyQueryKey(base, companyId, selectedCompany?.role);
+  const sameCompany = !selectedCompany || selectedCompany.id === companyId;
   const info = useQuery<Overview>({
     queryKey: scopeKey,
+    placeholderData: () => undefined,
     queryFn: () => json<Overview>(base),
-    enabled: Boolean(companyId) && Number.isSafeInteger(orderId) && orderId > 0,
+    enabled: sameCompany && Boolean(companyId) && Number.isSafeInteger(orderId) && orderId > 0,
     refetchInterval: 20000,
   });
   const gate = useQuery<ReleaseGate>({
     queryKey: companyQueryKey(base.replace("/order-overview", "/release-readiness"), companyId),
     queryFn: () => json<ReleaseGate>(base.replace("/order-overview", "/release-readiness")),
-    enabled: Boolean(companyId) && Number.isSafeInteger(orderId) && orderId > 0,
+    enabled: sameCompany && Boolean(companyId) && Number.isSafeInteger(orderId) && orderId > 0,
     // Run automatically and refresh after the order-level evidence changes.
     staleTime: 0,
     refetchInterval: 20000,
     refetchOnWindowFocus: true,
   });
-  const value = info.data;
+  const value = sameCompany && info.data?.companyId === companyId && info.data?.order.id === orderId && !info.isPlaceholderData ? info.data : undefined;
   const history = useInfiniteQuery<HistoryPage, Error>({
     queryKey: [...scopeKey, "history", source, filterTrip],
+    placeholderData: () => undefined,
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams({ source, limit: "25" });
       if (pageParam) params.set("cursor", String(pageParam));
@@ -76,7 +81,7 @@ export function useFactoryDispatchOrderDashboardState({
     },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    enabled: Boolean(companyId) && section === "HISTORY",
+    enabled: sameCompany && Boolean(companyId) && section === "HISTORY",
   });
   const historyRows = useMemo(() => history.data?.pages.flatMap((page) => page.entries) ?? [], [history.data]);
   const filteredTrips = useMemo(() => {
@@ -105,6 +110,7 @@ export function useFactoryDispatchOrderDashboardState({
   ];
   return {
     date,
+    filterScope: JSON.stringify([companyId, orderId, selectedCompany?.role]),
     expanded,
     exportOrderExcel,
     exportingExcel,
