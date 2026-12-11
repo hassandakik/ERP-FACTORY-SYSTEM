@@ -146,9 +146,10 @@ export function usePosEditVoucherHydration({
       }
     }
 
+    const correctedPrices = new Map(editVoucher.closedPosPriceCorrection?.lines.map(line => [line.id, line.sellingPrice]) ?? []);
     const newRows = resolvedItems.map((item: PosEditSalesItem, index: number) => {
       const quantity = Number(item.quantity ?? 0);
-      const storedUsd = Number(item.sellingPrice ?? 0);
+      const storedUsd = Number((item.id == null ? undefined : correctedPrices.get(item.id)) ?? item.sellingPrice ?? 0);
       const local = localPrices?.[index] ?? null;
       const usdRate = local === null ? storedUsd : local.div(lockedRate).toNumber();
       const rate =

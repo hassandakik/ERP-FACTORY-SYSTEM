@@ -29,6 +29,8 @@ export interface UsePosSaleSubmissionParams extends PosSaleSubmitContext {
   toast: PosToast;
   onSaved: (saved: PosSaleSaved) => void;
   onQueued: () => void;
+  /** A correction is not a replacement POS receipt; never print it as one. */
+  onCorrectionSaved?: () => void;
 }
 
 export function usePosSaleSubmission({
@@ -45,6 +47,7 @@ export function usePosSaleSubmission({
   toast,
   onSaved,
   onQueued,
+  onCorrectionSaved,
 }: UsePosSaleSubmissionParams) {
   const { t } = useModuleTranslation(posCatalog);
 
@@ -62,7 +65,8 @@ export function usePosSaleSubmission({
         isSpCompany,
         isGoldenCoastPhase6,
         activeLocation,
-        rows
+        rows,
+        editVoucher?.closedPosPriceCorrection?.revision
       );
     },
     onSuccess: async (data) => {
@@ -80,6 +84,12 @@ export function usePosSaleSubmission({
         void queryClient.invalidateQueries({ predicate: keyStartsWith(API.sp.profitReport.path) });
       }
       invalidateCustomerBalances(data?.voucher?.customerId ?? undefined);
+
+      if (data.closedPeriodCorrection === true) {
+        toast({ title: "Closed-period correction saved", description: data.message + " Difference: USD " + data.correctionAmount });
+        onCorrectionSaved?.();
+        return;
+      }
 
       toast({
         title: editVoucherId ? "Sale Updated" : "Sale Saved",

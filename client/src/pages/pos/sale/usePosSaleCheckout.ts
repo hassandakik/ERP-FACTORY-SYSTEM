@@ -52,6 +52,11 @@ export function usePosSaleCheckout(input: {
     toast,
     onSaved: input.onSaved,
     onQueued: cart.reset,
+    onCorrectionSaved: () => {
+      cart.reset();
+      // The correction is a separate accounting voucher, not a replacement receipt.
+      session.navigate("/vouchers");
+    },
   });
 
   const save = () => {
@@ -75,6 +80,7 @@ export function usePosSaleCheckout(input: {
       goldenCoast,
     });
     if (check.ok) {
+      if (editVoucher?.closedPosPriceCorrection && !window.confirm(`This sale belongs to a period locked through ${editVoucher.closedPosPriceCorrection.closedThrough}. Only the price difference will be posted on today's accounting date. Original stock and receipt will remain unchanged. Continue?`)) return;
       saveMutation.mutate(check.payload);
       return;
     }

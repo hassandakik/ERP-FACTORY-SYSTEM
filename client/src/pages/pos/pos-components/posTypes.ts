@@ -148,6 +148,7 @@ export type PosEditSalesItem = {
 };
 
 export type PosEditVoucher = {
+  closedPosPriceCorrection?: (import("@shared/closedPosPriceCorrection").ClosedPosPriceState & { closedThrough: string }) | null;
   currency?: string | null;
   exchangeRate?: string | number | null;
   /** Kwacha total the sale posted (cashier-safe voucher response). */

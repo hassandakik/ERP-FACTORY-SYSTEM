@@ -97,11 +97,13 @@ export async function submitPosSale(
   isSpCompany: PosSaleSubmitContext["isSpCompany"],
   isGoldenCoastPhase6: PosSaleSubmitContext["isGoldenCoastPhase6"],
   activeLocation: PosSaleSubmitContext["activeLocation"],
-  rows: PosSaleSubmitContext["rows"]
+  rows: PosSaleSubmitContext["rows"],
+  closedPeriodCorrectionRevision?: number
 ) {
   if (writesDisabled) throw new Error("This POS account is view-only.");
   if (editVoucherId) {
     const updateData = {
+      ...(closedPeriodCorrectionRevision === undefined ? {} : { closedPeriodCorrectionRevision }),
       description: saleData.notes,
       locationId: saleData.locationId,
       // The Daybook POS edit API forbids changing the original payment.
