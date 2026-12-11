@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatRentalViewingAmount,
-  rentalDisplayFactor,
-  type RentalDisplayState,
-} from "./rentalDisplayCurrency";
+import { formatRentalViewingAmount, rentalDisplayFactor, type RentalDisplayState } from "./rentalDisplayCurrency";
 
 const view = (displayCurrency: string, selectedCurrency: string, exchangeRate: number | null): RentalDisplayState => ({
   baseCurrency: "USD",
