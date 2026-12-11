@@ -66,6 +66,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
     onSaved: receipt.onSaved,
   });
   const exports = usePosSaleExports({
+    currencyCode: currency.activeCurrency,
     rows: cart.rows,
     activeLocation: location.active,
     apiInventory: inventory.apiInventory,
@@ -105,7 +106,7 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
             ...exports,
             // Admin/dev: export the current edit-mode transaction to Excel.
             onTransaction: canExportTransaction
-              ? () => void exportPosTransaction({ rows: cart.rows, toast, editVoucher, editVoucherId })
+              ? () => void exportPosTransaction({ rows: cart.rows, toast, editVoucher, editVoucherId, currencyCode: currency.activeCurrency })
               : undefined,
           },
           save,

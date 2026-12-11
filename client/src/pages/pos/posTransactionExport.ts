@@ -1,6 +1,7 @@
 // Extracted from ./POS.tsx: the single-transaction Excel export.
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { getErrorDetails } from "@shared/errorUtils";
 import type { PosEditVoucher, PosToast, SaleRow } from "./pos-components/posTypes";
 import { posText } from "@/i18n/catalog/pos";
@@ -10,11 +11,13 @@ export async function exportPosTransaction({
   toast,
   editVoucher,
   editVoucherId,
+  currencyCode = "USD",
 }: {
   rows: SaleRow[];
   toast: PosToast;
   editVoucher?: PosEditVoucher | null;
   editVoucherId?: string;
+  currencyCode?: string;
 }) {
   const validRows = rows.filter((r) => r.stockItemId && r.quantity > 0);
   if (validRows.length === 0) {
@@ -31,7 +34,7 @@ export async function exportPosTransaction({
     const ws = wb.addWorksheet("Transaction");
 
     // ── Header row ──────────────────────────────────────────────────────────
-    const headerRow = ws.addRow(["#", "Item", "Code", "Qty", "Rate", "Amt", "P/L", "T.P/L"]);
+    const headerRow = ws.addRow(["#", "Item", "Code", "Qty", `Rate (${currencyCode})`, `Amt (${currencyCode})`, "P/L (USD)", "T.P/L (USD)"]);
     headerRow.font = { bold: true };
     headerRow.eachCell((cell) => {
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
@@ -49,7 +52,11 @@ export async function exportPosTransaction({
     ws.getColumn(5).width = 10; // Rate
     ws.getColumn(6).width = 12; // Amt
     ws.getColumn(7).width = 10; // P/L
-    ws.getColumn(8).width = 12; // T.P/L
+    ws.getColumn(8).width = 18; // T.P/L
+    ws.getColumn(5).numFmt = excelNumberFormat("unit-price", { currencyCode });
+    ws.getColumn(6).numFmt = excelNumberFormat("money", { currencyCode });
+    ws.getColumn(7).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+    ws.getColumn(8).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
 
     // ── Data rows ────────────────────────────────────────────────────────────
     validRows.forEach((row, i) => {

@@ -1,6 +1,7 @@
 // Extracted from ./useAgentCardState.ts
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useMemo } from "react";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { sendAgentCardToWhatsApp } from "./agentCardWaSend";
@@ -56,6 +57,7 @@ export function useAgentCardNotesAndAdjustments(
   }["agent"]
 ) {
   // ── Note ──────────────────────────────────────────────────────────────────
+  const formatDisplayAmount = useDisplayUsdFormatter();
   const noteQKey = [`/api/git/agent-note/${companyId}/${encodeURIComponent(agent.agentName)}`];
   const { data: noteData } = useQuery<{ note: string }>({ queryKey: noteQKey, staleTime: 120_000 });
   const note = noteData?.note ?? "";
@@ -120,8 +122,9 @@ export function useAgentCardNotesAndAdjustments(
       transitTransporterFilter,
       toast,
       setWaSending,
+      formatDisplayAmount: (value) => formatDisplayAmount(value, 0),
     });
-  }, [agent, customOrder, dbPrepaidIds, adjustments, transitTransporterFilter, toast, setWaSending]);
+  }, [agent, customOrder, dbPrepaidIds, adjustments, transitTransporterFilter, toast, setWaSending, formatDisplayAmount]);
 
   // ── Computed state ────────────────────────────────────────────────────────
   const {

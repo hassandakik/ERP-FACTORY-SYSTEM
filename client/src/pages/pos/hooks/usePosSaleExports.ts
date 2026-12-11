@@ -6,6 +6,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 interface PosSaleExportsParams {
   rows: SaleRow[];
+  currencyCode?: string;
   activeLocation: Location | null;
   apiInventory: APIInventoryItem[];
   toast: (opts: { title: string; description?: string; variant?: "destructive" | "default" }) => void;
@@ -23,6 +24,7 @@ export function usePosSaleExports({
   apiInventory,
   toast,
   canSeeFinancials,
+  currencyCode = "USD",
 }: PosSaleExportsParams) {
   const { t } = useModuleTranslation(posCatalog);
 
@@ -59,7 +61,7 @@ export function usePosSaleExports({
       return;
     }
     try {
-      await exportSummaryWorkbook(validRows);
+      await exportSummaryWorkbook(validRows, currencyCode);
       toast({ title: t("pos.usePosInvoiceActions.summaryExported") });
     } catch {
       toast({
@@ -81,7 +83,7 @@ export function usePosSaleExports({
       return;
     }
     try {
-      await exportDetailedWorkbook(validRows, canSeeFinancials);
+      await exportDetailedWorkbook(validRows, canSeeFinancials, currencyCode);
       toast({ title: t("pos.usePosInvoiceActions.detailedExportDownloaded") });
     } catch {
       toast({
@@ -148,7 +150,7 @@ async function exportInventoryWorkbook(
   return fileName;
 }
 
-function exportSummaryWorkbook(validRows: SaleRow[]) {
+function exportSummaryWorkbook(validRows: SaleRow[], currencyCode: string) {
   const data = validRows.map((r, i) => ({
     "#": i + 1,
     Item: r.itemName,
@@ -158,6 +160,7 @@ function exportSummaryWorkbook(validRows: SaleRow[]) {
   }));
   return exportOperationalWorkbook({
     title: "POS Sale Summary",
+    currencyCode,
     fileName: "POS_Summary_" + toIsoLocalDate(new Date()) + ".xlsx",
     sheets: [
       {
@@ -172,7 +175,7 @@ function exportSummaryWorkbook(validRows: SaleRow[]) {
   });
 }
 
-function exportDetailedWorkbook(validRows: SaleRow[], canSeeFinancials: boolean) {
+function exportDetailedWorkbook(validRows: SaleRow[], canSeeFinancials: boolean, currencyCode: string) {
   const data = validRows.map((r, i) => {
     const cfgUSD = r.configuredPrice ?? 0;
     const plBale = r.rateUSD - cfgUSD;
@@ -185,14 +188,15 @@ function exportDetailedWorkbook(validRows: SaleRow[], canSeeFinancials: boolean)
       Amount: r.amount,
       ...(canSeeFinancials
         ? {
-            "P/L per unit": cfgUSD > 0 ? plBale : null,
-            "Total P/L": cfgUSD > 0 ? plBale * r.quantity : null,
+            "P/L per unit (USD)": cfgUSD > 0 ? plBale : null,
+            "Total P/L (USD)": cfgUSD > 0 ? plBale * r.quantity : null,
           }
         : {}),
     };
   });
   return exportOperationalWorkbook({
     title: "POS Sale Details",
+    currencyCode,
     fileName: "POS_Detailed_" + toIsoLocalDate(new Date()) + ".xlsx",
     sheets: [
       {
@@ -205,14 +209,19 @@ function exportDetailedWorkbook(validRows: SaleRow[], canSeeFinancials: boolean)
             "Qty",
             "Rate (USD)",
             "Amount",
-            ...(canSeeFinancials ? ["P/L per unit", "Total P/L"] : []),
+            ...(canSeeFinancials ? ["P/L per unit (USD)", "Total P/L (USD)"] : []),
           ],
+          formats: {
+            "Rate (USD)": { numberFormatOptions: { currencyCode: "USD" } },
+            "P/L per unit (USD)": { numberFormatOptions: { currencyCode: "USD" } },
+            "Total P/L (USD)": { numberFormatOptions: { currencyCode: "USD" } },
+          },
           types: {
             "#": "integer",
             Qty: "decimal",
             "Rate (USD)": "money",
             Amount: "money",
-            ...(canSeeFinancials ? { "P/L per unit": "money" as const, "Total P/L": "money" as const } : {}),
+            ...(canSeeFinancials ? { "P/L per unit (USD)": "money" as const, "Total P/L (USD)": "money" as const } : {}),
           },
         }),
         rows: data,
