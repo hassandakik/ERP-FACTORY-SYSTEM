@@ -566,3 +566,12 @@ Focused checks: a Category rule before grouping, a Name rule on the mix batches 
 - `/factory/inventory-repair` (Admin/Owner/Developer): a repair tool. Group 13 rules apply; no column rules.
 
 Focused check: a Code rule hides an article while the Totals row and Total Products card are unchanged.
+
+## Factory bale lists, Barcode Lookup and the Bale Explorer tabs
+
+- `/factory/stock-bale-list` (opened from location inventory per article and location): `/api/factory/bale-stock-list` returns every IN_STOCK bale of the article with no row limit. Reference No., Bale Code, Weight (kg), Production Date (local day), Worker and Status (Available, Reserved, Loading) rules narrow the rows on screen. The available, locked and reserved badges and the rows export keep every bale. The weight correction dialog is a form.
+- `/factory/barcode-lookup` and the Bale Explorer Barcode tab: an article lookup lists every printed label of the article in one response. Reference No., Approx. Weight, Printed At (local day), Status and Scanned rules apply to that reference table. A single-reference lookup shows one card (excluded).
+- Bale Explorer (`/factory/bales-hub`): Products was already qualified. Customer Loading is a selection workflow (excluded). History (`/factory/bales-history`, 100 rows per page) and Master Bales (50 rows per page) are server-paged and stay a gap until the server applies the predicates.
+- `/factory/bale-tracking` is a single-bale search with a details card (excluded). `/factory/bale-ledger` redirects to the production report's product comparison (group 9). The `/factory/bales`, `/factory/bale-history` and `/factory/stock-bales` routes do not exist.
+
+Focused checks: a Status rule on the Stock Bale List keeps only the reserved bale while the badges are unchanged; a Scanned rule on the article references hides the unscanned label.

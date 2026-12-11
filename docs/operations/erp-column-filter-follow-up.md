@@ -76,10 +76,11 @@ Already qualified: Factory Transporters directory; shared ERP/Properties custome
 
 Already qualified: `/factory/bale-products` active and hidden product tables, with role-gated prices and selection clearing.
 
-- [ ] `/factory/bales`, `/factory/bale-history`, `/factory/bale-ledger`, `/factory/stock-bales`: qualify bale lists and histories by complete company/location/product scope; retain barcode/label actions and exact quantities.
+- [x] `/factory/bales`, `/factory/bale-history`, `/factory/bale-ledger`, `/factory/stock-bales`: qualify bale lists and histories by complete company/location/product scope; retain barcode/label actions and exact quantities. The routes in source are `/factory/bales-hub` (Bale Explorer), `/factory/bales-history`, `/factory/stock-bale-list`, `/factory/bale-tracking` and `/factory/bale-ledger` (a redirect to the production report, group 9). The Stock Bale List and the Barcode Lookup article references are qualified; bale tracking is a single-bale search (excluded). See the [register](erp-column-filter-rollout.md#factory-bale-lists-barcode-lookup-and-the-bale-explorer-tabs).
+- [ ] Bales History (`/factory/bales-history`, Bale Explorer History tab) and Master Bales: both lists are server-paged (100 and 50 rows per page). Rules need server-side predicates before they can be added.
 - [ ] `/factory/bale-relabeling`, `/factory/bale-relabeling/wipers-re-entry`, `/factory/merge-bale-products`: only read-only result/history tables are eligible; relabel, merge, scan and print-selection grids are workflow exclusions.
 - [ ] Monthly product/location/worker bale drilldowns under production matrix routes: confirm paging and reuse only exact product/worker/date scalar projections.
-- [ ] Unknown Bale Explorer tabs/condensed views: verify reachability in the rendered route before adding coverage.
+- [x] Unknown Bale Explorer tabs/condensed views: verify reachability in the rendered route before adding coverage. The Bale Explorer (`/factory/bales-hub`) has five tabs: History and Master Bales (server-paged gap above), Barcode Lookup (qualified), Products (already qualified) and Customer Loading (selection workflow, excluded). No condensed view is reachable.
 
 ## 8. Factory invoicing, loading and dispatch
 
