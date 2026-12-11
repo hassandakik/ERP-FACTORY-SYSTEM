@@ -28,6 +28,7 @@ describe("ERP Net Position operating reconciliation", () => {
       capitalizedReceiptCharges: 0,
       salesCostBasisDifference: 0,
       receiptValuationDifference: 0,
+      inventoryExclusionEffect: 0,
       otherIncome: 2.01,
       otherBalanceSheetMovements: -1150.35,
       mixingPostingDifference: 0.01,

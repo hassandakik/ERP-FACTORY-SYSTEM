@@ -72,6 +72,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
         onUsBreakdown,
         expensesBreakdown,
         incomeBreakdown,
+        inventoryExcludedAnomalyValue,
       } = netProfitIncomeStatementResult;
 
       const netProfitBalancesResult = await computeNetProfitBalances({
@@ -151,8 +152,9 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // inventory adjustment to the balance sheet.
       const erpReconciliation =
         req.query.reconcile === "1" && companyRecord?.companyType === "erp"
-          ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate,
-              companyAccounts.filter(acc => expenseCategory(acc.accountType, acc.subType) && !snp1.excludedFromExpenses.has(acc.id)).map(acc => acc.id))
+          ? { ...await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate,
+              companyAccounts.filter(acc => expenseCategory(acc.accountType, acc.subType) && !snp1.excludedFromExpenses.has(acc.id)).map(acc => acc.id)),
+              inventoryExcludedAnomalyValue: toDate ? inventoryExcludedAnomalyValue : undefined }
           : undefined;
 
       const stockAdjustmentNet =

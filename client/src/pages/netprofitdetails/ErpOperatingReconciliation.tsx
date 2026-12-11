@@ -30,6 +30,7 @@ export function ErpOperatingReconciliation({
           { label: "Other Income / Returns", value: bridge.otherIncome },
           ...(bridge.salesCostBasisDifference !== 0 ? [{ label: "Recorded vs Exact Sales Cost", value: bridge.salesCostBasisDifference }] : []),
           ...(bridge.receiptValuationDifference !== 0 ? [{ label: "Linked Receipt Valuation Difference", value: bridge.receiptValuationDifference }] : []),
+          ...(bridge.inventoryExclusionEffect !== 0 ? [{ label: "Excluded Inventory Value Effect", value: bridge.inventoryExclusionEffect }] : []),
           ...(source.inventoryCostBasisDifference != null
             ? [{ label: "Inventory Cost-Basis Difference", value: source.inventoryCostBasisDifference }]
             : []),

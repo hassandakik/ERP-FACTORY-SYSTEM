@@ -15,6 +15,8 @@ export interface ErpNetPositionReconciliation {
   capitalizedReceiptCharges?: number;
   /** Actual itemized receipt value less the documented landed cost and local charges. */
   linkedReceiptValuationDifference?: number;
+  /** Signed cost on zero-quantity or wrong-sign rows excluded from dated financial stock. */
+  inventoryExcludedAnomalyValue?: number;
   stockMixingAdjustment: number;
   postedMixingAdjustment: number;
   mixingVoucherCount: number;
@@ -41,11 +43,13 @@ export function calculateErpOperatingBridge(
     ? new Money(sources.salesCost).minus(sources.salesInventoryCost) : new Money(0);
   const receiptValuationDifference = sources.inventoryCostBasisDifference == null
     ? new Money(sources.linkedReceiptValuationDifference ?? 0) : new Money(0);
+  const inventoryExclusionEffect = sources.inventoryCostBasisDifference == null
+    ? new Money(sources.inventoryExcludedAnomalyValue ?? 0).negated() : new Money(0);
   // This includes non-sales income, return margins and any difference between
   // the posted Sales Revenue account and the recorded sale-line revenue.
   const otherIncome = new Money(report.incomeTotal).minus(sources.salesRevenue);
   const explained = operatingResult.plus(sources.stockMixingAdjustment).plus(otherIncome)
-    .plus(salesCostBasisDifference).plus(receiptValuationDifference)
+    .plus(salesCostBasisDifference).plus(receiptValuationDifference).plus(inventoryExclusionEffect)
     .plus(sources.inventoryCostBasisDifference ?? 0)
     .plus(sources.unpostedSupplierOpeningDifference ?? 0);
   return {
@@ -54,6 +58,7 @@ export function calculateErpOperatingBridge(
     capitalizedReceiptCharges: rounded(capitalizedReceiptCharges),
     salesCostBasisDifference: rounded(salesCostBasisDifference),
     receiptValuationDifference: rounded(receiptValuationDifference),
+    inventoryExclusionEffect: rounded(inventoryExclusionEffect),
     otherIncome: rounded(otherIncome),
     otherBalanceSheetMovements: rounded(new Money(report.netPosition).minus(explained)),
     mixingPostingDifference: difference(sources.stockMixingAdjustment, sources.postedMixingAdjustment),
@@ -74,6 +79,8 @@ export function differenceErpReconciliation(
       ? difference(closing.salesInventoryCost, opening.salesInventoryCost) : undefined,
     capitalizedReceiptCharges: difference(closing.capitalizedReceiptCharges ?? 0, opening.capitalizedReceiptCharges ?? 0),
     linkedReceiptValuationDifference: difference(closing.linkedReceiptValuationDifference ?? 0, opening.linkedReceiptValuationDifference ?? 0),
+    inventoryExcludedAnomalyValue: closing.inventoryExcludedAnomalyValue != null && opening.inventoryExcludedAnomalyValue != null
+      ? difference(closing.inventoryExcludedAnomalyValue, opening.inventoryExcludedAnomalyValue) : undefined,
     stockMixingAdjustment: difference(closing.stockMixingAdjustment, opening.stockMixingAdjustment),
     postedMixingAdjustment: difference(closing.postedMixingAdjustment, opening.postedMixingAdjustment),
     mixingVoucherCount: closing.mixingVoucherCount - opening.mixingVoucherCount,
