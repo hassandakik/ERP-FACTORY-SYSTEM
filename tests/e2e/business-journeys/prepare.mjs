@@ -58,6 +58,11 @@ const sqlInventory = execFileSync(process.execPath, ["scripts/verify-raw-sql-all
   encoding: "utf8",
   maxBuffer: 64 * 1024 * 1024,
 });
+const parsedSqlInventory = JSON.parse(sqlInventory);
+if (!Array.isArray(parsedSqlInventory.findings) || !parsedSqlInventory.scannedFiles ||
+    parsedSqlInventory.findings.length !== parsedSqlInventory.found) {
+  fail("raw SQL scan returned incomplete inventory");
+}
 await fs.writeFile(path.join(outputDir, "raw-sql-inventory.json"), sqlInventory);
 const pool = new pg.Pool({ connectionString: databaseUrl });
 const client = await pool.connect();
