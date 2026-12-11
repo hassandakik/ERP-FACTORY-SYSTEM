@@ -527,3 +527,10 @@ Focused checks cover a Status rule on the directory and a Type rule on the ledge
 - `/agents` and `/factory/agents` (same page): the agent picker is a card list (excluded). The opened agent statement is one shared table over two reads. ERP reads `/api/accounts/:type/:id/transactions`, which the pagination bridge (`server/runtime/apiPagination.mjs`) cuts to its first 100 rows when the client sends no page. Factory reads `/api/factory/agents/:type/:id/transactions`, which the bridge does not cut. Open gap: the ERP read must walk every page (as the account statement already does) before the shared table gets rules.
 
 Focused checks cover a Customer rule with unchanged cards, a Type rule on the ERP statement with unchanged running balances and totals, a Type rule on the Factory statement with unchanged server balances, a Name rule on a two-page Factory customer list with unchanged company totals, and Contacts with and without a complete read.
+
+## Factory transporter statement
+
+- `/factory/transporters` (directory already qualified) → opened transporter statement: `/api/factory/transporters/:id` returns every charge and payment of the transporter in the active company, ordered by date, with the running balance worked out on the server. Date, Type and Description rules narrow the rows on screen. Each row keeps its server balance. The TOTALS row and the Total Charged, Total Paid and Outstanding cards keep the whole statement. A row hidden by a rule stays in the printed statement (`hidden print:table-row`), so the print copy still matches its totals. Charge, Payment and Balance are money and are not facets. There is no amount-hiding role on this screen, so no cost field is exposed.
+- The Record Charge and Record Payment dialogs are forms (workflow). No separate payments table exists.
+
+Focused check: a Type rule hides a payment on screen while the row stays in the print copy, the remaining rows keep their server balances, and the TOTALS row is unchanged.

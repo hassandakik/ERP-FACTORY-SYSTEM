@@ -1,6 +1,6 @@
 // Extracted from ./FactoryTransporters.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -18,6 +18,8 @@ import { DeleteConfirmDialog } from "@/components/ConfirmationDialog";
 import { API, ChargeDialog, PaymentDialog, fmtUsd, type TransporterDetail } from "./FactoryTransportersPaymentDialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { transporterStatementColumns } from "./transporterStatementColumns";
 
 // ─────────────────────────────────────────────────────────────
 // STATEMENT VIEW (detail page)
@@ -52,6 +54,19 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
   });
 
   const handlePrint = useReactToPrint({ contentRef: printRef });
+  const transactions = useMemo(() => data?.transactions ?? [], [data]);
+  const statementRules = useToolbarColumnRules(
+    transactions,
+    transporterStatementColumns,
+    `transporter-statement:${selectedCompany?.id ?? "none"}:${transporterId}`,
+    "transporter-statement",
+    "Transporter statement"
+  );
+  // Rows a rule hides stay in the printed statement, which keeps the whole statement and its totals.
+  const shownIds = useMemo(
+    () => new Set(statementRules.filteredRows.map((tx) => tx.id)),
+    [statementRules.filteredRows]
+  );
   if (isLoading) return <LoadingState title="Loading statement…" />;
   if (isError && !data) return <ErrorState onAction={() => void refetch()} actionLabel="Try again" />;
   if (!data) return <div className="p-8 text-center text-muted-foreground">Transporter not found.</div>;
@@ -132,6 +147,7 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
 
       {/* Statement table */}
       <Card>
+        {statementRules.controls && <div className="px-4 pt-4 print:hidden">{statementRules.controls}</div>}
         <div ref={printRef} className="p-4">
           <div className="hidden print:block mb-4">
             <h2 className="text-lg font-bold">Transporter Statement — {data.name}</h2>
@@ -150,12 +166,25 @@ export function TransporterStatement({ transporterId, onBack }: { transporterId:
                     <th className="px-3 py-2 text-end font-medium">Charge</th>
                     <th className="px-3 py-2 text-end font-medium">Payment</th>
                     <th className="px-3 py-2 text-end font-medium">Balance</th>
-                    <th className="px-3 py-2 print:hidden"></th>
+                    <th className="px-3 py-2 print:hidden">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
+                  {statementRules.noMatches && (
+                    <tr className="print:hidden">
+                      <td colSpan={7} className="p-6 text-center text-muted-foreground">
+                        No transactions match the column filters.
+                      </td>
+                    </tr>
+                  )}
                   {data.transactions.map((tx) => (
-                    <tr key={tx.id} className="border-b hover:bg-muted/30">
+                    <tr
+                      key={tx.id}
+                      className={`border-b hover:bg-muted/30 ${shownIds.has(tx.id) ? "" : "hidden print:table-row"}`}
+                      data-testid={`row-transporter-tx-${tx.id}`}
+                    >
                       <td className="px-3 py-2 tabular-nums">{tx.txDate}</td>
                       <td className="px-3 py-2">
                         <Badge variant={tx.txType === "charge" ? "destructive" : "secondary"}>
