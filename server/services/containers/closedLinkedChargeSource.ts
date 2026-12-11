@@ -20,6 +20,7 @@ async function readReceipt(executor:DatabaseOrTransaction,companyId:number,recei
  r.local_charge_voucher_id AS "localVoucherId",r.local_charge_total::text AS "localTotal",r.landed_cost::text AS "landedCost",
  ((SELECT count(*) FROM intercompany_destination_receipts rr WHERE rr.trade_id=t.id)=1
  AND NOT EXISTS (SELECT 1 FROM container_offloads o WHERE o.container_id=c.id)
+ AND NOT EXISTS (SELECT 1 FROM intercompany_audit_events rev WHERE rev.event_type='intercompany-linked-receipt-reversed' AND rev.event_key='ic-linked-receipt-reversed:'||r.id)
  AND NOT EXISTS (SELECT 1 FROM intercompany_audit_events a WHERE a.relationship_id=r.relationship_id AND a.source_company_id=t.source_company_id AND a.event_type='intercompany-linked-receipt-lifecycle' AND a.payload->>'receiptId'=r.id::text)
  ) AS eligible
  FROM intercompany_destination_receipts r JOIN intercompany_trades t ON t.id=r.trade_id AND t.relationship_id=r.relationship_id AND t.destination_company_id=r.destination_company_id AND t.state='active'

@@ -70,7 +70,7 @@ export async function correctClosedOffloadCostTx(tx:DbTransaction,p:{companyId:n
  const [original]=await tx.select().from(vouchers).where(and(eq(vouchers.id,voucherId),eq(vouchers.companyId,companyId))).for("update");
  const parsed=linked?{prefix:linked.prefix,containerNumber:linked.containerNumber}:parseContainerChargeVoucherNumber(original?.voucherNumber);
  if(!original||original.deletedAt||original.optional||original.currency!=="USD"||!parsed||parsed.containerNumber!==container.containerNumber||
-  ![original.voucherDate,original.effectiveDate].map(dateOnly).some(d=>d!=null&&d<=through)||!["Payment","Journal"].includes(original.voucherType)||original.reversalOfVoucherId!=null)sourceRefuse("An exact original USD landing charge voucher is required.");
+  !dateOnly(original.effectiveDate??original.voucherDate)||dateOnly(original.effectiveDate??original.voucherDate)!>through||!["Payment","Journal"].includes(original.voucherType)||original.reversalOfVoucherId!=null)sourceRefuse("An exact original USD landing charge voucher is required.");
  if(linked&&(original.sourceModule!=="INTERCOMPANY_CONTAINER"||original.voucherType!=="Payment"||!toMoney(original.totalAmount).eq(linked.amount)))sourceRefuse("Mapped receipt charge payment does not match the original posted amount.");
  const reverse=await tx.execute(sql`SELECT 1 FROM vouchers WHERE company_id=${companyId} AND reversal_of_voucher_id=${voucherId} AND deleted_at IS NULL LIMIT 1`);
  if(reverse.rows.length)sourceRefuse("Original charge has been reversed.");
