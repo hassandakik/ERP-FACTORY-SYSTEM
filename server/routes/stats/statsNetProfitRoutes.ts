@@ -111,7 +111,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
           for (let i = forUsAccounts.length - 1; i >= 0; i--) {
             if (isStockEntry(forUsAccounts[i])) forUsAccounts.splice(i, 1);
           }
-          if (combined > 0) {
+          if (combined !== 0) {
             forUsAccounts.push({
               name: "Stock In Hand / Stock on Floor",
               code: "COMPUTED",
@@ -127,6 +127,12 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // Net Position remains Assets - Liabilities for regular companies.
       // Supplier-partner companies also include signed partner equity directly:
       // debit equity increases the position, while credit equity reduces it.
+      // The rows are rounded at the accounting display boundary. The totals
+      // must sum those same rows, not a separately rounded accumulator.
+      if (companyRecord?.companyType === "erp") {
+        snp1.forUsTotal = round2(forUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
+        snp1.onUsTotal = round2(onUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
+      }
       const equityNetPositionContribution = equityIncludedInNetPosition ? equity.total : 0;
       const netPosition = round2(toMoney(snp1.forUsTotal).minus(snp1.onUsTotal).plus(equityNetPositionContribution));
 

@@ -44,9 +44,10 @@ export async function rebuildSaleItems(
     canSellNegativeStock: boolean;
     companyId: number;
     canonicalRevision?: number;
+    useExactErpCost?: boolean;
   }
 ): Promise<RebuildSaleItemsResult> {
-  const { voucherId, targetLocationId, items, oldItemsMap, canSellNegativeStock, companyId, canonicalRevision } =
+  const { voucherId, targetLocationId, items, oldItemsMap, canSellNegativeStock, companyId, canonicalRevision, useExactErpCost = false } =
     params;
 
   const sortedNewItems = [...items].sort(
@@ -77,7 +78,7 @@ export async function rebuildSaleItems(
     }
 
     const oldItem = id !== undefined && id > 0 ? oldItemsMap.get(id) : null;
-    const costPrice = toInventoryDecimal(oldItem?.costPrice ?? inventoryRecord?.averageRate);
+    const costPrice = toInventoryDecimal((oldItem?.stockItemId === stockItemId ? oldItem.costPrice : null) ?? inventoryRecord?.averageRate);
     const effectiveSellingPrice = toInventoryDecimal(sellingPrice);
 
     // Only trusted in-process callers can preserve an exact historical rounded
@@ -87,8 +88,7 @@ export async function rebuildSaleItems(
       item[POS_INTERNAL_TOTAL_SALES_OVERRIDE] === true && item.totalSales !== undefined && item.totalSales !== null
         ? toInventoryDecimal(item.totalSales)
         : multiplyInventoryValues(sellQty, effectiveSellingPrice);
-    const totalCost = multiplyInventoryValues(sellQty, costPrice);
-    const profit = subtractInventoryValues(totalSales, totalCost);
+
 
     const [editLocPrice] = await tx
       .select()
@@ -112,21 +112,27 @@ export async function rebuildSaleItems(
       "pos-sale",
       voucherId
     );
+    const exactRelief = relievedValue(issued);
+    // For ERP, use the same exact cost for the sale's profit, inventory
+    // evidence and COGS. Supplier-partner commercial costing is unchanged.
+    const totalCost = useExactErpCost ? exactRelief : multiplyInventoryValues(sellQty, costPrice);
+    const bookedCostPrice = useExactErpCost && !sellQty.isZero() ? exactRelief.dividedBy(sellQty) : costPrice;
+    const profit = subtractInventoryValues(totalSales, totalCost);
     await tx.insert(salesItems).values({
       voucherId,
       stockItemId,
       quantity: inventoryQuantity(sellQty),
       sellingPrice: inventoryUnitCost(effectiveSellingPrice),
-      costPrice: inventoryUnitCost(costPrice),
+      costPrice: inventoryUnitCost(bookedCostPrice),
       totalSales: inventoryMoney(totalSales),
       totalCost: inventoryMoney(totalCost),
       profit: inventoryMoney(profit),
       configuredPrice: configuredPrice.isPositive() ? inventoryUnitCost(configuredPrice) : null,
       // Wave 11: the exact value the issue relieved, what a reversal restores.
-      valueMoved: inventoryMoney(relievedValue(issued)),
+      valueMoved: inventoryMoney(exactRelief),
     });
 
-    relieved = relieved.plus(relievedValue(issued));
+    relieved = relieved.plus(exactRelief);
 
     if (canonicalRevision !== undefined && !sellQty.isZero()) {
       const issueOrdinal = (issueOrdinalByStockItem.get(stockItemId) ?? 0) + 1;
@@ -138,7 +144,7 @@ export async function rebuildSaleItems(
           stockItemId,
           kind: "issue",
           quantity: inventoryQuantity(sellQty),
-          unitCost: inventoryUnitCost(costPrice),
+          unitCost: inventoryUnitCost(bookedCostPrice),
           fromLocationId: targetLocationId,
           occurredAt: new Date().toISOString(),
           source: {

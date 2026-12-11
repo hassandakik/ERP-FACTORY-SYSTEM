@@ -194,7 +194,12 @@ export async function collectLocationInventoryMovements(
 
   for (const sale of salesAfterDate) {
     const qty = toMoney(sale.quantity);
-    const value = exactMovementValue(sale.totalCost, qty, toMoney(sale.costPrice), sale.valueMoved);
+    // The persisted relief is the signed change in the cost subledger.
+    // A negative relief (legacy valuation anomaly) must not become a
+    // positive issue merely because the reader takes an absolute value.
+    const value = sale.valueMoved == null
+      ? exactMovementValue(sale.totalCost, qty, toMoney(sale.costPrice))
+      : toMoney(sale.valueMoved);
     applyHistoricalMovement(inventoryMap, sale.stockItemId, qty, value);
   }
 
