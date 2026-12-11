@@ -15,6 +15,7 @@ import type {
 } from "./pos-components/posTypes";
 import type { AuthMe } from "@shared/apiTypes";
 import Decimal from "decimal.js";
+import { posDisplayLineAmount } from "./utils/posCalculations";
 import { resolvePostedZmwUnitPrices } from "@shared/posZmwMoney";
 import { resolvePostedCfaUnitPrices } from "@shared/posCfaMoney";
 
@@ -175,7 +176,9 @@ export function usePosEditVoucherHydration({
         rateUSD: usdRate,
         // The POS-safe receipt response has no accounting line totals.
         // A grid row must still display its original native-currency amount.
-        amount: Number((quantity * rate).toFixed(2)),
+        amount: (display ?? localCurrency) === "ZMW"
+          ? posDisplayLineAmount("ZMW", quantity, rate)
+          : new Decimal(quantity).times(rate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
         configuredPrice: parseFloat(String(item.configuredPrice || "0")) || undefined,
       };
     });

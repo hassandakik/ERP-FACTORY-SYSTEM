@@ -5,6 +5,7 @@ import Decimal from "decimal.js";
 import type { Currency } from "@/contexts/CurrencyContext";
 import type { SaleRow } from "../pos-components/posTypes";
 import type { PosCart, PosSaleCurrency } from "./posSaleContracts";
+import { posDisplayLineAmount } from "../utils/posCalculations";
 
 export const emptyPosSaleRow = (): SaleRow => ({ id: "1", itemName: "", quantity: 0, rate: 0, rateUSD: 0, amount: 0 });
 
@@ -60,7 +61,9 @@ function usePosRowsFollowCurrency({
                 .toDecimalPlaces(next.currency === "CFA" && (!editVoucherId || editingUsdSale) ? 0 : 2, Decimal.ROUND_HALF_UP)
                 .toNumber();
         return { ...row, rateUSD: newUsd, rate: displayRate,
-          amount: new Decimal(row.quantity).times(displayRate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber() };
+          amount: next.currency === "ZMW"
+            ? posDisplayLineAmount(next.currency, row.quantity, displayRate)
+            : new Decimal(row.quantity).times(displayRate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber() };
       })
     );
     lastDisplayedFx.current = next;

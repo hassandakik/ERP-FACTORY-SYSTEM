@@ -1,4 +1,6 @@
 import type { InventoryItem } from "../pos-components/posTypes";
+import Decimal from "decimal.js";
+import { roundZmwLineAmount } from "@shared/posZmwMoney";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 import { normalizeSearchText } from "@shared/searchNormalization";
 
@@ -17,6 +19,16 @@ export const POS_COLUMNS: POSColumn[] = [
   { key: "totalPL", label: "T.P/L", width: "w-20" },
   { key: "delete", label: "", width: "w-12" },
 ];
+
+/** Keep the native line and total on the posting engine's ngwee boundary. */
+export function posDisplayLineAmount(currency: string, quantity: number, unit: number): number {
+  if (!Number.isFinite(quantity) || !Number.isFinite(unit)) return Number.NaN;
+  return currency === "ZMW" ? roundZmwLineAmount(quantity, unit).toNumber() : new Decimal(quantity).times(unit).toNumber();
+}
+
+export function sumPosDisplayAmounts(rows: readonly { amount: number }[]): number {
+  return rows.reduce((total, row) => total.plus(Number.isFinite(row.amount) ? row.amount : 0), new Decimal(0)).toNumber();
+}
 
 export function formatDisplayAmount(activeCurrency: string, v: number): string {
   if (activeCurrency === "CFA") return `CFA ${Math.round(v).toLocaleString()}`;

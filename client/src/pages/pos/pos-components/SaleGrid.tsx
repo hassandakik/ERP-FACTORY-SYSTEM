@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 import type { PosToast, SaleRow } from "./posTypes";
 import { PosCartCell, PosCartGrid, PosCartRow, PosCartSummary } from "./PosCartGrid";
-import type { POSColumn } from "../utils/posCalculations";
+import { sumPosDisplayAmounts, type POSColumn } from "../utils/posCalculations";
 import { SaleGridProfitCell } from "./SaleGridProfitCell";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
@@ -61,7 +61,7 @@ export function SaleGrid({
 
   const validCount = rows.filter((r) => r.amount > 0).length;
   const qty = rows.reduce((s, r) => s + (r.quantity || 0), 0);
-  const total = rows.reduce((s, r) => s + (r.amount || 0), 0);
+  const total = sumPosDisplayAmounts(rows);
   return (
     <PosCartGrid
       columns={columns}
