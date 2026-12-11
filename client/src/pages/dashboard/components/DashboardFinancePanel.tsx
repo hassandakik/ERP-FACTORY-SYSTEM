@@ -74,6 +74,7 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
         </div>
 
         {!isLoading &&
+          !props.dashboard.isError &&
           profitData &&
           (() => {
             const total = (profitData.forUsTotal ?? 0) + (profitData.onUsTotal ?? 0);
@@ -126,6 +127,10 @@ export function DashboardFinancePanel(props: DashboardFinancePanelProps) {
 
         {isLoading ? (
           <LoadingState className="h-[200px] min-h-0" />
+        ) : props.dashboard.isError || !profitData ? (
+          <p className="py-8 text-center text-sm text-muted-foreground" role="status">
+            Net Position is unavailable. Retry financial data to load the complete breakdown.
+          </p>
         ) : (
           <DashboardFinancePanelContent
             formatAmount={formatAmount}
