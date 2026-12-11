@@ -38,8 +38,8 @@
   --pc-chart-grid: #52607c;
   --pc-bar-blue-top: hsl(var(--factory-hue) 100% 65%);
   --pc-bar-blue-bottom: hsl(var(--factory-hue) 95% 57%);
-  --pc-bar-green-top: #206de9;
-  --pc-bar-green-bottom: #0e4398;
+  --pc-bar-green-top: hsl(var(--factory-hue) 82% 52%);
+  --pc-bar-green-bottom: hsl(var(--factory-hue) 83% 33%);
   border-color: hsl(var(--factory-hue) 47% 63% / 0.22);
   background: hsl(var(--factory-hue) 55% 10%);
 }

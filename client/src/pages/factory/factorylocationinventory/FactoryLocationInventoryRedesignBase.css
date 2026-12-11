@@ -130,8 +130,8 @@
   background: hsl(var(--factory-hue) 91% 60% / 0.14);
 }
 .factory-location-inventory .inventory-kpi-grid > [data-testid="stat-total-kg"] {
-  border-color: rgba(16, 81, 185, 0.27);
-  background: rgba(16, 81, 185, 0.13);
+  border-color: hsl(var(--factory-hue) 84% 39% / 0.27);
+  background: hsl(var(--factory-hue) 84% 39% / 0.13);
 }
 .factory-location-inventory .inventory-kpi-grid > .inventory-kpi-categories {
   border-color: hsl(var(--factory-hue) 91% 65% / 0.26);
@@ -142,8 +142,8 @@
   background: rgba(245, 158, 11, 0.14);
 }
 .factory-location-inventory .inventory-kpi-grid > .inventory-kpi-selling {
-  border-color: rgba(34, 96, 197, 0.27);
-  background: rgba(34, 96, 197, 0.14);
+  border-color: hsl(var(--factory-hue) 71% 45% / 0.27);
+  background: hsl(var(--factory-hue) 71% 45% / 0.14);
 }
 .factory-location-inventory .inventory-kpi-grid .inventory-kpi-card .text-xl,
 .factory-location-inventory .inventory-kpi-grid .inventory-stat-card .text-xl {

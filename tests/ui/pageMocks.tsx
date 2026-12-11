@@ -57,7 +57,8 @@ export const appModeMock = {
 };
 
 export const companyMock = {
-  useOptionalCompany: () => null,
+  // Inside the provider the optional hook answers the same company as useCompany.
+  useOptionalCompany: () => companyMock.useCompany(),
   useCompany: () => ({
     selectedCompany: {
       id: 1,

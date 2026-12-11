@@ -190,7 +190,7 @@ describe("Wave H populated factory-invoice detail behavior", () => {
   it("renders finalized invoice lines, charges, logistics metadata, and computed totals", async () => {
     renderWithProviders(<FactoryInvoiceDetail />, {
       seedQueries: [
-        [["/api/factory/customer-orders", 1, 77], finalizedOrder],
+        [["/api/factory/customer-orders", 1, 77, undefined], finalizedOrder],
         [
           ["/api/ledger-accounts?includeHidden=true", 1],
           [
@@ -238,7 +238,7 @@ describe("Wave H populated factory-invoice detail behavior", () => {
     renderWithProviders(<FactoryInvoiceDetail />, {
       seedQueries: [
         [
-          ["/api/factory/customer-orders", 1, 77],
+          ["/api/factory/customer-orders", 1, 77, undefined],
           {
             ...finalizedOrder,
             charges: [],
@@ -276,7 +276,7 @@ describe("Wave H populated factory-invoice detail behavior", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderWithProviders(<FactoryInvoiceDetail />, {
       seedQueries: [
-        [["/api/factory/customer-orders", 1, 77], finalizedOrder],
+        [["/api/factory/customer-orders", 1, 77, undefined], finalizedOrder],
         [["/api/ledger-accounts?includeHidden=true", 1], []],
         [
           ["/api/factory/my-access", 1],

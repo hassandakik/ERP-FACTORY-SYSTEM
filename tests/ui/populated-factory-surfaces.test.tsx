@@ -327,7 +327,7 @@ describe("Wave H populated factory surfaces", () => {
 
     renderWithProviders(<FactoryInvoiceDetail />, {
       seedQueries: [
-        [["/api/factory/customer-orders", 1, 77], order],
+        [["/api/factory/customer-orders", 1, 77, undefined], order],
         [["/api/ledger-accounts?includeHidden=true", 1], [{ id: 21, name: "Freight Expense", code: "EXP-F" }]],
         [
           ["/api/factory/my-access", 1],

@@ -108,9 +108,11 @@ afterEach(async () => {
     // A failed scan must not leave this screen mounted under the next test.
     cleanup();
   }
-  // Large pages (800-bale scans) take seconds to scan; a loaded worker must not
-  // time the scan out and leave the page mounted under the next test.
-}, 30_000);
+  // Large pages (800-bale scans, a 2,000-row capped retail report) take seconds to
+  // scan: the capped report alone scans in about 16 s on an idle machine and longer
+  // under coverage. A loaded worker must not time the scan out and leave the page
+  // mounted under the next test. This bounds only waiting; every rule still runs.
+}, 90_000);
 
 function resetAppState(session: HarnessSession): void {
   queryClient.clear();

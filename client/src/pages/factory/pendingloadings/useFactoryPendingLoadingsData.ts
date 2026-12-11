@@ -18,6 +18,9 @@ import { readCompleteOrderSummary, type CompleteOrderList } from "@/lib/readComp
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { pendingLoadingColumns } from "./pendingLoadingColumns";
 
+/** The loading orders' summary directory; the URL is also its cache-key prefix. */
+const LOADING_SUMMARY_URL = `${API.factory.customerOrders.path}?status=LOADING&profile=summary&pageSize=250`;
+
 const NO_LOADS: PendingLoad[] = [];
 
 const customerLabel = (load: PendingLoad) => load.customerName || "Customer #" + load.customerId;
@@ -146,16 +149,12 @@ export function useFactoryPendingLoadingsData() {
     refetch: refetchLoads,
   } = useQuery<CompleteOrderList<PendingLoad>>({
     queryKey: companyQueryKey(
-      "/api/factory/customer-orders?status=LOADING&profile=summary&pageSize=250",
+      LOADING_SUMMARY_URL,
       selectedCompany?.id,
       "complete-directory",
       selectedCompany?.role ?? null
     ),
-    queryFn: ({ signal }) =>
-      readCompleteOrderSummary<PendingLoad>(
-        "/api/factory/customer-orders?status=LOADING&profile=summary&pageSize=250",
-        signal
-      ),
+    queryFn: ({ signal }) => readCompleteOrderSummary<PendingLoad>(LOADING_SUMMARY_URL, signal),
     enabled: Boolean(selectedCompany?.id),
     placeholderData: () => undefined,
     refetchInterval: visibleTabInterval(60_000),

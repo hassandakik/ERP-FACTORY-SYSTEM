@@ -117,6 +117,9 @@ export const API = {
   vouchers: {
     root: resource("/api/vouchers"),
   },
+  stats: {
+    netProfit: resource("/api/stats/net-profit"),
+  },
   factory: {
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),
@@ -128,6 +131,7 @@ export const API = {
     daybook: resource("/api/factory/daybook"),
     employees: list("/api/factory/employees"),
     mixBatches: resource("/api/factory/mix-batches"),
+    monthlyProductionMatrixBales: resource("/api/factory/monthly-production-matrix/bales"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
     posSales: resource("/api/factory/pos/sales"),
     rawStock: resource("/api/factory/raw-stock"),

@@ -47,9 +47,9 @@
   --pc-tone-border: hsl(var(--factory-hue) 86% 55% / 0.43);
 }
 .product-comparison-premium .pc-stat-card--green {
-  --pc-tone: #1052bd;
-  --pc-tone-soft: rgba(13, 82, 194, 0.21);
-  --pc-tone-border: rgba(15, 73, 166, 0.46);
+  --pc-tone: hsl(var(--factory-hue) 84% 40%);
+  --pc-tone-soft: hsl(var(--factory-hue) 87% 41% / 0.21);
+  --pc-tone-border: hsl(var(--factory-hue) 83% 35% / 0.46);
 }
 .product-comparison-premium .pc-stat-card--rose {
   --pc-tone: #ef4876;
@@ -104,20 +104,20 @@
   background: hsl(var(--factory-hue) 83% 54% / 0.08);
 }
 .product-comparison-premium .pc-value-card--compared {
-  border-color: rgba(13, 80, 187, 0.37);
-  background: rgba(25, 90, 195, 0.09);
+  border-color: hsl(var(--factory-hue) 87% 39% / 0.37);
+  background: hsl(var(--factory-hue) 77% 43% / 0.09);
 }
 .dark .product-comparison-premium .pc-value-card {
   background: hsl(var(--factory-hue) 71% 33% / 0.27);
 }
 .dark .product-comparison-premium .pc-value-card--compared {
-  background: rgba(11, 50, 113, 0.25);
+  background: hsl(var(--factory-hue) 82% 24% / 0.25);
 }
 .product-comparison-premium .pc-value-dot--selected {
   background-color: hsl(var(--factory-hue) 97% 61%);
 }
 .product-comparison-premium .pc-value-dot--compared {
-  background-color: #155fd5;
+  background-color: hsl(var(--factory-hue) 82% 46%);
 }
 .product-comparison-premium .pc-chart-footer {
   border-color: var(--pc-border);

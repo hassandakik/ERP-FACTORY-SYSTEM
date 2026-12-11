@@ -104,7 +104,11 @@ describe("stock value readers", () => {
     expect(await companyStockValue(db, ctx.companyId, today)).toBe("22.51");
 
     const netPosition = await calculateNetPositionAsOf(ctx.companyId, today);
-    expect(netPosition.forUsLines.find((line) => line.label === "Stock In Hand (Inventory)")?.value).toBe(22.51);
+    // Financial inventory keeps the signed item-level cost basis (the shortage subtracts);
+    // the physical stock readers above stay positive-only.
+    expect(netPosition.forUsLines.find((line) => line.label === "Stock In Hand / Stock on Floor")?.value).toBe(
+      Number(valuation.subLedgerTotal)
+    );
 
     // The raw balance takes stock on floor with the same figure: moving the
     // stock value by 1.00 moves the raw balance by exactly 1.00.

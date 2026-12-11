@@ -1,5 +1,6 @@
 import { ColumnFilterMenu, type ColumnFilterOptionsPage } from "@/components/ui/column-filter-menu";
 import { fetchContinuousJson } from "@/lib/continuousListClient";
+import { API } from "@/lib/api/endpoints";
 import { Button } from "@/components/ui/button";
 import { ColumnFilterToolbar } from "@/pages/stock-ledger/columnFilterParts";
 import {
@@ -69,7 +70,7 @@ export function MonthlyProductionBaleFilters({ state }: { state: State }) {
               params.set("headerOffset", String(offset));
               if (state.headerFilters) params.set("headerFilters", state.headerFilters);
               return fetchContinuousJson<ColumnFilterOptionsPage>(
-                "/api/factory/monthly-production-matrix/bales?" + params.toString(),
+                API.factory.monthlyProductionMatrixBales.path + "?" + params.toString(),
                 {
                   signal,
                   fallbackError: "Could not load column values",

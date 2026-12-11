@@ -65,14 +65,23 @@ export default function DailyProductionReport() {
     return <FactoryHubAccessState query={accessQuery} companyId={companyId} />;
   }
 
-  return <DailyProductionOverview companyId={companyId} navigationAccess={navigationAccess} />;
+  return (
+    <DailyProductionOverview
+      companyId={companyId}
+      companyRole={selectedCompany?.role ?? null}
+      navigationAccess={navigationAccess}
+    />
+  );
 }
 
 function DailyProductionOverview({
   companyId,
+  companyRole,
   navigationAccess: { canOpen, access, isPrivileged },
 }: {
   companyId: number | undefined;
+  /** Part of the monthly matrix cache key, so the preload lands where the page reads. */
+  companyRole: string | null;
   navigationAccess: ReturnType<typeof useFactoryNavigationAccess>;
 }) {
   const queryClient = useQueryClient();
@@ -84,7 +93,7 @@ function DailyProductionOverview({
     if (!companyId || !canOpen("/factory/monthly-production-matrix")) return;
     void queryClient
       .prefetchQuery({
-        queryKey: companyQueryKey("/api/factory/monthly-production-matrix", companyId),
+        queryKey: companyQueryKey("/api/factory/monthly-production-matrix", companyId, companyRole),
         staleTime: 60_000,
         queryFn: async () => {
           const res = await fetch("/api/factory/monthly-production-matrix", { credentials: "include" });
@@ -99,7 +108,7 @@ function DailyProductionOverview({
     if (!companyId || !canOpen("/factory/sheets-sacks")) return;
     void queryClient
       .prefetchQuery({
-        queryKey: ["/api/factory/sheets-sacks"],
+        queryKey: companyQueryKey("/api/factory/sheets-sacks", companyId),
         staleTime: 5 * 60_000,
         queryFn: async () => {
           const res = await fetch("/api/factory/sheets-sacks", { credentials: "include" });

@@ -2,6 +2,11 @@ import { runNetProfitPipeline, type NetProfitRequest, type NetProfitResponse } f
 import { differencePositionAccounts, differencePositionMoney, precedingPositionDay } from "@shared/netPositionPeriodMovement";
 import type { NetPositionAccount } from "../netPositionHelperModel";
 import type { NotInLedgerSection } from "../services/accounting/balances/netPositionParties";
+import {
+  createTenantDatabaseScope,
+  getDatabaseScopeRuntimeContext,
+  runWithDatabaseScopeRuntimeContext,
+} from "../services/security/databaseScopeRuntimeContext";
 
 export interface CanonicalErpPosition {
   forUs: { total: number; accounts: NetPositionAccount[] };
@@ -24,7 +29,14 @@ export async function readCanonicalErpNetPosition(companyId: number, asOf: strin
     status(code) { status = code; return response; },
     json(body) { payload = body; return response; },
   };
-  await runNetProfitPipeline(request, response);
+  // A request or job that already holds a database scope keeps it. A server-side caller with
+  // none (a scheduled export, a snapshot job) reads under this company's own tenant scope, which
+  // the row-level-security reads in the pipeline require; it never widens an existing scope.
+  if (getDatabaseScopeRuntimeContext()) await runNetProfitPipeline(request, response);
+  else
+    await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), () =>
+      runNetProfitPipeline(request, response)
+    );
   const report = payload as CanonicalErpPosition | undefined;
   if (status >= 400 || !report || !Array.isArray(report.forUs?.accounts) || !Array.isArray(report.onUs?.accounts) ||
       !Number.isFinite(report.forUs.total) || !Number.isFinite(report.onUs.total) || !Number.isFinite(report.netPosition)) {

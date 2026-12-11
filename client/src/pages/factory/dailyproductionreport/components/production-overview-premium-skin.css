@@ -322,8 +322,8 @@
   border-color: hsl(var(--factory-hue) 100% 67% / 0.4);
 }
 .dark .factory-production-premium [data-testid="card-employee-expected-salary"] {
-  background: #071b3b;
-  border-color: rgba(15, 85, 198, 0.4);
+  background: hsl(var(--factory-hue) 79% 13%);
+  border-color: hsl(var(--factory-hue) 86% 42% / 0.4);
 }
 .factory-production-premium .production-premium-payroll [data-testid^="text-"] {
   font-size: 1.3rem;

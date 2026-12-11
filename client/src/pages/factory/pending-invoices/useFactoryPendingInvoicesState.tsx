@@ -17,6 +17,10 @@ import { API } from "@/lib/api/endpoints";
 import { readCompleteOrderSummary, type CompleteOrderList } from "@/lib/readCompleteOrderSummary";
 import { usePendingInvoiceColumnRules } from "./usePendingInvoiceColumnRules";
 
+/** One status's order summary directory; the URL is also its cache-key prefix. */
+const orderSummaryUrl = (status: string) =>
+  `${API.factory.customerOrders.path}?status=${status}&profile=summary&pageSize=250`;
+
 interface CustomerOrder {
   id: number;
   companyId: number;
@@ -71,16 +75,12 @@ export function useFactoryPendingInvoicesState() {
     refetch: refetchPending,
   } = useQuery<CompleteOrderList<CustomerOrder>>({
     queryKey: companyQueryKey(
-      "/api/factory/customer-orders?status=PENDING_VERIFICATION&profile=summary&pageSize=250",
+      orderSummaryUrl("PENDING_VERIFICATION"),
       selectedCompany?.id,
       "complete-directory",
       selectedCompany?.role ?? null
     ),
-    queryFn: ({ signal }) =>
-      readCompleteOrderSummary<CustomerOrder>(
-        "/api/factory/customer-orders?status=PENDING_VERIFICATION&profile=summary&pageSize=250",
-        signal
-      ),
+    queryFn: ({ signal }) => readCompleteOrderSummary<CustomerOrder>(orderSummaryUrl("PENDING_VERIFICATION"), signal),
     enabled: Boolean(selectedCompany?.id),
     placeholderData: () => undefined,
   });
@@ -92,16 +92,12 @@ export function useFactoryPendingInvoicesState() {
     refetch: refetchVerified,
   } = useQuery<CompleteOrderList<CustomerOrder>>({
     queryKey: companyQueryKey(
-      "/api/factory/customer-orders?status=VERIFIED&profile=summary&pageSize=250",
+      orderSummaryUrl("VERIFIED"),
       selectedCompany?.id,
       "complete-directory",
       selectedCompany?.role ?? null
     ),
-    queryFn: ({ signal }) =>
-      readCompleteOrderSummary<CustomerOrder>(
-        "/api/factory/customer-orders?status=VERIFIED&profile=summary&pageSize=250",
-        signal
-      ),
+    queryFn: ({ signal }) => readCompleteOrderSummary<CustomerOrder>(orderSummaryUrl("VERIFIED"), signal),
     enabled: Boolean(selectedCompany?.id),
     placeholderData: () => undefined,
   });
@@ -113,16 +109,12 @@ export function useFactoryPendingInvoicesState() {
     refetch: refetchFinalized,
   } = useQuery<CompleteOrderList<CustomerOrder>>({
     queryKey: companyQueryKey(
-      "/api/factory/customer-orders?status=FINALIZED&profile=summary&pageSize=250",
+      orderSummaryUrl("FINALIZED"),
       selectedCompany?.id,
       "complete-directory",
       selectedCompany?.role ?? null
     ),
-    queryFn: ({ signal }) =>
-      readCompleteOrderSummary<CustomerOrder>(
-        "/api/factory/customer-orders?status=FINALIZED&profile=summary&pageSize=250",
-        signal
-      ),
+    queryFn: ({ signal }) => readCompleteOrderSummary<CustomerOrder>(orderSummaryUrl("FINALIZED"), signal),
     enabled: Boolean(selectedCompany?.id),
     placeholderData: () => undefined,
   });

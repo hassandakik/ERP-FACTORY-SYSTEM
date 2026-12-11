@@ -80,8 +80,11 @@ export function mountTargets(options: TargetsOptions = {}): RenderedPage {
 
 /** The value shown on a KPI card. */
 export function kpi(label: string): string {
-  const card = screen.getByText(label, { selector: ".pt-kpi-label" }).closest(".pt-kpi") as HTMLElement;
-  return `${card.querySelector(".pt-kpi-value")!.textContent} | ${card.querySelector(".pt-kpi-foot")!.textContent}`;
+  const card = screen
+    .getByText(label, { selector: "[data-responsive-stat-card] span" })
+    .closest("[data-responsive-stat-card]") as HTMLElement;
+  const value = card.querySelector("[data-testid^='text-stat-value-']")!.textContent;
+  return `${value} | ${card.querySelector(".border-t")!.textContent}`;
 }
 
 /** Each visible table row as its cell texts (category rows are one cell). */

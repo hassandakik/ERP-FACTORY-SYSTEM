@@ -11,6 +11,24 @@ import { lastMonthRange, lastYearRange, thisMonthRange, thisYearRange, todayStr,
 
 const useView = scopedHistoryViewState("factory-production-comparison");
 
+/** Position of the worker selection in the production report query keys below. */
+const WORKER_KEY_INDEX = 4;
+
+/**
+ * While only the worker selection changes, the loaded report stays on screen so the filters stay
+ * mounted and an open worker picker does not close mid-selection. A different company, role or
+ * period never shows the previous report.
+ */
+function keepWhileOnlyWorkersChange(currentKey: readonly unknown[]) {
+  return (previous: ReportData | undefined, previousQuery?: { queryKey: readonly unknown[] }) => {
+    const key = previousQuery?.queryKey;
+    const sameScope =
+      key?.length === currentKey.length &&
+      key.every((part, index) => index === WORKER_KEY_INDEX || Object.is(part, currentKey[index]));
+    return sameScope ? previous : undefined;
+  };
+}
+
 export function useProductionComparisonFilters() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
@@ -122,11 +140,20 @@ export function useProductionComparisonFilters() {
           ? "Last Year"
           : "Period B";
 
+  const keyA = companyQueryKey(
+    "/api/factory/production-value-report",
+    companyId,
+    rangeA[0],
+    rangeA[1],
+    workerIdsParam,
+    "production-comparison",
+    role
+  );
   const qA = useQuery<ReportData>({
-    queryKey: companyQueryKey("/api/factory/production-value-report", companyId, rangeA[0], rangeA[1], workerIdsParam, "production-comparison", role),
+    queryKey: keyA,
     enabled: Boolean(companyId),
     staleTime: 0,
-    placeholderData: () => undefined,
+    placeholderData: keepWhileOnlyWorkersChange(keyA),
     queryFn: async () => {
       const params = new URLSearchParams({ from: rangeA[0], to: rangeA[1], view: "production-comparison" });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);
@@ -136,11 +163,20 @@ export function useProductionComparisonFilters() {
     },
   });
 
+  const keyB = companyQueryKey(
+    "/api/factory/production-value-report",
+    companyId,
+    rangeB[0],
+    rangeB[1],
+    workerIdsParam,
+    "production-comparison",
+    role
+  );
   const qB = useQuery<ReportData>({
-    queryKey: companyQueryKey("/api/factory/production-value-report", companyId, rangeB[0], rangeB[1], workerIdsParam, "production-comparison", role),
+    queryKey: keyB,
     enabled: Boolean(companyId),
     staleTime: 0,
-    placeholderData: () => undefined,
+    placeholderData: keepWhileOnlyWorkersChange(keyB),
     queryFn: async () => {
       const params = new URLSearchParams({ from: rangeB[0], to: rangeB[1], view: "production-comparison" });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);

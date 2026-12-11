@@ -21,13 +21,13 @@ describe("OTW tracking", () => {
 
     expect(card("Active containers")).toBe("3");
     expect(card("In transit")).toBe("1");
-    expect(screen.getByTitle("1 arrived")).toBeInTheDocument();
+    expect(screen.getByText("1 arrived")).toBeInTheDocument();
     expect(card("Delayed")).toBe("1");
     expect(card("Total weight")).toBe("25,000 KG");
     expect(card("Total (USD)")).toBe("$ 32,600.00");
     expect(card("Total (EUR)")).toBe("€ 8,000.00");
     expect(card("Freight (USD)")).toBe("$ 2,500.00");
-    expect(screen.queryByTitle("Freight (EUR)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Freight (EUR)")).not.toBeInTheDocument();
 
     const list = screen.getByRole("region", { name: "OTW container list" });
     expect(list).toHaveTextContent("3 of 3 active containers");
@@ -132,7 +132,7 @@ describe("OTW tracking", () => {
     await choose(page, "Freight", "Has freight");
     expect(screen.getByText("No containers match your filters.")).toBeInTheDocument();
     expect(screen.getByText("Showing 0 of 3 containers")).toBeInTheDocument();
-    expect(screen.queryByTitle("Total (USD)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Total (USD)")).not.toBeInTheDocument();
 
     await page.user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(visibleContainers()).toHaveLength(3);

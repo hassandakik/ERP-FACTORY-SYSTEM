@@ -26,7 +26,8 @@ let agent: ReturnType<typeof request.agent>;
 
 const stockLines = (snapshot: Awaited<ReturnType<typeof calculateNetPositionAsOf>>) =>
   snapshot.forUsLines
-    .filter((line) => line.label === "Stock In Hand (Inventory)" || /inventory/i.test(line.label))
+    // The canonical ERP report merges computed stock into one line; after the cut-over the ledger account reads it.
+    .filter((line) => line.label === "Stock In Hand / Stock on Floor" || /inventory/i.test(line.label))
     .map((line) => [line.label, line.value]);
 
 beforeAll(async () => {
@@ -57,7 +58,7 @@ describe("reports under perpetual inventory", () => {
   it("counts the stock once, from the ledger, after the cut-over", async () => {
     const before = await calculateNetPositionAsOf(ctx.companyId, today);
     const [[, stock]] = stockLines(before);
-    expect(stockLines(before)).toEqual([["Stock In Hand (Inventory)", stock]]);
+    expect(stockLines(before)).toEqual([["Stock In Hand / Stock on Floor", stock]]);
     expect(Number(stock)).toBeGreaterThanOrEqual(1000);
     const dashboardBefore = await agent.get("/api/stats/net-profit");
     expect(dashboardBefore.status).toBe(200);
@@ -70,7 +71,7 @@ describe("reports under perpetual inventory", () => {
 
     // The opening journal is dated the eve; net position as of today reads the ledger.
     const after = await calculateNetPositionAsOf(ctx.companyId, today);
-    expect(after.forUsLines.find((line) => line.label === "Stock In Hand (Inventory)")).toBeUndefined();
+    expect(after.forUsLines.find((line) => line.label === "Stock In Hand / Stock on Floor")).toBeUndefined();
     expect(stockLines(after).reduce((sum, [, value]) => sum + Number(value), 0)).toBeCloseTo(Number(stock), 2);
     expect(after.netPosition).toBeCloseTo(before.netPosition, 2);
 
