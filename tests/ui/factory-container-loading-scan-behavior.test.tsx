@@ -454,12 +454,12 @@ describe("factory container loading scan behavior", () => {
     });
   });
 
-  it("rejects repeated barcode reads until the overload is explicitly confirmed", async () => {
-    const overloadError = Object.assign(
-      new Error("Quantity exceeded (2/2). Confirm the override to add this bale."),
-      { status: 400, overloaded: true }
-    );
-    harness.apiRequest.mockRejectedValueOnce(overloadError).mockRejectedValueOnce(overloadError).mockResolvedValueOnce({
+  it("arms an overload bypass without automatically replaying the rejected scan", async () => {
+    const overloadError = Object.assign(new Error("Quantity exceeded (2/2). Scan again to bypass."), {
+      status: 400,
+      overloaded: true,
+    });
+    harness.apiRequest.mockRejectedValueOnce(overloadError).mockResolvedValueOnce({
       json: async () => ({
         ...orderDetail,
         bales: [
@@ -489,18 +489,19 @@ describe("factory container loading scan behavior", () => {
       )
     ).toHaveLength(1);
 
-    await screen.findByTestId("button-confirm-loading-bypass");
+    expect(await screen.findByText("QUANTITY EXCEEDED")).toBeInTheDocument();
+    expect(input).toHaveValue("");
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "Enter", repeat: true });
+    expect(
+      harness.apiRequest.mock.calls.filter(
+        ([method, url]) => method === "POST" && url === "/api/factory/customer-orders/77/bales"
+      )
+    ).toHaveLength(1);
+
+    // Only a newly entered barcode can authorize the second scan.
     fireEvent.change(input, { target: { value: "REF-OVER" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    await waitFor(() =>
-      expect(harness.apiRequest).toHaveBeenLastCalledWith("POST", "/api/factory/customer-orders/77/bales", {
-        scanCode: "REF-OVER",
-        locationId: 11,
-        allowBypassProforma: undefined,
-        allowBypassOverload: undefined,
-      })
-    );
-    fireEvent.click(await screen.findByTestId("button-confirm-loading-bypass"));
 
     await waitFor(() =>
       expect(harness.apiRequest).toHaveBeenLastCalledWith("POST", "/api/factory/customer-orders/77/bales", {

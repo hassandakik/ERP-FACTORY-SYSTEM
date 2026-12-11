@@ -15,6 +15,7 @@ export function MobileBarcodeScanner({
   disabled = false,
   className,
   feedback = null,
+  requireStableRescan = false,
 }: MobileBarcodeScannerProps) {
   const {
     language,
@@ -34,7 +35,7 @@ export function MobileBarcodeScanner({
     torchOn,
     videoRef,
     toggleTorch,
-  } = useMobileBarcodeScannerState({ onScan, disabled, feedback });
+  } = useMobileBarcodeScannerState({ onScan, disabled, feedback, requireStableRescan });
 
   return (
     <>

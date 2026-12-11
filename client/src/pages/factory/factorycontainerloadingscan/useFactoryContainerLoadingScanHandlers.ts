@@ -28,7 +28,6 @@ export function useFactoryContainerLoadingScanHandlers({
   proformaCapacity,
   proformas,
   recordChanges,
-  scanCode,
   scanFlash,
   scanSubmissionInFlightRef,
   selectedLocationId,
@@ -39,6 +38,7 @@ export function useFactoryContainerLoadingScanHandlers({
   setPendingBypassBaleRef,
   setPendingBypassOverloadRef,
   setPendingOrders,
+  setScanCode,
   setShowImportDialog,
   setShowPendingWarning,
   toast,
@@ -64,7 +64,6 @@ export function useFactoryContainerLoadingScanHandlers({
   | "proformaCapacity"
   | "proformas"
   | "recordChanges"
-  | "scanCode"
   | "scanFlash"
   | "scanSubmissionInFlightRef"
   | "selectedLocationId"
@@ -75,6 +74,7 @@ export function useFactoryContainerLoadingScanHandlers({
   | "setPendingBypassBaleRef"
   | "setPendingBypassOverloadRef"
   | "setPendingOrders"
+  | "setScanCode"
   | "setShowImportDialog"
   | "setShowPendingWarning"
   | "toast"
@@ -92,7 +92,7 @@ export function useFactoryContainerLoadingScanHandlers({
   });
 
   const submitScannedCode = useCallback(
-    (code: string, confirmation?: "overload" | "not_in_proforma") => {
+    (code: string) => {
       if (!code.trim() || !orderId || !selectedLocationId || !recordChanges.allowed) return;
 
       // Hardware scanners can emit duplicate Enter events before React renders
@@ -115,22 +115,20 @@ export function useFactoryContainerLoadingScanHandlers({
       }
 
       const trimmed = code.trim();
-      // Camera frames and scanner retries must never count as consent.
-      // Only the dedicated confirmation button supplies the second argument.
-      const isBypassProforma = confirmation === "not_in_proforma" && pendingBypassBaleRef === trimmed;
-      const isBypassOverload = confirmation === "overload" && pendingBypassOverloadRef === trimmed;
-      if (confirmation && !isBypassProforma && !isBypassOverload) return;
+      // A fresh second scan of exactly the rejected code is the intended override.
+      const isBypassProforma = pendingBypassBaleRef !== null && pendingBypassBaleRef === trimmed;
+      const isBypassOverload = pendingBypassOverloadRef !== null && pendingBypassOverloadRef === trimmed;
       setPendingBypassBaleRef(null);
       setPendingBypassOverloadRef(null);
       scanSubmissionInFlightRef.current = true;
       addBaleMutation.mutate({
         scanCode: trimmed,
         locationId: parseInt(selectedLocationId),
-        // Ignore Proforma permits unrequested articles only. Overload always
-        // requires a separate explicit confirmation.
+        // Ignore Proforma retains its original full-bypass behavior.
         allowBypassProforma: ignoreProformaRef.current ? true : isBypassProforma || undefined,
         allowBypassOverload: isBypassOverload || undefined,
       });
+      return true;
     },
     [
       orderId,
@@ -153,9 +151,14 @@ export function useFactoryContainerLoadingScanHandlers({
       if (event.key !== "Enter") return;
       event.preventDefault();
       if (event.repeat) return;
-      submitScannedCode(scanCode);
+      // Read the live input rather than the previous React render. Consume
+      // it immediately so an extra Enter cannot replay the rejected barcode.
+      if (submitScannedCode(event.currentTarget.value)) {
+        event.currentTarget.value = "";
+        setScanCode("");
+      }
     },
-    [scanCode, submitScannedCode]
+    [setScanCode, submitScannedCode]
   );
 
   const handleImportFile = useCallback(
