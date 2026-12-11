@@ -87,7 +87,9 @@ export function prepareBrowserOperation(
   }
   const kind = browserOperationKind(request.kind);
   // A PC-only kind (it needs the PC's full local copy) is refused on the browser route.
-  if (!kind || (kind.pcOnly && !allowPcOnly)) throw new BrowserOperationRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED");
+  if (!kind || (kind.pcOnly && !allowPcOnly) || (kind.browserOnly && allowEnvelope)) {
+    throw new BrowserOperationRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED");
+  }
   const capturedAt = new Date(captured).toISOString();
   let payload: Record<string, unknown>;
   try {

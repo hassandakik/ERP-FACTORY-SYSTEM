@@ -12,7 +12,7 @@ import { API } from "@/lib/api/endpoints";
 
 export interface SupportedOfflineWrite {
   kind: string;
-  stream: "payments" | "stock" | "pos";
+  stream: "payments" | "stock" | "pos" | "receiving";
   method: "POST";
   path: string;
   /** What the person sees in the queue. */
@@ -52,6 +52,15 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     path: "/api/vouchers/journal",
     title: "Journal voucher (standard USD ledger)",
     label: (input) => `${lineCount(input.entries)} line(s)`,
+  },
+  {
+    kind: "receiving.container-offload.v1",
+    stream: "receiving",
+    method: "POST",
+    // Local capture signature only. There is deliberately no HTTP handler.
+    path: "/api/offline/queue/container-offload",
+    title: "Container offload (ordinary ERP)",
+    label: () => "Container offload",
   },
   {
     kind: "stock.quick-adjust.v1",

@@ -51,7 +51,7 @@ export function requireBrowserKindAccess(actor: BrowserActor, kind: string, inpu
   }
   // Browser journals deliberately start with roles that have full business
   // permissions. Never infer posting authority from a cached account list.
-  if (kind === "voucher.journal.v1" && (!hasRolePermission(role, "system.admin") ||
+  if (["voucher.journal.v1", "receiving.container-offload.v1"].includes(kind) && (!hasRolePermission(role, "system.admin") ||
       !hasRolePermission(user.currentRole ?? user.role, "system.admin"))) {
     throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
   }

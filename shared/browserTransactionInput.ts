@@ -68,6 +68,22 @@ const journal = z.strictObject({
   } catch { return false; }
 });
 
+// First-time receiving of an already prepared ordinary ERP container.
+// The cloud checks the fingerprint against locked purchase data before posting.
+const cloudId = z.number().int().positive().max(999_999_999);
+const receiving = z.strictObject({
+  containerId: cloudId, locationId: cloudId, offloadDate: day,
+  receivingFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  duties: decimal(12, 2), dutiesAccountId: cloudId.nullish(),
+  transportFees: decimal(12, 2), transportAccountId: cloudId.nullish(),
+  additionalCharges: z.array(z.strictObject({
+    description: z.string().max(500).refine((value) => value.trim().length > 0),
+    amount: decimal(12, 2, true), ledgerAccountId: cloudId,
+  })).max(100),
+}).refine((value) =>
+  (Number(value.duties) === 0 ? value.dutiesAccountId == null : value.dutiesAccountId != null) &&
+  (Number(value.transportFees) === 0 ? value.transportAccountId == null : value.transportAccountId != null));
+
 const adjustment = z.strictObject({
   type: z.enum(["add", "subtract"]), stockItemId: id, locationId: id, quantity: positiveQty,
 });
@@ -115,6 +131,7 @@ const sale = z.strictObject({
 const schemas = new Map<string, z.ZodType>([
   ["voucher.payment-receipt.v1", payment],
   ["voucher.journal.v1", journal],
+  ["receiving.container-offload.v1", receiving],
   ["stock.quick-adjust.v1", adjustment],
   ["stock.transfer.v1", transfer],
   ["stock.item-create.v1", stockItem],

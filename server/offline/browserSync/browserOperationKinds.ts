@@ -10,6 +10,7 @@
  * figure (prices, costs, balances).
  */
 import { randomUUID } from "node:crypto";
+import { PHASE9_RECEIVING_KIND, phase9ReceivingEnvelope } from "../../edge/receivingEnvelope.mjs";
 import { inventoryMoney, inventoryQuantity } from "../../lib/inventoryMath";
 import { toMoney } from "../../lib/money";
 import { paymentReceiptEvidence } from "../../edge/paymentOutbox";
@@ -127,6 +128,38 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
   // voucher on the protected central path (USD, active, client request id).
   [PHASE9_SALES_VOUCHER_KIND]: accountingVoucherKind("Sales"),
   [PHASE9_PURCHASE_VOUCHER_KIND]: accountingVoucherKind("Purchase"),
+  // Local browser capture; desktop receiving uses its existing finished envelope.
+  [PHASE9_RECEIVING_KIND]: {
+    stream: "receiving",
+    route: { method: "POST", path: "/api/offline/queue/container-offload" },
+    browserOnly: true,
+    build(raw, { actor, operationId, localRef }) {
+      const input = body(raw);
+      if (!Array.isArray(input.additionalCharges)) throw new BrowserOperationRefusal("OFFLINE_BROWSER_INPUT_INVALID");
+      const ref = (value: unknown) => value == null ? null : positiveId(value, "OFFLINE_BROWSER_ACCOUNT_INVALID");
+      const money = (value: unknown) => toMoney(String(value)).toFixed();
+      return phase9ReceivingEnvelope({
+        companyId: actor.companyId, actorUserId: actor.userId, actorUsername: actor.username,
+        requestId: operationId, localOffloadId: localRef,
+        containerId: positiveId(input.containerId, "OFFLINE_BROWSER_INPUT_INVALID"),
+        locationId: positiveId(input.locationId, "OFFLINE_BROWSER_LOCATION_INVALID"),
+        offloadDate: day(input.offloadDate, ""), mode: "create",
+        // Browser replay interprets this immutable envelope field as the full
+        // prepared PO/cost fingerprint, NOT the LAN quantity-only digest.
+        lineDigest: String(input.receivingFingerprint ?? ""),
+        offload: {
+          duties: money(input.duties), dutiesAccountId: ref(input.dutiesAccountId),
+          transportFees: money(input.transportFees), transportAccountId: ref(input.transportAccountId),
+          officeCharges: "0", officeChargesAccountId: null, officeChargesCashAccountId: null,
+          transferCharges: "0", inventoryCostCorrections: [], agentChargeLines: [],
+          additionalCharges: (input.additionalCharges as Body[]).map(line => ({
+            description: String(line.description ?? ""), amount: money(line.amount),
+            ledgerAccountId: positiveId(line.ledgerAccountId, "OFFLINE_BROWSER_ACCOUNT_INVALID"),
+          })),
+        },
+      });
+    },
+  },
   // POST /api/inventory/quick-adjust
   [PHASE9_STOCK_ADJUST_KIND]: {
     stream: "stock",

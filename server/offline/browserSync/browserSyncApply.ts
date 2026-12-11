@@ -35,6 +35,8 @@ import { BrowserOperationRefusal, type BrowserActor } from "./browserOperationKi
 import { inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
 import { assertBrowserPostingAccess, verifyRecoveredSale } from "./browserPostingAccess";
 import { verifyBrowserJournal } from "./browserJournalAccess";
+import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
+import { verifyBrowserReceiving } from "./browserReceivingSnapshot";
 import {
   bindBrowserReceipt,
   lockBrowserDelivery,
@@ -174,6 +176,9 @@ export async function applyBrowserOperation(
       const extras = pcRequestExtras(request, { pcRoute, deviceId, kind: prepared.event.kind, override });
       if (!extras) throw new BrowserSyncRefusal("OFFLINE_BROWSER_REQUEST_INVALID", 400);
       if (override) {
+        if (!pcRoute && prepared.event.kind === PHASE9_RECEIVING_KIND) {
+          throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
+        }
         const allowed = phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(override);
         const preApproved = options.preApprovedOverrides?.includes(override) === true;
         if (!allowed || !(preApproved || (await reviewerRole(client, actor)))) {
@@ -199,6 +204,7 @@ export async function applyBrowserOperation(
           overrideConflicts: override ? [override] : [],
           siteId: deviceId,
           pcRecordSite: extras.recordSite,
+          ...(!pcRoute && prepared.event.kind === PHASE9_RECEIVING_KIND ? { browserReceiving: true } : {}),
           ...(extras.mergeInto !== undefined ? { mergeInto: extras.mergeInto } : {}),
         } as never
       )) as { outcome: "cloud-applied" | "already-present"; cloudRef: number; businessDate: string };
@@ -215,7 +221,10 @@ export async function applyBrowserOperation(
       if (!(await handler.verify(client, handled as never, result as never))) {
         throw new BrowserSyncRefusal("OFFLINE_BROWSER_READ_AFTER_APPLY_FAILED", 500);
       }
-      if (!pcRoute) await verifyBrowserJournal(client, handled, result.cloudRef);
+      if (!pcRoute) {
+        await verifyBrowserJournal(client, handled, result.cloudRef);
+        await verifyBrowserReceiving(client, handled, result.cloudRef);
+      }
       if (!pcRoute && result.outcome === "already-present") {
         await verifyRecoveredSale(client, handled, result.cloudRef);
       }
@@ -228,7 +237,8 @@ export async function applyBrowserOperation(
       return {
         status: "conflict",
         code: error.message,
-        overridable: phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
+        overridable: !(options.allowEnvelope !== true && prepared.event.kind === PHASE9_RECEIVING_KIND) &&
+          phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
         detail: ((error as unknown as { detail?: Record<string, unknown> }).detail ?? {}) as Record<string, unknown>,
       };
     }

@@ -34,6 +34,7 @@ export interface ContainerCharge {
 
 export interface ContainerOffloadData {
   container?:{id?:number; companyId?:number; status?:string; chargesTotal?:string|null};
+  offlineReceivingFingerprint?: string | null;
   linkedTrade?:import("@/pages/containers/types").LinkedContainerTrade;
   charges?: ContainerCharge[];
 }

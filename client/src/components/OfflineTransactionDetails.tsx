@@ -149,7 +149,7 @@ function Review({ actor, record, busy, act, close }: Props & { close: () => void
       }
     }
   };
-  const list = Array.isArray(data.entries) ? "entries" : "items";
+  const list = Array.isArray(data.entries) ? "entries" : Array.isArray(data.additionalCharges) ? "additionalCharges" : "items";
   const lines = Array.isArray(data[list]) ? data[list] as Fields[] : [];
   const note = expected.kind === "pos.sale.v1" || expected.kind === "stock.transfer.v1" || list === "entries";
   return (
@@ -181,6 +181,14 @@ function Review({ actor, record, busy, act, close }: Props & { close: () => void
 
 function EntryFields({ data, edit }: { data: Fields; edit?: (next: Fields) => void }) {
   const labels: Record<string, string> = {
+    containerId: tr("Container #", "Conteneur nº", "رقم الحاوية"),
+    offloadDate: tr("Offload date", "Date de déchargement", "تاريخ التفريغ"),
+    duties: tr("Duties", "Droits de douane", "الجمارك"),
+    dutiesAccountId: tr("Duties account #", "Compte douane nº", "حساب الجمارك"),
+    transportFees: tr("Transport fees", "Frais de transport", "أجور النقل"),
+    transportAccountId: tr("Transport account #", "Compte transport nº", "حساب النقل"),
+    ledgerAccountId: tr("Ledger account #", "Compte général nº", "رقم الحساب"),
+    description: tr("Description", "Description", "الوصف"),
     voucherType: tr("Type", "Type", "النوع"), type: tr("Adjustment", "Ajustement", "التسوية"),
     voucherDate: tr("Date", "Date", "التاريخ"), transferDate: tr("Transfer date", "Date du transfert", "تاريخ النقل"),
     effectiveDate: tr("Effective date", "Date d’effet", "تاريخ السريان"),

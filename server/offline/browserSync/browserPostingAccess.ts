@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 import { COMPANY_ROLE_NAMES, hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { PHASE9_POS_SALE_KIND } from "../../edge/posSaleEnvelope.mjs";
 import { PHASE9_JOURNAL_KIND } from "../../edge/journalEnvelope.mjs";
+import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
 import { assertBrowserJournalAccounts } from "./browserJournalAccess";
 import { PHASE9_STOCK_TRANSFER_KIND } from "../../edge/stockEnvelope.mjs";
 import { getCompanyBusinessDate } from "../../lib/dateUtils";
@@ -33,6 +34,10 @@ export async function assertBrowserPostingAccess(client: PoolClient, access: Bro
     hasRolePermission(role, "restricted.erp_tester")
   ) {
     throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
+  }
+  if (event.kind === PHASE9_RECEIVING_KIND) {
+    if (!hasRolePermission(role, "system.admin")) throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
+    return;
   }
   if (event.kind === PHASE9_JOURNAL_KIND) {
     if (!hasRolePermission(role, "system.admin")) throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
