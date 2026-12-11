@@ -48,18 +48,21 @@ export async function readCanonicalErpNetPosition(
   };
   await runNetProfitPipeline(request, response);
   const report = payload as CanonicalErpPosition | undefined;
-  if (
-    status >= 400 ||
-    !report ||
-    !Array.isArray(report.forUs?.accounts) ||
-    !Array.isArray(report.onUs?.accounts) ||
-    !Number.isFinite(report.forUs.total) ||
-    !Number.isFinite(report.onUs.total) ||
-    !Number.isFinite(report.netPosition)
-  ) {
+  if (status >= 400 || !isCompleteCanonicalPosition(report)) {
     throw new Error("Canonical ERP Net Position could not be calculated");
   }
   return report;
+}
+
+function isCompleteCanonicalPosition(report: CanonicalErpPosition | undefined): report is CanonicalErpPosition {
+  return (
+    !!report &&
+    Array.isArray(report.forUs?.accounts) &&
+    Array.isArray(report.onUs?.accounts) &&
+    Number.isFinite(report.forUs.total) &&
+    Number.isFinite(report.onUs.total) &&
+    Number.isFinite(report.netPosition)
+  );
 }
 
 export async function readCanonicalErpPositionPeriod(

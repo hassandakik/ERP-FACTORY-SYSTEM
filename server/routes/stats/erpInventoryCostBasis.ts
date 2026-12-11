@@ -75,7 +75,12 @@ export async function readErpInventoryCostBasis(companyId: number, asOf: string)
                 AND s.code IN (p.code,p.article_code))) AS factory_mirrors
     FROM items
   `);
-  const row = result.rows[0];
+  return costBasisDifferenceOf(companyId, result.rows[0]);
+}
+
+/** Compare the reconstructed cost basis with the current stock value, only
+ * when every quantity reconstructs and no unsupported source is present. */
+async function costBasisDifferenceOf(companyId: number, row: Record<string, unknown> | undefined) {
   if (!row) throw new Error("ERP inventory cost-basis reconciliation unavailable");
   const quantityMismatchCount = Number(row.quantity_mismatches);
   if (quantityMismatchCount !== 0 || Number(row.unsupported_adjustments) !== 0 || Number(row.factory_mirrors) !== 0) {

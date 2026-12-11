@@ -1,5 +1,4 @@
 import type { Express } from "express";
-import { recordDeductionSourceTx } from "../../services/payroll/advanceDeductionSources";
 import { and, eq, sql } from "drizzle-orm";
 
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -11,7 +10,8 @@ import { storage } from "../../storage";
 import { employees, salaryAdvanceDeductions, salaryAdvances } from "@shared/schema";
 import { toMoney } from "../../lib/money";
 import { registerSalaryAdvanceWriteRoutes } from "./registerSalaryAdvanceWriteRoutes";
-import { isPaidOff, reconcileSalaryAdvanceBalances } from "./salaryAdvanceReconcile";
+import { reconcileSalaryAdvanceBalances } from "./salaryAdvanceReconcile";
+import { recordManualAdvanceDeductionTx } from "./salaryAdvanceManualDeduction";
 import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import {
   deleteSalaryAdvanceInput,
@@ -73,32 +73,16 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
           if (deductionAmount.greaterThan(remainingBalance)) {
             throw new HttpError(400, `Deduction amount cannot exceed remaining balance of ${remainingBalance}`);
           }
-          const [recorded] = await tx
-            .insert(salaryAdvanceDeductions)
-            .values({
-              salaryAdvanceId: advanceId,
-              payrollMonth: parsed.payrollMonth,
-              deductionAmount: parsed.deductionAmount,
-            })
-            .returning({ id: salaryAdvanceDeductions.id });
-          await recordDeductionSourceTx(tx, {
+          const { newRemainingBalance, fullyPaid } = await recordManualAdvanceDeductionTx(tx, {
             companyId,
+            advanceId,
             employeeId: advance.employeeId,
-            deductionId: recorded.id,
-            kind: "manual",
-            evidence: "manual salary advance deduction",
+            payrollMonth: parsed.payrollMonth,
+            deductionAmount: parsed.deductionAmount,
+            remainingBalance,
+            deducted: deductionAmount,
             linkedBy: String(req.session.userId ?? req.session.username ?? "user"),
           });
-          const newRemainingBalance = remainingBalance.minus(deductionAmount);
-          const fullyPaid = isPaidOff(newRemainingBalance);
-          await tx
-            .update(salaryAdvances)
-            .set({
-              remainingBalance: newRemainingBalance.toFixed(2),
-              fullyPaid,
-            })
-            .where(and(eq(salaryAdvances.id, advanceId), eq(salaryAdvances.companyId, companyId)));
-
           return {
             message: "Deduction recorded successfully",
             newRemainingBalance: newRemainingBalance.toFixed(2),
