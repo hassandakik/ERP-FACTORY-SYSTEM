@@ -325,6 +325,10 @@ export default function NetProfitDetails() {
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
                   zambiaAdjustments,
+                  jnahIncome: selectedCompany.id === 17 ? {
+                    accessMoney: data.income.accounts.find(({ code }) => code === "ACCMON")?.value ?? 0,
+                    salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+                  } : undefined,
                   mali: selectedCompany.id === 9 ? { ledgerBasis: data.maliLedgerBasis } : undefined,
                   historicalStockDifference,
                   auditedStockDifferences: beiraAllTimeEvidence,

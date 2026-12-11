@@ -139,3 +139,19 @@ it.each([[71, "0.00"], [73, "2.00"]])("keeps the Mali FX and historical amounts 
   expect(screen.getByText("FX loss already included in indirect expenses").nextElementSibling).toHaveTextContent("6.00");
   expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent(remaining);
 });
+
+it.each([[undefined, 87, "0.00"], ["2026-12-01", 90, "3.00"]])("explains Jnah's posted income and returns for the selected period", async (fromDate, position, remaining) => {
+  getReport.mockImplementation((url: string) => url.includes("/sales-report/")
+    ? { totals: { totalSales: 150, totalCost: 30, costProfit: 120 } }
+    : { total: 20, accounts: [], stockMixing: { voucherCount: 1, netExpense: 6 } });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ErpNetPositionSalesProfit companyId={17} fromDate={fromDate} reconciliation={{
+        whatWeHave: position, whatWeOwe: 0, jnahIncome: { accessMoney: 3, salesReturns: -10 },
+      }} />
+    </QueryClientProvider>
+  );
+  expect((await screen.findByText("Access Money income")).nextElementSibling).toHaveTextContent("3.00");
+  expect(screen.getByText("Sales returns and allowances").nextElementSibling).toHaveTextContent("-10.00");
+  expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent(remaining);
+});

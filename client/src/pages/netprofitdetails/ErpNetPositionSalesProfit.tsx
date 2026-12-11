@@ -22,6 +22,7 @@ type Props = {
     opening?: number;
     closing?: number;
     historicalStockDifference?: number;
+    jnahIncome?: { accessMoney: number; salesReturns: number };
     mali?: { ledgerBasis?: number };
     zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
     assets?: ReadonlyArray<{ name: string; value: number }>;
@@ -89,7 +90,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     ? differencePositionMoney(netPosition, operatingProfit)
     : undefined;
   const zambiaAdjustments = reconciliation?.zambiaAdjustments;
-  const mixing = zambiaAdjustments ? 0 : indirect?.stockMixing?.netExpense ?? 0;
+  const jnah = reconciliation?.jnahIncome;
+  const mixing = zambiaAdjustments || jnah ? 0 : indirect?.stockMixing?.netExpense ?? 0;
   const historicalStockDifference = reconciliation?.historicalStockDifference ?? 0;
   const auditedStockDifferences = reconciliation?.auditedStockDifferences ?? [];
   const beiraBasis = reconciliation?.beiraBasis;
@@ -123,7 +125,12 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
       value: differencePositionMoney(zambiaAdjustments.postedSales, totals.totalSales),
     }]),
   ] : [];
-  const bridgeRows = zambiaAdjustments ? zambiaRows : beiraBasis ? beiraRows : [
+  const incomeRows = jnah ? [
+    { label: "Access Money income", value: jnah.accessMoney },
+    { label: "Sales returns and allowances", value: jnah.salesReturns },
+  ] : zambiaRows;
+  const showIncomeRows = Boolean(jnah || zambiaAdjustments);
+  const bridgeRows = showIncomeRows ? incomeRows : beiraBasis ? beiraRows : [
     { label: "Historical stock difference", value: historicalStockDifference },
     ...auditedStockDifferences,
   ];
@@ -170,9 +177,9 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                 ...(mali ? [
                   ...(maliBasis === undefined ? [] : [[fromDate ? "Change in opening and historical balances" : "Opening Balance Net Position", maliBasis] as const]),
                   ["Remaining difference", differencePositionMoney(difference, maliBasis ?? 0)] as const,
-                ] : zambiaAdjustments ? [
-                  ...zambiaRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
-                  ...(otherDifference ? [["Remaining difference", otherDifference] as const] : []),
+                ] : showIncomeRows ? [
+                  ...incomeRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
+                  ...(jnah || otherDifference ? [["Remaining difference", otherDifference ?? 0] as const] : []),
                 ] : beiraBasis ? [
                   ...(mixing ? [["Stock mixing already reflected in inventory", mixing] as const] : []),
                   [beiraSubtotalLabel, beiraSubtotal] as const,
@@ -201,6 +208,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
             <p className="text-xs text-muted-foreground">
               {mali
                 ? "Mali uses posted FX in indirect expenses. Opening Balance Net Position groups opening accounts, purchase clearing, historical stock and voucher differences, sales returns and rounding."
+                : jnah
+                ? "Access Money and sales returns are posted to income. Stock mixing and management adjustments shown in Indirect Expenses are already included in the expense total."
                 : zambiaAdjustments
                 ? "Net Position is what we have minus what we owe. Access Cash and the exchange-rate change explain how profit moves toward that balance."
                 : beiraBasis
@@ -214,8 +223,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                   [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
                   [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
                   ...(mixing === 0 || mali || beiraBasis ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
-                  ...bridgeRows.filter(({ value }) => !mali && !zambiaAdjustments && value !== 0).map(({ label, value }) => [label, value] as const),
-                  ...(!otherDifference || mali || zambiaAdjustments || beiraBasis ? [] : [["Other amounts still to break down", otherDifference] as const]),
+                  ...bridgeRows.filter(({ value }) => !mali && !showIncomeRows && value !== 0).map(({ label, value }) => [label, value] as const),
+                  ...(!otherDifference || mali || showIncomeRows || beiraBasis ? [] : [["Other amounts still to break down", otherDifference] as const]),
                 ] as const).map(([label, amount]) => (
                   <div key={label} className="flex justify-between gap-3">
                     <dt>{label}</dt>
