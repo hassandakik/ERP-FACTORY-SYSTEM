@@ -41,6 +41,9 @@ revision. A partial/capped request is never promoted.
 | 31 | Sales Comparison | exact multi-company variant | exact authorized canonical company set, dates and basis | changed company sets, silent company omission and partial totals |
 
 Current Phase 2 vertical slices are Inventory by Location, Daybook/Vouchers,
-and Stock Items (published or locally verified). Routes in the table keep
+Stock Items, and Sales Detail (published or locally verified). Sales Detail
+prepares the exact date/location/group/search selection as a bounded Cartesian
+set of its stock-in and stock-out pages from one repeatable-read server revision,
+then publishes every normal page-pair key in one browser transaction. Routes in the table keep
 their Phase 1 explicit-unavailable behavior until their exact preparation
 contract has completed and durable readiness has been promoted.

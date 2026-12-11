@@ -22,12 +22,13 @@ const read = {
   }),
 } as never;
 
-it("renders one exact bounded capture without reconciling independently saved pages", () => {
+it("renders one exact bounded independent capture without reconciling it", () => {
   render(
     <OfflineSalesDetail companyId={7} reads={[read]} now={1000} query="?startDate=2026-12-01&endDate=2026-12-11" />
   );
   expect(screen.getByText(/Stock in page 2 of 3; sales page 1 of 2/)).toBeInTheDocument();
   expect(screen.getByText(/not reconciled/)).toBeInTheDocument();
+  expect(screen.getByText(/independent capture/)).toBeInTheDocument();
 });
 
 it("rejects export-all captures", () => {

@@ -3,7 +3,7 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Row = { activityDate: string; locationName: string; stockItemName: string; quantity: number; totalValue: number };
-type Capture = { cachedAt: number; scope: string; stockIn: Row[]; stockOut: Row[]; pages: string };
+type Capture = { cachedAt: number; scope: string; stockIn: Row[]; stockOut: Row[]; pages: string; revision: string | null };
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const validRow = (value: unknown): value is Row =>
   !!value &&
@@ -74,6 +74,7 @@ function parse(read: SavedStockQueryRead, now: number, query: string): Capture |
       stockIn: value.stockIn.rows,
       stockOut: value.stockOut.rows,
       pages: `Stock in page ${value.stockIn.page} of ${value.stockIn.totalPages}; sales page ${value.stockOut.page} of ${value.stockOut.totalPages}`,
+      revision: typeof value.revision === "string" && /^[a-f0-9]{64}$/.test(value.revision) ? value.revision : null,
     };
   } catch {
     return null;
@@ -115,8 +116,8 @@ export function OfflineSalesDetail({
     <section className="space-y-4 sm:p-4 md:p-6">
       <h2 className="text-xl font-semibold">Stock Flow Details</h2>
       <p className="text-sm text-muted-foreground">
-        Each saved page is an independent, bounded server-authorized capture. Pages saved at different times are not
-        reconciled and no combined total is reported.
+        Prepared page pairs that show the same verified revision come from one coherent server snapshot. Independently
+        saved captures are not reconciled and no combined total is reported.
       </p>
       {!captures.length ? (
         <p role="status">No exact bounded detail page was saved for these filters.</p>
@@ -126,6 +127,7 @@ export function OfflineSalesDetail({
             <h3 className="font-medium">{capture.scope}</h3>
             <p className="text-sm text-muted-foreground">
               {capture.pages} · saved {new Date(capture.cachedAt).toLocaleString()}
+              {capture.revision ? ` · verified revision ${capture.revision.slice(0, 12)}` : " · independent capture"}
             </p>
             <ErpListTable
               companyId={companyId}

@@ -20,6 +20,15 @@ export interface OfflinePreparationSelections {
   daybook: DaybookPreparationSelection;
   inventory: { enabled: boolean; locationId: number | null; pageSize: 100 | 250 };
   stockItems: { enabled: boolean; search: string; active: "all" | "true" | "false"; pageSize: 100 | 250 };
+  salesDetail: {
+    enabled: boolean;
+    startDate: string;
+    endDate: string;
+    locationIds: number[];
+    stockGroupIds: number[];
+    search: string;
+    pageSize: 25 | 50 | 100;
+  };
 }
 
 function key(actor: OfflineReadActor): string {
@@ -41,6 +50,10 @@ export function validatePreparationSelections(
   const scope = input.daybook;
   const inventory = input.inventory;
   const stockItems = input.stockItems ?? { enabled: false, search: "", active: "all", pageSize: 100 };
+  const salesDetail = input.salesDetail ?? {
+    enabled: false, startDate: scope?.startDate ?? "", endDate: scope?.endDate ?? "",
+    locationIds: [], stockGroupIds: [], search: "", pageSize: 100,
+  };
   if (
     input.basis !== BASIS ||
     input.companyId !== actor.companyId ||
@@ -62,12 +75,22 @@ export function validatePreparationSelections(
     stockItems.search.length > 100 ||
     stockItems.search.includes("\0") ||
     !["all", "true", "false"].includes(stockItems.active) ||
-    ![100, 250].includes(stockItems.pageSize)
+    ![100, 250].includes(stockItems.pageSize) ||
+    typeof salesDetail.enabled !== "boolean" ||
+    !validDate(salesDetail.startDate) || !validDate(salesDetail.endDate) || salesDetail.startDate > salesDetail.endDate ||
+    !Array.isArray(salesDetail.locationIds) || !Array.isArray(salesDetail.stockGroupIds) ||
+    [...salesDetail.locationIds, ...salesDetail.stockGroupIds].some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+    new Set(salesDetail.locationIds).size !== salesDetail.locationIds.length ||
+    new Set(salesDetail.stockGroupIds).size !== salesDetail.stockGroupIds.length ||
+    salesDetail.locationIds.length > 100 || salesDetail.stockGroupIds.length > 100 ||
+    typeof salesDetail.search !== "string" || salesDetail.search.length > 100 || salesDetail.search.includes("\0") ||
+    ![25, 50, 100].includes(salesDetail.pageSize)
   )
     return null;
   const days = (Date.parse(scope.endDate) - Date.parse(scope.startDate)) / 86_400_000;
-  return days <= 366
-    ? { basis: BASIS, companyId: actor.companyId, userId: actor.userId, daybook: scope, inventory, stockItems }
+  const salesDetailDays = (Date.parse(salesDetail.endDate) - Date.parse(salesDetail.startDate)) / 86_400_000;
+  return days <= 366 && salesDetailDays <= 366
+    ? { basis: BASIS, companyId: actor.companyId, userId: actor.userId, daybook: scope, inventory, stockItems, salesDetail }
     : null;
 }
 
@@ -83,9 +106,10 @@ export function saveOfflinePreparationSelections(
   actor: OfflineReadActor,
   daybook: DaybookPreparationSelection,
   inventory = { enabled: false, locationId: null as number | null, pageSize: 100 as const },
-  stockItems = { enabled: false, search: "", active: "all" as const, pageSize: 100 as const }
+  stockItems = { enabled: false, search: "", active: "all" as const, pageSize: 100 as const },
+  salesDetail = { enabled: false, startDate: daybook.startDate, endDate: daybook.endDate, locationIds: [] as number[], stockGroupIds: [] as number[], search: "", pageSize: 100 as const }
 ): OfflinePreparationSelections {
-  const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory, stockItems });
+  const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory, stockItems, salesDetail });
   if (!value) throw new Error("OFFLINE_PREPARATION_SELECTION_INVALID");
   localStorage.setItem(key(actor), JSON.stringify(value));
   return value;

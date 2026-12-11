@@ -160,6 +160,7 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 let prepareGeneration = 0;
 let daybookPrepareRequests = 0;
 let stockItemsPrepareRequests = 0;
+let salesDetailPrepareRequests = 0;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
   if (url.pathname === "/seed.mjs") {
@@ -228,6 +229,29 @@ const server = createServer(async (request, response) => {
           { page: 2, pageSize: 100, total: 101, totalPages: 2, revision, data: data.slice(100) },
         ] }));
     }
+    if (url.pathname === "/api/reports/stock-in-sales/detail" && url.searchParams.get("profile") === "offline-pages") {
+      salesDetailPrepareRequests++;
+      const revision = "c".repeat(64);
+      const rows = Array.from({ length: 101 }, (_, index) => ({
+        id: 2000 + index,
+        activityDate: "2026-12-11",
+        locationName: "Lusaka Warehouse",
+        stockItemName: index === 100 ? "PREPARED-SALES-DETAIL-PAGE-2" : `Prepared sales detail ${index + 1}`,
+        quantity: index + 1,
+        totalValue: index === 100 ? 501 : index + 10,
+        voucherNumber: "SECRET-VOUCHER",
+      }));
+      const page = (number, kind) => ({ page: number, limit: 100, total: 101, totalPages: 2, truncated: false,
+        rows: rows.slice((number - 1) * 100, number * 100).map((row) => kind === "out" ? { ...row, totalSales: row.totalValue, totalValue: undefined } : row) });
+      response.writeHead(200, { "Content-Type": "application/json" });
+      return response.end(JSON.stringify({
+        basisVersion: "offline-sales-detail-pages-v1", companyId: 7, capturedAt: "2026-12-11T12:00:00.000Z",
+        revision, complete: true,
+        scope: { startDate: "2026-12-11", endDate: "2026-12-11", locationIds: [], stockGroupIds: [], search: "", pageSize: 100 },
+        base: { generatedAt: "2026-12-11T12:00:00.000Z", period: { startDate: "2026-12-11", endDate: "2026-12-11" }, filters: {}, summary: {}, adjustments: { rows: [], total: 0, page: 1, limit: 100, totalPages: 1, truncated: false } },
+        stockInPages: [page(1, "in"), page(2, "in")], stockOutPages: [page(1, "out"), page(2, "out")],
+      }));
+    }
     const objects = new Set(["/api/company-settings", "/api/my-erp-pages"]);
     const paged = url.pathname === "/api/inventory"
       ? { data: [{ inventoryId: 71, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.5" }], total: 1, page: 1, pageSize: 1, totalPages: 1 }
@@ -293,6 +317,16 @@ try {
       return checkbox instanceof HTMLInputElement && checkbox.checked;
     });
     await page.evaluate(() => {
+      const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save complete Sales Detail pages"));
+      const checkbox = label?.querySelector('input[type="checkbox"]');
+      if (!(checkbox instanceof HTMLInputElement)) throw new Error("OFFLINE_SALES_DETAIL_SCOPE_CHECKBOX_MISSING");
+      if (!checkbox.checked) checkbox.click();
+    });
+    await page.waitForFunction(() => {
+      const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save complete Sales Detail pages"));
+      return label?.querySelector('input[type="checkbox"]') instanceof HTMLInputElement && label.querySelector('input[type="checkbox"]').checked;
+    });
+    await page.evaluate(() => {
       const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save complete Inventory pages"));
       const checkbox = label?.querySelector('input[type="checkbox"]');
       if (checkbox instanceof HTMLInputElement && checkbox.checked) checkbox.click();
@@ -318,9 +352,9 @@ try {
       const key = localStorage.key(index); return key?.startsWith("erp:offline-preparation-selections:") ? localStorage.getItem(key) : null;
     }).find(Boolean));
     assert.deepEqual(
-      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled],
-      [true, false],
-      `OFFLINE_STOCK_ITEMS_SELECTION_NOT_SAVED:${selectedPreparation}`
+      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled],
+      [true, false, true],
+      `OFFLINE_PAGE_SELECTION_NOT_SAVED:${selectedPreparation}`
     );
     await page.type('#offline-vault-passphrase', passphrase);
     await page.click('[data-testid="button-prepare-offline"]');
@@ -329,8 +363,10 @@ try {
     assert.equal(firstLedger, true, "OFFLINE_PREP_UI_LEDGER_MISSING");
     const stockDeadline = Date.now() + 15000;
     while (stockItemsPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    while (salesDetailPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(daybookPrepareRequests, 1, "OFFLINE_DAYBOOK_PREP_REQUEST_MISSING");
     assert.equal(stockItemsPrepareRequests, 1, `OFFLINE_STOCK_ITEMS_PREP_REQUEST_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1200))}`);
+    assert.equal(salesDetailPrepareRequests, 1, "OFFLINE_SALES_DETAIL_PREP_REQUEST_MISSING");
     const firstLedgerText = await page.$eval('[aria-label="Prepared offline scopes"]', (element) => element.textContent);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
@@ -366,7 +402,7 @@ try {
   const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
   assert.deepEqual(seeded, {
     tickets: 1,
-    snapshots: verifyPrepareUi ? 40 : 29,
+    snapshots: verifyPrepareUi ? 44 : 29,
     mismatchedScopeRejected: true,
     staleBasisRejected: true,
     salesDetailBulkRejected: true,
@@ -380,6 +416,8 @@ try {
     assert.equal(daybookPrepareRequests, 2, "OFFLINE_DAYBOOK_FINAL_PREP_REQUEST_MISSING");
     while (stockItemsPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(stockItemsPrepareRequests, 2, "OFFLINE_STOCK_ITEMS_FINAL_PREP_REQUEST_MISSING");
+    while (salesDetailPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    assert.equal(salesDetailPrepareRequests, 2, "OFFLINE_SALES_DETAIL_FINAL_PREP_REQUEST_MISSING");
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
       return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data");
@@ -513,7 +551,21 @@ try {
     const stockText = await page.evaluate(() => document.body.innerText);
     assert.match(stockText, /Prepared stock later page/);
     assert.match(stockText, /one verified dataset revision/i);
-    console.log("Normal Prepare selected coherent Daybook/Vouchers and Stock Items datasets; both later pages reopened after a genuinely disconnected browser restart.");
+    await page.goto(`${origin}/sales-report/detail?endDate=2026-12-11&startDate=2026-12-11`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+    await page.type('input[type="password"]', passphrase);
+    await page.click('button[type="submit"]');
+    try {
+      await page.waitForFunction(() => document.body.innerText.includes("PREPARED-SALES-DETAIL-PAGE-2"), { timeout: 15000 });
+    } catch (error) {
+      throw new Error(`OFFLINE_SALES_DETAIL_PAGE_2_NOT_RENDERED:${await page.evaluate(() => document.body.innerText.slice(-2400))}`, { cause: error });
+    }
+    const salesDetailText = await page.evaluate(() => document.body.innerText);
+    assert.match(salesDetailText, /Stock in page 2 of 2/);
+    assert.match(salesDetailText, /501\.00/);
+    assert.match(salesDetailText, /verified revision cccccccccccc/);
+    assert.doesNotMatch(salesDetailText, /SECRET-VOUCHER/);
+    console.log("Normal Prepare selected coherent Daybook/Vouchers, Stock Items, and Sales Detail datasets; later pages reopened after a genuinely disconnected browser restart.");
     break verification;
   }
   assert.match(text, /MSCU-SYN-051/);

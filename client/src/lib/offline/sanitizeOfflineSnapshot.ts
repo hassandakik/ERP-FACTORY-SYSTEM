@@ -517,6 +517,7 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
     return JSON.stringify({
       generatedAt: record.generatedAt,
       period: record.period,
+      revision: typeof record.revision === "string" ? record.revision : undefined,
       stockIn: page(record.stockIn, "in"),
       stockOut: page(record.stockOut, "out"),
     });

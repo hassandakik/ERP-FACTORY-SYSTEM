@@ -25,6 +25,7 @@ describe("bounded offline preparation selections", () => {
     saveOfflinePreparationSelections(actor, selection);
     expect(loadOfflinePreparationSelections(actor)?.daybook).toEqual(selection);
     expect(loadOfflinePreparationSelections(actor)?.stockItems).toEqual({ enabled: false, search: "", active: "all", pageSize: 100 });
+    expect(loadOfflinePreparationSelections(actor)?.salesDetail).toMatchObject({ enabled: false, startDate: selection.startDate, endDate: selection.endDate, pageSize: 100 });
     expect(loadOfflinePreparationSelections({ ...actor, companyId: 8 })).toBeNull();
     expect(loadOfflinePreparationSelections({ ...actor, userId: "actor-b" })).toBeNull();
 

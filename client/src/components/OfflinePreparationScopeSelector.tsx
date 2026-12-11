@@ -11,6 +11,7 @@ import {
 import { readPreparedInventorySelection } from "@/lib/offline/prepareSelectedInventoryPages";
 import { readPreparedDaybookSelection } from "@/lib/offline/prepareSelectedDaybookPages";
 import { readPreparedStockItemSelection } from "@/lib/offline/prepareSelectedStockItemPages";
+import { readPreparedSalesDetailSelection } from "@/lib/offline/prepareSelectedSalesDetailPages";
 
 const initial = (): DaybookPreparationSelection => ({
   enabled: false,
@@ -25,10 +26,12 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
   const [scope, setScope] = useState<DaybookPreparationSelection>(initial);
   const [inventory, setInventory] = useState({ enabled: true, locationId: "", pageSize: 100 as 100 | 250 });
   const [stockItems, setStockItems] = useState({ enabled: false, search: "", active: "all" as "all" | "true" | "false", pageSize: 100 as 100 | 250 });
+  const [salesDetail, setSalesDetail] = useState({ enabled: false, startDate: getAppDate(), endDate: getAppDate(), locationIds: "", stockGroupIds: "", search: "", pageSize: 100 as 25 | 50 | 100 });
   const [saved, setSaved] = useState(false);
   const [inventoryReady, setInventoryReady] = useState<string | null>(null);
   const [daybookReady, setDaybookReady] = useState<string | null>(null);
   const [stockItemsReady, setStockItemsReady] = useState<string | null>(null);
+  const [salesDetailReady, setSalesDetailReady] = useState<string | null>(null);
 
   useEffect(() => {
     const actor = getVerifiedOfflineReadScope();
@@ -41,21 +44,34 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         pageSize: existing.inventory.pageSize,
       });
       setStockItems(existing.stockItems);
+      setSalesDetail({ ...existing.salesDetail, locationIds: existing.salesDetail.locationIds.join(","), stockGroupIds: existing.salesDetail.stockGroupIds.join(",") });
     }
     if (actor) void readPreparedInventorySelection(actor).then((value) => setInventoryReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedDaybookSelection(actor).then((value) => setDaybookReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedStockItemSelection(actor).then((value) => setStockItemsReady(value ? `${value.pages} pages ready` : null));
+    if (actor) void readPreparedSalesDetailSelection(actor).then((value) => setSalesDetailReady(value ? `${value.pages} page pairs ready` : null));
   }, []);
 
   const persist = () => {
     const actor = getVerifiedOfflineReadScope();
     if (!actor) return setSaved(false);
     try {
+      const parseIds = (input: string) => {
+        if (!input.trim()) return [];
+        const ids = input.split(",").map((value) => Number(value.trim()));
+        if (ids.some((value) => !Number.isSafeInteger(value) || value <= 0) || new Set(ids).size !== ids.length)
+          throw new Error("OFFLINE_PREPARATION_IDS_INVALID");
+        return ids;
+      };
       saveOfflinePreparationSelections(actor, scope, {
         enabled: inventory.enabled,
         locationId: inventory.locationId ? Number(inventory.locationId) : null,
         pageSize: inventory.pageSize,
-      }, stockItems);
+      }, stockItems, {
+        ...salesDetail,
+        locationIds: parseIds(salesDetail.locationIds),
+        stockGroupIds: parseIds(salesDetail.stockGroupIds),
+      });
       setSaved(true);
     } catch {
       setSaved(false);
@@ -142,6 +158,21 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         </div>
       )}
       {stockItems.enabled && <p className="text-xs text-muted-foreground">{stockItemsReady ?? "Stock Items scope not prepared yet."}</p>}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={salesDetail.enabled} disabled={disabled}
+          onChange={(event) => { setSaved(false); setSalesDetail((value) => ({ ...value, enabled: event.target.checked })); }} />
+        Save complete Sales Detail pages
+      </label>
+      {salesDetail.enabled && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="text-xs font-medium">Start date<Input type="date" value={salesDetail.startDate} disabled={disabled} onChange={(event) => setSalesDetail((value) => ({ ...value, startDate: event.target.value }))} /></label>
+          <label className="text-xs font-medium">End date<Input type="date" value={salesDetail.endDate} disabled={disabled} onChange={(event) => setSalesDetail((value) => ({ ...value, endDate: event.target.value }))} /></label>
+          <label className="text-xs font-medium">Location IDs (comma-separated; blank means all permitted)<Input value={salesDetail.locationIds} disabled={disabled} onChange={(event) => setSalesDetail((value) => ({ ...value, locationIds: event.target.value }))} /></label>
+          <label className="text-xs font-medium">Stock group IDs (comma-separated)<Input value={salesDetail.stockGroupIds} disabled={disabled} onChange={(event) => setSalesDetail((value) => ({ ...value, stockGroupIds: event.target.value }))} /></label>
+          <label className="text-xs font-medium">Search<Input value={salesDetail.search} maxLength={100} disabled={disabled} onChange={(event) => setSalesDetail((value) => ({ ...value, search: event.target.value }))} /></label>
+        </div>
+      )}
+      {salesDetail.enabled && <p className="text-xs text-muted-foreground">{salesDetailReady ?? "Sales Detail scope not prepared yet."}</p>}
       {inventory.enabled && (
         <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>
       )}
