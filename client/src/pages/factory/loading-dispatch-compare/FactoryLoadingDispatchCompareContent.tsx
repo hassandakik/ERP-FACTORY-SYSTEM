@@ -22,6 +22,7 @@ import {
 } from "./FactoryLoadingDispatchComparePendingLoadingFinalReconciliation";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useCompany } from "@/contexts/CompanyContext";
 import type { Comparison } from "@/pages/factory/loading-dispatch-compare/FactoryLoadingDispatchComparePartsTypes";
 import type { useFactoryLoadingDispatchCompareState2 } from "./FactoryLoadingDispatchCompareCardSection";
 import type { Dispatch } from "react";
@@ -85,6 +86,7 @@ export function FactoryLoadingDispatchCompareContent({
   setVisibleCount: Dispatch<SetStateAction<number>>;
   visibleCount: number;
 }) {
+  const { selectedCompany } = useCompany();
   return (
     <div className="mx-auto max-w-[1480px] space-y-4">
       <FactoryLoadingDispatchComparePageHeaderSection
@@ -210,6 +212,8 @@ export function FactoryLoadingDispatchCompareContent({
           <FactoryLoadingDispatchCompareCardSection2 s={s} selectedId={selectedId} />
 
           <FactoryLoadingDispatchCompareCardSection
+            filterScope={JSON.stringify([companyId, selectedCompany?.role, orderId, selectedId])}
+            canFilter={!comparison.isError && !comparison.isPlaceholderData}
             filter={filter}
             rows={rows}
             search={search}
