@@ -1,7 +1,7 @@
 // Extracted from ./useContainerDetailDataModel.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useParams, useLocation } from "wouter";
@@ -52,7 +52,7 @@ export function useContainerDetailDataState(
   const isSupplierPartner = forceErp ? false : selectedCompany?.companyType === "supplier_partner";
 
   // Check for auto-print query parameter
-  const handlePrint = async () => {
+  const handlePrint = useCallback(async () => {
     if (isSupplierPartner) {
       window.print();
       return;
@@ -68,7 +68,7 @@ export function useContainerDetailDataState(
     } catch (error) {
       toast({ title: "PDF export failed", description: getErrorDetails(error).message, variant: "destructive" });
     }
-  };
+  }, [isSupplierPartner, containerId, toast]);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -78,10 +78,10 @@ export function useContainerDetailDataState(
       window.history.replaceState({}, "", newUrl);
       // Trigger print after a short delay to allow content to load
       setTimeout(() => {
-        handlePrint();
+        void handlePrint();
       }, 1000);
     }
-  }, []);
+  }, [handlePrint]);
 
   const { data: currentUser } = useQuery<{ role?: string }>({ queryKey: [API.auth.me.path] });
   const isDeveloper = hasRolePermission(currentUser?.role, "system.developer");

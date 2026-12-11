@@ -83,7 +83,7 @@ export function useFactoryEmployeePayrollTabState() {
   });
   const employeesData = useMemo(() => directory?.rows.filter((e) => e.active), [directory]);
   const listComplete = directory?.complete === true && !isError;
-  const employees = employeesData ?? [];
+  const employees = useMemo(() => employeesData ?? [], [employeesData]);
   const { isLoading: previewLoading, refetch: refetchPreview } = useQuery<{ preview: PayrollPreview[] }>({
     queryKey: companyQueryKey("/api/factory/employee-payroll-preview", selectedCompany?.id, startDate, endDate),
     queryFn: async () => {

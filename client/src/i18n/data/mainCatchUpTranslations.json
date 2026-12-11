@@ -7443,5 +7443,110 @@
     "en": "Invalid exact freight amount",
     "ar": "مبلغ شحن دقيق غير صالح",
     "fr": "Montant exact de fret invalide"
+  },
+  {
+    "en": "Native currency balance is separate from the translated historical USD journal totals shown below.",
+    "ar": "رصيد العملة الأصلية منفصل عن إجماليات القيود التاريخية بالدولار الأمريكي المحوّلة المعروضة أدناه.",
+    "fr": "Le solde en devise d’origine est distinct des totaux historiques des écritures en USD convertis ci-dessous."
+  },
+  {
+    "en": "Invoice currency: USD",
+    "ar": "عملة الفاتورة: الدولار الأمريكي",
+    "fr": "Devise de facturation : USD"
+  },
+  {
+    "en": "Net broker pools (display equivalent)",
+    "ar": "صافي أرصدة وسطاء الأموال (المعادل للعرض)",
+    "fr": "Solde net des fonds des courtiers (équivalent affiché)"
+  },
+  {
+    "en": "Supplier balances (display equivalent)",
+    "ar": "أرصدة الموردين (المعادل للعرض)",
+    "fr": "Soldes fournisseurs (équivalent affiché)"
+  },
+  {
+    "en": "Unit price",
+    "ar": "سعر الوحدة",
+    "fr": "Prix unitaire"
+  },
+  {
+    "en": "Price per bale (USD)",
+    "ar": "سعر البالة (USD)",
+    "fr": "Prix par balle (USD)"
+  },
+  {
+    "en": "Line total (view)",
+    "ar": "إجمالي البند (عملة العرض)",
+    "fr": "Total de la ligne (devise d’affichage)"
+  },
+  {
+    "en": "An approved exchange rate is required to save this draft.",
+    "ar": "يلزم سعر صرف معتمد لحفظ هذه المسودة.",
+    "fr": "Un taux de change approuvé est requis pour enregistrer ce brouillon."
+  },
+  {
+    "en": "Draft save in progress",
+    "ar": "جارٍ حفظ المسودة",
+    "fr": "Enregistrement du brouillon en cours"
+  },
+  {
+    "en": "Open the draft after the current save finishes.",
+    "ar": "افتح المسودة بعد اكتمال عملية الحفظ الحالية.",
+    "fr": "Ouvrez le brouillon une fois l’enregistrement en cours terminé."
+  },
+  {
+    "en": "The location changed while loading this draft.",
+    "ar": "تغيّر الموقع أثناء تحميل هذه المسودة.",
+    "fr": "L’emplacement a changé pendant le chargement de ce brouillon."
+  },
+  {
+    "en": "Invalid draft quantity.",
+    "ar": "كمية غير صالحة في المسودة.",
+    "fr": "Quantité du brouillon non valide."
+  },
+  {
+    "en": "Original USD workbook",
+    "ar": "مصنف الدولار الأمريكي الأصلي",
+    "fr": "Classeur d’origine en USD"
+  },
+  {
+    "en": "Monetary display currency",
+    "ar": "عملة عرض المبالغ",
+    "fr": "Devise d’affichage des montants"
+  },
+  {
+    "en": "USD input",
+    "ar": "الإدخال بالدولار الأمريكي",
+    "fr": "Saisie en USD"
+  },
+  {
+    "en": "Invalid draft currency or exchange rate.",
+    "ar": "عملة المسودة أو سعر الصرف غير صالح.",
+    "fr": "Devise du brouillon ou taux de change non valide."
+  },
+  {
+    "en": "Currency changes require draft items.",
+    "ar": "يتطلب تغيير العملة بنود المسودة.",
+    "fr": "Un changement de devise nécessite les articles du brouillon."
+  },
+  {
+    "en": "Unsupported draft currency.",
+    "ar": "عملة المسودة غير مدعومة.",
+    "fr": "Devise du brouillon non prise en charge."
+  },
+  {
+    "en": "The draft currency does not match this company's viewing currency.",
+    "ar": "عملة المسودة لا تطابق عملة العرض لهذه الشركة.",
+    "fr": "La devise du brouillon ne correspond pas à la devise d’affichage de cette société."
+  },
+  {
+    "en": "Invalid draft price.",
+    "ar": "سعر غير صالح في المسودة.",
+    "fr": "Prix du brouillon non valide."
+  },
+  {
+    "en": "An approved exchange rate is required to open this draft.",
+    "ar": "يلزم سعر صرف معتمد لفتح هذه المسودة.",
+    "fr": "Un taux de change approuvé est requis pour ouvrir ce brouillon."
   }
 ]

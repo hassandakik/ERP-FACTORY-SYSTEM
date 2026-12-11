@@ -43,6 +43,17 @@ describe("Main catch-up translations", () => {
     );
   });
 
+  it("translates currency-view and draft safeguards in both supported interface languages", () => {
+    expect(translateMainCatchUpText("Original USD workbook", "fr")).toBe("Classeur d’origine en USD");
+    expect(translateMainCatchUpText("Monetary display currency", "ar")).toBe("عملة عرض المبالغ");
+    expect(translateMainCatchUpText("Invalid draft currency or exchange rate.", "fr")).toBe(
+      "Devise du brouillon ou taux de change non valide."
+    );
+    expect(translateMainCatchUpText("An approved exchange rate is required to open this draft.", "ar")).toBe(
+      "يلزم سعر صرف معتمد لفتح هذه المسودة."
+    );
+  });
+
   it("translates rendered template messages with their captured values", () => {
     expect(isMainCatchUpText("Barcode image missing for BJR-123")).toBe(true);
     expect(translateMainCatchUpText("Barcode image missing for BJR-123", "fr")).toContain("BJR-123");

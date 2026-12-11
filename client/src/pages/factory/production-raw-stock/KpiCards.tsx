@@ -1,6 +1,6 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { ArrowDownCircle, ArrowUpCircle, Package } from "lucide-react";
-import { formatNumber, formatQuantity } from "@/lib/formatNumber";
+import { formatQuantity } from "@/lib/formatNumber";
 
 interface KpiCardsProps {
   totalReceived: number;

@@ -43,7 +43,7 @@ export function useFactoryShippingContainersData({
     enabled: Boolean(selectedCompany?.id),
     placeholderData: () => undefined,
   });
-  const activeRows = activeQuery.data?.rows ?? [];
+  const activeRows = useMemo(() => activeQuery.data?.rows ?? [], [activeQuery.data?.rows]);
   const isLoading = activeQuery.isLoading;
   const activeError = activeQuery.isError;
   const activeComplete = activeQuery.data?.complete === true && !activeError;

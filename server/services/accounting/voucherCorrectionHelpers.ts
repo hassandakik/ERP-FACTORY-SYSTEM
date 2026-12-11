@@ -208,7 +208,7 @@ export function sendPropertiesCutoverRefusal(res: Response, error: unknown): boo
   return false;
 }
 
-async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
+async function requireFxEditableVoucher(tx: DbTransaction, voucher: Voucher, _voucherId: number) {
   // System FX revaluation lines are base-only: the generic Journal editor
   // rebuilds lines as USD/IDENTITY, silently manufacturing native USD movements.
   // Edits of these engine-owned journals are allowed by request; only the
