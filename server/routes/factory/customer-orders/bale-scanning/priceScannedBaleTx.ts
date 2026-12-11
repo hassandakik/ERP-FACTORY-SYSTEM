@@ -69,59 +69,64 @@ export async function priceScannedBaleTx(
       sellingPrice: bale.productSellingPrice,
     });
 
-    const capacity = await getProformaCapacitySnapshot(tx, {
-      companyId,
-      proformaId: order.proformaIdUsed,
-      currentOrderId: orderId,
-    });
-    if (!capacity) {
-      return {
-        done: true as const,
-        value: {
-          ok: false,
-          httpStatus: 400,
-          body: {
-            message: "Linked proforma is unavailable. Refresh the loading before scanning.",
+    if (!ignoreProforma) {
+      const capacity = await getProformaCapacitySnapshot(tx, {
+        companyId,
+        proformaId: order.proformaIdUsed,
+        currentOrderId: orderId,
+      });
+      if (!capacity) {
+        return {
+          done: true as const,
+          value: {
+            ok: false,
+            httpStatus: 400,
+            body: {
+              confirmationRequired: true,
+              confirmationType: "not_in_proforma",
+              notInProforma: true,
+              message: "Linked proforma is unavailable. Scan again to bypass.",
+            },
           },
-        },
-      };
-    }
+        };
+      }
 
-    const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
-    if (decision.reason === "quantity_exceeded" && enforceOverload) {
-      return {
-        done: true as const,
-        value: {
-          ok: false,
-          httpStatus: 400,
-          body: {
-            confirmationRequired: true,
-            confirmationType: "overload",
-            overloaded: true,
-            capacity: decision,
-            message: `Quantity exceeded (${decision.consumedQty}/${decision.requestedQty}). Confirm the override to add this bale.`,
+      const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
+      if (decision.reason === "quantity_exceeded" && enforceOverload) {
+        return {
+          done: true as const,
+          value: {
+            ok: false,
+            httpStatus: 400,
+            body: {
+              confirmationRequired: true,
+              confirmationType: "overload",
+              overloaded: true,
+              capacity: decision,
+              message: `Quantity exceeded (${decision.consumedQty}/${decision.requestedQty}). Scan again to bypass.`,
+            },
           },
-        },
-      };
-    }
-    if (
-      decision.reason === "not_in_proforma" &&
-      shouldRequireProformaMembership({ ignoreProforma, hasProformaLine: false })
-    ) {
-      return {
-        done: true as const,
-        value: {
-          ok: false,
-          httpStatus: 400,
-          body: {
-            confirmationRequired: true,
-            confirmationType: "not_in_proforma",
-            notInProforma: true,
-            capacity: decision,
-            message: "Item loaded not requested. Confirm the override to add this bale.",
+        };
+      }
+      if (
+        decision.reason === "not_in_proforma" &&
+        shouldRequireProformaMembership({ ignoreProforma, hasProformaLine: false })
+      ) {
+        return {
+          done: true as const,
+          value: {
+            ok: false,
+            httpStatus: 400,
+            body: {
+              confirmationRequired: true,
+              confirmationType: "not_in_proforma",
+              notInProforma: true,
+              capacity: decision,
+              message: "Item loaded not requested. Please scan again to bypass.",
+            },
           },
-        },
-      };
+        };
+      }
     }
   }
 
