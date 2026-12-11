@@ -15,7 +15,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { formatNumber } from "@/lib/formatNumber";
 import { usePOSDaybookState } from "./usePOSDaybookState";
 import { usePrintPosReceipt } from "./utils/usePrintPosReceipt";
-import { formatPosVoucherAmount, formatPosZmwUnitPrice, formatPosZmwLineTotal } from "./posdaybook/zmwDisplay";
+import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { formatPostedSaleDisplay } from "@/lib/postedSalesDisplay";
+import { saleLineDisplayFormatters } from "./posdaybook/saleLineDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
 
@@ -29,7 +31,6 @@ export function POSDaybookDialogSection({
   currentUser,
   canSeeProfitCost,
   detailsLoading,
-  formatCashAmount,
   isAdminOrOwner,
   optionalMutation,
   recordChanges,
@@ -55,6 +56,8 @@ export function POSDaybookDialogSection({
   | "whatsappMutation"
 >) {
   const { t, tNode } = useModuleTranslation(posCatalog);
+  const currency = useCurrencyContext();
+  const lineDisplay = saleLineDisplayFormatters(voucherDetails, voucherDetails?.salesItems ?? [], currency);
 
   const printReceipt = usePrintPosReceipt();
   const [, navigate] = useLocation();
@@ -165,26 +168,26 @@ export function POSDaybookDialogSection({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {(voucherDetails.salesItems || []).map((item) => (
+                    {(voucherDetails.salesItems || []).map((item, index) => (
                       <TableRow key={item.id}>
                         <TableCell>{item.stockItemName || `Item ${item.stockItemId}`}</TableCell>
                         <TableCell className="text-end font-mono">
                           {formatNumber(Number(item.quantity || 0), 0)}
                         </TableCell>
                         <TableCell className="text-end font-mono">
-                          {formatPosZmwUnitPrice(voucherDetails, item.sellingPrice, formatCashAmount)}
+                          {lineDisplay.unit(item, index)}
                         </TableCell>
                         <TableCell className="text-end font-mono font-semibold">
-                          {formatPosZmwLineTotal(voucherDetails, item.quantity, item.sellingPrice, formatCashAmount)}
+                          {lineDisplay.total(item, index)}
                         </TableCell>
                         {canSeeProfitCost && (
                           <TableCell className="text-end font-mono">
-                            {formatCashAmount(Number(item.costPrice || 0))}
+                            {currency.formatAmount(Number(item.costPrice || 0))}
                           </TableCell>
                         )}
                         {canSeeProfitCost && (
                           <TableCell className="text-end font-mono">
-                            {formatCashAmount(Number(item.profit || 0))}
+                            {currency.formatAmount(Number(item.profit || 0))}
                           </TableCell>
                         )}
                       </TableRow>
@@ -194,7 +197,7 @@ export function POSDaybookDialogSection({
               </div>
               <div className="flex justify-end text-lg font-semibold">
                 {tNode("pos.pOSDaybookDialogSection.total2", {
-                  voucherDetails: formatPosVoucherAmount(voucherDetails, formatCashAmount),
+                  voucherDetails: formatPostedSaleDisplay(voucherDetails, currency),
                 })}
               </div>
             </div>

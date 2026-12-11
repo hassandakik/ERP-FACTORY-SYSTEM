@@ -47,11 +47,11 @@ export function useAccountTableState(
   filteredAccounts: AccountTableProps["filteredAccounts"],
   filterScope: string
 ) {
-  const { formatHistoricalBaseAmount } = useCurrencyContext();
+  const { formatAmount: formatDisplayAmount } = useCurrencyContext();
 
   function fmtBalance(amount: number, type: string): string {
     void type;
-    return formatHistoricalBaseAmount(amount);
+    return formatDisplayAmount(amount);
   }
   const [showZeroBalances, setShowZeroBalances] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);

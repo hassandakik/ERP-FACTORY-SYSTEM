@@ -42,7 +42,7 @@ export function getErrorMessage(error: unknown, fallback: string): string {
 export function useDashboardData() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
-  const { formatHistoricalBaseAmount: formatAmount, formatCashAmount } = useCurrencyContext();
+  const { formatAmount, formatCashAmount } = useCurrencyContext();
   const appMode = useAppMode();
   const modePrefix = useModePrefix();
   const modeApiRequest = getApiRequest(appMode);

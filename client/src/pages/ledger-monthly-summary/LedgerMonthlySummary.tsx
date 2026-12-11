@@ -32,7 +32,7 @@ function formatSmartNumber(value: number): string {
 }
 
 export default function LedgerMonthlySummary() {
-  const { formatAmountRaw: formatAmount } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
   const { formatShortDate } = useDateFormat();
   const appMode = useAppMode();
   const { selectedCompany } = useCompany();

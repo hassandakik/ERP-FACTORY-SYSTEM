@@ -46,10 +46,7 @@ export function useSuppliersState() {
   const { selectedCompany, selectCompany, companies: assignedCompanies } = useCompany();
   const isProperties = selectedCompany?.companyType === "properties";
   const tradingCopy = intercompanyTradingSetupText(useApplicationLanguageCode());
-  const { formatAmount: legacyFormatAmount, formatHistoricalBaseAmount } = useCurrencyContext();
-  // Keep lightweight page-test providers and older embedded consumers working
-  // while production uses the historical-base formatter.
-  const formatAmount = formatHistoricalBaseAmount ?? legacyFormatAmount;
+  const { formatAmount } = useCurrencyContext();
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const {

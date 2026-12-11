@@ -20,7 +20,7 @@ export function useNetProfitDetailsState(
   includeReconciliation: boolean,
   roleReady: boolean
 ) {
-  const { formatHistoricalBaseAmount: formatAmount } = useCurrencyContext();
+  const { formatAmount } = useCurrencyContext();
   const accountOrder = useAccountDisplayOrder();
   const displayLayout = accountOrder.layout;
   const orderActions: InlineOrderActions = {

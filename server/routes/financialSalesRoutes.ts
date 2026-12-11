@@ -176,7 +176,7 @@ export function registerFinancialSalesRoutes(app: Express) {
         const [allSalesItems, paymentEntries, nativeZmwVouchers] = await Promise.all([
           loadSalesVoucherItems(voucherIds),
           loadSalesPaymentEntries(req.session.currentCompanyId, voucherIds),
-          withPosZmwNativeTotals(salesVouchers.filter((voucher) => voucher.currency === "ZMW")),
+          withPosZmwNativeTotals(salesVouchers.filter((voucher) => voucher.currency === "ZMW" || voucher.currency === "CFA")),
         ]);
         const nativeZmwById = new Map(nativeZmwVouchers.map((voucher) => [voucher.id, voucher.nativeZmwTotal]));
 
@@ -241,7 +241,7 @@ export function registerFinancialSalesRoutes(app: Express) {
               creditAccountName ??
               (voucher.isCreditSale ? "Customer Credit Account" : null),
             totalAmount: totalAmt,
-            ...(voucher.currency === "ZMW"
+            ...(voucher.currency === "ZMW" || voucher.currency === "CFA"
               ? { currency: voucher.currency, exchangeRate: voucher.exchangeRate, nativeZmwTotal: nativeZmwById.get(voucher.id) }
               : {}),
             totalQuantity: totalQty,
