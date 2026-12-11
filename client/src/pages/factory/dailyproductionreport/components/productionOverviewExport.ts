@@ -1,3 +1,4 @@
+import { projectUsdMoneyColumns, type UsdReportProjection } from "@/lib/usdReportProjection";
 import type { RowsExportColumn } from "@/components/export/RowsExportMenu";
 import type { ProductionValuationMode, ReportData } from "../types";
 
@@ -8,7 +9,8 @@ type ExportBatch = ReportData["rawMaterial"]["batches"][number];
 export function productionOverviewExport(
   data: ReportData | undefined,
   costsHidden: boolean,
-  valuationMode: ProductionValuationMode
+  valuationMode: ProductionValuationMode,
+  projection?: UsdReportProjection
 ) {
   const products: ExportProduct[] = [
     ...(data?.production.byProduct ?? []),
@@ -26,9 +28,10 @@ export function productionOverviewExport(
           {
             header: valuationMode === "selling" ? "Selling / Bale" : "Cost / Bale",
             value: (p: ExportProduct) => p.pricePerBale,
-            type: "number" as const,
+            type: "unit-price" as const,
+            numberFormatOptions: { currencyCode: "USD" },
           },
-          { header: "Value", value: (p: ExportProduct) => p.totalValue, type: "number" as const },
+          { header: "Value", value: (p: ExportProduct) => p.totalValue, type: "money" as const, numberFormatOptions: { currencyCode: "USD" } },
         ]),
   ];
   const batchColumns: RowsExportColumn<ExportBatch>[] = [
@@ -42,10 +45,11 @@ export function productionOverviewExport(
           {
             header: "Cost / kg",
             value: (b: ExportBatch) => Number(b.costPerKg || 0).toFixed(4),
-            type: "number" as const,
+            type: "unit-price" as const,
+            numberFormatOptions: { currencyCode: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 },
           },
-          { header: "Total Cost", value: (b: ExportBatch) => parseFloat(b.totalCost), type: "number" as const },
+          { header: "Total Cost", value: (b: ExportBatch) => parseFloat(b.totalCost), type: "money" as const, numberFormatOptions: { currencyCode: "USD" } },
         ]),
   ];
-  return { products, productColumns, batches: data?.rawMaterial.batches ?? [], batchColumns };
+  return { products, productColumns: projection ? projectUsdMoneyColumns(productColumns, projection) : productColumns, batches: data?.rawMaterial.batches ?? [], batchColumns: projection ? projectUsdMoneyColumns(batchColumns, projection) : batchColumns };
 }

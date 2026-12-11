@@ -1,16 +1,11 @@
+import { useMemo } from "react";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { resolveUsdDisplayAmount } from "@/contexts/currencyDisplayFormatting";
+import { createUsdReportProjection } from "@/lib/usdReportProjection";
 
-/** Numeric display equivalents for reports of USD-denominated accounting measures.
- * Original transaction amounts, contract values, counts and percentages are excluded. */
 export function useUsdReportProjection() {
-  const state = useCurrencyContext();
-  const currencyCode = resolveUsdDisplayAmount(state, 0).currency;
-  const amount = (value: number | string | null | undefined): number | null => {
-    if (value == null || value === "") return null;
-    const number = Number(value);
-    if (!Number.isFinite(number)) return null;
-    return resolveUsdDisplayAmount(state, number).amount;
-  };
-  return { amount, currencyCode };
+  const { selectedCurrency, baseCurrency, displayCurrency, exchangeRate } = useCurrencyContext();
+  return useMemo(
+    () => createUsdReportProjection({ selectedCurrency, baseCurrency, displayCurrency, exchangeRate }),
+    [selectedCurrency, baseCurrency, displayCurrency, exchangeRate]
+  );
 }

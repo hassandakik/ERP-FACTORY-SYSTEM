@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import "./production-overview-premium-skin.css";
 import "./production-overview-premium-kpis.css";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
@@ -56,7 +57,8 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
     stepDates,
     valuationMode,
   } = useProductionTabPanelState(props);
-  const overviewExport = productionOverviewExport(data, costsHidden, valuationMode);
+  const projection = useUsdReportProjection();
+  const overviewExport = productionOverviewExport(data, costsHidden, valuationMode, projection);
   return (
     <>
       {/* ── Production tab ── */}
@@ -136,6 +138,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                 { name: "Mix Batches", rows: overviewExport.batches, columns: overviewExport.batchColumns },
               ]}
               period={{ from: data?.from ?? null, to: data?.to ?? null }}
+              currencyCode={projection.currencyCode}
               resource="factory.production"
             />
 

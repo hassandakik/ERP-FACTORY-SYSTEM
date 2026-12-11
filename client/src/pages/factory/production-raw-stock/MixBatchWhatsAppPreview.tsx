@@ -1,5 +1,5 @@
 import type { CSSProperties, RefObject } from "react";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { formatQuantity } from "@/lib/formatNumber";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { mixBatchTargetTranslation } from "@/i18n/mixBatchCategoryTargetTranslations";
@@ -20,8 +20,6 @@ interface MixBatchWhatsAppPreviewProps {
   allocations: Record<string, number> | null;
 }
 
-const formatMoney = (n: number): string => formatUsd(n, 2);
-const formatRate = (n: number): string => formatUsd(n, 4);
 const cell: CSSProperties = { padding: "8px 6px", borderBottom: "1px solid #334155" };
 
 /**
@@ -38,6 +36,9 @@ export function MixBatchWhatsAppPreview({
   suppliers,
   allocations,
 }: MixBatchWhatsAppPreviewProps) {
+  const displayAmount = useDisplayUsdFormatter();
+  const formatMoney = (n: number) => displayAmount(n, 2);
+  const formatRate = (n: number) => displayAmount(n, 4);
   const { language } = useApplicationLanguage();
   const tr = (key: Parameters<typeof mixBatchTargetTranslation>[0], values?: Record<string, string | number>) =>
     mixBatchTargetTranslation(key, language, values);

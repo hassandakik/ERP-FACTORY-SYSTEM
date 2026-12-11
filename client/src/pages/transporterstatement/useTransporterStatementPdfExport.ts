@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import type { StatementRow } from "./types";
 import { today } from "./utils";
 import type { useTransporterStatementData } from "./useTransporterStatementData";
-import { formatNumber } from "@/lib/format/numbers";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function useTransporterStatementPdfExport({
   transporters,
@@ -19,6 +19,7 @@ export function useTransporterStatementPdfExport({
   ReturnType<typeof useTransporterStatementData>,
   "transporters" | "selectedAccountId" | "statement" | "dateFrom" | "dateTo" | "stats" | "setPdfExporting" | "toast"
 >) {
+  const displayAmount = useDisplayUsdFormatter();
   const selectedTransporter = transporters.find((t) => String(t.id) === selectedAccountId);
 
   // Build an off-screen, light-themed HTML card for capture
@@ -35,14 +36,14 @@ export function useTransporterStatementPdfExport({
       if (!v) return "—";
       const n = parseFloat(v);
       if (isNaN(n)) return "—";
-      return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return displayAmount(n, 2);
     };
 
     const fmtAmt2 = (v: string | null) => {
       if (!v) return "";
       const n = parseFloat(v);
       if (isNaN(n) || n === 0) return "";
-      return formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return displayAmount(n, 2);
     };
 
     const periodStr = [dateFrom, dateTo].filter(Boolean).join(" → ") || "All time";
@@ -147,7 +148,7 @@ export function useTransporterStatementPdfExport({
 
     document.body.appendChild(el);
     return el;
-  }, [statement, selectedTransporter, dateFrom, dateTo, stats]);
+  }, [statement, selectedTransporter, dateFrom, dateTo, stats, displayAmount]);
 
   // Export PNG/PDF via html2canvas
   const handleExportPDF = useCallback(async () => {

@@ -1,17 +1,13 @@
-import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useCallback } from "react";
+import { useUsdReportProjection } from "./use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 
-/** For read-only USD-denominated measures. Never use this for posting inputs,
- * contractual amounts, original receipts or amounts with unknown currency. */
+/** Read-only USD-denominated measures, not native cash or posting inputs. */
 export function useDisplayUsdFormatter() {
-  const { selectedCurrency, formatAmount } = useCurrencyContext();
-  return (
+  const projection = useUsdReportProjection();
+  return useCallback((
     amount: number | string | null | undefined,
     minimumFractionDigits = 2,
     maximumFractionDigits = minimumFractionDigits
-  ) => {
-    if (selectedCurrency === "USD" || !selectedCurrency)
-      return formatUsd(amount, minimumFractionDigits, maximumFractionDigits);
-    return formatAmount(amount);
-  };
+  ) => formatProjectedUsd(projection, amount, minimumFractionDigits, maximumFractionDigits), [projection]);
 }

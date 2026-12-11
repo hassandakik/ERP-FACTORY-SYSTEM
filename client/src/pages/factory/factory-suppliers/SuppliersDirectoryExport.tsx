@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import type { SuppliersModel } from "./FactorySuppliersDirectoryMetric";
 
@@ -11,6 +12,7 @@ export function SuppliersDirectoryExport({
   model: SuppliersModel;
   suppliers: readonly DirectorySupplier[];
 }) {
+  const projection = useUsdReportProjection();
   return (
     <RowsExportMenu
       title="Brokers and Suppliers"
@@ -42,9 +44,10 @@ export function SuppliersDirectoryExport({
         },
         {
           // Positive = we owe them (the card shows it as a negative, red amount).
-          header: "Balance (USD equivalent)",
-          value: (supplier) => (supplier.usdEquivalentBalance == null ? null : -Number(supplier.usdEquivalentBalance)),
-          type: "number",
+          header: "Balance (" + projection.currencyCode + " equivalent)",
+          value: (supplier) => supplier.usdEquivalentBalance == null ? null : projection.amount(-Number(supplier.usdEquivalentBalance)),
+          type: "money",
+          numberFormatOptions: { currencyCode: projection.currencyCode },
         },
         {
           header: "Missing FX rates",
