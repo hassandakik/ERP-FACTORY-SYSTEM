@@ -7443,5 +7443,110 @@
     "en": "Invalid exact freight amount",
     "ar": "مبلغ شحن دقيق غير صالح",
     "fr": "Montant exact de fret invalide"
+  },
+  {
+    "en": "How profit connects to Net Position",
+    "ar": "كيف يرتبط الربح بصافي المركز",
+    "fr": "Lien entre le bénéfice et la position nette"
+  },
+  {
+    "en": "Zambia Net Position comparison",
+    "ar": "مقارنة صافي المركز في زامبيا",
+    "fr": "Comparaison de la position nette de la Zambie"
+  },
+  {
+    "en": "Show the amounts behind this calculation",
+    "ar": "عرض المبالغ التي يقوم عليها هذا الحساب",
+    "fr": "Afficher les montants à l’origine de ce calcul"
+  },
+  {
+    "en": "What we have and what we owe by category",
+    "ar": "ما نملكه وما علينا حسب الفئة",
+    "fr": "Ce que nous possédons et ce que nous devons, par catégorie"
+  },
+  {
+    "en": "Sales cost profit is unavailable for this period.",
+    "ar": "ربح تكلفة المبيعات غير متاح لهذه الفترة.",
+    "fr": "Le bénéfice sur coût des ventes n’est pas disponible pour cette période."
+  },
+  {
+    "en": "Net Position shows balance-sheet balances or movements. Select a date range to compare period activity.",
+    "ar": "يعرض صافي المركز أرصدة الميزانية العمومية أو حركاتها. اختر نطاقًا زمنيًا لمقارنة نشاط الفترة.",
+    "fr": "La position nette affiche les soldes ou les mouvements du bilan. Sélectionnez une plage de dates pour comparer l’activité de la période."
+  },
+  {
+    "en": "Cost profit minus net deductions",
+    "ar": "ربح التكلفة مطروحًا منه صافي الخصومات",
+    "fr": "Bénéfice sur coût moins les déductions nettes"
+  },
+  {
+    "en": "Net opening balances",
+    "ar": "صافي الأرصدة الافتتاحية",
+    "fr": "Soldes d’ouverture nets"
+  },
+  {
+    "en": "Purchases reclassified to supplier clearing",
+    "ar": "مشتريات أعيد تصنيفها إلى حساب تسوية الموردين",
+    "fr": "Achats reclassés en compte d’attente fournisseurs"
+  },
+  {
+    "en": "Stock and purchase-cost difference",
+    "ar": "فرق المخزون وتكلفة الشراء",
+    "fr": "Écart de stock et de coût d’achat"
+  },
+  {
+    "en": "Posted sales compared with Sales Report",
+    "ar": "المبيعات المرحّلة مقارنة بتقرير المبيعات",
+    "fr": "Ventes comptabilisées comparées au rapport des ventes"
+  },
+  {
+    "en": "Access Cash (indirect income)",
+    "ar": "Access Cash (إيرادات غير مباشرة)",
+    "fr": "Access Cash (produits indirects)"
+  },
+  {
+    "en": "Unrealized FX gain or loss",
+    "ar": "ربح أو خسارة فروقات العملة غير المحققة",
+    "fr": "Gain ou perte de change latent"
+  },
+  {
+    "en": "Access Money income",
+    "ar": "إيرادات Access Money",
+    "fr": "Produits Access Money"
+  },
+  {
+    "en": "Sales returns and allowances",
+    "ar": "مردودات ومسموحات المبيعات",
+    "fr": "Retours et rabais sur ventes"
+  },
+  {
+    "en": "Recorded versus exact sales cost",
+    "ar": "تكلفة المبيعات المسجلة مقابل الفعلية",
+    "fr": "Coût des ventes enregistré par rapport au coût exact"
+  },
+  {
+    "en": "Access Cash income",
+    "ar": "إيرادات Access Cash",
+    "fr": "Produits Access Cash"
+  },
+  {
+    "en": "Historical stock difference",
+    "ar": "فرق المخزون التاريخي",
+    "fr": "Écart de stock historique"
+  },
+  {
+    "en": "Offload allocation rounding · TLLU7562412",
+    "ar": "تقريب توزيع التفريغ · TLLU7562412",
+    "fr": "Arrondi de répartition du déchargement · TLLU7562412"
+  },
+  {
+    "en": "Stock value difference · HS0173 and HS0085",
+    "ar": "فرق قيمة المخزون · HS0173 و HS0085",
+    "fr": "Écart de valeur du stock · HS0173 et HS0085"
+  },
+  {
+    "en": "Sales cost field difference · six lines",
+    "ar": "فرق حقل تكلفة المبيعات · ستة أسطر",
+    "fr": "Écart du champ coût des ventes · six lignes"
   }
 ]
