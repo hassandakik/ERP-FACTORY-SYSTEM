@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { usePosNumericDraft } from "../hooks/usePosNumericDraft";
 import { Trash2 } from "lucide-react";
 import type { PosToast, SaleRow } from "./posTypes";
 import { PosCartCell, PosCartGrid, PosCartRow, PosCartSummary } from "./PosCartGrid";
@@ -58,6 +59,7 @@ export function SaleGrid({
   isEditMode = false,
 }: SaleGridProps) {
   const { t } = useModuleTranslation(posCatalog);
+  const numericDraft = usePosNumericDraft();
 
   const validCount = rows.filter((r) => r.amount > 0).length;
   const qty = rows.reduce((s, r) => s + (r.quantity || 0), 0);
@@ -134,16 +136,18 @@ export function SaleGrid({
                   }
                   type={col.key === "quantity" || col.key === "rate" ? "number" : "text"}
                   inputMode={col.key === "quantity" || col.key === "rate" ? "decimal" : undefined}
+                  step={col.key === "quantity" || col.key === "rate" ? "any" : undefined}
                   value={
                     col.key === "amount"
                       ? formatDisplayAmount(row.amount)
                       : col.key === "quantity" || col.key === "rate"
-                        ? row[col.key as keyof SaleRow] === 0
-                          ? ""
-                          : row[col.key as keyof SaleRow]
+                        ? numericDraft.valueFor(`${row.id}:${col.key}:${activeCurrency}`, row[col.key])
                         : row[col.key as keyof SaleRow]
                   }
                   onChange={(e) => {
+                    if (col.key === "quantity" || col.key === "rate") {
+                      numericDraft.remember(`${row.id}:${col.key}:${activeCurrency}`, e.target.value);
+                    }
                     if (col.key !== "amount") {
                       updateRow(rowIndex, col.key as keyof SaleRow, e.target.value);
                       if (col.key === "itemName") {
@@ -181,6 +185,7 @@ export function SaleGrid({
                     }
                   }}
                   onBlur={() => {
+                    numericDraft.clear(`${row.id}:${col.key}:${activeCurrency}`);
                     if (col.key === "itemName") {
                       clearActiveRowTimerRef.current = setTimeout(() => {
                         setActiveRow(null);

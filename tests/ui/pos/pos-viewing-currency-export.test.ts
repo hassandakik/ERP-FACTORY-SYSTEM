@@ -24,9 +24,7 @@ describe("POS viewing currency exports", () => {
       "Total P/L (ZMW)": 416,
     });
     expect(sheet.rows[1]["Total P/L (ZMW)"]).toBe(-416);
-    expect(sheet.columns.find((column) => column.key === "Rate (ZMW)")?.numberFormatOptions?.currencyCode).toBe(
-      "ZMW"
-    );
+    expect(sheet.columns.find((column) => column.key === "Rate (ZMW)")?.numberFormatOptions?.currencyCode).toBe("ZMW");
     expect(sheet.rows[0]).not.toHaveProperty("Rate (USD)");
   });
 

@@ -63,7 +63,9 @@ describe("ERP POS in Kwacha", () => {
     await pickItem(page, 0, "Rice");
     await waitFor(() => expect(screen.getByRole("spinbutton", { name: "Rate, line 1" })).toHaveValue(624));
     await setCell(page, "Qty, line 1", "0.5");
+    expect(screen.getByRole("spinbutton", { name: "Qty, line 1" })).toHaveValue(0.5);
     await setCell(page, "Rate, line 1", "0.03");
+    expect(screen.getByRole("spinbutton", { name: "Rate, line 1" })).toHaveValue(0.03);
     expect(screen.getByRole("textbox", { name: "Amt, line 1" })).toHaveValue("K0.02");
   });
 });

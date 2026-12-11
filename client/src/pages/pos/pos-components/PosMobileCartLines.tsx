@@ -1,5 +1,6 @@
 // Extracted from ./PosMobileLayout.tsx
 import { ShoppingCart, Trash2, Minus, Plus } from "lucide-react";
+import { usePosNumericDraft } from "../hooks/usePosNumericDraft";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -24,6 +25,7 @@ export function PosMobileCartLines({
   formatDisplayAmount: (v: number) => string;
 }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
+  const numericDraft = usePosNumericDraft();
 
   return (
     <section className="min-w-0 space-y-3 px-3 py-4 sm:px-4" aria-labelledby="pos-mobile-cart-title">
@@ -91,8 +93,13 @@ export function PosMobileCartLines({
                       type="number"
                       inputMode="decimal"
                       min={0}
-                      value={row.quantity || ""}
-                      onChange={(event) => updateRow(actualIndex, "quantity", event.target.value)}
+                      step="any"
+                      value={numericDraft.valueFor(`${row.id}:quantity`, row.quantity)}
+                      onChange={(event) => {
+                        numericDraft.remember(`${row.id}:quantity`, event.target.value);
+                        updateRow(actualIndex, "quantity", event.target.value);
+                      }}
+                      onBlur={() => numericDraft.clear(`${row.id}:quantity`)}
                       className="h-11 min-w-0 rounded-lg border border-input bg-background text-center text-base font-semibold tabular-nums outline-hidden focus:ring-2 focus:ring-ring"
                       data-testid={`input-mobile-qty-${actualIndex}`}
                     />
@@ -119,8 +126,13 @@ export function PosMobileCartLines({
                       type="number"
                       inputMode="decimal"
                       min={0}
-                      value={row.rate || ""}
-                      onChange={(event) => updateRow(actualIndex, "rate", event.target.value)}
+                      step="any"
+                      value={numericDraft.valueFor(`${row.id}:rate`, row.rate)}
+                      onChange={(event) => {
+                        numericDraft.remember(`${row.id}:rate`, event.target.value);
+                        updateRow(actualIndex, "rate", event.target.value);
+                      }}
+                      onBlur={() => numericDraft.clear(`${row.id}:rate`)}
                       className="h-11 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-end text-base font-mono tabular-nums outline-hidden focus:ring-2 focus:ring-ring"
                       data-testid={`input-mobile-rate-${actualIndex}`}
                     />

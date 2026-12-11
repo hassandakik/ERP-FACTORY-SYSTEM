@@ -31,8 +31,12 @@ const completedColumns = defineLoadedTableColumns(
   ["worker", "position", "status", "paidOn"] as const,
   { worker: "Worker", position: "Position", status: "Status", paidOn: "Paid On" },
   { worker: "text", position: "text", status: "text", paidOn: "date" },
-  { worker: (r: PayrollRecord) => r.worker?.fullName || `Worker #${r.workerId}`, position: (r: PayrollRecord) => r.worker?.position || null,
-    status: (r: PayrollRecord) => (STATUS_CONFIG[r.status] || STATUS_CONFIG.DRAFT).label, paidOn: (r: PayrollRecord) => r.paidAt?.slice(0, 10) || null }
+  {
+    worker: (r: PayrollRecord) => r.worker?.fullName || `Worker #${r.workerId}`,
+    position: (r: PayrollRecord) => r.worker?.position || null,
+    status: (r: PayrollRecord) => (STATUS_CONFIG[r.status] || STATUS_CONFIG.DRAFT).label,
+    paidOn: (r: PayrollRecord) => r.paidAt?.slice(0, 10) || null,
+  }
 );
 
 export function BatchRow({
@@ -65,8 +69,13 @@ export function BatchRow({
   const { selectedCompany } = useCompany();
   // Never filter a batch containing active payment selection candidates.
   const historyOnly = unpaidCount === 0 || !recordChanges.allowed;
-  const rules = useToolbarColumnRules(historyOnly ? group.records : [], completedColumns,
-    JSON.stringify([selectedCompany?.id, selectedCompany?.role, group.key, historyOnly]), "payroll-history-" + group.key, "Payroll history filters");
+  const rules = useToolbarColumnRules(
+    historyOnly ? group.records : [],
+    completedColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, group.key, historyOnly]),
+    "payroll-history-" + group.key,
+    "Payroll history filters"
+  );
   const visibleRecords = historyOnly ? rules.filteredRows : group.records;
   const groupPayable = group.records.filter(
     (payroll) => recordChanges.allowed && payroll.status !== "PAID" && pendingProductionBonus(payroll) <= 0
@@ -104,9 +113,7 @@ export function BatchRow({
               {formatUsd(total, 2)}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {paidCount > 0 && (
-                <span className="font-medium text-success-soft-foreground">{paidCount} paid</span>
-              )}
+              {paidCount > 0 && <span className="font-medium text-success-soft-foreground">{paidCount} paid</span>}
               {paidCount > 0 && unpaidCount > 0 && " · "}
               {unpaidCount > 0 && (
                 <span className="font-medium text-warning-soft-foreground">{unpaidCount} pending</span>
@@ -149,7 +156,9 @@ export function BatchRow({
       {isExpanded && (
         <div className="overflow-x-auto border-t border-border/60 bg-background/50">
           {historyOnly && <div className="px-3 pt-2">{rules.controls}</div>}
-          {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>}
+          {rules.noMatches && (
+            <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>
+          )}
           <Table
             mobileLayout="cards"
             data-mobile-card-density="compact"

@@ -83,35 +83,44 @@ describe("Factory currency selection reaches portalled detail dialogs", () => {
       usd: "66.12",
       expected: "CFA 40,000",
     },
-  ])("preserves posted native money in transaction pop-ups: $local", async ({ currency, local, original, usd, expected }) => {
-    const page = renderPage(
-      <Dialog defaultOpen>
-        <DialogContent>
-          <CurrencyToggle />
-          <ViewEntryTransactionDetailsSection
-            badgeVariant="default"
-            badgeClass={undefined}
-            entry={{ ...entry, txType: "OTHER_CHARGE", currencyCode: local, amountCurrency: original, amountUsd: usd }}
-            formatDisplayDate={(v) => v}
-            isBaleRemoval={false}
-            bales={[]}
-            hasBalesMeta={false}
-            onClose={vi.fn()}
-            onNavigate={vi.fn()}
-          />
-        </DialogContent>
-      </Dialog>,
-      {
-        currency,
-        appMode: "factory",
-        api: (api) => api.put("/api/user-preferences", { preferredCurrency: local }),
-      }
-    );
-    const popup = await screen.findByRole("dialog");
-    expect(within(popup).getByTestId("factory-daybook-view-amount")).toHaveTextContent(usd);
-    expect(within(popup).getByTestId("factory-daybook-original-amount")).toHaveTextContent(expected);
-    await page.user.click(within(popup).getByTestId("button-currency-toggle"));
-    await waitFor(() => expect(within(popup).getByTestId("factory-daybook-view-amount")).toHaveTextContent(expected));
-    expect(within(popup).queryByTestId("factory-daybook-original-amount")).not.toBeInTheDocument();
-  });
+  ])(
+    "preserves posted native money in transaction pop-ups: $local",
+    async ({ currency, local, original, usd, expected }) => {
+      const page = renderPage(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <CurrencyToggle />
+            <ViewEntryTransactionDetailsSection
+              badgeVariant="default"
+              badgeClass={undefined}
+              entry={{
+                ...entry,
+                txType: "OTHER_CHARGE",
+                currencyCode: local,
+                amountCurrency: original,
+                amountUsd: usd,
+              }}
+              formatDisplayDate={(v) => v}
+              isBaleRemoval={false}
+              bales={[]}
+              hasBalesMeta={false}
+              onClose={vi.fn()}
+              onNavigate={vi.fn()}
+            />
+          </DialogContent>
+        </Dialog>,
+        {
+          currency,
+          appMode: "factory",
+          api: (api) => api.put("/api/user-preferences", { preferredCurrency: local }),
+        }
+      );
+      const popup = await screen.findByRole("dialog");
+      expect(within(popup).getByTestId("factory-daybook-view-amount")).toHaveTextContent(usd);
+      expect(within(popup).getByTestId("factory-daybook-original-amount")).toHaveTextContent(expected);
+      await page.user.click(within(popup).getByTestId("button-currency-toggle"));
+      await waitFor(() => expect(within(popup).getByTestId("factory-daybook-view-amount")).toHaveTextContent(expected));
+      expect(within(popup).queryByTestId("factory-daybook-original-amount")).not.toBeInTheDocument();
+    }
+  );
 });

@@ -267,5 +267,7 @@ export function exportDetailedWorkbook(
   currencyCode: string,
   exchangeRate: number | null
 ) {
-  return exportOperationalWorkbook(buildPosDetailedWorkbookSpec(validRows, canSeeFinancials, currencyCode, exchangeRate));
+  return exportOperationalWorkbook(
+    buildPosDetailedWorkbookSpec(validRows, canSeeFinancials, currencyCode, exchangeRate)
+  );
 }

@@ -1,7 +1,12 @@
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
-import { daybookViewAmount, formatDaybookOriginal, formatDaybookViewAmount, type DaybookMoney } from "./daybookViewMoney";
+import {
+  daybookViewAmount,
+  formatDaybookOriginal,
+  formatDaybookViewAmount,
+  type DaybookMoney,
+} from "./daybookViewMoney";
 
 /** Read-only presentation. Always keep the original transaction amount visible. */
 export function DaybookEntryAmount({ entry }: { entry: DaybookMoney }) {
@@ -10,9 +15,7 @@ export function DaybookEntryAmount({ entry }: { entry: DaybookMoney }) {
   const originalCode = normalizeAccountingCurrencyAlias(entry.currencyCode);
   const original = formatDaybookOriginal(entry.amountCurrency ?? "", originalCode);
   const sameCurrency = originalCode === selectedCurrency;
-  const displayed = sameCurrency
-    ? original
-    : formatDaybookViewAmount(daybookViewAmount(entry, projection), projection);
+  const displayed = sameCurrency ? original : formatDaybookViewAmount(daybookViewAmount(entry, projection), projection);
 
   return (
     <div className="space-y-1">
