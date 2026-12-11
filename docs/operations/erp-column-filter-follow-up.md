@@ -113,7 +113,7 @@ The first release owns the no-cost Dispatch-close workbook regression. It does n
 Already qualified within this family: supplier-intelligence currency-pool container tables and the broker visual statement container table. Their auxiliary ledgers remain open.
 
 - [ ] ERP/Factory/Properties analytics dashboards: inventory genuine read tables separately from KPI cards/charts; top-N widgets need their defined bounded semantics, not a claim of full data.
-- [ ] `/retail/reports`: Stock by Variant and Sales by Variant complete arrays, plus low/out/slow/ranking widgets. Preserve dashboard KPIs and original CSVs.
+- [ ] `/retail/reports`: Stock by Variant and Sales by Variant now have non-financial column rules for responses below the shared 2,000-row SQL cap. At the cap, filters are withheld and the screen explains how to narrow the report; full server-side filtering at/above the cap remains open. Low/out/slow/ranking widgets are bounded by their dashboard limit and remain unqualified. Dashboard KPIs and original CSV requests are unchanged. Source tests added; runtime acceptance not yet run.
 - [ ] Factory supplier/broker settlements, broker payments/consolidated ledger and linked exposure tables: preserve each currency pool and commission basis.
 - [ ] `/factory/net-position-details`, `/properties/net-position-details`, financial snapshot, profitability, cashflow, waste and supplier-score routes: bespoke report predicates; do not recompute signed totals client-side.
 - [ ] Unknown chart drilldowns and downloaded-only reports: document as non-table or export-only rather than silently marking covered.

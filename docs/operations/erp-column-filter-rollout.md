@@ -584,3 +584,11 @@ Focused checks: a Status rule on the Stock Bale List keeps only the reserved bal
 - `/factory/bale-product-history/:productId/:locationId/:year` is a fixed 12-month summary with server grand totals (excluded). The worker and bale drilldowns under `/factory/monthly-production-matrix` are reviewed in group 9.
 
 Focused checks: a Status rule on the month list keeps only the deleted bale while the month count stays 3; a Reference rule on the all-months list shows "1 of 3 bale(s)".
+
+### Retail variant stock and sales reports — partial group 11
+
+Both `/api/retail/reporting/stock` and `/api/retail/reporting/variant-sales` are authenticated non-POS Retail reports; the route validates company and assigned/requested location before the company-scoped SQL. Contrary to the original discovery assumption, both SQL queries have a default 2,000-row limit. The UI only offers loaded-row column rules for responses strictly below that shared cap. At the cap, all returned rows remain visible, the screen explains the potential truncation, and no incomplete value pickers are offered. No server query semantics are changed.
+
+Stock columns: Brand, Style, Color, Size, Barcode, SKU, Quantity, Locations (exact displayed location summary), Last sale (local calendar date). Sales columns: Brand, Style, Color, Size, Barcode, Sold, Returned, Net. Monetary columns are excluded from the new pickers. Desktop header menus and the mobile filter toolbar share one rule state, scoped by company, effective company role, assigned location, report kind and toolbar query. A scope change remounts the rules; failed/placeholder report data is not filtered. Original CSV URL, monetary figures and dashboard KPIs are unchanged.
+
+Remaining: server-side filtering for capped reports, explicit runtime permission and mobile parity replay, and separate qualification of bounded dashboard widgets. Focused UI source tests were authored for stock/sales filters, cap behavior, scope reset and unchanged CSV scope; not executed in this session. This is not full group 11 acceptance.
