@@ -1,5 +1,7 @@
 // Extracted from ./LinkedTradesEditor.tsx to keep that module under the source-size cap.
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,6 +45,8 @@ export function LinkedTradesEditorContentCardSection({
   | "setSelected"
   | "validScopedSelection"
 >) {
+  const projection = useUsdReportProjection();
+  const viewAmount = (amount: string | number) => formatProjectedUsd(projection, amount);
   return (
     <Card>
       <CardHeader>
@@ -74,7 +78,7 @@ export function LinkedTradesEditorContentCardSection({
                 variant={selected === t.tradeId ? "default" : "outline"}
                 onClick={() => setSelected(t.tradeId)}
               >
-                {t.containerNumber} · {formatUsd(t.landedCost || 0)}
+                {t.containerNumber} · {viewAmount(t.landedCost || 0)}
               </Button>
             ))}
           </div>
@@ -93,7 +97,7 @@ export function LinkedTradesEditorContentCardSection({
           <>
             <div className="rounded-md border p-3 text-sm">
               <strong>{detail.data.containerNumber}</strong> · Revision {detail.data.version} · Confirmed landed cost{" "}
-              {formatUsd(detail.data.landedCost || 0)} · Status {detail.data.physicalStatus}
+              {viewAmount(detail.data.landedCost || 0)} · Status {detail.data.physicalStatus}
             </div>
             <Table mobileLayout="cards" scrollLabel="Linked purchase-order lines">
               <TableHeader>
@@ -102,7 +106,7 @@ export function LinkedTradesEditorContentCardSection({
                   <TableHead>Item description</TableHead>
                   <TableHead className="text-end">Quantity</TableHead>
                   <TableHead className="text-end">Rate (USD)</TableHead>
-                  <TableHead className="text-end">Original line total</TableHead>
+                  <TableHead className="text-end">Line total (view)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -154,7 +158,9 @@ export function LinkedTradesEditorContentCardSection({
                           }
                         />
                       </TableCell>
-                      <TableCell className="text-end tabular-nums">{formatUsd(line.lineTotal || 0)}</TableCell>
+                      <TableCell className="text-end tabular-nums" title={formatUsd(line.lineTotal || 0)}>
+                        {viewAmount(line.lineTotal || 0)}
+                      </TableCell>
                     </TableRow>
                   );
                 })}

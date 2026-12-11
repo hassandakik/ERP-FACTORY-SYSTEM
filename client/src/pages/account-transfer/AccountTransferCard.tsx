@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state
 import { Checkbox } from "@/components/ui/checkbox";
 import { format } from "date-fns";
 import { fmtMoney } from "./AccountCombobox";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useAccountTransferState } from "./useAccountTransferState";
 import { activationProps } from "@/lib/keyboardActivation";
 import { StopRowActivation } from "@/components/StopRowActivation";
@@ -48,6 +49,7 @@ export function AccountTransferCard({
   | "toggleAll"
   | "toggleOne"
 >) {
+  const formatDisplayAmount = useDisplayUsdFormatter();
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -118,8 +120,8 @@ export function AccountTransferCard({
                 {filteredEntries.map((e) => {
                   const checked = selectedIds.has(e.id);
                   const label = e.narration || e.voucherDescription || "—";
-                  const dr = fmtMoney(e.debitAmount);
-                  const cr = fmtMoney(e.creditAmount);
+                  const dr = fmtMoney(e.debitAmount, formatDisplayAmount);
+                  const cr = fmtMoney(e.creditAmount, formatDisplayAmount);
                   return (
                     <tr
                       key={e.id}

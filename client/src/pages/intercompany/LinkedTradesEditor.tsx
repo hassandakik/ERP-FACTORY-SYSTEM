@@ -1,4 +1,6 @@
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -11,6 +13,7 @@ import { toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEdi
 import { LinkedTradesEditorContentCardSection, RedistributeInvoiceCard } from "./LinkedTradesEditorContentCardSection";
 
 export function LinkedTradesEditorContent(props: { physicalContainerId?: number; embedded?: boolean }) {
+  const projection = useUsdReportProjection();
   const {
     chargeDate,
     chargeReason,
@@ -211,6 +214,9 @@ export function LinkedTradesEditorContent(props: { physicalContainerId?: number;
                 </Table>
                 <p className="text-sm">
                   Allocated {formatUsd(proposedTotal / 100)} of {formatUsd(face || 0)}.
+                  {projection.currencyCode !== "USD" && (
+                    <> View equivalent: {formatProjectedUsd(projection, proposedTotal / 100)} of {formatProjectedUsd(projection, face || 0)}.</>
+                  )}
                   {proposedTotal !== toCents(face) ? " The invoice must balance before confirmation." : ""}
                 </p>
                 <Button

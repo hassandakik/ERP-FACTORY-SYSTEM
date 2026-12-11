@@ -1,4 +1,5 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 // Extracted from ./FactoryShippingContainers.tsx
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,8 +20,9 @@ import type { FactoryShippingContainersModel } from "./FactoryShippingContainers
 const deleteRowButton = (id: number) => ({ "aria-label": "Delete", "data-testid": `button-delete-row-${id}` });
 
 export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContainersModel }) {
-  const displayAmount = useDisplayUsdFormatter();
-  const shippingCostUsd = (value: string | number | null) => displayAmount(value, 0, 3);
+  const projection = useUsdReportProjection();
+  const shippingCostUsd = (value: string | number | null) =>
+    formatProjectedUsd(projection, value, 0, projection.currencyCode === "USD" ? 3 : 2);
   return (
     <Table
       mobileLayout="cards"

@@ -1,5 +1,7 @@
 // Extracted from ./LinkedTradesEditorContentCardSection.tsx
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatProjectedUsd } from "@/lib/usdReportProjection";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -46,6 +48,8 @@ export function RedistributeInvoiceCard({
   | "setLookupId"
   | "setNewAmounts"
 >) {
+  const projection = useUsdReportProjection();
+  const viewAmount = (amount: string | number) => formatProjectedUsd(projection, amount);
   return (
     <Card>
       <CardHeader>
@@ -80,6 +84,7 @@ export function RedistributeInvoiceCard({
             <p className="text-sm">
               <strong>{invoice.data.externalInvoiceKey}</strong> · Version {invoice.data.version} · Original face amount{" "}
               {formatUsd(invoice.data.faceAmount || 0)}
+              {projection.currencyCode !== "USD" && <> · View equivalent {viewAmount(invoice.data.faceAmount || 0)}</>}
             </p>
             <Table mobileLayout="cards">
               <TableHeader>
@@ -109,6 +114,9 @@ export function RedistributeInvoiceCard({
             </Table>
             <p className="text-sm">
               Reallocated {formatUsd(reallocatedTotal / 100)} of {formatUsd(invoice.data.faceAmount || 0)}.
+              {projection.currencyCode !== "USD" && (
+                <> View equivalent: {viewAmount(reallocatedTotal / 100)} of {viewAmount(invoice.data.faceAmount || 0)}.</>
+              )}
             </p>
             <div>
               <Label htmlFor="ic-allocation-reason">Reason for redistribution</Label>

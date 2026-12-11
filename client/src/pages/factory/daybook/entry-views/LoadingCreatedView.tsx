@@ -19,7 +19,7 @@ import type {
   Navigate,
 } from "./types";
 import { apiNumber } from "./types";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function LoadingCreatedView({
@@ -39,6 +39,7 @@ export function LoadingCreatedView({
   badgeClass: string | undefined;
   onNavigate: Navigate;
 }) {
+  const formatUsd = useDisplayUsdFormatter();
   const lo = loadingOrder;
   const lines: LoadingLine[] = lo?.lines ?? [];
   const balesList: LoadingBale[] = lo?.bales ?? [];

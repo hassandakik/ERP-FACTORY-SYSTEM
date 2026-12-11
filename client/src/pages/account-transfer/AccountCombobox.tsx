@@ -28,9 +28,9 @@ export type EntryPage = {
 
 export const ENTRY_PAGE_SIZE = 100;
 
-export function fmtMoney(v: string | number | null | undefined) {
+export function fmtMoney(v: string | number | null | undefined, formatter = formatUsd) {
   if (!v || v === "0" || v === "0.00") return null;
-  return formatUsd(Number(v), 2);
+  return formatter(Number(v), 2);
 }
 
 export function AccountCombobox({
