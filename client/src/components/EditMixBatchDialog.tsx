@@ -136,7 +136,6 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
               </div>
             </div>
 
-            {/* Add source controls */}
             <EditMixBatchDialogSection
               addSourceType={addSourceType}
               availableBatchesForSource={availableBatchesForSource}
