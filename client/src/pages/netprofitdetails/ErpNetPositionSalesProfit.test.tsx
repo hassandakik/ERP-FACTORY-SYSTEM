@@ -99,3 +99,22 @@ it("uses the Beira opening and stock cost evidence once when bridging to Net Pos
   expect(screen.queryByText("Other amounts still to break down")).not.toBeInTheDocument();
   expect(screen.queryByText("Already part of stock value")).not.toBeInTheDocument();
 });
+
+it("shows Zambia's verified income, FX and posted sales bridge without a balancing plug", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ErpNetPositionSalesProfit
+        companyId={19}
+        reconciliation={{
+          whatWeHave: 150,
+          whatWeOwe: 80,
+          zambiaAdjustments: { accessCash: 20, unrealizedFx: -25.02, postedSales: 130.02 },
+        }}
+      />
+    </QueryClientProvider>
+  );
+
+  expect(await screen.findByLabelText("Zambia Net Position comparison")).toHaveTextContent("100.00 − 30.00 = 70.00");
+  expect(screen.getByText("Posted sales compared with Sales Report").nextElementSibling).toHaveTextContent("0.02");
+  expect(screen.queryByText("Remaining difference")).not.toBeInTheDocument();
+});

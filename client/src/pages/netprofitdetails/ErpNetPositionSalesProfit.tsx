@@ -22,6 +22,7 @@ type Props = {
     opening?: number;
     closing?: number;
     historicalStockDifference?: number;
+    zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
     assets?: ReadonlyArray<{ name: string; value: number }>;
     liabilities?: ReadonlyArray<{ name: string; value: number }>;
     beiraBasis?: { opening: number; purchaseAndDutyCost: number };
@@ -86,7 +87,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
   const difference = operatingProfit !== undefined && netPosition !== undefined
     ? differencePositionMoney(netPosition, operatingProfit)
     : undefined;
-  const mixing = indirect?.stockMixing?.netExpense ?? 0;
+  const zambiaAdjustments = reconciliation?.zambiaAdjustments;
+  const mixing = zambiaAdjustments ? 0 : indirect?.stockMixing?.netExpense ?? 0;
   const historicalStockDifference = reconciliation?.historicalStockDifference ?? 0;
   const auditedStockDifferences = reconciliation?.auditedStockDifferences ?? [];
   const beiraBasis = reconciliation?.beiraBasis;
@@ -99,7 +101,15 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
       differencePositionMoney(beiraStockTotal, -totals.totalCost), beiraBasis.purchaseAndDutyCost,
     ) },
   ] : [];
-  const bridgeRows = beiraBasis ? beiraRows : [
+  const zambiaRows = zambiaAdjustments ? [
+    { label: "Access Cash (indirect income)", value: zambiaAdjustments.accessCash },
+    { label: "Unrealized FX gain or loss", value: zambiaAdjustments.unrealizedFx },
+    ...(zambiaAdjustments.postedSales === undefined ? [] : [{
+      label: "Posted sales compared with Sales Report",
+      value: differencePositionMoney(zambiaAdjustments.postedSales, totals.totalSales),
+    }]),
+  ] : [];
+  const bridgeRows = zambiaAdjustments ? zambiaRows : beiraBasis ? beiraRows : [
     { label: "Historical stock difference", value: historicalStockDifference },
     ...auditedStockDifferences,
   ];
@@ -107,6 +117,9 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     (remaining, { value }) => differencePositionMoney(remaining, value),
     differencePositionMoney(difference, mixing),
   );
+  const zambiaNetDeductions = indirect && zambiaAdjustments
+    ? zambiaRows.reduce((deductions, { value }) => differencePositionMoney(deductions, value), indirect.total)
+    : undefined;
   const signedAmount = (amount: number) => amount > 0 ? `+${formatAmount(amount)}` : formatAmount(amount);
 
   return (
@@ -140,7 +153,10 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
               {([
                 ...(reconciliation.opening === undefined ? [] : [["Net Position at the start", reconciliation.opening] as const]),
                 ["Profit after indirect expenses", operatingProfit],
-                ["Difference between the reports", difference],
+                ...(zambiaAdjustments ? [
+                  ...zambiaRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
+                  ...(otherDifference ? [["Remaining difference", otherDifference] as const] : []),
+                ] : [["Difference between the reports", difference] as const]),
                 [fromDate ? "Net Position change" : "Net Position balance", netPosition],
                 ...(reconciliation.closing === undefined ? [] : [["Net Position at the end", reconciliation.closing] as const]),
               ] as const).map(([label, amount]) => (
@@ -152,8 +168,19 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                 </div>
               ))}
             </dl>
+            {zambiaNetDeductions !== undefined && (
+              <p className="text-sm" aria-label="Zambia Net Position comparison">
+                Cost profit minus net deductions
+                <span className="mt-1 block font-mono tabular-nums">
+                  {formatAmount(totals.costProfit)} − {formatAmount(zambiaNetDeductions)} ={" "}
+                  {formatAmount(differencePositionMoney(totals.costProfit, zambiaNetDeductions))}
+                </span>
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
-              Net Position is what we have minus what we owe. The difference above is calculated from the two reports. It does not create a ledger entry.
+              {zambiaAdjustments
+                ? "Net Position is what we have minus what we owe. Access Cash and the exchange-rate change explain how profit moves toward that balance."
+                : "Net Position is what we have minus what we owe. The difference above is calculated from the two reports. It does not create a ledger entry."}
             </p>
             <details className="space-y-2 text-sm">
               <summary className="cursor-pointer font-medium">Show the amounts behind this calculation</summary>
@@ -162,8 +189,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                   [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
                   [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
                   ...(mixing === 0 ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
-                  ...bridgeRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
-                  ...(otherDifference === 0 || otherDifference === undefined ? [] : [["Other amounts still to break down", otherDifference] as const]),
+                  ...bridgeRows.filter(({ value }) => !zambiaAdjustments && value !== 0).map(({ label, value }) => [label, value] as const),
+                  ...(!otherDifference || zambiaAdjustments ? [] : [["Other amounts still to break down", otherDifference] as const]),
                 ] as const).map(([label, amount]) => (
                   <div key={label} className="flex justify-between gap-3">
                     <dt>{label}</dt>

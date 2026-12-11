@@ -1,3 +1,4 @@
+import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { useState } from "react";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 import { GcLshiMovementRow, useGcLshiMovement } from "./GcLshiMovementRow";
@@ -124,6 +125,14 @@ export default function NetProfitDetails() {
       accounts: [...data.onUs.accounts, ...rows],
     },
   };
+  const zambiaAdjustments = selectedCompany?.id === 19 && selectedCompany.companyType === "erp" ? {
+    accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+    postedSales: data.income.accounts.find(({ code }) => code === "SALES")?.value,
+    unrealizedFx: differencePositionMoney(
+      adjustedReport.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,
+      adjustedReport.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0,
+    ),
+  } : undefined;
   const grandTotal = forUsTotal + onUsTotal;
   const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
   const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
@@ -314,6 +323,7 @@ export default function NetProfitDetails() {
                 reconciliation={{
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
+                  zambiaAdjustments,
                   historicalStockDifference,
                   auditedStockDifferences: beiraAllTimeEvidence,
                   assets: adjustedReport.forUs.breakdown,
