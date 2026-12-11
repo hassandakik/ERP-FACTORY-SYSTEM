@@ -1,5 +1,5 @@
 // Extracted from ./DashboardFinancePanel.tsx
-import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
+import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import { useCompany } from "@/contexts/CompanyContext";
 import { cn } from "@/lib/utils";
 import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
@@ -11,8 +11,7 @@ export function DashboardFinancePanelContent({
   profitData,
 }: Pick<ReturnType<typeof useDashboardFinancePanelState>, "formatAmount" | "isFactoryMode" | "profitData">) {
   const { selectedCompany } = useCompany();
-  const reportsBalanceSheetPosition =
-    selectedCompany?.companyType === "erp" && selectedCompany.id !== GC_LSHI_MOVEMENT_COMPANY_ID;
+  const reportsBalanceSheetPosition = showsErpPositionComparison(selectedCompany);
   return (
     <div className={cn("grid gap-3", isFactoryMode ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2")}>
       {/* What We Have */}

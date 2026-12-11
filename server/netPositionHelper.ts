@@ -124,7 +124,7 @@ export function classifyEquityAccounts(accounts: AccountLike[], balanceMap: Map<
  *   • Income and expense accounts (by the shared classifier) are always
  *     skipped — they do NOT feed into net position.
  *   • Equity accounts (Equity, Profit) and the Fixed Asset and Intercompany
- *     types are skipped.
+ *     types are skipped except verified supplier migration clearing in enabled ERP reports.
  *   • Stock / inventory ledger accounts are excluded so callers can add the
  *     computed inventory value separately (prevents double-counting).
  *   • Fixed-asset accounts identified by name pattern are excluded.
@@ -140,6 +140,7 @@ export function classifyNetPositionAccounts(
     additionalExcludedCodes = new Set<string>(),
     includeSupplierTypeAccounts = true,
     ledgerStockAccounts = false,
+    includeSupplierMigrationClearing = false,
   } = options;
 
   // Build the set of accounts excluded from expense tracking (IMPORT_CHARGES
@@ -170,7 +171,12 @@ export function classifyNetPositionAccounts(
     if (isAccountMigrationClearingAccount(acc)) return true;
     if (classifyAccountType(acc.accountType, acc.subType) === "equity") return true;
     const type = (acc.accountType || "").trim().toLowerCase();
-    if (excludedBalanceSheetTypes.has(type)) return true;
+    if (excludedBalanceSheetTypes.has(type)) {
+      const counterparty = /^SUP-CUTOVER-([1-9][0-9]*)$/.exec(acc.code ?? "")?.[1];
+      const isSupplierMigrationClearing =
+        type === "intercompany" && counterparty && acc.name === `Supplier migration clearing — company #${counterparty}`;
+      if (!includeSupplierMigrationClearing || !isSupplierMigrationClearing) return true;
+    }
     if (acc.code === "PRODUCTION_ADJUSTMENT" || acc.code === "CONSUMPTION_EXPENSE") return true;
     if (!includeSupplierTypeAccounts && type === "supplier") return true;
     if (additionalExcludedCodes.has((acc.code || "").trim().toUpperCase())) return true;

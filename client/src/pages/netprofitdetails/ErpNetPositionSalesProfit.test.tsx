@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
 
 const { getReport } = vi.hoisted(() => ({ getReport: vi.fn() }));
@@ -30,7 +31,7 @@ it("shows the signed difference using the same dates and Analytics expense adjus
         companyId={2}
         fromDate="2026-12-01"
         toDate="2026-12-11"
-        reconciliation={{ netPosition: -10 }}
+        reconciliation={{ whatWeHave: 15, whatWeOwe: 25 }}
       />
     </QueryClientProvider>
   );
@@ -53,7 +54,7 @@ it.each([
   getReport.mockClear();
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ErpNetPositionSalesProfit companyId={2} toDate={toDate} reconciliation={{ netPosition: 110 }} />
+      <ErpNetPositionSalesProfit companyId={2} toDate={toDate} reconciliation={{ whatWeHave: 150, whatWeOwe: 40 }} />
     </QueryClientProvider>
   );
 
@@ -62,4 +63,13 @@ it.each([
   expect(screen.getByText("Net Position balance")).toBeInTheDocument();
   expect(getReport).toHaveBeenCalledWith(expect.stringContaining("indirect-expenses?" + expenseParams));
   expect(getReport.mock.calls.every(([url]) => !url.includes("startDate="))).toBe(true);
+});
+
+it("enables a new ERP company by default and excludes the deferred workspaces", () => {
+  expect(showsErpPositionComparison({ id: 100, name: "New ERP company", companyType: "erp" })).toBe(true);
+  expect(showsErpPositionComparison({ id: 100, name: " Kinshasa ", companyType: "erp" })).toBe(false);
+  expect(showsErpPositionComparison({ id: 1, name: "Lubumbashi", companyType: "erp" })).toBe(false);
+  for (const companyType of ["supplier_partner", "properties", "retail", "factory"]) {
+    expect(showsErpPositionComparison({ id: 100, name: "Other company", companyType })).toBe(false);
+  }
 });

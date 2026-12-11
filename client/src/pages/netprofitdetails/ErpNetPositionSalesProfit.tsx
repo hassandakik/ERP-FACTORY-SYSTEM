@@ -1,4 +1,4 @@
-import Decimal from "decimal.js";
+import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
@@ -16,7 +16,7 @@ type Props = {
   companyId: number;
   fromDate?: string;
   toDate?: string;
-  reconciliation?: { netPosition: number };
+  reconciliation?: { whatWeHave: number; whatWeOwe: number };
 };
 
 /** Compare the Sales Report and Analytics expense figures with same-period balance movements. */
@@ -48,33 +48,33 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
   const expense = useQuery({
     queryKey: erpCompanyDataKey(`/api/reports/net-profit-statement/indirect-expenses?${expenseParams}`, companyId),
     queryFn: getQueryFn<ExpensePeriodBreakdown>({ on401: "throw" }),
-    enabled: reconciliation?.netPosition !== undefined,
+    enabled: Boolean(reconciliation),
   });
   const totals = data?.totals;
   if (!totals || isError || ![totals.totalSales, totals.totalCost, totals.costProfit].every(Number.isFinite))
-    return reconciliation?.netPosition !== undefined && (isError || totals) ? (
+    return reconciliation && (isError || totals) ? (
       <p role="status" className="text-sm text-muted-foreground">Sales cost profit is unavailable for this period.</p>
     ) : null;
 
-  const netPosition = reconciliation?.netPosition;
   const rows: Array<[string, number]> = [
     ["Sales", totals.totalSales],
     ["Cost of sales", totals.totalCost],
     ["Cost Profit", totals.costProfit],
   ];
-  if (netPosition !== undefined && expense.data && !expense.isError) {
+  if (reconciliation && expense.data && !expense.isError) {
+    const netPosition = differencePositionMoney(reconciliation.whatWeHave, reconciliation.whatWeOwe);
     const indirect = withExpenseParents(expense.data, []);
     const { total } = selectExpensePeriodReport(
       { direct: { accounts: [], total: 0 }, indirect },
       "indirect-expenses",
     );
-    const operatingProfit = new Decimal(totals.costProfit).minus(total).toDecimalPlaces(2);
-    const difference = new Decimal(netPosition).minus(operatingProfit).toDecimalPlaces(2);
+    const operatingProfit = differencePositionMoney(totals.costProfit, total);
+    const difference = differencePositionMoney(netPosition, operatingProfit);
     rows.push(
       ["Indirect expenses", total],
-      ["Cost profit less indirect expenses", operatingProfit.toNumber()],
+      ["Cost profit less indirect expenses", operatingProfit],
       [fromDate ? "Net Position change" : "Net Position balance", netPosition],
-      ["Reconciliation difference", difference.toNumber()],
+      ["Reconciliation difference", difference],
     );
   }
 
@@ -94,7 +94,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
             </div>
           ))}
         </dl>
-        {netPosition === undefined ? (
+        {!reconciliation ? (
           <p className="text-xs text-muted-foreground">
             Net Position shows balance-sheet balances or movements. Select a date range to compare period activity.
           </p>

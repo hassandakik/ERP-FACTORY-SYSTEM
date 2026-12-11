@@ -1,3 +1,4 @@
+import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { differenceErpReconciliation } from "@shared/erpNetPositionReconciliation";
 // Extracted from ./NetProfitDetails.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -59,7 +60,7 @@ export function useNetProfitDetailsState(
     queryFn: async (context) => {
       const [closing, opening] = await loadNetProfitSnapshots(context, fromDate, periodEnd, includeReconciliation);
       if (!opening) return closing;
-      const diff = (a: number, b: number) => Math.round((a - b) * 100) / 100;
+      const diff = differencePositionMoney;
       return {
         ...closing,
         erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),

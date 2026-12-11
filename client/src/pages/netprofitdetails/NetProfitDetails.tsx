@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useQuery } from "@tanstack/react-query";
+import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
 import { ErpOperatingReconciliation } from "./ErpOperatingReconciliation";
 import { Card, CardContent } from "@/components/ui/card";
@@ -262,8 +263,8 @@ export default function NetProfitDetails() {
             companyId={selectedCompany.id}
             fromDate={fromDate}
             toDate={toDate}
-            reconciliation={selectedCompany.id !== GC_LSHI_MOVEMENT_COMPANY_ID
-              ? { netPosition: netPos }
+            reconciliation={showsErpPositionComparison(selectedCompany)
+              ? { whatWeHave: forUsTotal, whatWeOwe: onUsTotal }
               : undefined}
           />
       )}
