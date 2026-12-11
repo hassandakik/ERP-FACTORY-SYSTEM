@@ -77,6 +77,8 @@ export async function readErpNetPositionReconciliation(
           AND ${expenseAccountIds.length ? sql`e.ledger_account_id IN (${sql.join(expenseAccountIds.map(id=>sql`${id}`),sql`, `)})` : sql`false`}),0)::text AS charges
   `) : null;
   const linked = linkedReceipts?.rows[0];
+  const correctionExpensePredicate=expenseAccountIds.length?sql`(payload->>'expenseAccountId')::int IN (${sql.join(expenseAccountIds.map(id=>sql`${id}`),sql`, `)})`:sql`false`;
+  const costCorrections=periodicInventory?await db.execute(sql`SELECT COALESCE(SUM(CASE WHEN ${correctionExpensePredicate} THEN (payload->>'stockDelta')::numeric ELSE -(payload->>'soldDelta')::numeric END),0)::text AS effect FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind='container-charge' AND posting_date<=${asOf}::date AND payload->>'periodic'='true'`):null;
   // A retired PO voucher can leave a live offload without the purchase
   // document. This is an evidence warning, never a guessed payable.
   const coverage = isLive ? await db.execute(sql`
@@ -101,6 +103,7 @@ export async function readErpNetPositionReconciliation(
     salesRevenue: roundCents(row.revenue),
     salesCost: roundCents(row.cost),
     salesInventoryCost: roundCents(row.inventory_cost),
+    containerCostCorrectionEffect: roundCents(String(costCorrections?.rows[0]?.effect??0)),
     capitalizedReceiptCharges: roundCents(String(linked?.charges ?? 0)),
     linkedReceiptValuationDifference: roundCents(String(linked?.variance ?? 0)),
     stockMixingAdjustment: roundCents(row.value),

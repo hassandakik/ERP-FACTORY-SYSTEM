@@ -1,3 +1,4 @@
+import {toMoney} from "../../lib/money";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { projectLinkedContainerList } from "./projectLinkedContainerList";
@@ -35,9 +36,11 @@ export async function enrichContainerListOffloadingCost<T extends Container>(
     .groupBy(containerOffloads.containerId);
 
   const chargesByContainer = new Map(charges.map((row) => [row.containerId, row.offloadingCost]));
+  const corrected=await db.execute(sql`SELECT (payload->>'containerId')::int AS id,SUM((payload->>'delta')::numeric)::text AS delta FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind='container-charge' GROUP BY (payload->>'containerId')::int`);
+  const deltaByContainer=new Map(corrected.rows.map(r=>[Number(r.id),String(r.delta)]));
   const projected=await projectLinkedContainerList(rows,companyId);
   return projected.map((row) => ({
     ...row,
-    offloadingCost: row.linkedLocalChargeTotal ?? chargesByContainer.get(row.id) ?? "0",
+    offloadingCost: row.linkedLocalChargeTotal ?? toMoney(chargesByContainer.get(row.id)??"0").plus(deltaByContainer.get(row.id)??"0").toFixed(2),
   }));
 }

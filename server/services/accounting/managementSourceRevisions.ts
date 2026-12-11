@@ -8,7 +8,7 @@ export const MANAGEMENT_SOURCE_MODULE="ERP_MANAGEMENT_SOURCE_CORRECTION";
 export type ManagementSourceKind="payroll"|"container-charge";
 export type SourceActor={userId:string;username:string;role:string};
 export type SourceRevision<T>={revision:number;originalVoucherId:number;voucherId:number;date:string;payload:T;reason:string};
-export const sourceRefuse=(message:string):never=>{throw new VoucherCorrectionError(409,"MANAGEMENT_SOURCE_REVIEW_REQUIRED",message)};
+export function sourceRefuse(message:string):never {throw new VoucherCorrectionError(409,"MANAGEMENT_SOURCE_REVIEW_REQUIRED",message);}
 export async function readSourceRevisions<T>(executor:DatabaseOrTransaction,companyId:number,kind:ManagementSourceKind,sourceId:number):Promise<SourceRevision<T>[]>{
  const result=await executor.execute(sql`SELECT revision,original_voucher_id AS "originalVoucherId",correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason
  FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind=${kind} AND source_id=${sourceId} ORDER BY revision`);

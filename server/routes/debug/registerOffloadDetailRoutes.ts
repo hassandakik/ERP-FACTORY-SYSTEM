@@ -1,3 +1,4 @@
+import { readOffloadCostCorrections,readOffloadCostCorrectionOptions } from "../../services/containers/closedOffloadCostCorrection";
 // Extracted from ./registerOffloadRepairAndListRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
@@ -216,12 +217,13 @@ export function registerOffloadDetailRoutes(app: Express) {
         )
         .execute();
 
+      const costCorrections=await readOffloadCostCorrections(db,offload.companyId,offloadId);
       const sumByPrefix = (prefix: string) =>
         sumMoney(
           liveVouchers
             .filter((v) => v.voucherNumber.startsWith(`${prefix}-${cn}-`))
             .map((v) => v.totalAmount),
-        );
+        ).plus(sumMoney(costCorrections.filter(c=>c.payload.prefix===prefix).map(c=>c.payload.delta)));
 
       const liveDuties = sumByPrefix("DUTY");
       const liveOfficeCharges = sumByPrefix("OFFICE");
@@ -268,6 +270,8 @@ export function registerOffloadDetailRoutes(app: Express) {
         poCharges,
         additionalCharges,
         liveCharges,
+        managementCostCorrection: ["Admin","Owner","Developer"].includes(access.role)?await readOffloadCostCorrectionOptions(offload.companyId,offloadId):null,
+        managementCostDelta:sumMoney(costCorrections.map(c=>c.payload.delta)).toFixed(2),
       });
     } catch (error: unknown) {
       return sendCompanyAccessError(res, error);

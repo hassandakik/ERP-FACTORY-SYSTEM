@@ -1,3 +1,4 @@
+import { correctClosedOffloadCostTx } from "../../services/containers/closedOffloadCostCorrection";
 import { VoucherCorrectionError } from "../../services/accounting/voucherCorrectionHelpers";
 // Extracted from ./offloadRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
@@ -42,6 +43,7 @@ const toggleOptionalInput = {
   body: z.strictObject({
     optional: z.union([z.boolean(), z.string()]).nullable().optional(),
     clientRequestId: z.string().optional(),
+    managementCostCorrection: z.strictObject({voucherId:z.number().int().positive(),newAmount:z.string(),expectedRevision:z.number().int().nonnegative(),reason:z.string().trim().min(3).max(1000),allocations:z.array(z.strictObject({stockItemId:z.number().int().positive(),locationId:z.number().int().positive(),quantity:z.string()})).max(10000)}).optional(),
     linkedReceipt: z.strictObject({
       action:z.enum(["suspend","restore","correct-date"]),
       expectedVersion:z.number().int().min(1).max(1_000_000),
@@ -72,6 +74,11 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
         const offloadId = /^-?[1-9]\d*$/.test(req.params.id) ? Number(req.params.id) : NaN;
         if (!Number.isSafeInteger(offloadId)) return res.status(400).json({ message: "Invalid offload ID" });
 
+        if(req.body.managementCostCorrection){
+          if(offloadId<=0||req.body.linkedReceipt||req.body.optional!=null)return res.status(400).json({message:"Choose only the standalone cost correction."});
+          const result=await db.transaction(tx=>correctClosedOffloadCostTx(tx,{...req.body.managementCostCorrection,companyId:access.activeCompanyId,offloadId,actor:{userId:String(req.session.userId),username:req.session.username||"unknown",role:access.role}}));
+          return res.json(result);
+        }
         const requestId = resolveOptionalFinancialOperationKey(req);
         if (offloadId < 0) {
           // An operator can disable new linked corrections without changing

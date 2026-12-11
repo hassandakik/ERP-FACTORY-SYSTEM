@@ -84,6 +84,7 @@ export async function correctClosedManagementLedgerTx(tx:DbTransaction,input:{
     const existing=await tx.execute(sql`SELECT voucher_id FROM accounting_posting_requests WHERE company_id=${companyId} AND source_type='management-ledger-replacement' AND source_id=${String(voucherId)}`);
     throw new VoucherCorrectionError(409,"MANAGEMENT_CORRECTION_ALREADY_POSTED","This voucher was already corrected. Edit its replacement instead.",{replacementVoucherId:existing.rows[0]?.voucher_id});
   }
+  if(/^(DUTY|OFFICE|TRANS|XFER|CHG)-/.test(original.voucherNumber))refuse("Use the offload detail cost correction so current inventory and sold cost are allocated together.");
   await assertStandalone(tx,companyId,voucherId);
   const oldEntries=await tx.select().from(voucherEntries).where(and(eq(voucherEntries.companyId,companyId),eq(voucherEntries.voucherId,voucherId)));
   await assertTargets(tx,companyId,oldEntries);
