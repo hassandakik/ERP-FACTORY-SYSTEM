@@ -28,5 +28,7 @@ export function groupBaleStockUsd(bales: readonly BaleMeta[], amountUsd: string)
   }
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, group]) => [name, { count: group.count, totalAmount: group.totalAmount?.toString() ?? null }] as const);
+    .map(
+      ([name, group]) => [name, { count: group.count, totalAmount: group.totalAmount?.toString() ?? null }] as const
+    );
 }

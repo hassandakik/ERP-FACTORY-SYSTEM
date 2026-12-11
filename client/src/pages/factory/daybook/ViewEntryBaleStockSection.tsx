@@ -59,9 +59,7 @@ export function ViewEntryBaleStockSection({
                 <tr key={name} className="border-b last:border-0">
                   <td className="px-3 py-2 font-medium">{name}</td>
                   <td className="px-3 py-2 text-end font-mono">{stats.count}</td>
-                  <td className="px-3 py-2 text-end font-mono">
-                    {formatUsd(stats.totalAmount)}
-                  </td>
+                  <td className="px-3 py-2 text-end font-mono">{formatUsd(stats.totalAmount)}</td>
                 </tr>
               ))}
             </tbody>
