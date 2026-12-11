@@ -1,3 +1,7 @@
+import { companyClosedThroughTx, VoucherCorrectionError } from "../../services/accounting/voucherCorrection";
+import { dateOnly } from "../../services/accounting/voucherCorrectionHelpers";
+import { hasClosedPosCorrectionHistoryTx } from "../../services/accounting/closedPosCorrectionProtection";
+import { postClosedPosPriceCorrectionTx } from "../../services/pos/edit/postClosedPosPriceCorrection";
 import { assertStandalonePurchaseVoucherDeletionTx } from "../../services/accounting/purchaseVoucherDeletionGuard";
 import { cancelFxAgentSettlementVoucherTx } from "../../services/factory/fxAgentSettlementCancellation";
 import { offlineEdgeText } from "../../i18n/offlineEdgeMessages";
@@ -62,6 +66,9 @@ export {
 export async function deleteVoucherTx(tx: DbTransaction, input: DeleteVoucherInput): Promise<void> {
   const { companyId, voucher, occurredAt } = input;
   const id = voucher.id;
+  await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+  if (await hasClosedPosCorrectionHistoryTx(tx, companyId, id)) throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", "Use the linked current-period sale correction workflow.");
+  await tx.execute(sql`SELECT erp_assert_accounting_date_open(${companyId},${dateOnly(voucher.voucherDate)}::date), erp_assert_accounting_date_open(${companyId},${dateOnly(voucher.effectiveDate) ?? dateOnly(voucher.voucherDate)}::date)`);
   await assertStandalonePurchaseVoucherDeletionTx(tx, companyId, voucher);
   if (isRetailReversibleVoucher(voucher)) {
     await deleteRetailSystemVoucherTx(
@@ -205,7 +212,7 @@ export function registerVoucherDeleteRoutes(app: Express) {
 
         // Get voucher and entries before deleting for balance sync
         const voucher = await storage.getVoucherById(id);
-        if (!voucher) {
+        if (!voucher || voucher.companyId !== req.session.currentCompanyId) {
           return res.status(404).json({ message: "Voucher not found" });
         }
 
@@ -237,7 +244,13 @@ export function registerVoucherDeleteRoutes(app: Express) {
             message: offlineEdgeText("voucherDeleteSalesOnly", req.headers["accept-language"]),
           });
         }
-        await db.transaction(async (tx) => {
+        const correction = await db.transaction(async (tx) => {
+          await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+          const closed = await companyClosedThroughTx(tx, companyId);
+          if (isSale && !voucher.optional && closed && [voucher.voucherDate,voucher.effectiveDate].map(dateOnly).some(d=>d!=null&&d<=closed)) {
+            if (lanCapture || pcEntry) throw new VoucherCorrectionError(409,"CLOSED_POS_CORRECTION_ONLINE_REQUIRED","Closed sales must be corrected online.");
+            return postClosedPosPriceCorrectionTx(tx,{voucherId:id,currentCompanyId:companyId,userId:req.session.userId!,username:req.session.username??"",userRole:"Admin",canSellNegativeStock:false,body:{description:undefined,items:[],paymentAccountType:undefined,paymentAccountId:undefined,isCreditSale:undefined,voucherDate:undefined,locationId:undefined}},{cancel:true});
+          }
           const paymentBefore =
             (lanCapture || pcEntry) && offlinePayment ? await phase9PaymentSnapshotTx(tx, companyId, voucher.id) : null;
           await deleteVoucherTx(tx, {
@@ -264,6 +277,8 @@ export function registerVoucherDeleteRoutes(app: Express) {
           }
         });
 
+        if (correction) return res.status(correction.status).json(correction.body);
+
         // A deleted cash sale must leave the intercompany POS mirror for its date.
         // The rebuild is atomic and never throws; a failure is logged and leaves
         // the previous mirror in place for a later recalculation.
@@ -282,6 +297,7 @@ export function registerVoucherDeleteRoutes(app: Express) {
         );
         res.json({ message: "Voucher deleted successfully" });
       } catch (error: unknown) {
+        if (error instanceof VoucherCorrectionError) return res.status(409).json({message:error.message,code:error.code});
         res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
       }
     }

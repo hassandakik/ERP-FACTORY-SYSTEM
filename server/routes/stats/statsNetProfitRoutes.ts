@@ -1,3 +1,4 @@
+import { readManagementLockState } from "../../services/accounting/managementPeriodLockState";
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
 import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";
@@ -42,6 +43,13 @@ export function registerStatsNetProfitRoutes(app: Express) {
         } catch (error: unknown) {
           logger.warn("Inventory reconciliation evidence unavailable", { error });
           return res.status(503).json({ message: "Inventory reconciliation unavailable" });
+        }
+      }
+      if (req.query.baselineOpening === "1" && req.session.currentCompanyId && typeof req.query.toDate === "string") {
+        const lock = await readManagementLockState(req.session.currentCompanyId);
+        if (lock?.lockedThrough === req.query.toDate && lock.baseline) {
+          res.setHeader?.("Cache-Control", "private, no-store");
+          return res.json({ ...lock.baseline, managementBaseline: { date: lock.lockedThrough, revision: lock.revision } });
         }
       }
       const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res);

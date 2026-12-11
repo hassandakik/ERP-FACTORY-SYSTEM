@@ -38,7 +38,7 @@ async function preview(companyId:number, date:string) {
   if (date>=await companyBusinessDate(companyId)) throw new HttpError(400,"Lock a completed business day, not today or a future date");
   const snapshot=await readCanonicalErpNetPosition(companyId,date,true);
   const full=snapshot as unknown as Record<string,unknown>;
-  if(full.reportTotalsProvisional===true) throw new HttpError(409,"The dated report contains provisional currency totals");
+  if(full.reportTotalsProvisional===true || (full.currencyRevaluation as { reportTotalsProvisional?: boolean } | undefined)?.reportTotalsProvisional===true) throw new HttpError(409,"The dated report contains provisional currency totals");
   const hash=managementSnapshotHash(snapshot);
   return { lockedThrough:date, snapshot, snapshotHash:hash };
 }

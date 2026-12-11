@@ -80,7 +80,7 @@ export function usePosSaleCheckout(input: {
       goldenCoast,
     });
     if (check.ok) {
-      if (editVoucher?.closedPosPriceCorrection && !window.confirm(`This sale belongs to a period locked through ${editVoucher.closedPosPriceCorrection.closedThrough}. Only the price difference will be posted on today's accounting date. Original stock and receipt will remain unchanged. Continue?`)) return;
+      if (editVoucher?.closedPosPriceCorrection && !window.confirm(`This sale belongs to a period locked through ${editVoucher.closedPosPriceCorrection.closedThrough}. The quantity, price, cost and payment differences will be posted on today's accounting date. The historical receipt remains unchanged. Continue?`)) return;
       saveMutation.mutate(check.payload);
       return;
     }
@@ -94,7 +94,7 @@ export function usePosSaleCheckout(input: {
     action: {
       onSave: save,
       pending: saveMutation.isPending,
-      blocked: goldenCoast.saveDisabled || session.writesDisabled || editNotReady,
+      blocked: goldenCoast.saveDisabled || session.writesDisabled || editNotReady || Boolean(editVoucher?.closedPosPriceCorrection?.cancelled),
       hasValidItems: cart.hasValidItems,
     },
     renewRequestId: () => {

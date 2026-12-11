@@ -104,7 +104,7 @@ export function usePosEditVoucherHydration({
 
     // Primary source: salesItems attached to the voucher object.
     // Fallback: view-entries endpoint (populated when salesItems is missing from the voucher).
-    const resolvedItems =
+    const resolvedItems: PosEditSalesItem[] = editVoucher?.closedPosPriceCorrection?.lines ?? (
       Array.isArray(editVoucher?.salesItems) && editVoucher.salesItems.length > 0
         ? editVoucher.salesItems
         : (editVoucherViewEntries ?? [])
@@ -119,9 +119,9 @@ export function usePosEditVoucherHydration({
               totalSales: e.totalAmount ?? e.totalSales ?? e.creditAmount ?? "0",
               costPrice: e.costPrice,
               configuredPrice: e.configuredPrice,
-            }));
+            })));
 
-    if (!editVoucher || resolvedItems.length === 0) return;
+    if (!editVoucher || (resolvedItems.length === 0 && !editVoucher.closedPosPriceCorrection?.cancelled)) return;
 
     // The Kwacha or CFA price is the sale's real price; USD follows from it, so
     // a currency switch never drifts off the price the cashier typed.
@@ -146,10 +146,9 @@ export function usePosEditVoucherHydration({
       }
     }
 
-    const correctedPrices = new Map(editVoucher.closedPosPriceCorrection?.lines.map(line => [line.id, line.sellingPrice]) ?? []);
     const newRows = resolvedItems.map((item: PosEditSalesItem, index: number) => {
       const quantity = Number(item.quantity ?? 0);
-      const storedUsd = Number((item.id == null ? undefined : correctedPrices.get(item.id)) ?? item.sellingPrice ?? 0);
+      const storedUsd = Number(item.sellingPrice ?? 0);
       const local = localPrices?.[index] ?? null;
       const usdRate = local === null ? storedUsd : local.div(lockedRate).toNumber();
       const rate =
@@ -186,14 +185,25 @@ export function usePosEditVoucherHydration({
 
     setNotes(editVoucher.description ?? "");
     if (editVoucher.voucherDate) setSaleDate(editVoucher.voucherDate);
-    setIsCreditSale(Boolean(editVoucher.isCreditSale));
+    setIsCreditSale(Boolean(editVoucher.closedPosPriceCorrection?.isCreditSale ?? editVoucher.isCreditSale));
   }, [editVoucherId, editVoucher, editVoucherViewEntries, setRows, setNotes, setSaleDate, setIsCreditSale]);
 
   // Effect 2: Detect payment account type once ledger accounts are available.
   // This is separate from Effect 1 so that ledger-account re-fetches never
   // reset the rows the user is actively editing.
   useEffect(() => {
-    if (!editVoucher || !editVoucher.entries || editVoucher.entries.length === 0) return;
+    if (!editVoucher) return;
+    const corrected = editVoucher.closedPosPriceCorrection;
+    if (corrected) {
+      const payment = corrected.payment;
+      const id = payment.bankAccountId ?? payment.ledgerAccountId ?? payment.customerId;
+      setPaymentAccountType(corrected.isCreditSale ? "credit" : payment.bankAccountId ? "bank" : "cash");
+      setPaymentAccountId(id == null ? null : String(id));
+      setIsCreditSale(corrected.isCreditSale);
+      if (corrected.isCreditSale && id != null) setSelectedCustomerId(String(id));
+      return;
+    }
+    if (!editVoucher.entries || editVoucher.entries.length === 0) return;
 
     const debitEntry = editVoucher.entries.find((e) => parseFloat(String(e.debitAmount || "0")) > 0);
     if (!debitEntry) return;

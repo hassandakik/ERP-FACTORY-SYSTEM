@@ -13,12 +13,12 @@ export interface CanonicalErpPosition {
 
 /** The same server pipeline used by the screen and Group Net Position,
  * including live cash/bank FX translation. Caller supplies authorized scope. */
-export async function readCanonicalErpNetPosition(companyId: number, asOf: string | null, includeReconciliation = false): Promise<CanonicalErpPosition> {
+export async function readCanonicalErpNetPosition(companyId: number, asOf: string | null, includeReconciliation = false, baselineOpening = false): Promise<CanonicalErpPosition> {
   let status = 200;
   let payload: unknown;
   const request: NetProfitRequest = {
     method: "GET", path: "/api/stats/net-profit", session: { currentCompanyId: companyId },
-    query: { stockAdjustments: "1", ...(includeReconciliation ? { reconcile: "1" } : {}), ...(asOf ? { toDate: asOf } : {}) },
+    query: { stockAdjustments: "1", ...(includeReconciliation ? { reconcile: "1" } : {}), ...(baselineOpening ? { baselineOpening: "1" } : {}), ...(asOf ? { toDate: asOf } : {}) },
   };
   const response: NetProfitResponse = {
     status(code) { status = code; return response; },
@@ -38,7 +38,7 @@ export async function readCanonicalErpPositionPeriod(companyId: number, fromDate
   if (fromDate && (!toDate || fromDate > toDate)) throw new Error("Invalid Net Position period");
   const closing = await readCanonicalErpNetPosition(companyId, toDate);
   if (!fromDate) return closing;
-  const opening = await readCanonicalErpNetPosition(companyId, precedingPositionDay(fromDate));
+  const opening = await readCanonicalErpNetPosition(companyId, precedingPositionDay(fromDate), false, true);
   const forUs = {
     total: differencePositionMoney(closing.forUs.total, opening.forUs.total),
     accounts: differencePositionAccounts(closing.forUs.accounts, opening.forUs.accounts),
