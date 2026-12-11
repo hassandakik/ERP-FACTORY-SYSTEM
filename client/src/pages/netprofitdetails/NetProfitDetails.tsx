@@ -130,8 +130,17 @@ export default function NetProfitDetails() {
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
+  // Verified against Beira's retained inventory snapshot. This is a report
+  // explanation of value already in stock, with no corresponding journal.
+  const historicalStockDate = "2026-09-14";
+  const historicalStockDifference = selectedCompany?.id === 7 && selectedCompany.companyType === "erp" &&
+    (!fromDate || fromDate <= historicalStockDate) && (!toDate || toDate >= historicalStockDate)
+    ? 114.66
+    : 0;
+
   const adjustmentMemo = (
     <div className="rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
+      {adjustment !== 0 ? <>
       <div className="flex items-center justify-between gap-2">
         <span>Stock Adjustment ({adjustment < 0 ? "Loss" : "Gain"})</span>
         <span
@@ -144,6 +153,16 @@ export default function NetProfitDetails() {
         {fromDate ? "Selected-period movement on or after Dec 10, 2026" : "Net movement from Dec 10, 2026"}, already
         reflected in stock value. Not added separately to either side of Net Position.
       </p>
+      </> : <span>Stock Adjustment</span>}
+      {historicalStockDifference !== 0 && (
+        <div className="mt-2">
+          <div className="flex items-center justify-between gap-2">
+            <span>Historical stock difference</span>
+            <span className="font-mono tabular-nums font-medium">{formatAmount(historicalStockDifference)}</span>
+          </div>
+          <p className="text-xs text-muted-foreground">Beira stock snapshot, September 14, 2026. Included in stock value.</p>
+        </div>
+      )}
     </div>
   );
 
@@ -161,7 +180,7 @@ export default function NetProfitDetails() {
       orderActions={orderActions}
       groupExpansion={expansion}
       informationalGroup={
-        adjustment !== 0 ? (
+        adjustment !== 0 || historicalStockDifference !== 0 ? (
           <>
             {adjustmentMemo}
             {informationalGroup}
@@ -275,6 +294,7 @@ export default function NetProfitDetails() {
                 reconciliation={{
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
+                  historicalStockDifference,
                   opening: data.periodOpeningNetPosition,
                   closing: data.periodClosingNetPosition,
                 }}

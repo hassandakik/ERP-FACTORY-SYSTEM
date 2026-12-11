@@ -16,7 +16,7 @@ type Props = {
   companyId: number;
   fromDate?: string;
   toDate?: string;
-  reconciliation?: { whatWeHave: number; whatWeOwe: number; opening?: number; closing?: number };
+  reconciliation?: { whatWeHave: number; whatWeOwe: number; opening?: number; closing?: number; historicalStockDifference?: number };
 };
 
 /** Compare the Sales Report and Analytics expense figures with same-period balance movements. */
@@ -77,7 +77,9 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     ? differencePositionMoney(netPosition, operatingProfit)
     : undefined;
   const mixing = indirect?.stockMixing?.netExpense ?? 0;
-  const otherDifference = difference === undefined ? undefined : differencePositionMoney(difference, mixing);
+  const historicalStockDifference = reconciliation?.historicalStockDifference ?? 0;
+  const otherDifference = difference === undefined ? undefined
+    : differencePositionMoney(differencePositionMoney(difference, mixing), historicalStockDifference);
   const signedAmount = (amount: number) => amount > 0 ? `+${formatAmount(amount)}` : formatAmount(amount);
 
   return (
@@ -133,6 +135,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                   [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
                   [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
                   ...(mixing === 0 ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
+                  ...(historicalStockDifference === 0 ? [] : [["Historical stock difference", historicalStockDifference] as const]),
                   ...(otherDifference === 0 || otherDifference === undefined ? [] : [["Other amounts still to break down", otherDifference] as const]),
                 ] as const).map(([label, amount]) => (
                   <div key={label} className="flex justify-between gap-3">
