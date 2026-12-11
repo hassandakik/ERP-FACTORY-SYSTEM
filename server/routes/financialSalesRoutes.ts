@@ -17,6 +17,7 @@ import { requireAuth, checkPOSLocation } from "../auth";
 import { vouchers } from "@shared/schema";
 import { loadSalesPaymentEntries, loadSalesVoucherItems } from "./financialSalesTransactionDetails";
 import { sumMoney, toMoney } from "../lib/money";
+import { withPosZmwNativeTotals } from "../services/pos/posVoucherNativeTotals";
 import { registerFiscalReopenAndSalesRoutes } from "./registerFiscalReopenAndSalesRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
@@ -172,10 +173,12 @@ export function registerFinancialSalesRoutes(app: Express) {
 
         // Batch-fetch sales items and posted payment/customer entries in parallel
         const voucherIds = salesVouchers.map((v) => v.id);
-        const [allSalesItems, paymentEntries] = await Promise.all([
+        const [allSalesItems, paymentEntries, nativeZmwVouchers] = await Promise.all([
           loadSalesVoucherItems(voucherIds),
           loadSalesPaymentEntries(req.session.currentCompanyId, voucherIds),
+          withPosZmwNativeTotals(salesVouchers.filter((voucher) => voucher.currency === "ZMW")),
         ]);
+        const nativeZmwById = new Map(nativeZmwVouchers.map((voucher) => [voucher.id, voucher.nativeZmwTotal]));
 
         const itemsByVoucher = new Map<number, typeof allSalesItems>();
         for (const item of allSalesItems) {
@@ -238,6 +241,9 @@ export function registerFinancialSalesRoutes(app: Express) {
               creditAccountName ??
               (voucher.isCreditSale ? "Customer Credit Account" : null),
             totalAmount: totalAmt,
+            ...(voucher.currency === "ZMW"
+              ? { currency: voucher.currency, exchangeRate: voucher.exchangeRate, nativeZmwTotal: nativeZmwById.get(voucher.id) }
+              : {}),
             totalQuantity: totalQty,
             itemCount: items.length,
             items,
