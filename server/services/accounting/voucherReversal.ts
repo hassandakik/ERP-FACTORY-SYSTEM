@@ -1,3 +1,4 @@
+import { hasClosedPosCorrectionHistoryTx, isClosedPosCorrectionVoucher, CLOSED_POS_CORRECTION_IMMUTABLE } from "./closedPosCorrectionProtection";
 import { isTrackedRetailPosVoucherTx } from "../retail/retailSackPosVoucherGuard";
 import type { VoucherEntryInsertFields, VoucherInsertFields } from "./account/accountingTypes";
 import { EXACT_VOUCHER_REVERSAL_SOURCE, exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
@@ -101,6 +102,9 @@ export function buildExactVoucherReversal(input: {
       "VOUCHER_REVERSAL_COMPANY_MISMATCH",
       "Locked original voucher belongs to a different company"
     );
+  }
+  if (isClosedPosCorrectionVoucher(originalVoucher)) {
+    throw new PostingValidationError("CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE);
   }
   if (isRentalWorkflowVoucher(originalVoucher)) {
     throw new PostingValidationError("RENTAL_VOUCHER_WORKFLOW_LOCKED", RENTAL_WORKFLOW_VOUCHER_LOCK_MESSAGE);
@@ -286,6 +290,9 @@ export async function assertExactReversalAllowedTx(
     .from(vouchers)
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
     .limit(1);
+  if (original && (isClosedPosCorrectionVoucher(original) || await hasClosedPosCorrectionHistoryTx(tx, companyId, voucherId))) {
+    throw new PostingValidationError("CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE);
+  }
   if (original && (isRetailSackVoucher(original) || (await isTrackedRetailPosVoucherTx(tx, companyId, original)))) {
     throw new PostingValidationError("RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE);
   }

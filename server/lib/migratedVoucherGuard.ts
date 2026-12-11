@@ -1,3 +1,4 @@
+import { CLOSED_POS_PRICE_MODULE } from "@shared/closedPosPriceCorrection";
 /**
  * Guard against editing/voiding/deleting historical vouchers that were copied in
  * read-only mode by the GC-LSHI (or any future) migration tool.
@@ -98,6 +99,7 @@ export function voucherMutationBlockReason(voucher: {
   voucherNumber?: string | null;
 }): string | null {
   if (!voucher) return null;
+  if (voucher.sourceModule === CLOSED_POS_PRICE_MODULE) return "Closed-period POS corrections are immutable. Use the linked sale correction workflow.";
   if (isReadonlyMigratedVoucher(voucher)) return READONLY_MIGRATED_VOUCHER_MESSAGE;
   if (isGoldenCoastProgrammeVoucher(voucher)) return GOLDEN_COAST_PROGRAMME_VOUCHER_MESSAGE;
   if (isIntercompanyPairedVoucher(voucher)) return INTERCOMPANY_PAIRED_VOUCHER_LOCK_MESSAGE;

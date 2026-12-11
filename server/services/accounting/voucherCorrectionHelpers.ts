@@ -13,6 +13,7 @@ import {
   isRetailSackVoucher,
   RETAIL_SACK_VOUCHER_LOCK_MESSAGE,
 } from "../../lib/migratedVoucherGuard";
+import { hasClosedPosCorrectionHistoryTx, isClosedPosCorrectionVoucher, CLOSED_POS_CORRECTION_IMMUTABLE } from "./closedPosCorrectionProtection";
 import { resultRows } from "../../lib/queryResult";
 import { readCompanyVoucherForUpdate } from "./shared/companyVoucherLock";
 import { exactVoucherReversalKey } from "./shared/exactVoucherReversalIdentity";
@@ -157,6 +158,7 @@ export interface VoucherEditContext {
 }
 
 async function requireExternallyEditableVoucher(tx: DbTransaction, voucher: Voucher, voucherId: number) {
+  if (isClosedPosCorrectionVoucher(voucher)) throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE, { voucherId });
   if (isRetailSackVoucher(voucher) || (await isTrackedRetailPosVoucherTx(tx, voucher.companyId, voucher))) {
     throw new VoucherCorrectionError(409, "RETAIL_SACK_VOUCHER_LOCKED", RETAIL_SACK_VOUCHER_LOCK_MESSAGE, {
       voucherId,
@@ -282,6 +284,9 @@ export async function assertVoucherEditableTx(
         { voucherId, closedThrough, reverseRoute: `/api/vouchers/${voucherId}/reverse` }
       );
     }
+  }
+  if (voucher.voucherType === "Sales" && await hasClosedPosCorrectionHistoryTx(tx, voucher.companyId, voucherId)) {
+    throw new VoucherCorrectionError(409, "CLOSED_POS_CORRECTION_IMMUTABLE", CLOSED_POS_CORRECTION_IMMUTABLE, { voucherId });
   }
   const isReversal = voucher.reversalOfVoucherId != null && options.purpose !== "delete";
   if (isReversal || (await liveReversalOfTx(tx, voucher.companyId, voucherId)) !== null) {

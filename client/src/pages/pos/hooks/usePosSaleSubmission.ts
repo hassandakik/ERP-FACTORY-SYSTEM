@@ -3,6 +3,7 @@
 // business: it is told through onSaved.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
+import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
@@ -50,6 +51,13 @@ export function usePosSaleSubmission({
   onCorrectionSaved,
 }: UsePosSaleSubmissionParams) {
   const { t } = useModuleTranslation(posCatalog);
+  // Pin the loaded correction revision to this editing session. A background
+  // refetch must not authorize a stale cart against a newer revision.
+  const revisionRef = useRef<{ id: string; revision: number } | null>(null);
+  if (!editVoucherId) revisionRef.current = null;
+  else if (editVoucher?.closedPosPriceCorrection && revisionRef.current?.id !== editVoucherId) {
+    revisionRef.current = { id: editVoucherId, revision: editVoucher.closedPosPriceCorrection.revision };
+  }
 
   return useMutation({
     // Only a new ERP POS sale may enter browser capture while the connection is down.
@@ -66,7 +74,7 @@ export function usePosSaleSubmission({
         isGoldenCoastPhase6,
         activeLocation,
         rows,
-        editVoucher?.closedPosPriceCorrection?.revision
+        revisionRef.current?.id === editVoucherId ? revisionRef.current?.revision : undefined
       );
     },
     onSuccess: async (data) => {

@@ -61,6 +61,7 @@ export async function postClosedPosPriceCorrectionTx(tx: DbTransaction, params: 
       entries.some(e => (e.transactionCurrency ?? "USD") !== "USD" || e.employeeId || e.supplierId || e.fixedAssetId || e.factorySupplierId))
     refuse("Original sale does not have an unambiguous USD payment and revenue pair.");
   const payment = debit[0], revenue = credit[0];
+  if (toMoney(payment.baseCreditAmount ?? payment.creditAmount).gt(0) || toMoney(revenue.baseDebitAmount ?? revenue.debitAmount).gt(0)) refuse("Original voucher contains mixed debit and credit lines.");
   const [revenueAccount] = await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.id,revenue.ledgerAccountId!),eq(ledgerAccounts.companyId,companyId)));
   if (!revenueAccount || classifyAccountType(revenueAccount.accountType,revenueAccount.subType) !== "income") refuse("Original revenue account is not a valid income account.");
   if ((!payment.ledgerAccountId && !payment.bankAccountId && !payment.customerId) ||

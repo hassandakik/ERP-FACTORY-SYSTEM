@@ -39,6 +39,7 @@ export async function readClosedPosPriceState(executor: DatabaseOrTransaction, v
 export async function readClosedPosPriceEditor(voucher: VoucherRow, lines: readonly ClosedPosOriginalLine[], role: string | undefined) {
   if (!canCorrectClosedPosPrice(role) || voucher.voucherType !== "Sales" || voucher.sourceModule === CLOSED_POS_PRICE_MODULE ||
       voucherMutationBlockReason(voucher) || voucher.optional || voucher.deletedAt || voucher.reversalOfVoucherId != null || voucher.currency !== "USD") return null;
+  if (!lines.length) return null;
   const closedThrough = await companyClosedThroughTx(db, voucher.companyId);
   if (!closedThrough || ![voucher.voucherDate, voucher.effectiveDate].map(dateOnly).some(day => day != null && day <= closedThrough)) return null;
   try {
