@@ -48,7 +48,7 @@ async function assertStandalone(tx:DbTransaction,companyId:number,voucherId:numb
   `);
   if(links.rows[0]?.linked||await isStockVoucherTx(tx,companyId,voucherId))refuse("This voucher has linked stock, payroll, rental, intercompany or other source records; use the corresponding correction workflow.");
 }
-async function assertTargets(tx:DbTransaction,companyId:number,entries:readonly VoucherEntryInsertFields[]){
+async function assertTargets(tx:DbTransaction,companyId:number,entries:readonly Pick<VoucherEntryInsertFields,"transactionCurrency"|"fixedAssetId"|"factorySupplierId"|"ledgerAccountId">[]){
   for(const e of entries){
     if((e.transactionCurrency??"USD")!=="USD"||e.fixedAssetId!=null||e.factorySupplierId!=null)refuse("Foreign-currency, fixed-asset and factory-linked corrections require source-specific review.");
     if(e.ledgerAccountId!=null){

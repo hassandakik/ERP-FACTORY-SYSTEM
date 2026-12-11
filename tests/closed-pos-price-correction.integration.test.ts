@@ -87,3 +87,51 @@ describe("closed ERP POS price correction", () => {
     });
   },60000);
 });
+
+import { changeManagementPeriod } from "../server/services/accounting/managementPeriodLock";
+import { readCanonicalErpNetPosition,readCanonicalErpPositionPeriod } from "../server/helpers/readCanonicalErpNetPosition";
+import { computeNetPositionFigures } from "../server/routes/stats/computeNetPositionFigures";
+import { postErpVoucherTx } from "../server/services/accounting/erp-voucher-posting/erpVoucherPosting";
+import { correctClosedManagementLedgerTx } from "../server/services/accounting/closedManagementLedgerCorrection";
+import { readVoucherEditVersion } from "../server/services/accounting/voucher/voucherEditVersion";
+import { sql } from "drizzle-orm";
+import type { Request, Response } from "express";
+describe("ERP management period (no fiscal closing journal)",()=>{
+  it("freezes a dated snapshot, protects history and shares the same baseline with Excel",async()=>{
+    await withFactoryWorld(async w=>{
+      await w.q("UPDATE companies SET company_type='erp' WHERE id=$1",[w.companyId]);
+      const cash=await ledger(w,"MGCASH","Cash");
+      const exp=await ledger(w,"MGEXP","Expense");
+      const posted=await db.transaction(tx=>postErpVoucherTx(tx,{companyId:w.companyId,voucherType:"Journal",voucherDate:"2026-01-15",currency:"USD",description:"Original expense",lines:[{ledgerAccountId:exp,debit:"100"},{ledgerAccountId:cash,credit:"100"}],source:{type:"manual-journal",id:"mg-"+w.tag},actor:{userId:w.userId,username:w.username}}));
+      const actor={userId:w.userId,username:w.username,role:"Admin"};
+      const preview=await changeManagementPeriod(w.companyId,actor,{action:"preview",date:"2026-01-31"});
+      if(!("snapshotHash" in preview)) throw new Error("Missing management preview");
+      const count=()=>w.q("SELECT count(*)::int AS n FROM vouchers WHERE company_id=$1",[w.companyId]);
+      const before=await count();
+      await changeManagementPeriod(w.companyId,actor,{action:"lock",date:"2026-01-31",expectedRevision:0,expectedSnapshotHash:preview.snapshotHash,reason:"Test approved opening"});
+      expect(await count()).toEqual(before);
+      expect(await w.q("SELECT count(*)::int AS n FROM fiscal_periods WHERE company_id=$1",[w.companyId])).toEqual([{n:0}]);
+      await expect(db.transaction(tx=>tx.execute(sql`UPDATE vouchers SET total_amount=50 WHERE id=${posted.voucher.id}`))).rejects.toThrow();
+      const version=await readVoucherEditVersion(db,posted.voucher.id,w.companyId);
+      const original=await w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id",[posted.voucher.id]);
+      const correction=()=>db.transaction(tx=>correctClosedManagementLedgerTx(tx,{companyId:w.companyId,voucherId:posted.voucher.id,role:"Admin",actor,versionCheck:{expectedVersion:version,route:"test"},proposed:{voucher:{companyId:w.companyId,voucherType:"Journal",voucherDate:"2026-01-15",currency:"USD",totalAmount:"125",description:"Corrected expense"},entries:[{ledgerAccountId:exp,debitAmount:"125",creditAmount:"0"},{ledgerAccountId:cash,debitAmount:"0",creditAmount:"125"}]}}));
+      const corrected=await correction();
+      expect(corrected?.closedPeriodCorrection).toBe(true);
+      expect(await w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id",[posted.voucher.id])).toEqual(original);
+      expect(await count()).toEqual([{n:before[0].n+2}]);
+      await expect(correction()).rejects.toThrow();
+      expect(await count()).toEqual([{n:before[0].n+2}]);
+      const opening=await readCanonicalErpNetPosition(w.companyId,"2026-01-31",false,true);
+      expect(opening.netPosition).toBe(preview.snapshot.netPosition);
+      const end=corrected!.correctionDate;
+      const period=await readCanonicalErpPositionPeriod(w.companyId,"2026-02-01",end);
+      const actual=await readCanonicalErpNetPosition(w.companyId,end);
+      expect(period.netPosition).toBeCloseTo(actual.netPosition-opening.netPosition,2);
+      const figures=await computeNetPositionFigures({session:{currentCompanyId:w.companyId},query:{fromDate:"2026-02-01",toDate:end}} as unknown as Request,{} as Response);
+      expect(figures.done).toBe(false);
+      if(!figures.done) expect(figures.forUsTotal-figures.onUsTotal).toBeCloseTo(period.netPosition,2);
+      await changeManagementPeriod(w.companyId,actor,{action:"reopen",expectedRevision:1,reason:"Authorized test reopen"});
+      expect(await count()).toEqual([{n:before[0].n+2}]);
+    });
+  },60000);
+});
