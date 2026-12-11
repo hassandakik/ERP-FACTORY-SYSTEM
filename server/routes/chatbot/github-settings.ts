@@ -26,7 +26,7 @@ const updateGithubSettingsInput = {
 
 export function registerChatbotGithubSettingsRoutes(app: Express) {
   // ── GitHub settings ────────────────────────────────────────────────────────
-  app.get("/api/chatbot/github-settings", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/chatbot/github-settings", requireAuth, requireCodeAgentEnabled, requireNonPOS, async (req, res) => {
     try {
       const userRole = req.session.currentRole;
       if (!hasRolePermission(userRole, "company.privileged")) {

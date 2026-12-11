@@ -32,7 +32,7 @@ const updateEmployeeGroupInput = {
   body: z.strictObject({
     name: z.string().optional(),
     description: z.string().nullable().optional(),
-    groupType: z.string().optional(),
+    groupType: z.enum(["Employee", "Worker"]).optional(),
     active: z.boolean().optional(),
     companyId: z.number().optional(), // ignored: a group stays in the session company
   }),
@@ -66,13 +66,10 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
       if (!companyId) {
         return res.status(400).json({ message: "No company selected" });
       }
-      const group = await storage.getEmployeeGroupById(parseInt(req.params.id));
-      if (!group) {
-        return res.status(404).json({ message: "Employee group not found" });
-      }
-      if (group.companyId !== companyId) {
-        return res.status(403).json({ message: "Access denied: group belongs to a different company" });
-      }
+      const groupId = parseInt(req.params.id);
+      if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
+      const group = await storage.getEmployeeGroupById(groupId, companyId);
+      if (!group) return res.status(404).json({ message: "Employee group not found" });
       res.json(group);
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
@@ -110,8 +107,10 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const { companyId: _ignoredCompanyId, ...updates } = req.body;
-        const group = await storage.updateEmployeeGroup(parseInt(req.params.id), companyId, updates);
+        const groupId = parseInt(req.params.id);
+        if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
+        const { name, description, active, groupType } = req.body;
+        const group = await storage.updateEmployeeGroup(groupId, companyId, { name, description, active, groupType });
         if (!group) return res.status(404).json({ message: "Employee group not found" });
         res.json(group);
       } catch (error: unknown) {
@@ -129,7 +128,9 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
       try {
         const companyId = req.session.currentCompanyId;
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const deleted = await storage.deleteEmployeeGroup(parseInt(req.params.id), companyId);
+        const groupId = parseInt(req.params.id);
+        if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
+        const deleted = await storage.deleteEmployeeGroup(groupId, companyId);
         if (!deleted) return res.status(404).json({ message: "Employee group not found" });
         res.status(204).send();
       } catch (error: unknown) {
@@ -144,8 +145,8 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const groupId = parseInt(req.params.id);
       if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
-      const group = await storage.getEmployeeGroupById(groupId);
-      if (!group || group.companyId !== companyId) {
+      const group = await storage.getEmployeeGroupById(groupId, companyId);
+      if (!group) {
         return res.status(404).json({ message: "Employee group not found" });
       }
       const members = await storage.getEmployeeGroupMembers(groupId, companyId);
@@ -168,15 +169,11 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
         const employeeId = parseInt(req.params.employeeId);
         if (isNaN(employeeId)) return res.status(400).json({ message: "Invalid employee ID" });
-        const group = await storage.getEmployeeGroupById(groupId);
-        if (!group || group.companyId !== companyId) {
-          return res.status(403).json({ message: "Group not found or access denied" });
-        }
-        const employee = await storage.getEmployeeInCompany(employeeId, companyId);
-        if (!employee) {
-          return res.status(404).json({ message: "Employee not found" });
-        }
-        await storage.addEmployeeToGroup(groupId, employeeId);
+        const result = await storage.addEmployeeToGroup(groupId, employeeId, companyId);
+        if (result === "group-not-found") return res.status(404).json({ message: "Employee group not found" });
+        if (result === "member-not-found") return res.status(404).json({ message: "Employee not found" });
+        if (result === "worker-required")
+          return res.status(400).json({ message: "Only Worker records can be added to worker groups" });
         res.status(201).send();
       } catch (error: unknown) {
         res.status(400).json({ message: getErrorMessage(error) });
@@ -195,11 +192,11 @@ export function registerEmployeeGroupCrudRoutes(app: Express) {
         if (!companyId) return res.status(400).json({ message: "No company selected" });
         const groupId = parseInt(req.params.groupId);
         if (isNaN(groupId)) return res.status(400).json({ message: "Invalid group ID" });
-        const group = await storage.getEmployeeGroupById(groupId);
-        if (!group || group.companyId !== companyId) {
-          return res.status(403).json({ message: "Group not found or access denied" });
+        const employeeId = parseInt(req.params.employeeId);
+        if (isNaN(employeeId)) return res.status(400).json({ message: "Invalid employee ID" });
+        if (!(await storage.removeEmployeeFromGroup(groupId, employeeId, companyId))) {
+          return res.status(404).json({ message: "Employee group not found" });
         }
-        await storage.removeEmployeeFromGroup(groupId, parseInt(req.params.employeeId));
         res.status(204).send();
       } catch (error: unknown) {
         res.status(400).json({ message: getErrorMessage(error) });

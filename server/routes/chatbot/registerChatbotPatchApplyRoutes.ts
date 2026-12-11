@@ -126,7 +126,7 @@ export function registerChatbotPatchApplyRoutes(app: Express) {
   );
 
   // ── Code Agent: patch history (list) ─────────────────────────────────────
-  app.get("/api/chatbot/patch-history", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/chatbot/patch-history", requireAuth, requireCodeAgentEnabled, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;
       const userRole = req.session.currentRole;
