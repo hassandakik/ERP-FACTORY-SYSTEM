@@ -11,6 +11,8 @@ const chart = await read("client/src/components/ui/chart.tsx");
 const statCard = await read("client/src/components/StatCard.tsx");
 const categoryPie = await read("client/src/pages/factory/dailyproductionreport/components/CategoryPieChart.tsx");
 const miniPie = await read("client/src/pages/factory/dailyproductionreport/components/MiniPieChart.tsx");
+const donut = await read("client/src/pages/factory/dailyproductionreport/components/ProductionDonutPlot.tsx");
+const premiumCss = await read("client/src/pages/factory/dailyproductionreport/components/production-overview-premium-kpis.css");
 const failures = [];
 
 for (const token of [
@@ -55,12 +57,21 @@ for (const [name, contents] of [
     "ResponsiveChartPanel",
     "ResponsiveChartViewport",
     "ResponsiveLegendList",
-    "grid-cols-1",
-    "minWidth={0}",
-    "minHeight={1}",
+    "production-premium-chart-content grid min-w-0",
+    "ProductionDonutPlot",
+    "w-full min-w-0 max-w-",
   ]) {
     if (!contents.includes(token)) failures.push(`${name} mobile contract missing: ${token}`);
   }
+}
+
+// The Factory charts now render a scalable SVG instead of a Recharts
+// ResponsiveContainer. Verify the shared SVG and the actual phone grid rule.
+for (const token of ['viewBox="0 0 152 116"', 'preserveAspectRatio="xMidYMin meet"', 'aria-label="Production 3D pie chart"']) {
+  if (!donut.includes(token)) failures.push(`Production pie SVG contract missing: ${token}`);
+}
+if (!/@media\s*\(max-width:\s*420px\)\s*\{\s*\.factory-production-premium\s+\.production-premium-chart-content\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(premiumCss)) {
+  failures.push("Factory production pie and legend must stack on narrow phones");
 }
 
 for (const contents of [report, chart, statCard]) {

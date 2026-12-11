@@ -1,5 +1,6 @@
 import { ColumnFilterMenu, type ColumnFilterOptionsPage } from "@/components/ui/column-filter-menu";
 import { Button } from "@/components/ui/button";
+import { apiGet } from "@/lib/api/request";
 import { ColumnFilterToolbar } from "@/pages/stock-ledger/columnFilterParts";
 import { monthlyBaleContract, monthlyBaleFields, monthlyBaleHeaderKinds, type MonthlyBaleField, type MonthlyBaleHeaders } from "@shared/monthlyProductionBaleHeaders";
 import type { useFactoryMonthlyProductionBalesState } from "./useFactoryMonthlyProductionBalesState";
@@ -50,9 +51,10 @@ export function MonthlyProductionBaleFilters({ state }: { state: State }) {
               params.set("headerSearch", search);
               params.set("headerOffset", String(offset));
               if (state.headerFilters) params.set("headerFilters", state.headerFilters);
-              const response = await fetch("/api/factory/monthly-production-matrix/bales?" + params.toString(), { credentials: "include", signal });
-              if (!response.ok) throw new Error("Could not load column values");
-              return response.json() as Promise<ColumnFilterOptionsPage>;
+              return apiGet<ColumnFilterOptionsPage>(
+                "/api/factory/monthly-production-matrix/bales?" + params.toString(),
+                { signal }
+              );
             }}
           />
         ))}

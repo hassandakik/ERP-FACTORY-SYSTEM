@@ -1,4 +1,4 @@
-import { exportFileName } from "@/lib/exportFile";
+import { createPdfExportDocument, exportFileName } from "@/lib/exportFile";
 import { createContainerExportHelpers } from "./createContainerExportHelpers";
 
 // Preserve the existing supplier-facing, no-cost PDF format. This module has
@@ -30,9 +30,8 @@ export async function exportNoCostPdf(containerId: string): Promise<void> {
 
   const rows = flattenNoCostRows(data);
   const totalQuantity = rows.reduce((sum, row) => sum + row.quantity, 0);
-  const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default;
-  const document = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const document = await createPdfExportDocument({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = document.internal.pageSize.getWidth();
   const left = 10;
   const tableWidth = pageWidth - left * 2;
