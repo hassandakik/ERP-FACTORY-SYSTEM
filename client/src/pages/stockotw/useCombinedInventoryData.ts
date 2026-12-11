@@ -28,7 +28,7 @@ export function useCombinedInventoryData() {
   if (fullScope !== null && fullScope !== scope) setFullScope(null);
   const fullRequested = fullScope === scope;
 
-  const { data: containers = [], isLoading: loadingContainers, isSuccess: containersReady, isError: containersError } = useQuery<Container[]>({
+  const { data: containers = [], isLoading: loadingContainers, isSuccess: containersReady, isError: containersError, isFetching: containersFetching } = useQuery<Container[]>({
     queryKey: [API.containers.list.path, selectedCompany?.id, selectedCompany?.role],
     enabled: !!selectedCompany?.id,
   });
@@ -92,7 +92,7 @@ export function useCombinedInventoryData() {
     if (fullRequested) void fullInventory.refetch();
   };
 
-  const { data: allStockItems = [], isLoading: loadingStockItems, isSuccess: stockItemsReady } = useQuery<StockItem[]>({
+  const { data: allStockItems = [], isLoading: loadingStockItems, isSuccess: stockItemsReady, isFetching: stockItemsFetching, isError: stockItemsError } = useQuery<StockItem[]>({
     queryKey: [API.stockItems.light.path, selectedCompany?.id, selectedCompany?.role],
     enabled: includeZero && !!selectedCompany?.id,
     staleTime: 10 * 60 * 1000,
@@ -105,10 +105,11 @@ export function useCombinedInventoryData() {
   const isLoading = loadingContainers || loadingInventory || (includeZero && loadingStockItems);
   const isLoadingOtw = containerDetailsQueries.some((q) => q.isLoading);
   const loadedOtwCount = containerDetailsQueries.filter((q) => !q.isLoading && q.data).length;
-  const otwComplete = containersReady && containerDetailsQueries.every((q) => q.isSuccess && !!q.data && !q.isFetching);
-  const filtersReady = !!selectedCompany?.id && inventoryComplete && otwComplete && (!includeZero || stockItemsReady);
-  const filterLoadError = containersError || (fullRequested && fullInventory.isError) ||
-    containerDetailsQueries.some((q) => q.isError) || (includeZero && !loadingStockItems && !stockItemsReady);
+  const otwComplete = containersReady && !containersFetching && containerDetailsQueries.every((q) => q.isSuccess && !!q.data && !q.isFetching);
+  const exportSourcesReady = !!selectedCompany?.id && otwComplete && (!includeZero || (stockItemsReady && !stockItemsFetching));
+  const filtersReady = inventoryComplete && exportSourcesReady;
+  const filterLoadError = containersError || (fullRequested ? fullInventory.isError : isInventoryError) ||
+    containerDetailsQueries.some((q) => q.isError) || (includeZero && stockItemsError);
 
   const calculateCombinedData = useCallback(
     (inventoryRowsForExport: readonly InventoryRow[]): CombinedRow[] => {
@@ -264,6 +265,7 @@ export function useCombinedInventoryData() {
     isInventoryError,
     refetchInventory: refreshInventory,
     filtersReady,
+    exportSourcesReady,
     inventoryComplete,
     filterLoadError,
     loadingFullInventory: fullRequested && fullInventory.isFetching,
