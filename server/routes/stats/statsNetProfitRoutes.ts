@@ -225,7 +225,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
       };
 
       const beiraReconciliationBasis =
-        companyId === 7 && companyRecord?.companyType === "erp" && !toDate && req.query.stockAdjustments === "1"
+        companyId === 7 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
           ? await readBeiraNetPositionBasis(companyId, companyAccounts, accountBalances).catch((error: unknown) => {
               logger.warn("Beira reconciliation inputs unavailable", { error });
               return undefined;

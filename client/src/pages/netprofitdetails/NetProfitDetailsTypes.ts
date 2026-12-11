@@ -18,7 +18,7 @@ export interface NetProfitData {
   income: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   expenses: { total: number; breakdown: BreakdownItem[]; accounts: AccountItem[] };
   netPosition: number;
-  beiraReconciliationBasis?: { opening: number; purchaseAndDutyCost: number };
+  beiraReconciliationBasis?: { opening: number; purchaseAndDutyCost: number; supplierReclassification: number };
   periodOpeningNetPosition?: number;
   periodClosingNetPosition?: number;
   erpReconciliation?: ErpNetPositionReconciliation;

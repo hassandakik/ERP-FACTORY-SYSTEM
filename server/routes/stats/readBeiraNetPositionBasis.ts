@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { roundCents } from "../../lib/money";
 
-/** Source amounts for the Beira All Time comparison, independent of its residual. */
+/** Source amounts for the Beira comparison at the requested cutoff, independent of its residual. */
 export async function readBeiraNetPositionBasis(
   companyId: number,
   accounts: readonly { id: number; code: string }[],
@@ -25,5 +25,11 @@ export async function readBeiraNetPositionBasis(
     const balance = balances.get(account.id);
     return balance ? sum + balance.debit - balance.credit : sum;
   }, 0);
-  return { opening: roundCents(result.rows[0].opening), purchaseAndDutyCost: roundCents(purchaseAndDutyCost) };
+  const clearing = accounts.find(account => account.code === "SUP-CUTOVER-13");
+  const balance = clearing && balances.get(clearing.id);
+  return {
+    opening: roundCents(result.rows[0].opening),
+    purchaseAndDutyCost: roundCents(purchaseAndDutyCost),
+    supplierReclassification: balance ? roundCents(balance.credit - balance.debit) : 0,
+  };
 }

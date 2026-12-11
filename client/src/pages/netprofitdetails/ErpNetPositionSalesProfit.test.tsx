@@ -86,7 +86,7 @@ it("uses the Beira opening and stock cost evidence once when bridging to Net Pos
           whatWeHave: 150,
           whatWeOwe: 40,
           assets: [{ name: "Inventory", value: 40 }],
-          beiraBasis: { opening: 10, purchaseAndDutyCost: 50 },
+          beiraBasis: { opening: 17, purchaseAndDutyCost: 50, supplierReclassification: -7 },
           historicalStockDifference: 9,
           auditedStockDifferences: [{ label: "Already part of stock value", value: 2 }],
         }}
@@ -95,6 +95,7 @@ it("uses the Beira opening and stock cost evidence once when bridging to Net Pos
   );
 
   expect(await screen.findByText("Net opening balances")).toBeInTheDocument();
+  expect(screen.getByText("Purchases reclassified to supplier clearing").nextElementSibling).toHaveTextContent("-7.00");
   expect(screen.getByText("Stock and purchase-cost difference").nextElementSibling).toHaveTextContent("20.00");
   expect(screen.queryByText("Other amounts still to break down")).not.toBeInTheDocument();
   expect(screen.queryByText("Already part of stock value")).not.toBeInTheDocument();

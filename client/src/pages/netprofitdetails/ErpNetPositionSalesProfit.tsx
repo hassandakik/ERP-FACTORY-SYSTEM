@@ -25,7 +25,7 @@ type Props = {
     zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
     assets?: ReadonlyArray<{ name: string; value: number }>;
     liabilities?: ReadonlyArray<{ name: string; value: number }>;
-    beiraBasis?: { opening: number; purchaseAndDutyCost: number };
+    beiraBasis?: { opening: number; purchaseAndDutyCost: number; supplierReclassification: number };
     auditedStockDifferences?: ReadonlyArray<{ label: string; value: number }>;
   };
 };
@@ -97,6 +97,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     .reduce((sum, { value }) => differencePositionMoney(sum, -value), 0);
   const beiraRows = beiraBasis ? [
     { label: "Net opening balances", value: beiraBasis.opening },
+    { label: "Purchases reclassified to supplier clearing", value: beiraBasis.supplierReclassification },
     { label: "Stock and purchase-cost difference", value: differencePositionMoney(
       differencePositionMoney(beiraStockTotal, -totals.totalCost), beiraBasis.purchaseAndDutyCost,
     ) },
