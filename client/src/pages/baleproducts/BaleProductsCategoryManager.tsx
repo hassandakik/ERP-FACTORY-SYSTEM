@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-state";
 import { Input } from "@/components/ui/input";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { useBaleProductsModel } from "./useBaleProductsModel";
@@ -59,7 +59,6 @@ export function BaleProductsCategoryManager({
   hideAvgRate: boolean;
   hideSellingPriceBP: boolean;
 }) {
-  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="rounded-xl border overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-3 border-b bg-muted/20">
@@ -233,7 +232,7 @@ export function BaleProductsCategoryManager({
                                 {!hideAvgRate && (
                                   <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.productionPrice || "0") > 0 ? (
-                                      formatUsd(parseFloat(p.productionPrice!), 2)
+                                      <ViewUsd value={parseFloat(p.productionPrice!)} precision={2} />
                                     ) : (
                                       <span className="text-muted-foreground">—</span>
                                     )}
@@ -242,7 +241,7 @@ export function BaleProductsCategoryManager({
                                 {!hideSellingPriceBP && (
                                   <td className="px-4 py-1.5 text-end tabular-nums text-xs">
                                     {parseFloat(p.sellingPrice || "0") > 0 ? (
-                                      formatUsd(parseFloat(p.sellingPrice!), 2)
+                                      <ViewUsd value={parseFloat(p.sellingPrice!)} precision={2} />
                                     ) : (
                                       <span className="text-muted-foreground">—</span>
                                     )}
