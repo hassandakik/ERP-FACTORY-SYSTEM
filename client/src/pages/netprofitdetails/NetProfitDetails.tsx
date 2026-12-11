@@ -163,44 +163,16 @@ export default function NetProfitDetails() {
     { label: "Sales cost field difference · six lines", value: -29.97 },
   ] : [];
 
+  const stockAdjustmentTotal = beiraAllTimeEvidence.reduce(
+    (total, entry) => differencePositionMoney(total, -entry.value),
+    differencePositionMoney(adjustment, -historicalStockDifference),
+  );
   const adjustmentMemo = (
-    <div className="rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
-      {adjustment !== 0 ? <>
-      <div className="flex items-center justify-between gap-2">
-        <span>Stock Adjustment ({adjustment < 0 ? "Loss" : "Gain"})</span>
-        <span
-          className={`font-mono tabular-nums font-medium ${adjustment < 0 ? "text-destructive" : "text-success-soft-foreground"}`}
-        >
-          {formatAmount(Math.abs(adjustment))}
-        </span>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {fromDate ? "Selected-period movement on or after Dec 10, 2026" : "Net movement from Dec 10, 2026"}, already
-        reflected in stock value. Not added separately to either side of Net Position.
-      </p>
-      </> : <span>Stock Adjustment</span>}
-      {historicalStockDifference !== 0 && (
-        <div className="mt-2">
-          <div className="flex items-center justify-between gap-2">
-            <span>Historical stock difference</span>
-            <span className="font-mono tabular-nums font-medium">{formatAmount(historicalStockDifference)}</span>
-          </div>
-          <p className="text-xs text-muted-foreground">Beira stock snapshot, September 14, 2026. Included in stock value.</p>
-        </div>
-      )}
-      {beiraAllTimeEvidence.length > 0 && (
-        <div className="mt-2 space-y-1">
-          <dl aria-label="Beira stock reconciliation">
-            {beiraAllTimeEvidence.map(({ label, value }) => (
-            <div className="flex items-center justify-between gap-2" key={label}>
-              <dt>{label}</dt>
-              <dd className="font-mono tabular-nums">{value > 0 ? "+" : ""}{formatAmount(value)}</dd>
-            </div>
-            ))}
-          </dl>
-          <p className="text-xs text-muted-foreground">Verified against Beira records on December 11, 2026.</p>
-        </div>
-      )}
+    <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
+      <span>Stock Adjustment</span>
+      <span className={`font-mono tabular-nums font-medium ${stockAdjustmentTotal < 0 ? "text-destructive" : "text-success-soft-foreground"}`}>
+        {formatAmount(Math.abs(stockAdjustmentTotal))}
+      </span>
     </div>
   );
 
