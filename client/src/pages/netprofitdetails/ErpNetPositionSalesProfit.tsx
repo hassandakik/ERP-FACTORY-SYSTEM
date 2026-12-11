@@ -127,6 +127,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
       value: differencePositionMoney(zambiaAdjustments.postedSales, totals.totalSales),
     }]),
   ] : [];
+  const kinshasaAllTime = Boolean(kinshasa && !fromDate && !toDate);
   const incomeRows = kinshasa ? [
     { label: "Posted sales compared with Sales Report", value: differencePositionMoney(kinshasa.postedSales, totals.totalSales) },
     { label: "Access Cash income", value: kinshasa.accessCash },
@@ -188,7 +189,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                   ["Remaining difference", differencePositionMoney(difference, maliBasis ?? 0)] as const,
                 ] : showIncomeRows ? [
                   ...incomeRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
-                  ...(kinshasa || jnah || otherDifference ? [["Remaining difference", otherDifference ?? 0] as const] : []),
+                  ...(kinshasa || jnah || otherDifference ? [[(kinshasaAllTime ? "Opening Net Position Balance" : "Remaining difference"), otherDifference ?? 0] as const] : []),
                 ] : beiraBasis ? [
                   ...(mixing ? [["Stock mixing already reflected in inventory", mixing] as const] : []),
                   [beiraSubtotalLabel, beiraSubtotal] as const,
@@ -218,7 +219,9 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
               {mali
                 ? "Mali uses posted FX in indirect expenses. Opening Balance Net Position groups opening accounts, purchase clearing, historical stock and voucher differences, sales returns and rounding."
                 : kinshasa
-                ? "Stock mixing is included in indirect expenses. Remaining difference is the amount still to trace after the listed adjustments."
+                ? (kinshasaAllTime
+                  ? "Opening Net Position Balance is the calculated remainder after the listed adjustments. Its opening-stock component is still under review."
+                  : "Stock mixing is included in indirect expenses. Remaining difference is the amount still to trace after the listed adjustments.")
                 : jnah
                 ? "Access Money and sales returns are posted to income. Stock mixing and management adjustments shown in Indirect Expenses are already included in the expense total."
                 : zambiaAdjustments

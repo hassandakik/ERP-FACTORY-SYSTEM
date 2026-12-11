@@ -166,5 +166,5 @@ it("reports the outstanding Kinshasa difference after identified adjustments", a
     }} />
   </QueryClientProvider>);
   expect((await screen.findByText("Recorded versus exact sales cost")).nextElementSibling).toHaveTextContent("-2.00");
-  expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent("30.00");
+  expect(screen.getByText("Opening Net Position Balance").nextElementSibling).toHaveTextContent("30.00");
 });
