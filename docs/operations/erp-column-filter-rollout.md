@@ -550,3 +550,12 @@ Focused check: a Currency rule keeps only the EUR broker container and the serve
 - The location list is a card grid (excluded). The finalize, print barcodes, remove bales and rename dialogs are workflow. Cost and selling columns and Avg KG/Bale stay outside the rules (money and a derived ratio). The server Excel keeps the full location.
 
 Focused checks: a Bales rule keeps only the zero-stock catalog product, and a failed catalog read removes the rules from the zero-stock view.
+
+## Factory raw stock, mix batches and raw material history
+
+- `/factory/raw-stock` source table: `/api/factory/raw-stock` returns every raw-stock source of the Factory company with no row limit. Category, Source / Supplier, Total Received, Total Used and Available (Free) rules run after the zero-balance toggle and before the rows are grouped by category. Category subtotals and the rows export follow the shown sources, as they followed the toggle before. The KPI cards keep every source. Value (USD) and the rate per kg are costs and are not facets. Desktop and phone share one toolbar.
+- Mix batch list on the same page: `/api/factory/mix-batches` returns every batch with no row limit. Batch Code, Name, Date and Total (kg) rules run before the 15-batch preview, so "Show all" counts the matching batches. The Combined Total row, the cost analysis Excel export, the daily mix report and its WhatsApp send keep every batch. Recorded Cost/kg is not a facet. Opening a batch goes to the edit dialog (workflow).
+- Raw material history dialog (per supplier): `/api/factory/raw-stock/history/:supplierId` has no row limit. Entry, Date, Weight (kg) and Type rules; the entry count and the In/Out totals keep the whole history. Cost/kg is not a facet.
+- Excluded: the offload, adjust, deduct and add-to-batch dialogs and the fixed production planner (workflow). The Admin mix-integrity audit results are a diagnostic. `/factory/raw-stock/recalculate` is a repair tool (group 13 rules apply), and `/factory/raw-stock/opening-balance/:id/edit` is a form. The `/factory/stock`, `/factory/stock-history`, `/factory/opening-stock` and `/factory/closing-stock` routes do not exist.
+
+Focused checks: a Category rule before grouping, a Name rule on the mix batches with an unchanged Combined Total, and a Type rule on the history with unchanged In/Out totals.
