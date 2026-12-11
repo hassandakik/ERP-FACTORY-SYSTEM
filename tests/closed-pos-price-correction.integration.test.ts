@@ -135,3 +135,70 @@ describe("ERP management period (no fiscal closing journal)",()=>{
     });
   },60000);
 });
+
+import {correctClosedPayrollTx} from "../server/services/payroll/closedPayrollCorrection";
+import {correctClosedOffloadCostTx} from "../server/services/containers/closedOffloadCostCorrection";
+import {companyStockValuationAsOf} from "../server/services/inventory/stock-valuation/stockValuation";
+describe("dated payroll and landed cost corrections",()=>{
+ it("keeps payroll deductions and source rows unchanged; posts the exact funding/expense difference",async()=>{
+  await withFactoryWorld(async w=>{
+   await w.q("UPDATE companies SET company_type='erp' WHERE id=$1",[w.companyId]);
+   const cash=await ledger(w,"PCASH","Cash"),otherCash=await ledger(w,"PCASH2","Cash");
+   const expense=await w.one("INSERT INTO ledger_accounts(company_id,code,name,account_type,opening_balance,opening_balance_side,active) VALUES($1,'SALARY_EXPENSE','Salary Expense','Expense',0,'Dr',true) RETURNING id",[w.companyId]);
+   const emp=await w.one("INSERT INTO employees(company_id,code,first_name,last_name,join_date,monthly_salary) VALUES($1,$2,'Test','Worker','2026-01-01',1000) RETURNING id",[w.companyId,w.tag+"WORKER"]);
+   const run=await w.one("INSERT INTO erp_payroll_runs(company_id,status,date,payment_account_id,created_at,paid_at) VALUES($1,'PAID','2026-01-15',$2,'2026-01-15','2026-01-15') RETURNING id",[w.companyId,cash]);
+   await w.q("INSERT INTO erp_payroll_run_items(run_id,employee_id,employee_name,base_salary,deduction,payroll_deduction,net_pay) VALUES($1,$2,'Test Worker',1000,100,50,850)",[run,emp]);
+   const advance=await w.one("INSERT INTO salary_advances(company_id,employee_id,advance_date,amount,remaining_balance,fully_paid) VALUES($1,$2,'2026-01-01',200,100,false) RETURNING id",[w.companyId,emp]);
+   await w.q("INSERT INTO salary_advance_deductions(salary_advance_id,payroll_month,deduction_amount,created_at) VALUES($1,'2026-01',100,'2026-01-15')",[advance]);
+   const paid=await db.transaction(tx=>postErpVoucherTx(tx,{companyId:w.companyId,voucherNumber:"SAL-"+run+"-1",voucherType:"Payment",voucherDate:"2026-01-15",currency:"USD",lines:[{ledgerAccountId:expense,debit:"850"},{ledgerAccountId:cash,credit:"850"}],source:{type:"erp-payroll-run",id:run},actor:{userId:w.userId,username:w.username}}));
+   await closeBooks(w,"2026-01-31");
+   const original=()=>Promise.all([w.q("SELECT * FROM erp_payroll_run_items WHERE run_id=$1",[run]),w.q("SELECT * FROM salary_advances WHERE id=$1",[advance]),w.q("SELECT * FROM salary_advance_deductions WHERE salary_advance_id=$1",[advance]),w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id",[paid.voucher.id])]);
+   const before=await original(),actor={role:"Admin",userId:w.userId,username:w.username};
+   const correct=(salary:string,expectedRevision:number,paymentAccountId?:number)=>db.transaction(tx=>correctClosedPayrollTx(tx,{companyId:w.companyId,runId:run,actor,reason:"Verified salary payment correction",expectedRevision,items:[{employeeId:emp,baseSalary:salary}],paymentAccountId}));
+   const result=await correct("1100",0);
+   expect(result).toMatchObject({changed:true,delta:"100.00",totalNet:"950.00",revision:1});
+   expect(await original()).toEqual(before);
+   await expect(correct("1200",0)).rejects.toMatchObject({code:"STALE_DOCUMENT"});
+   const moved=await correct("1050",1,otherCash);
+   expect(moved).toMatchObject({changed:true,delta:"-50.00",totalNet:"900.00",revision:2});
+   expect(await original()).toEqual(before);
+   const balances=await w.q("SELECT ledger_account_id AS id,SUM(debit_amount-credit_amount)::text AS amount FROM voucher_entries WHERE company_id=$1 AND ledger_account_id IN ($2,$3,$4) GROUP BY ledger_account_id",[w.companyId,expense,cash,otherCash]);
+   const by=new Map(balances.map(r=>[Number(r.id),Number(r.amount)]));
+   expect(by.get(expense)).toBe(900);expect(by.get(cash)).toBe(0);expect(by.get(otherCash)).toBe(-900);
+   const read=await w.agent.get("/api/payroll/runs");
+   expect(read.status,read.text).toBe(200);expect(read.body.find((r:{id:number})=>r.id===run)).toMatchObject({totalNet:"900.00",managementCorrection:{revision:2}});
+   await expect(db.transaction(tx=>tx.execute(sql`UPDATE vouchers SET total_amount=1 WHERE id=${moved.voucherId}`))).rejects.toThrow();
+  });
+ },60000);
+ it("allocates landing-charge changes to verified remaining stock and sold cost, preserving historical stock",async()=>{
+  await withFactoryWorld(async w=>{
+   await w.q("UPDATE companies SET company_type='erp' WHERE id=$1",[w.companyId]);
+   const cash=await ledger(w,"CCASH","Cash"),expense=await ledger(w,"CDUTY","Expense");
+   const sup=await w.one("INSERT INTO suppliers(company_id,code,legal_name) VALUES($1,$2,'Test supplier') RETURNING id",[w.companyId,w.tag+"SUP"]);
+   const item=await w.one("INSERT INTO stock_items(company_id,code,name,uom) VALUES($1,$2,'Cost SKU','PCS') RETURNING id",[w.companyId,w.tag+"COST"]);
+   const cn=w.tag+"CNT";
+   const container=await w.one("INSERT INTO containers(company_id,container_number,supplier_id,status,import_date,offload_date,items_total,charges_total,grand_total) VALUES($1,$2,$3,'OFFLOADED','2026-01-01','2026-01-15',600,0,600) RETURNING id",[w.companyId,cn,sup]);
+   const offload=await w.one("INSERT INTO container_offloads(container_id,location_id,total_bales,additional_cost_per_bale,duties,total_charges,offloaded_at,optional) VALUES($1,$2,10,10,100,100,'2026-01-15',false) RETURNING id",[container,w.locationId]);
+   await w.q("INSERT INTO container_offload_items(offload_id,stock_item_id,quantity,rate,total_value,value_moved,cogs_variance) VALUES($1,$2,10,70,700,700,0)",[offload,item]);
+   await w.q("INSERT INTO inventory(company_id,location_id,stock_item_id,quantity,average_rate,total_value) VALUES($1,$2,$3,4,70,280)",[w.companyId,w.locationId,item]);
+   const charge=await db.transaction(tx=>postErpVoucherTx(tx,{companyId:w.companyId,voucherNumber:"DUTY-"+cn+"-1",voucherType:"Payment",voucherDate:"2026-01-15",currency:"USD",lines:[{ledgerAccountId:expense,debit:"100"},{ledgerAccountId:cash,credit:"100"}],source:{type:"container-offload-charge",id:w.companyId+":"+container+":DUTY"},actor:{userId:w.userId,username:w.username}}));
+   await closeBooks(w,"2026-01-31");
+   const before=await companyStockValuationAsOf(db,w.companyId,"2026-01-31");
+   const source=await w.q("SELECT * FROM container_offload_items WHERE offload_id=$1",[offload]);
+   const actor={role:"Admin",userId:w.userId,username:w.username};
+   const correct=(newAmount:string,expectedRevision:number,quantity="4")=>db.transaction(tx=>correctClosedOffloadCostTx(tx,{companyId:w.companyId,offloadId:offload,voucherId:charge.voucher.id,actor,reason:"Verified inventory allocation",newAmount,expectedRevision,allocations:[{stockItemId:item,locationId:w.locationId,quantity}]}));
+   await expect(correct("150",0,"5")).rejects.toThrow();
+   expect(Number((await w.q("SELECT total_value FROM inventory WHERE stock_item_id=$1",[item]))[0].total_value)).toBe(280);
+   const result=await correct("150",0);
+   expect(result).toMatchObject({changed:true,delta:"50.00",stockDelta:"20.00",soldDelta:"30.00",revision:1});
+   expect(Number((await w.q("SELECT total_value FROM inventory WHERE stock_item_id=$1",[item]))[0].total_value)).toBe(300);
+   expect(await w.q("SELECT * FROM container_offload_items WHERE offload_id=$1",[offload])).toEqual(source);
+   expect((await companyStockValuationAsOf(db,w.companyId,"2026-01-31")).total).toBe(before.total);
+   await expect(correct("200",0)).rejects.toMatchObject({code:"STALE_DOCUMENT"});
+   expect(await correct("125",1)).toMatchObject({delta:"-25.00",stockDelta:"-10.00",soldDelta:"-15.00"});
+   const read=await w.agent.get("/api/offloads/"+offload);
+   expect(read.status,read.text).toBe(200);expect(read.body.liveCharges.duties).toBe(125);
+   expect(Number((await w.q("SELECT total_value FROM inventory WHERE stock_item_id=$1",[item]))[0].total_value)).toBe(290);
+  });
+ },60000);
+});
