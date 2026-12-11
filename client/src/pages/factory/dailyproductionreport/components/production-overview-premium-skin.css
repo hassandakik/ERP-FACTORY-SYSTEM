@@ -288,10 +288,14 @@
   min-width: 0;
 }
 .factory-production-premium .production-premium-payroll > p {
-  color: hsl(var(--factory-hue) 100% 76%);
+  /* Dark blue on the light page; the pale tint is only legible on the dark theme. */
+  color: hsl(var(--factory-hue) 70% 36%);
   font-size: 0.73rem;
   margin-bottom: 6px;
   letter-spacing: 0.07em;
+}
+.dark .factory-production-premium .production-premium-payroll > p {
+  color: hsl(var(--factory-hue) 100% 76%);
 }
 .factory-production-premium .production-premium-payroll .payroll-cards-grid > * {
   min-width: 0;

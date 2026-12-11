@@ -36,7 +36,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
 
         return (
           <div className="production-premium-payroll space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/60 px-0.5">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground px-0.5">
               Payroll Overview — {presetLabel}
               {dayRange ? ` (${dayRange})` : ""}
             </p>
@@ -80,19 +80,19 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                         {workerTotal !== null && ms && ms.currentDay > 0 && (
                           <p className="text-sm font-semibold tabular-nums text-muted-foreground">
                             {fmtSalary(workerTotal / ms.currentDay)}
-                            <span className="text-xs font-normal opacity-60 ms-1">/day</span>
+                            <span className="text-xs font-normal text-muted-foreground ms-1">/day</span>
                           </p>
                         )}
                       </div>
                       <div className="flex gap-3 mt-0.5 flex-wrap">
                         {attSalaryTotal !== null && (
                           <p className="text-xs text-muted-foreground">
-                            {fmtSalary(attSalaryTotal)} <span className="opacity-60">salary</span>
+                            {fmtSalary(attSalaryTotal)} <span className="text-muted-foreground">salary</span>
                           </p>
                         )}
                         {attTransportTotal !== null && (
                           <p className="text-xs text-muted-foreground">
-                            {fmtSalary(attTransportTotal)} <span className="opacity-60">transport</span>
+                            {fmtSalary(attTransportTotal)} <span className="text-muted-foreground">transport</span>
                           </p>
                         )}
                       </div>
@@ -178,7 +178,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                   )}
                   {ms && (
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {fmtSalary(ms.totalWorkerPaid)} <span className="opacity-60">paid this month</span>
+                      {fmtSalary(ms.totalWorkerPaid)} <span className="text-muted-foreground">paid this month</span>
                     </p>
                   )}
                 </CardContent>
@@ -199,14 +199,14 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                         {ms && ms.currentDay > 0 && ms.daysInMonth > 0 && (
                           <p className="text-sm font-semibold tabular-nums text-muted-foreground">
                             {fmtSalary(workerTotal / ms.currentDay + ms.totalEmployeeMonthlySalary / ms.daysInMonth)}
-                            <span className="text-xs font-normal opacity-60 ms-1">/day</span>
+                            <span className="text-xs font-normal text-muted-foreground ms-1">/day</span>
                           </p>
                         )}
                       </div>
                       {ms && (
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {fmtSalary(ms.totalEmployeeMonthlySalary)}{" "}
-                          <span className="opacity-60">employee monthly</span>
+                          <span className="text-muted-foreground">employee monthly</span>
                         </p>
                       )}
                     </>
