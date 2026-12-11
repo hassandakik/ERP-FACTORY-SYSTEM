@@ -72,9 +72,10 @@ does not claim Phase 2 readiness.
 | Net Profit Report, Analytics | Prepared — browser | one canonical company/USD/exact-date statement; both normal routes reuse the same minimized capture; disconnected normal URLs and no generation mixing |
 | Supplier Profit | Prepared — browser | exact supplier, optional group, date range and grouping; rejects truncated datasets; disconnected normal URL |
 | Sales Comparison | Prepared — browser | exact ordered authorized company set and date range on `sales-comparison-exact-v1`; missing/partial companies fail closed; disconnected normal URL |
+| Sales Summary | Prepared — browser | active company; exact dates, grouping, merge mode, profit filter, search, permitted locations and stock groups; minimized canonical response; disconnected normal URL |
 | Closing Stock Summary, Closing Stock Detail, Location Summary | Derived | same complete prepared Inventory generation; no values or cross-generation totals |
-| Stock Query, Offload Search, Location Stock Movements, Account Monthly Summary, Sales Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History, Opening Stock Summary, Opening Stock Detail | Pending | add an explicit selected preparation contract; Sales Summary needs its existing screen permission enforced by the endpoint before preparation; Opening Stock needs one server-authoritative repeatable-read summary plus every derived group detail because its current separate GETs have no common revision |
+| Stock Query, Offload Search, Location Stock Movements, Account Monthly Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History, Opening Stock Summary, Opening Stock Detail | Pending | add an explicit selected preparation contract; Opening Stock needs one server-authoritative repeatable-read summary plus every derived group detail because its current separate GETs have no common revision |
 
-Phase 2 count at this checkpoint: **19 of 31 routes prepared or safely derived;
-12 pending**. A route is not counted merely because a Phase 1 snapshot reader
+Phase 2 count at this checkpoint: **20 of 31 routes prepared or safely derived;
+11 pending**. A route is not counted merely because a Phase 1 snapshot reader
 exists.
