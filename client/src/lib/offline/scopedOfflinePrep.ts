@@ -15,6 +15,7 @@ import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../companyCacheScope";
 import { db } from "../db";
 import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
+import { promotedPreparationScopes } from "./offlinePreparationLedger";
 
 const activePreparations = new Set<number>();
 
@@ -111,7 +112,8 @@ export async function runScopedOfflinePrep(
   companyId: number,
   onProgress: (value: PrepProgress) => void,
   companyType: CompanyType,
-  vaultPassphrase?: string
+  vaultPassphrase?: string,
+  signal?: AbortSignal
 ): Promise<PrepProgress> {
   if (activePreparations.has(companyId)) throw offlineError("OFFLINE_PREP_ALREADY_RUNNING");
   activePreparations.add(companyId);
@@ -146,7 +148,11 @@ export async function runScopedOfflinePrep(
   };
 
   try {
+    const assertActive = () => {
+      if (signal?.aborted) throw offlineError("OFFLINE_PREP_CANCELLED");
+    };
     if (datasets.length === 0) throw offlineError("OFFLINE_PREP_COMPANY_TYPE_UNSUPPORTED");
+    assertActive();
     emit("preparing", "OFFLINE_PREP_AUTH_CHECK");
     const actor = await verifyOfflineReadScope(companyId);
     if (!actor) throw offlineError("OFFLINE_PREP_AUTH_REQUIRED");
@@ -171,6 +177,7 @@ export async function runScopedOfflinePrep(
             credentials: "include",
             cache: "no-store",
             redirect: "error",
+            signal: signal ?? init?.signal,
             headers: { "X-ERP-Offline-Core-Read": "1" },
           });
           assertCompanyReadSnapshot(company);
@@ -185,6 +192,7 @@ export async function runScopedOfflinePrep(
     const generation: Array<{ url: string; body: string }> = [];
     const packSummary: Record<string, { label: string; count: number; completedAt: number }> = {};
     for (const dataset of datasets) {
+      assertActive();
       const url = dataset.endpoint;
       emit("preparing", dataset.label);
       try {
@@ -205,9 +213,12 @@ export async function runScopedOfflinePrep(
           packId: dataset.packId,
           success: true,
           count,
+          scope: url,
+          state: "complete",
         });
       } catch (error) {
         const reason = getErrorDetails(error).optionalMessage ?? "OFFLINE_PREP_FAILED";
+        if (signal?.aborted || reason === "OFFLINE_PREP_CANCELLED") throw offlineError("OFFLINE_PREP_CANCELLED");
         // Restricted roles may prepare the subset the live server actually
         // authorizes. A refusal of a previously prepared dataset is different:
         // invalidate the old grant and require a fresh preparation.
@@ -229,6 +240,8 @@ export async function runScopedOfflinePrep(
             skipped: true,
             count: 0,
             error: "Not authorized for this account",
+            scope: url,
+            state: "skipped",
           });
           continue;
         }
@@ -240,12 +253,15 @@ export async function runScopedOfflinePrep(
           success: false,
           count: 0,
           error: reason,
+          scope: url,
+          state: "failed",
         });
       }
     }
 
     // A different tab can change the shared server session mid-download.
     // Revalidate the server-owned identity before promoting any cached pages.
+    assertActive();
     if (liveTransport) assertCompanyReadSnapshot(company);
     const finalActor = await verifyOfflineReadScope(companyId);
     if (liveTransport) assertCompanyReadSnapshot(company);
@@ -262,13 +278,25 @@ export async function runScopedOfflinePrep(
     }
 
     emit("verifying", "OFFLINE_PREP_VERIFYING");
+    assertActive();
     await saveVerifiedOfflineReadBatch(
-      { ...actor, snapshots: generation, total: generation.length, packSummary },
+      {
+        ...actor,
+        snapshots: generation,
+        total: generation.length,
+        packSummary,
+        preparationScopes: promotedPreparationScopes(results),
+      },
       vaultPassphrase
     );
     return emit("done", "OFFLINE_PREP_READY");
   } catch (error) {
-    errors.push(getErrorDetails(error).optionalMessage ?? "OFFLINE_PREP_FAILED");
+    const reason = getErrorDetails(error).optionalMessage ?? "OFFLINE_PREP_FAILED";
+    if (reason === "OFFLINE_PREP_CANCELLED" || signal?.aborted) {
+      errors.push("OFFLINE_PREP_CANCELLED");
+      return emit("cancelled", "OFFLINE_PREP_CANCELLED");
+    }
+    errors.push(reason);
     return emit("error", "OFFLINE_PREP_FAILED");
   } finally {
     activePreparations.delete(companyId);

@@ -8,6 +8,7 @@ import {
   sealOfflineVaultBody,
   vaultCheckScope,
 } from "./secureSnapshotVault";
+import { buildOfflinePreparationLedger, preparationLedgerScope } from "./offlinePreparationLedger";
 import { db, type OfflineColdStartTicket, type OfflineReadGrant, type OfflineReadSnapshot } from "../db";
 import { normalizeOfflineReadUrl, offlineReadinessKey, offlineReadKey } from "./offlineReadPolicy";
 import {
@@ -89,6 +90,7 @@ export function buildOfflineReadRows(input: ReadBatchInput, now: number, lifetim
 export interface SealedReadBatch {
   vault: OfflineVaultKey | null;
   vaultCheck: string | undefined;
+  preparationLedger: string | undefined;
 }
 
 /**
@@ -104,20 +106,29 @@ export async function sealOfflineReadRows(
 ): Promise<SealedReadBatch> {
   let vault: OfflineVaultKey | null = null;
   let vaultCheck: string | undefined;
+  let preparationLedger: string | undefined;
   if (passphrase !== undefined) {
     vault = await deriveOfflineVaultKey(passphrase);
     for (const row of rows) {
       row.body = await sealOfflineVaultBody(row.body, vault, row);
     }
     vaultCheck = await sealOfflineVaultBody(VAULT_CHECK_VALUE, vault, vaultCheckScope(input, now, now + lifetime));
+    if (input.preparationScopes?.length) {
+      const ledger = buildOfflinePreparationLedger(input, input.preparationScopes, now, now + lifetime);
+      preparationLedger = await sealOfflineVaultBody(
+        JSON.stringify(ledger),
+        vault,
+        preparationLedgerScope(input, now, now + lifetime)
+      );
+    }
   }
-  return { vault, vaultCheck };
+  return { vault, vaultCheck, preparationLedger };
 }
 
 export function buildOfflineReadGrant(
   input: ReadBatchInput,
   rows: OfflineReadSnapshot[],
-  { vault, vaultCheck }: SealedReadBatch,
+  { vault, vaultCheck, preparationLedger }: SealedReadBatch,
   now: number,
   lifetime: number
 ): OfflineReadGrant {
@@ -135,6 +146,7 @@ export function buildOfflineReadGrant(
     protection: vault ? OFFLINE_VAULT_SCHEME : undefined,
     vaultSalt: vault?.salt,
     vaultCheck,
+    preparationLedger,
   };
 }
 

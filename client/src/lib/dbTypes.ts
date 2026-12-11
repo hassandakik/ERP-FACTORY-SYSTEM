@@ -101,6 +101,8 @@ export interface OfflineReadGrant {
   protection?: "erp-offline-aes-gcm-v1";
   vaultSalt?: string;
   vaultCheck?: string;
+  /** Encrypted exact-scope completeness ledger for the promoted generation. */
+  preparationLedger?: string;
 }
 
 /**

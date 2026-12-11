@@ -14,6 +14,7 @@ const offlineCacheFile = (await readdir(join(publicRoot, "assets"))).find((name)
 if (!offlineCacheFile) throw new Error("OFFLINE_NORMAL_ROUTE_CACHE_ASSET_MISSING");
 const offlineCacheAsset = `/assets/${offlineCacheFile}`;
 const passphrase = "synthetic-offline-passphrase";
+const verifyPrepareUi = process.env.VERIFY_OFFLINE_PREP_UI === "1";
 const chrome = process.env.CHROME_BIN || (await puppeteer.executablePath());
 const profile = await mkdtemp(join(tmpdir(), "erp-offline-normal-route-"));
 const seedBundle = await build({
@@ -149,6 +150,7 @@ const seedJs = seedBundle.outputFiles[0]?.text;
 if (!seedJs) throw new Error("OFFLINE_NORMAL_ROUTE_SEED_MISSING");
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg" };
+let prepareGeneration = 0;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
   if (url.pathname === "/seed.mjs") {
@@ -165,7 +167,20 @@ const server = createServer(async (request, response) => {
   }
   if (url.pathname === "/api/user/companies") {
     response.writeHead(200, { "Content-Type": "application/json" });
-    return response.end(JSON.stringify([{ companyId: 7, companyName: "Synthetic Company", companyActive: true }]));
+    return response.end(JSON.stringify([{ companyId: 7, companyName: "Synthetic Company", companyActive: true, companyType: "erp" }]));
+  }
+  if (verifyPrepareUi && url.pathname.startsWith("/api/")) {
+    if (request.headers["x-erp-offline-core-read"] === "1") {
+      if (url.pathname === "/api/company-settings") prepareGeneration++;
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, prepareGeneration >= 2 ? 2000 : 75));
+    }
+    const scope = { "Content-Type": "application/json", "X-ERP-Offline-Core-Scope": "7:synthetic-user" };
+    const objects = new Set(["/api/company-settings", "/api/my-erp-pages"]);
+    const paged = url.pathname === "/api/inventory"
+      ? { data: [{ inventoryId: 71, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.5" }], total: 1, page: 1, pageSize: 1, totalPages: 1 }
+      : null;
+    response.writeHead(200, scope);
+    return response.end(JSON.stringify(paged ?? (objects.has(url.pathname) ? {} : [])));
   }
   if (url.pathname.startsWith("/api/")) {
     response.writeHead(404, { "Content-Type": "application/json" });
@@ -210,10 +225,54 @@ try {
   if (!await page.evaluate(() => Boolean(navigator.serviceWorker.controller))) {
     await page.reload({ waitUntil: "networkidle0" });
   }
+  if (verifyPrepareUi) {
+    await page.click('[data-testid="offline-read-preparation"]');
+    await page.waitForSelector('#offline-vault-passphrase');
+    await page.type('#offline-vault-passphrase', passphrase);
+    await page.click('[data-testid="button-prepare-offline"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared offline scopes"), { timeout: 30000 });
+    const firstLedger = await page.evaluate(() => document.body.innerText.includes("Inventory levels") && document.body.innerText.includes("complete"));
+    assert.equal(firstLedger, true, "OFFLINE_PREP_UI_LEDGER_MISSING");
+    const firstLedgerText = await page.$eval('[aria-label="Prepared offline scopes"]', (element) => element.textContent);
+    await page.waitForFunction(() => {
+      const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
+      const cancel = [...document.querySelectorAll("button")].some((item) => item.textContent?.includes("Cancel preparation"));
+      return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data") && !cancel;
+    });
+    await page.type('#offline-vault-passphrase', passphrase);
+    await page.click('[data-testid="button-prepare-offline"]');
+    const secondRunDeadline = Date.now() + 10000;
+    while (prepareGeneration < 2 && Date.now() < secondRunDeadline) {
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    }
+    assert.equal(prepareGeneration, 2, "OFFLINE_PREP_UI_SECOND_RUN_NOT_IN_FLIGHT");
+    const cancelled = await page.evaluate(() => {
+      const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Cancel preparation"));
+      if (!(button instanceof HTMLButtonElement)) return false;
+      button.click();
+      return true;
+    });
+    assert.equal(cancelled, true, "OFFLINE_PREP_UI_CANCEL_MISSING");
+    await page.waitForFunction(() => document.body.innerText.includes("previous valid offline data was kept"));
+    await page.type('#offline-vault-passphrase', passphrase);
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === "Unlock prepared data");
+      if (!(button instanceof HTMLButtonElement)) throw new Error("OFFLINE_PREP_UI_UNLOCK_MISSING");
+      button.click();
+    });
+    await page.waitForSelector('[aria-label="Prepared offline scopes"]');
+    assert.equal(await page.$eval('[aria-label="Prepared offline scopes"]', (element) => element.textContent), firstLedgerText);
+  }
   await page.addScriptTag({ url: `${origin}/seed.mjs`, type: "module" });
   await page.waitForFunction(() => typeof window.seedOfflineNormalRoute === "function");
   const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
-  assert.deepEqual(seeded, { tickets: 1, snapshots: 27, mismatchedScopeRejected: true, staleBasisRejected: true, salesDetailBulkRejected: true });
+  assert.deepEqual(seeded, {
+    tickets: 1,
+    snapshots: verifyPrepareUi ? 35 : 27,
+    mismatchedScopeRejected: true,
+    staleBasisRejected: true,
+    salesDetailBulkRejected: true,
+  });
   await page.evaluate(async (asset) => import(asset), workspaceAsset);
   await page.evaluate(async (asset) => {
     const response = await fetch(asset);

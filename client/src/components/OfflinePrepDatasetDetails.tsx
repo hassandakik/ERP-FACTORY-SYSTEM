@@ -50,7 +50,9 @@ export function OfflinePrepDatasetDetails({
                       <span className={r.success ? "text-foreground" : "text-muted-foreground"}>{r.label}</span>
                     </div>
                     <span className="text-muted-foreground tabular-nums">
-                      {r.success ? `${r.count.toLocaleString()} records` : (r.error ?? "failed")}
+                      {r.success
+                        ? `${r.count.toLocaleString()} records · complete${r.scope ? ` · ${r.scope}` : ""}`
+                        : `${r.state ?? "failed"}${r.error ? ` · ${r.error}` : ""}${r.scope ? ` · ${r.scope}` : ""}`}
                     </span>
                   </div>
                 ))}
