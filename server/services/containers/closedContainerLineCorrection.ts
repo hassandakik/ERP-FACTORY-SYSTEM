@@ -127,15 +127,14 @@ export async function correctClosedContainerLineTx(
   }
 ) {
   const { companyId, poLineId, actor, reason, expectedRevision } = p;
-  const { through, date } = await beginSourceCorrection(
-    tx,
+  const { through, date } = await beginSourceCorrection(tx, {
     companyId,
-    "container-line",
-    poLineId,
+    kind: "container-line",
+    id: poLineId,
     actor,
     reason,
-    expectedRevision
-  );
+    expectedRevision,
+  });
   const s = await readSource(tx, companyId, poLineId, true);
   if (!s) sourceRefuse("Purchase order line not found.");
   if (s.parentCompanyId != null)

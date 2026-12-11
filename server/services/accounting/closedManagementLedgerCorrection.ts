@@ -75,6 +75,28 @@ const rateKey = (value: unknown) =>
 /** Foreign-currency corrections keep the original transaction currency and
  * its original historical rate: the change is a transaction correction, not
  * an FX gain or loss, and today's rate is never applied to history. */
+function assertTargetCurrency(e: CorrectionEntry, fx: { currency: string; rate: string | null }) {
+  const currency = e.transactionCurrency ?? "USD";
+  if (currency !== "USD" && currency !== fx.currency)
+    refuse("A correction cannot introduce another transaction currency.");
+  if (currency !== "USD" && (fx.rate == null || rateKey(e.historicalExchangeRate) !== fx.rate))
+    refuse(
+      "A historical foreign-currency correction must use the original exchange rate. Record a rate difference as an FX revaluation, not as a transaction correction."
+    );
+}
+async function assertTargetAccount(tx: DbTransaction, companyId: number, ledgerAccountId: number) {
+  const [account] = await tx
+    .select()
+    .from(ledgerAccounts)
+    .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.id, ledgerAccountId)));
+  if (
+    !account ||
+    /inventory|stock|goods.in.transit|loan|intercompany|advance|clearing/i.test(
+      [account.code, account.name, account.subType].join(" ")
+    )
+  )
+    refuse("A restricted control or allocation account requires its source workflow.");
+}
 async function assertTargets(
   tx: DbTransaction,
   companyId: number,
@@ -82,44 +104,24 @@ async function assertTargets(
   fx: { currency: string; rate: string | null }
 ) {
   for (const e of entries) {
-    const currency = e.transactionCurrency ?? "USD";
-    if (currency !== "USD" && currency !== fx.currency)
-      refuse("A correction cannot introduce another transaction currency.");
-    if (currency !== "USD" && (fx.rate == null || rateKey(e.historicalExchangeRate) !== fx.rate))
-      refuse(
-        "A historical foreign-currency correction must use the original exchange rate. Record a rate difference as an FX revaluation, not as a transaction correction."
-      );
+    assertTargetCurrency(e, fx);
     if (e.fixedAssetId != null || e.factorySupplierId != null)
       refuse("Fixed-asset and factory-linked corrections require source-specific review.");
-    if (e.ledgerAccountId != null) {
-      const [account] = await tx
-        .select()
-        .from(ledgerAccounts)
-        .where(and(eq(ledgerAccounts.companyId, companyId), eq(ledgerAccounts.id, e.ledgerAccountId)));
-      if (
-        !account ||
-        /inventory|stock|goods.in.transit|loan|intercompany|advance|clearing/i.test(
-          [account.code, account.name, account.subType].join(" ")
-        )
-      )
-        refuse("A restricted control or allocation account requires its source workflow.");
-    }
+    if (e.ledgerAccountId != null) await assertTargetAccount(tx, companyId, e.ledgerAccountId);
   }
 }
-/** A historical manual payment/expense/journal edit is a current-date
- * reversal + replacement, committed together, never an in-place change. */
-export async function correctClosedManagementLedgerTx(
-  tx: DbTransaction,
-  input: {
-    companyId: number;
-    voucherId: number;
-    role: string;
-    actor: { userId: string; username: string };
-    proposed: { voucher: VoucherInsertFields; entries: VoucherEntryInsertFields[] };
-    versionCheck?: { expectedVersion: string | undefined; route: string };
-  }
-) {
-  const { companyId, voucherId, proposed, actor } = input;
+type OriginalVoucher = typeof vouchers.$inferSelect;
+type CorrectionActor = { userId: string; username: string };
+type ProposedCorrection = { voucher: VoucherInsertFields; entries: VoucherEntryInsertFields[] };
+type ClosedLedgerCorrectionInput = {
+  companyId: number;
+  voucherId: number;
+  role: string;
+  actor: CorrectionActor;
+  proposed: ProposedCorrection;
+  versionCheck?: { expectedVersion: string | undefined; route: string };
+};
+async function lockOriginalVoucher(tx: DbTransaction, companyId: number, voucherId: number) {
   await assertTransactionCompanyScope(tx, companyId);
   await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
   const [original] = await tx
@@ -128,12 +130,30 @@ export async function correctClosedManagementLedgerTx(
     .where(and(eq(vouchers.id, voucherId), eq(vouchers.companyId, companyId)))
     .for("update");
   const through = await companyClosedThroughTx(tx, companyId);
-  if (!original || !isClosed(original, through)) return null;
-  // A correction is posted only for an edit pinned to the version the editor
-  // loaded. Without one, the ordinary edit path refuses the closed voucher
-  // (VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD, with its reverse route).
-  if (!input.versionCheck?.expectedVersion) return null;
-  if (!["Admin", "Owner", "Developer"].includes(input.role) || !actor.userId)
+  return { original: original as OriginalVoucher | undefined, through };
+}
+function isEligibleOriginal(original: OriginalVoucher) {
+  return (
+    !original.optional &&
+    !original.deletedAt &&
+    original.reversalOfVoucherId == null &&
+    ["Journal", "Payment", "Receipt"].includes(original.voucherType) &&
+    !voucherMutationBlockReason(original)
+  );
+}
+function isEligibleProposal(proposed: ProposedCorrection, original: OriginalVoucher) {
+  return (
+    proposed.voucher.voucherType === original.voucherType &&
+    !proposed.voucher.optional &&
+    (proposed.voucher.currency ?? "USD") === (original.currency ?? "USD")
+  );
+}
+async function assertCorrectionEligible(
+  tx: DbTransaction,
+  input: ClosedLedgerCorrectionInput,
+  original: OriginalVoucher
+) {
+  if (!["Admin", "Owner", "Developer"].includes(input.role) || !input.actor.userId)
     throw new VoucherCorrectionError(
       403,
       "MANAGEMENT_CORRECTION_FORBIDDEN",
@@ -142,29 +162,21 @@ export async function correctClosedManagementLedgerTx(
   const [company] = await tx
     .select({ type: companies.companyType, currency: companies.baseCurrency })
     .from(companies)
-    .where(eq(companies.id, companyId));
-  const originalCurrency = original.currency ?? "USD";
-  if (
-    company?.type !== "erp" ||
-    company.currency !== "USD" ||
-    original.optional ||
-    original.deletedAt ||
-    original.reversalOfVoucherId != null ||
-    !["Journal", "Payment", "Receipt"].includes(original.voucherType) ||
-    voucherMutationBlockReason(original) ||
-    proposed.voucher.voucherType !== original.voucherType ||
-    proposed.voucher.optional ||
-    (proposed.voucher.currency ?? "USD") !== originalCurrency
-  )
+    .where(eq(companies.id, input.companyId));
+  const usdErp = company?.type === "erp" && company.currency === "USD";
+  if (!usdErp || !isEligibleOriginal(original) || !isEligibleProposal(input.proposed, original))
     refuse(
       "Only posted standalone ERP journals, payments and receipts in their original currency can use this correction."
     );
+  const proposed = input.proposed.voucher;
   if (
-    proposed.voucher.voucherDate !== dateOnly(original.voucherDate) ||
-    (proposed.voucher.effectiveDate != null &&
-      dateOnly(proposed.voucher.effectiveDate) !== dateOnly(original.effectiveDate))
+    proposed.voucherDate !== dateOnly(original.voucherDate) ||
+    (proposed.effectiveDate != null && dateOnly(proposed.effectiveDate) !== dateOnly(original.effectiveDate))
   )
     refuse("Historical dates cannot be rewritten. Keep the original date when editing.");
+}
+async function assertStillLockedAndUncorrected(tx: DbTransaction, input: ClosedLedgerCorrectionInput) {
+  const { companyId, voucherId } = input;
   try {
     await assertVoucherEditableTx(tx, voucherId, { companyId, versionCheck: input.versionCheck });
     refuse("Voucher is no longer locked.");
@@ -182,9 +194,13 @@ export async function correctClosedManagementLedgerTx(
       { replacementVoucherId: existing.rows[0]?.voucher_id }
     );
   }
-  if (/^(DUTY|OFFICE|TRANS|XFER|CHG)-/.test(original.voucherNumber))
-    refuse("Use the offload detail cost correction so current inventory and sold cost are allocated together.");
-  await assertStandalone(tx, companyId, voucherId);
+}
+async function readOriginalEntriesAndFx(
+  tx: DbTransaction,
+  companyId: number,
+  voucherId: number,
+  originalCurrency: string
+) {
   const oldEntries = await tx
     .select()
     .from(voucherEntries)
@@ -197,13 +213,26 @@ export async function correctClosedManagementLedgerTx(
   if (originalCurrency !== "USD" && (originalRates.length !== 1 || originalRates[0] == null))
     refuse("The original foreign-currency voucher has no single recorded historical rate.");
   const fx = { currency: originalCurrency, rate: originalCurrency === "USD" ? null : originalRates[0] };
-  await assertTargets(tx, companyId, oldEntries, fx);
-  await assertTargets(tx, companyId, proposed.entries, fx);
-  await assertExactReversalAllowedTx(tx, companyId, voucherId);
+  return { oldEntries, fx };
+}
+async function openCorrectionDate(tx: DbTransaction, companyId: number, through: string | null) {
   const date = await companyBusinessDate(companyId, tx);
   if (!through || date <= through) refuse("There is no current open accounting date.");
   await tx.execute(sql`SELECT erp_assert_accounting_date_open(${companyId},${date}::date)`);
-  const before = await readVoucherAuditState(tx, voucherId);
+  return date;
+}
+async function postManagementReversal(
+  tx: DbTransaction,
+  p: {
+    companyId: number;
+    voucherId: number;
+    actor: CorrectionActor;
+    original: OriginalVoucher;
+    oldEntries: (typeof voucherEntries.$inferSelect)[];
+    date: string;
+  }
+) {
+  const { companyId, voucherId, actor, original, oldEntries, date } = p;
   const mirror = buildExactVoucherReversal({
     companyId,
     originalVoucherId: voucherId,
@@ -234,52 +263,105 @@ export async function correctClosedManagementLedgerTx(
     deps
   );
   if (reversal.replayed) refuse("The reversal already exists. Refresh the document.");
+  return reversal;
+}
+async function postManagementReplacement(
+  tx: DbTransaction,
+  p: { input: ClosedLedgerCorrectionInput; original: OriginalVoucher; originalCurrency: string; date: string }
+) {
+  const { input, original, originalCurrency, date } = p;
   const replacement = await postErpEntriesTx(tx, {
-    companyId,
+    companyId: input.companyId,
     voucherType: original.voucherType,
     voucherDate: date,
     effectiveDate: date,
     currency: originalCurrency,
     exchangeRate: originalCurrency === "USD" ? null : original.exchangeRate,
-    description: proposed.voucher.description ?? null,
+    description: input.proposed.voucher.description ?? null,
     locationId: original.locationId,
-    entries: proposed.entries,
-    source: { type: "management-ledger-replacement", id: voucherId },
-    actor: { ...actor, reason: "Replacement for " + original.voucherNumber },
+    entries: input.proposed.entries,
+    source: { type: "management-ledger-replacement", id: input.voucherId },
+    actor: { ...input.actor, reason: "Replacement for " + original.voucherNumber },
   });
   if (replacement.replayed) refuse("The replacement already exists. Refresh the document.");
-  await applyEmployeeBalanceDeltasTx({
-    tx,
-    companyId,
-    entries: reversal.entries,
-    direction: "apply",
-    missingEmployeeBehavior: "throw",
-  });
-  await applyEmployeeBalanceDeltasTx({
-    tx,
-    companyId,
-    entries: replacement.entries,
-    direction: "apply",
-    missingEmployeeBehavior: "throw",
-  });
+  return replacement;
+}
+async function applyCorrectionBalances(
+  tx: DbTransaction,
+  companyId: number,
+  postings: readonly { entries: Parameters<typeof applyEmployeeBalanceDeltasTx>[0]["entries"] }[]
+) {
+  for (const posting of postings)
+    await applyEmployeeBalanceDeltasTx({
+      tx,
+      companyId,
+      entries: posting.entries,
+      direction: "apply",
+      missingEmployeeBehavior: "throw",
+    });
+}
+async function auditClosedLedgerCorrection(
+  tx: DbTransaction,
+  p: {
+    input: ClosedLedgerCorrectionInput;
+    original: OriginalVoucher;
+    before: Awaited<ReturnType<typeof readVoucherAuditState>>;
+    reversalVoucherId: number;
+    replacementVoucherId: number;
+    date: string;
+  }
+) {
+  const { input, original, before, reversalVoucherId, replacementVoucherId, date } = p;
   await writeAuditEvent(
     {
-      companyId,
-      ...actor,
+      companyId: input.companyId,
+      ...input.actor,
       action: "adjust",
       tableName: "vouchers",
-      recordId: voucherId,
+      recordId: input.voucherId,
       recordIdentifier: original.voucherNumber,
       reason: "Closed-period ledger correction",
       changes: {
         historical: { old: before, new: before },
-        correction: {
-          new: { reversalVoucherId: reversal.voucher.id, replacementVoucherId: replacement.voucher.id, date },
-        },
+        correction: { new: { reversalVoucherId, replacementVoucherId, date } },
       },
     },
     tx
   );
+}
+/** A historical manual payment/expense/journal edit is a current-date
+ * reversal + replacement, committed together, never an in-place change. */
+export async function correctClosedManagementLedgerTx(tx: DbTransaction, input: ClosedLedgerCorrectionInput) {
+  const { companyId, voucherId, proposed, actor } = input;
+  const { original, through } = await lockOriginalVoucher(tx, companyId, voucherId);
+  if (!original || !isClosed(original, through)) return null;
+  // A correction is posted only for an edit pinned to the version the editor
+  // loaded. Without one, the ordinary edit path refuses the closed voucher
+  // (VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD, with its reverse route).
+  if (!input.versionCheck?.expectedVersion) return null;
+  await assertCorrectionEligible(tx, input, original);
+  const originalCurrency = original.currency ?? "USD";
+  await assertStillLockedAndUncorrected(tx, input);
+  if (/^(DUTY|OFFICE|TRANS|XFER|CHG)-/.test(original.voucherNumber))
+    refuse("Use the offload detail cost correction so current inventory and sold cost are allocated together.");
+  await assertStandalone(tx, companyId, voucherId);
+  const { oldEntries, fx } = await readOriginalEntriesAndFx(tx, companyId, voucherId, originalCurrency);
+  await assertTargets(tx, companyId, oldEntries, fx);
+  await assertTargets(tx, companyId, proposed.entries, fx);
+  await assertExactReversalAllowedTx(tx, companyId, voucherId);
+  const date = await openCorrectionDate(tx, companyId, through);
+  const before = await readVoucherAuditState(tx, voucherId);
+  const reversal = await postManagementReversal(tx, { companyId, voucherId, actor, original, oldEntries, date });
+  const replacement = await postManagementReplacement(tx, { input, original, originalCurrency, date });
+  await applyCorrectionBalances(tx, companyId, [reversal, replacement]);
+  await auditClosedLedgerCorrection(tx, {
+    input,
+    original,
+    before,
+    reversalVoucherId: reversal.voucher.id,
+    replacementVoucherId: replacement.voucher.id,
+    date,
+  });
   return {
     ...replacement,
     originalVoucherId: voucherId,

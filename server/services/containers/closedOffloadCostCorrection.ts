@@ -105,15 +105,14 @@ export async function correctClosedOffloadCostTx(
   }
 ) {
   const { companyId, offloadId, voucherId, actor, reason, expectedRevision } = p;
-  const { through, date } = await beginSourceCorrection(
-    tx,
+  const { through, date } = await beginSourceCorrection(tx, {
     companyId,
-    "container-charge",
-    voucherId,
+    kind: "container-charge",
+    id: voucherId,
     actor,
     reason,
-    expectedRevision
-  );
+    expectedRevision,
+  });
   // A negative offload ID denotes an immutable destination receipt, never a source PO.
   const linked =
     offloadId < 0 ? await readLinkedChargeSource(tx, companyId, -offloadId, voucherId, through, true) : null;

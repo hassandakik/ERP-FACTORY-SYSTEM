@@ -90,15 +90,14 @@ export async function correctClosedPayrollTx(
   }
 ) {
   const { companyId, runId, actor, reason, expectedRevision } = p;
-  const { through, date } = await beginSourceCorrection(
-    tx,
+  const { through, date } = await beginSourceCorrection(tx, {
     companyId,
-    "payroll",
-    runId,
+    kind: "payroll",
+    id: runId,
     actor,
     reason,
-    expectedRevision
-  );
+    expectedRevision,
+  });
   const [run] = await tx
     .select()
     .from(erpPayrollRuns)

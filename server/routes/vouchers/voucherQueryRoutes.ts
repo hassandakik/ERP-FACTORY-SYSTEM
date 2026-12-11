@@ -27,6 +27,22 @@ import { readVoucherEditVersionForClient } from "../../services/accounting/vouch
  * If exactly one charge is found, update its amount and recalculate the order totals.
  */
 
+/**
+ * For credit sales, resolve customer name from the voucher entries.
+ * Credit sale entries store the customer receivable account via ledgerAccountId
+ * (not customerId). getVoucherEntriesByVoucher already joins ledgerAccounts and
+ * returns accountName, so we just find the debit entry and use its accountName.
+ */
+function creditSaleCustomerName(
+  voucher: { isCreditSale?: boolean | null },
+  entries: readonly { debitAmount: Parameters<typeof toMoney>[0]; accountName?: string | null }[]
+): string | null {
+  if (!voucher.isCreditSale) return null;
+  const debitEntry = entries.find((e) => toMoney(e.debitAmount).toNumber() > 0);
+  if (debitEntry?.accountName && debitEntry.accountName !== "Unknown Account") return debitEntry.accountName;
+  return null;
+}
+
 export function registerVoucherQueryRoutes(app: Express) {
   registerVoucherListRoutes(app);
 
@@ -118,17 +134,7 @@ export function registerVoucherQueryRoutes(app: Express) {
       ]);
       const { purchaseOrder, salesItems: salesItemsList, adjustmentData, transferData } = relatedData;
 
-      // For credit sales, resolve customer name from the voucher entries.
-      // Credit sale entries store the customer receivable account via ledgerAccountId
-      // (not customerId). getVoucherEntriesByVoucher already joins ledgerAccounts and
-      // returns accountName, so we just find the debit entry and use its accountName.
-      let customerName: string | null = null;
-      if (voucher.isCreditSale) {
-        const debitEntry = entries.find((e) => toMoney(e.debitAmount).toNumber() > 0);
-        if (debitEntry?.accountName && debitEntry.accountName !== "Unknown Account") {
-          customerName = debitEntry.accountName;
-        }
-      }
+      const customerName = creditSaleCustomerName(voucher, entries);
 
       // Cashiers may inspect sales at any of their assigned locations, but
       // never receive general-ledger entries, costs, profits or other ERP data.
