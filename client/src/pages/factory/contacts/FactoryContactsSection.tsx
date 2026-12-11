@@ -19,6 +19,7 @@ import { FactoryContactsSectionContent } from "./FactoryContactsSectionContent";
 
 export function FactoryContactsSection({
   canCreateContact,
+  columnRules,
   contactFilter,
   filtered,
   isLoading,
@@ -44,6 +45,7 @@ export function FactoryContactsSection({
 }: Pick<
   ReturnType<typeof useFactoryContactsState>,
   | "canCreateContact"
+  | "columnRules"
   | "contactFilter"
   | "filtered"
   | "isLoading"
@@ -226,23 +228,33 @@ export function FactoryContactsSection({
               </Button>
             )}
           </div>
+        ) : columnRules.noMatches ? (
+          <>
+            {columnRules.controls}
+            <p className="py-10 text-center text-sm text-muted-foreground" data-testid="factory-contacts-no-matches">
+              No contacts match the column filters.
+            </p>
+          </>
         ) : (
-          <FactoryContactsSectionContent
-            openEdit={openEdit}
-            prefs={prefs}
-            recordChanges={recordChanges}
-            setDeleteTarget={setDeleteTarget}
-            setPage={setPage}
-            setPrefs={setPrefs}
-            show={show}
-            visibleContacts={visibleContacts}
-          />
+          <>
+            {columnRules.controls}
+            <FactoryContactsSectionContent
+              openEdit={openEdit}
+              prefs={prefs}
+              recordChanges={recordChanges}
+              setDeleteTarget={setDeleteTarget}
+              setPage={setPage}
+              setPrefs={setPrefs}
+              show={show}
+              visibleContacts={visibleContacts}
+            />
+          </>
         )}
 
         <PaginationBar
           page={safePage}
           totalPages={pages}
-          total={filtered.length}
+          total={orderedContacts.length}
           pageSize={pageSize}
           onPageChange={setPage}
           onPageSizeChange={(size) => {

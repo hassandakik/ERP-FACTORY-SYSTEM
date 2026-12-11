@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useSingleFlightAction } from "@/hooks/use-single-flight-action";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -17,6 +17,9 @@ import type { Customer } from "./types";
 import { exportFileName } from "@/lib/exportFile";
 import { useCustomerDirectoryProjection } from "./useCustomerDirectoryProjection";
 import { API } from "@/lib/api/endpoints";
+import { loadCompleteStructuredList, type CompleteStructuredList } from "@/lib/completeStructuredList";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { factoryCustomerColumns } from "./factoryCustomerColumns";
 
 export function useFactoryCustomersState() {
   const { toast } = useToast();
@@ -49,15 +52,23 @@ export function useFactoryCustomersState() {
   });
 
   const {
-    data: customers = [],
+    data: customerList,
     isLoading,
     isError,
     error,
     refetch: refetchCustomers,
-  } = useQuery<Customer[]>({
-    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id),
+  } = useQuery<CompleteStructuredList<Customer>>({
+    queryKey: companyQueryKey(API.factory.customers.path, selectedCompany?.id, "complete"),
     enabled: Boolean(selectedCompany?.id),
+    queryFn: ({ signal }) =>
+      loadCompleteStructuredList<Customer>(
+        async (page, limit) =>
+          (await factoryApiRequest("GET", `${API.factory.customers.path}?page=${page}&limit=${limit}`)).json(),
+        { signal }
+      ),
   });
+  const customers = useMemo(() => customerList?.rows ?? [], [customerList]);
+  const customersComplete = customerList?.complete === true;
 
   const createMutation = useMutation({
     mutationFn: async (data: {
@@ -201,8 +212,17 @@ export function useFactoryCustomersState() {
     showZeroBalance,
     balanceFilter
   );
-  const { page: safePage, setPage, totalPages, paginate } = useClientTablePagination(visibleCustomers.length, pageSize);
-  const pagedCustomers = paginate(visibleCustomers);
+  // Rules only for a complete list; they run after the toolbar and before the client pages.
+  const columnRules = useToolbarColumnRules(
+    customersComplete ? visibleCustomers : [],
+    factoryCustomerColumns,
+    `factory-customers:${selectedCompany?.id ?? "none"}`,
+    "factory-customers",
+    "Customers"
+  );
+  const shownCustomers = customersComplete ? columnRules.filteredRows : visibleCustomers;
+  const { page: safePage, setPage, totalPages, paginate } = useClientTablePagination(shownCustomers.length, pageSize);
+  const pagedCustomers = paginate(shownCustomers);
   const netBalance = totalDebit - totalCredit;
 
   const exportVisibleCustomers = () => {
@@ -215,7 +235,7 @@ export function useFactoryCustomersState() {
     };
     const rows = [
       ["Customer Name", "Code", "Phone", "Balance", "Balance Type"],
-      ...visibleCustomers.map((customer) => [
+      ...shownCustomers.map((customer) => [
         customer.legalName,
         customer.code,
         customer.phone ?? "",
@@ -235,6 +255,7 @@ export function useFactoryCustomersState() {
   };
   return {
     balanceFilter,
+    columnRules,
     createMutation,
     customers,
     deleteMutation,
@@ -282,6 +303,7 @@ export function useFactoryCustomersState() {
     totalDebit,
     totalPages,
     updateMutation,
+    shownCustomers,
     visibleCustomers,
     zeroBalanceCount,
   };

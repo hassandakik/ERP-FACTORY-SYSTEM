@@ -6,7 +6,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { respond } from "../../pageHarness";
-import { CUSTOMERS, customer, openCustomers } from "./customersPage";
+import { CUSTOMERS, customer, customerPage, openCustomers } from "./customersPage";
 
 const downloads = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("@/lib/downloadBlob", () => downloads);
@@ -127,7 +127,7 @@ describe("Factory customers directory", () => {
     const page = openCustomers({ customers: (api) => api.get("/api/factory/customers", () => reply) });
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Customers could not be loaded");
-    reply = respond(200, CUSTOMERS);
+    reply = respond(200, customerPage(CUSTOMERS));
     await page.user.click(within(alert).getByRole("button", { name: "Retry" }));
     expect(await screen.findByTestId("row-customer-1")).toBeInTheDocument();
   });

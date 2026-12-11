@@ -10,6 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { DataTable } from "@/components/ui/data-table";
 import { useCompanyCustomersState } from "./useCompanyCustomersState";
 import { voucherTypePillClass } from "@/lib/statusColors";
+import { useMemo } from "react";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { customerStatementColumns } from "./customerColumns";
 
 type LedgerLine = {
   key: string;
@@ -41,6 +44,38 @@ export function CompanyCustomersDialogSection({
   | "statementCustomer"
   | "txnsLoading"
 >) {
+  const statement = useMemo(() => {
+    const sorted = [...ledgerTxns].sort(
+      (a, b) => new Date(a.voucherDate).getTime() - new Date(b.voucherDate).getTime()
+    );
+    const totalDr = sorted.reduce((s, t) => s + parseFloat(t.debitAmount || "0"), 0);
+    const totalCr = sorted.reduce((s, t) => s + parseFloat(t.creditAmount || "0"), 0);
+    const closingBalance = statementCustomer?.balance || 0;
+    const openingBalance = closingBalance - totalDr + totalCr;
+    let running = openingBalance;
+    const lines: LedgerLine[] = [
+      ...(openingBalance !== 0 ? [{ key: "opening", balance: openingBalance, dr: 0, cr: 0 }] : []),
+      ...sorted.map((t, i) => {
+        const dr = parseFloat(t.debitAmount || "0");
+        const cr = parseFloat(t.creditAmount || "0");
+        running = running + dr - cr;
+        return { key: String(t.entryId ?? i), txn: t, dr, cr, balance: running };
+      }),
+    ];
+    const closingSide = statementCustomer?.balanceSide || "Dr";
+    const txnLines = lines.filter((line) => line.txn);
+    const openingLines = lines.filter((line) => !line.txn);
+    return { sorted, totalDr, totalCr, closingBalance, txnLines, openingLines, closingSide };
+  }, [ledgerTxns, statementCustomer]);
+  const { sorted, totalDr, totalCr, closingBalance, closingSide } = statement;
+  const statementRules = useToolbarColumnRules(
+    statement.txnLines,
+    customerStatementColumns,
+    `customer-statement:${selectedCompany?.id ?? "none"}:${statementCustomer?.id ?? "none"}`,
+    "customer-statement",
+    "Customer statement"
+  );
+  const lines = [...statement.openingLines, ...statementRules.filteredRows];
   return (
     <Dialog open={!!statementCustomer} onOpenChange={(open) => !open && setStatementCustomer(null)}>
       <DialogContent className="max-w-3xl w-[95vw] max-h-[85vh] overflow-hidden flex flex-col gap-4">
@@ -75,144 +110,122 @@ export function CompanyCustomersDialogSection({
                 <Skeleton key={i} className="h-10 w-full" />
               ))}
             </div>
+          ) : sorted.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="No transactions"
+              description="No ledger entries found for this customer"
+              className="py-10"
+            />
           ) : (
-            (() => {
-              const sorted = [...ledgerTxns].sort(
-                (a, b) => new Date(a.voucherDate).getTime() - new Date(b.voucherDate).getTime()
-              );
-              const totalDr = sorted.reduce((s, t) => s + parseFloat(t.debitAmount || "0"), 0);
-              const totalCr = sorted.reduce((s, t) => s + parseFloat(t.creditAmount || "0"), 0);
-              const closingBalance = statementCustomer?.balance || 0;
-              const openingBalance = closingBalance - totalDr + totalCr;
-              let running = openingBalance;
-              const lines: LedgerLine[] = [
-                ...(openingBalance !== 0 ? [{ key: "opening", balance: openingBalance, dr: 0, cr: 0 }] : []),
-                ...sorted.map((t, i) => {
-                  const dr = parseFloat(t.debitAmount || "0");
-                  const cr = parseFloat(t.creditAmount || "0");
-                  running = running + dr - cr;
-                  return { key: String(t.entryId ?? i), txn: t, dr, cr, balance: running };
-                }),
-              ];
-              const closingSide = statementCustomer?.balanceSide || "Dr";
-
-              return sorted.length === 0 ? (
-                <EmptyState
-                  icon={Building2}
-                  title="No transactions"
-                  description="No ledger entries found for this customer"
-                  className="py-10"
-                />
-              ) : (
-                <DataTable
-                  className="text-xs"
-                  wrapperClassName="rounded-xl"
-                  rows={lines}
-                  rowKey={(line) => line.key}
-                  rowProps={(line) => ({
-                    className: line.txn ? "hover:bg-muted/40" : "text-muted-foreground italic",
-                  })}
-                  columns={[
-                    {
-                      id: "date",
-                      header: "Date",
-                      className: "py-2 font-mono whitespace-nowrap",
-                      footer: "Total",
-                      cell: (line) =>
-                        line.txn?.voucherDate ? format(new Date(line.txn.voucherDate), "yyyy-MM-dd") : "—",
-                    },
-                    {
-                      id: "type",
-                      header: "Type",
-                      className: "py-2",
-                      cell: (line) =>
-                        !line.txn ? null : line.txn.voucherType ? (
-                          <Badge
-                            variant="secondary"
-                            className={`text-xs ${voucherTypePillClass(line.txn.voucherType, "")}`}
-                          >
-                            {line.txn.voucherType}
-                          </Badge>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        ),
-                    },
-                    {
-                      id: "description",
-                      header: "Description",
-                      phone: "title",
-                      className: (line) => (line.txn ? "py-2 text-muted-foreground max-w-[160px] truncate" : "py-2"),
-                      cell: (line) =>
-                        line.txn ? line.txn.narration || line.txn.voucherDescription || "—" : "Opening Balance",
-                    },
-                    {
-                      id: "debit",
-                      header: "Debit",
-                      numeric: true,
-                      className: "py-2 font-mono",
-                      footerClassName: "font-mono",
-                      footer: formatHistoricalBaseAmount(totalDr),
-                      cell: (line) => (line.dr > 0 ? formatHistoricalBaseAmount(line.dr) : ""),
-                    },
-                    {
-                      id: "credit",
-                      header: "Credit",
-                      numeric: true,
-                      className: "py-2 font-mono",
-                      footerClassName: "font-mono",
-                      footer: formatHistoricalBaseAmount(totalCr),
-                      cell: (line) => (line.cr > 0 ? formatHistoricalBaseAmount(line.cr) : ""),
-                    },
-                    {
-                      id: "balance",
-                      header: "Balance",
-                      numeric: true,
-                      className: "py-2 font-mono font-medium",
-                      footerClassName: "font-mono",
-                      footer: (
-                        <>
-                          {formatHistoricalBaseAmount(Math.abs(closingBalance))}
-                          <span className={`text-xs font-semibold ms-1 ${drCrClass(closingSide)}`}>{closingSide}</span>
-                        </>
+            <div className="space-y-2">
+              {statementRules.controls}
+              <DataTable
+                className="text-xs"
+                wrapperClassName="rounded-xl"
+                rows={lines}
+                rowKey={(line) => line.key}
+                rowProps={(line) => ({
+                  className: line.txn ? "hover:bg-muted/40" : "text-muted-foreground italic",
+                })}
+                columns={[
+                  {
+                    id: "date",
+                    header: "Date",
+                    className: "py-2 font-mono whitespace-nowrap",
+                    footer: "Total",
+                    cell: (line) =>
+                      line.txn?.voucherDate ? format(new Date(line.txn.voucherDate), "yyyy-MM-dd") : "—",
+                  },
+                  {
+                    id: "type",
+                    header: "Type",
+                    className: "py-2",
+                    cell: (line) =>
+                      !line.txn ? null : line.txn.voucherType ? (
+                        <Badge
+                          variant="secondary"
+                          className={`text-xs ${voucherTypePillClass(line.txn.voucherType, "")}`}
+                        >
+                          {line.txn.voucherType}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
                       ),
-                      cell: (line) => (
-                        <>
-                          {formatHistoricalBaseAmount(Math.abs(line.balance))}
-                          {line.txn && (
-                            <span
-                              className={`text-xs font-semibold ms-1 ${drCrClass(line.balance >= 0 ? "Dr" : "Cr")}`}
-                            >
-                              {line.balance >= 0 ? "Dr" : "Cr"}
-                            </span>
-                          )}
-                        </>
-                      ),
-                    },
-                    {
-                      id: "print",
-                      header: "",
-                      label: "Print",
-                      phone: "actions",
-                      className: "py-2 w-8",
-                      cell: (line) =>
-                        line.txn?.voucherType === "Sales" && line.txn.voucherId ? (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-6 w-6"
-                            title="Print Invoice"
-                            aria-label="Print"
-                            data-testid={`btn-print-invoice-${line.txn.voucherId}`}
-                            onClick={() => window.open(`/api/pos/invoice/${line.txn?.voucherId}/pdf`, "_blank")}
-                          >
-                            <Printer className="h-3 w-3" />
-                          </Button>
-                        ) : null,
-                    },
-                  ]}
-                />
-              );
-            })()
+                  },
+                  {
+                    id: "description",
+                    header: "Description",
+                    phone: "title",
+                    className: (line) => (line.txn ? "py-2 text-muted-foreground max-w-[160px] truncate" : "py-2"),
+                    cell: (line) =>
+                      line.txn ? line.txn.narration || line.txn.voucherDescription || "—" : "Opening Balance",
+                  },
+                  {
+                    id: "debit",
+                    header: "Debit",
+                    numeric: true,
+                    className: "py-2 font-mono",
+                    footerClassName: "font-mono",
+                    footer: formatHistoricalBaseAmount(totalDr),
+                    cell: (line) => (line.dr > 0 ? formatHistoricalBaseAmount(line.dr) : ""),
+                  },
+                  {
+                    id: "credit",
+                    header: "Credit",
+                    numeric: true,
+                    className: "py-2 font-mono",
+                    footerClassName: "font-mono",
+                    footer: formatHistoricalBaseAmount(totalCr),
+                    cell: (line) => (line.cr > 0 ? formatHistoricalBaseAmount(line.cr) : ""),
+                  },
+                  {
+                    id: "balance",
+                    header: "Balance",
+                    numeric: true,
+                    className: "py-2 font-mono font-medium",
+                    footerClassName: "font-mono",
+                    footer: (
+                      <>
+                        {formatHistoricalBaseAmount(Math.abs(closingBalance))}
+                        <span className={`text-xs font-semibold ms-1 ${drCrClass(closingSide)}`}>{closingSide}</span>
+                      </>
+                    ),
+                    cell: (line) => (
+                      <>
+                        {formatHistoricalBaseAmount(Math.abs(line.balance))}
+                        {line.txn && (
+                          <span className={`text-xs font-semibold ms-1 ${drCrClass(line.balance >= 0 ? "Dr" : "Cr")}`}>
+                            {line.balance >= 0 ? "Dr" : "Cr"}
+                          </span>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    id: "print",
+                    header: "",
+                    label: "Print",
+                    phone: "actions",
+                    className: "py-2 w-8",
+                    cell: (line) =>
+                      line.txn?.voucherType === "Sales" && line.txn.voucherId ? (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-6 w-6"
+                          title="Print Invoice"
+                          aria-label="Print"
+                          data-testid={`btn-print-invoice-${line.txn.voucherId}`}
+                          onClick={() => window.open(`/api/pos/invoice/${line.txn?.voucherId}/pdf`, "_blank")}
+                        >
+                          <Printer className="h-3 w-3" />
+                        </Button>
+                      ) : null,
+                  },
+                ]}
+              />
+            </div>
           )}
           {selectedCompany?.companyType === "retail" && statementCustomer && (
             <section className="mt-4 space-y-2 border-t pt-3" data-testid="retail-customer-purchases">

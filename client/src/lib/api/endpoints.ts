@@ -122,6 +122,7 @@ export const API = {
     bales: resource("/api/factory/bales"),
     categories: list("/api/factory/categories"),
     containers: resource("/api/factory/containers"),
+    contacts: resource("/api/factory/contacts"),
     customerOrders: resource("/api/factory/customer-orders"),
     customers: list("/api/factory/customers"),
     daybook: resource("/api/factory/daybook"),

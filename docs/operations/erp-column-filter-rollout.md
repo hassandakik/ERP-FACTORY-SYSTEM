@@ -514,3 +514,13 @@ A focused check covers an item rule on a purchase with unchanged document totals
 - `/supplier-returns` history: `/api/erp/supplier-returns/history` returns at most the 200 newest batches with no truncation signal, so it gets no rules until the read is complete or paged on the server. The selected batch breakdown is one posted batch with compound allocation cells that feeds the posted Excel; excluded. The return entry and allocation grids are workflow. There is no separate supplier settlements table on these routes.
 
 Focused checks cover a Status rule on the directory and a Type rule on the ledger with unchanged row balances and no amount pickers.
+
+## ERP customers, Factory customers and Factory contacts
+
+- `/customers` and the ERP `/parties` Customers tab (same page): `/api/customers/stats` returns every customer of the active company with no row limit. The Customer rule runs after the search and hide-zero controls; the summary cards keep every customer. Balance is not a facet.
+- Opened ERP customer statement: `/api/customers/:id/transactions` returns every ledger line for the customer with no row limit. Date, Type and Description rules apply to the transaction lines; the opening line always stays. Each line's running balance is computed over every line before any rule, and the Debit, Credit and closing totals keep the whole statement. Debit, Credit and Balance are not facets. The Retail paid-sales history in the same dialog reads at most 100 sales and is excluded.
+- `/factory/customers` (redirects to `/factory/parties?section=customers`): `/api/factory/customers` cuts legacy array reads at the server ceiling with only an `X-Has-More` header, so the directory now reads structured pages (`?page=N&limit=250`) until the server reports no more rows (`client/src/lib/completeStructuredList.ts`). The Name rule applies only to that complete list, after the search, zero-balance and Dr/Cr toolbar and before the client pages. The CSV export follows the visible customers, as it followed the toolbar before; the summary cards keep every customer. Balance is not a facet. If the page cap is reached the list shows without rules.
+- `/factory/contacts`: the same complete structured read of `/api/factory/contacts`. Name, Role and Notes rules run after the search and phone/notes filter and before the client pages. Phone Numbers (a list per contact) is not a facet. No rules on a list cut at the page cap.
+- The Factory POS sales history now uses the same shared loader.
+
+Focused checks cover a Customer rule with unchanged cards, a Type rule on the statement with unchanged running balances and totals, a Name rule on a two-page Factory customer list with unchanged company totals, and Contacts with and without a complete read.

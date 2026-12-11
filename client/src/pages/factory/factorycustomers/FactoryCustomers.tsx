@@ -63,7 +63,8 @@ export default function FactoryCustomers() {
     totalDebit,
     totalPages,
     updateMutation,
-    visibleCustomers,
+    shownCustomers,
+    columnRules,
     zeroBalanceCount,
   } = useFactoryCustomersState();
 
@@ -154,6 +155,7 @@ export default function FactoryCustomers() {
         }
       />
 
+      {columnRules.controls}
       <FactoryCustomersSection
         formatCashAmount={formatCashAmount}
         navigate={navigate}
@@ -165,13 +167,14 @@ export default function FactoryCustomers() {
         setDeletingCustomer={setDeletingCustomer}
         showActionsColumn={showActionsColumn}
         showBalanceColumn={showBalanceColumn}
-        visibleCustomers={visibleCustomers}
+        visibleCustomers={shownCustomers}
+        noRuleMatches={columnRules.noMatches}
         zeroBalanceCount={zeroBalanceCount}
       />
       <PaginationBar
         page={safePage}
         totalPages={totalPages}
-        total={visibleCustomers.length}
+        total={shownCustomers.length}
         pageSize={pageSize}
         onPageChange={setPage}
         noun="customers"

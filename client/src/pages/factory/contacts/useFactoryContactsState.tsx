@@ -10,6 +10,10 @@ import { useTablePrefs } from "@/hooks/use-table-prefs";
 import { useClientTablePagination } from "@/hooks/use-client-table-pagination";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { API } from "@/lib/api/endpoints";
+import { loadCompleteStructuredList, type CompleteStructuredList } from "@/lib/completeStructuredList";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { factoryContactColumns } from "./factoryContactColumns";
 import { useToast } from "@/hooks/use-toast";
 import { Check, Copy, NotebookText, PhoneCall, Tags, UsersRound } from "lucide-react";
 import { EMPTY_FORM, type Contact, type ContactFilter } from "./useFactoryContactsStateModel";
@@ -21,8 +25,7 @@ export function roleAccent(role: string): string {
     return "border-violet-300 bg-violet-100 text-violet-800 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-200";
   if (/forklift|electric|maintenance/.test(value))
     return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
-  if (/bank|account/.test(value))
-    return "border-success-soft-border bg-success-soft text-success-soft-foreground";
+  if (/bank|account/.test(value)) return "border-success-soft-border bg-success-soft text-success-soft-foreground";
   if (/fire|extinguish/.test(value))
     return "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground";
   if (/attorney|legal/.test(value))
@@ -74,14 +77,18 @@ export function useFactoryContactsState() {
   const [deleteTarget, setDeleteTarget] = useState<Contact | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
 
-  const { data: contacts = [], isLoading } = useQuery<Contact[]>({
-    queryKey: companyQueryKey("/api/factory/contacts", selectedCompany?.id),
+  const { data: contactList, isLoading } = useQuery<CompleteStructuredList<Contact>>({
+    queryKey: companyQueryKey(API.factory.contacts.path, selectedCompany?.id, "complete"),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await modeApiRequest("GET", "/api/factory/contacts");
-      return res.json();
-    },
+    queryFn: ({ signal }) =>
+      loadCompleteStructuredList<Contact>(
+        async (page, limit) =>
+          (await modeApiRequest("GET", `${API.factory.contacts.path}?page=${page}&limit=${limit}`)).json(),
+        { signal }
+      ),
   });
+  const contacts = useMemo(() => contactList?.rows ?? [], [contactList]);
+  const contactsComplete = contactList?.complete === true;
 
   const filtered = useMemo(
     () =>
@@ -134,9 +141,19 @@ export function useFactoryContactsState() {
       iconTone: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
     },
   ];
-  const orderedContacts = [...filtered].sort(
-    (a, b) => a.name.localeCompare(b.name) * (prefs.sortDir === "desc" ? -1 : 1)
+  const sortedContacts = useMemo(
+    () => [...filtered].sort((a, b) => a.name.localeCompare(b.name) * (prefs.sortDir === "desc" ? -1 : 1)),
+    [filtered, prefs.sortDir]
   );
+  // Rules only for a complete list; they run before the client pages.
+  const columnRules = useToolbarColumnRules(
+    contactsComplete ? sortedContacts : [],
+    factoryContactColumns,
+    `factory-contacts:${selectedCompany?.id ?? "none"}`,
+    "factory-contacts",
+    "Contacts"
+  );
+  const orderedContacts = contactsComplete ? columnRules.filteredRows : sortedContacts;
   const {
     page: safePage,
     setPage,
@@ -233,6 +250,7 @@ export function useFactoryContactsState() {
     addNumber,
     canCreateContact,
     orderedContacts,
+    columnRules,
     contactFilter,
     deleteMutation,
     deleteTarget,
