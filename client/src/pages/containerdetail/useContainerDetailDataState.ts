@@ -20,6 +20,8 @@ import {
 } from "@shared/schema";
 import type { ContainerDetailData, SpContainerDetailResponse } from "../containers/types";
 import { importContainerPriceFile } from "./containerDetailExports";
+import { exportNoCostPdf } from "@/lib/containerNoCostPdf";
+import { getErrorDetails } from "@shared/errorUtils";
 import type { ContainerPriceImportPreviewRow } from "./useContainerDetailModel";
 import { API } from "@/lib/api/endpoints";
 
@@ -51,7 +53,21 @@ export function useContainerDetailDataState(
 
   // Check for auto-print query parameter
   const handlePrint = async () => {
-    window.print();
+    if (isSupplierPartner) {
+      window.print();
+      return;
+    }
+    if (!containerId) {
+      toast({ title: "PDF export failed", description: "Container ID is missing.", variant: "destructive" });
+      return;
+    }
+    try {
+      // Use the route's actual ID rather than relying on a global print hook
+      // or the layout's print CSS (the Properties layout hides its app shell).
+      await exportNoCostPdf(containerId);
+    } catch (error) {
+      toast({ title: "PDF export failed", description: getErrorDetails(error).message, variant: "destructive" });
+    }
   };
 
   useEffect(() => {
