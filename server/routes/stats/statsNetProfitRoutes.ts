@@ -9,6 +9,7 @@ import { type NetPositionAccount } from "../../netPositionHelper";
 
 import { _setCached } from "../../services/shared/ttlCache";
 import { getSupplierPartnerPosProfit } from "./realizedProfit";
+import { expenseCategory } from "../../services/accounting/account/accountClassification";
 import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
@@ -71,6 +72,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
         onUsBreakdown,
         expensesBreakdown,
         incomeBreakdown,
+        inventoryExcludedAnomalyValue,
       } = netProfitIncomeStatementResult;
 
       const netProfitBalancesResult = await computeNetProfitBalances({
@@ -111,7 +113,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
           for (let i = forUsAccounts.length - 1; i >= 0; i--) {
             if (isStockEntry(forUsAccounts[i])) forUsAccounts.splice(i, 1);
           }
-          if (combined > 0) {
+          if (combined !== 0) {
             forUsAccounts.push({
               name: "Stock In Hand / Stock on Floor",
               code: "COMPUTED",
@@ -127,6 +129,20 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // Net Position remains Assets - Liabilities for regular companies.
       // Supplier-partner companies also include signed partner equity directly:
       // debit equity increases the position, while credit equity reduces it.
+      // The rows are rounded at the accounting display boundary. The totals
+      // must sum those same rows, not a separately rounded accumulator.
+      if (companyRecord?.companyType === "erp") {
+        snp1.forUsTotal = round2(forUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
+        snp1.onUsTotal = round2(onUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
+        // Use the same final rows in dashboard breakdowns and exported subtotals.
+        const rebuild = (accounts: NetPositionAccount[], breakdown: { name: string; value: number }[]) => {
+          const sums = new Map<string, number>();
+          for (const row of accounts) sums.set(row.category, plusMoney(sums.get(row.category) ?? 0, row.value));
+          breakdown.splice(0, breakdown.length, ...[...sums].filter(([,value]) => value !== 0).map(([name,value]) => ({ name, value: round2(value) })).sort((a,b) => b.value-a.value));
+        };
+        rebuild(forUsAccounts, forUsBreakdown);
+        rebuild(onUsAccounts, onUsBreakdown);
+      }
       const equityNetPositionContribution = equityIncludedInNetPosition ? equity.total : 0;
       const netPosition = round2(toMoney(snp1.forUsTotal).minus(snp1.onUsTotal).plus(equityNetPositionContribution));
 
@@ -136,7 +152,9 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // inventory adjustment to the balance sheet.
       const erpReconciliation =
         req.query.reconcile === "1" && companyRecord?.companyType === "erp"
-          ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate)
+          ? { ...await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate,
+              companyAccounts.filter(acc => expenseCategory(acc.accountType, acc.subType) && !snp1.excludedFromExpenses.has(acc.id)).map(acc => acc.id)),
+              inventoryExcludedAnomalyValue: toDate ? inventoryExcludedAnomalyValue : undefined }
           : undefined;
 
       const stockAdjustmentNet =

@@ -1,7 +1,9 @@
 // Extracted from ./updateSaleService.ts
 import { type DbTransaction } from "../../../db";
 import { salesItems, voucherEntries } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { matchUnchangedPosEditLines } from "./unchangedPosEditLines";
+import type Decimal from "decimal.js";
 import type { PosEditSaleItemInput } from "./posEditSaleTypes";
 import { fetchSpEditDeductionPerQty } from "./posEditSaleHelpers";
 import { reverseOriginalSaleInventory, clearOldSaleRecords } from "./reverseOriginalSaleInventory";
@@ -16,6 +18,8 @@ import {
   retireGoldenCoastPosAccountingTx,
 } from "../goldenCoastPosAccounting";
 import { postSaleCogsTx } from "../../accounting/perpetualInventory/saleCogs";
+import { companyBusinessDate } from "../../accounting/companyBusinessDate";
+import { isPerpetualInventoryActive } from "../../accounting/perpetualInventory/cutover";
 import { spDeductionAmount, spPayableAfterDeduction } from "../spDeduction";
 import { toMoney } from "../../../lib/money";
 import { rebalanceVoucherRoundingTx } from "../../accounting/engineRounding";
@@ -93,8 +97,16 @@ export async function rebuildPosSaleUpdate(
 
   const oldItemsMap = new Map(oldSalesItems.map((item) => [item.id, item]));
   const cogsBefore = await saleCogsInventoryCreditTx(tx, lockedVoucher.companyId, voucherId);
-  const restoredDelta = await reverseOriginalSaleInventory(tx, lockedVoucher, oldSalesItems, canonicalRevision);
-  await clearOldSaleRecords(tx, voucherId);
+  const preservedItems = matchUnchangedPosEditLines(oldSalesItems, items as PosEditSaleItemInput[], locationChanged || isSpCompanyEdit);
+  const preservedIds = new Set([...preservedItems.values()].map(row => row.id));
+  const changedOldItems = oldSalesItems.filter(row => !preservedIds.has(row.id));
+  const restatementResiduals: Array<{ stockItemId: number; locationId: number; value: Decimal }> = [];
+  const restoredDelta = await reverseOriginalSaleInventory(
+    tx, lockedVoucher, changedOldItems, canonicalRevision,
+    isSpCompanyEdit ? undefined : (row) => restatementResiduals.push(row)
+  );
+  if (!preservedIds.size) await clearOldSaleRecords(tx, voucherId);
+  else if (changedOldItems.length) await tx.delete(salesItems).where(and(eq(salesItems.voucherId, voucherId), inArray(salesItems.id, changedOldItems.map(row => row.id))));
 
   const rebuildResult = await rebuildSaleItems(tx, {
     voucherId,
@@ -106,6 +118,8 @@ export async function rebuildPosSaleUpdate(
     canSellNegativeStock,
     companyId: lockedVoucher.companyId,
     canonicalRevision,
+    useExactErpCost: !isSpCompanyEdit,
+    preservedItems,
   });
 
   const keepUsdPosting = isSpCompanyEdit || phase9PosFollowUpCaptureActive(); // LAN/PC edits replay cent-rounded
@@ -179,6 +193,24 @@ export async function rebuildPosSaleUpdate(
     });
   }
 
+  // For periodic inventory the report replays the replacement document on its
+  // booked date. Persist only item-level excess restoration as separate
+  // historical evidence, atomically with the edit. No balancing voucher.
+  const editDay = await companyBusinessDate(lockedVoucher.companyId, tx);
+  if (!isSpCompanyEdit && !(await isPerpetualInventoryActive(tx, lockedVoucher.companyId, editDay))) {
+    for (const [index, row] of restatementResiduals.entries()) {
+      const sourceId = `${voucherId}:${canonicalRevision}:${index}`;
+      await tx.execute(sql`
+        INSERT INTO inventory_value_movements
+          (company_id, source_number, source_type, source_id, movement_date,
+           stock_item_id, location_id, quantity_delta, value_delta)
+        VALUES (${lockedVoucher.companyId}, ${`POS-EDIT-RESTATEMENT-${lockedVoucher.companyId}-${sourceId}`},
+          'pos-edit-restatement', ${sourceId}, ${editDay}::date,
+          ${row.stockItemId}, ${row.locationId}, 0, ${row.value.toFixed(2)})
+      `);
+    }
+  }
+
   // Perpetual inventory (wave 8.1): the edited sale's COGS replaces the old one.
   if (!isSpCompanyEdit) {
     await postSaleCogsTx(tx, {
@@ -198,7 +230,7 @@ export async function rebuildPosSaleUpdate(
       sourceType: "pos-edit",
       sourceId: `${voucherId}:${Date.now().toString(36)}`,
       reference: lockedVoucher.voucherNumber,
-      subLedgerDelta: restoredDelta.minus(rebuildResult.relieved),
+      subLedgerDelta: restoredDelta.minus(rebuildResult.newlyRelieved),
       ledgerDelta: cogsBefore.minus(await saleCogsInventoryCreditTx(tx, lockedVoucher.companyId, voucherId)),
       actor: { userId, username },
       locationId: targetLocationId,

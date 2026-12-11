@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   company: {} as Record<string, unknown>,
   reportOptions: vi.fn(),
   stockAdjustmentNet: undefined as number | undefined,
+  gcPayable: 0,
   fromDate: undefined as string | undefined,
   toDate: undefined as string | undefined,
 }));
@@ -25,11 +26,11 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
       clearDates: () => {},
       data: {
         forUsTotal: 100,
-        onUsTotal: 40,
-        netPosition: 60,
+        onUsTotal: 40 + state.gcPayable,
+        netPosition: 60 - state.gcPayable,
         stockAdjustmentNet: state.stockAdjustmentNet,
         forUs: { accounts: [{ name: "Customer asset", category: "Customers", value: 100 }] },
-        onUs: { accounts: [{ name: "Customer liability", category: "Customers", value: 40 }] },
+        onUs: { accounts: [{ name: "Customer liability", category: "Customers", value: 40 }, ...(state.gcPayable ? [{ name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category: "Intercompany", value: state.gcPayable }] : [])] },
         equity: { total: 25, accounts: [] },
       },
       displayLayout: undefined,
@@ -76,6 +77,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   state.stockAdjustmentNet = undefined;
+  state.gcPayable = 0;
   state.fromDate = undefined;
   state.toDate = undefined;
 });
@@ -96,9 +98,9 @@ const equity = () => screen.queryByText("Partner Capital / Equity");
 
 describe("Net Position details visibility", () => {
   it.each([
-    [-8.97, "liabilities", "assets", "Loss"],
+    [-8.97, "assets", "liabilities", "Loss"],
     [8.97, "assets", "liabilities", "Gain"],
-  ] as const)("shows the %s stock adjustment on the %s side and includes losses in liabilities", (amount, side, other, label) => {
+  ] as const)("shows the %s stock adjustment on the %s side without changing liabilities", (amount, side, other, label) => {
     state.stockAdjustmentNet = amount;
     show({ id: 1, role: "Admin" }, { role: "Admin" });
     const panel = within(screen.getByTestId(`card-${side}`));
@@ -111,7 +113,7 @@ describe("Net Position details visibility", () => {
     expect(within(screen.getByTestId("card-assets")).getByText("Total Assets").parentElement).toHaveTextContent("100");
     expect(
       within(screen.getByTestId("card-liabilities")).getByText("Total Liabilities").parentElement
-    ).toHaveTextContent(amount < 0 ? "48.97" : "40");
+    ).toHaveTextContent("40");
   });
 
   it("expands and collapses both sets of groups without changing totals or disabling individual toggles", () => {
@@ -304,8 +306,9 @@ describe("Net Position details visibility", () => {
 });
 
 describe("GC–LSHI movement in Net Position", () => {
-  it("includes the signed movement and stock loss in liability totals, through the selected end date", async () => {
+  it("uses the server-included GC payable without adding the stock loss", async () => {
     state.stockAdjustmentNet = -8.97;
+    state.gcPayable = 300;
     state.toDate = "2026-12-10";
     const fetch = vi.fn(async (request: string) => {
       const url = new URL(request, "https://erp.test");
@@ -329,9 +332,9 @@ describe("GC–LSHI movement in Net Position", () => {
     await waitFor(() => expect(row).toHaveTextContent("$300.00 owed"));
     expect(row).toHaveTextContent("Included in Net Position totals");
     const panel = within(screen.getByTestId("card-liabilities"));
-    expect(panel.getByText("Total Liabilities").parentElement).toHaveTextContent("348.97");
-    expect(screen.getByTestId("custom-net-position-liabilities-total")).toHaveTextContent("348.97");
-    expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("-248.97");
+    expect(panel.getByText("Total Liabilities").parentElement).toHaveTextContent("340");
+    expect(screen.getByTestId("custom-net-position-liabilities-total")).toHaveTextContent("340");
+    expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("-240");
     expect(screen.getByTestId("card-liabilities")).toContainElement(row);
     expect(screen.getAllByTestId("gc-lshi-movement")).toHaveLength(1);
     expect(screen.getByText("GC-CASH-123")).toHaveAttribute("href", "/voucher-detail/123");

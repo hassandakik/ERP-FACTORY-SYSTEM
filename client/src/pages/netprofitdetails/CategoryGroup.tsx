@@ -4,6 +4,9 @@ import { InlineOrderButtons, inlineDrag, type InlineOrderActions } from "@/compo
 
 export interface AccountItem {
   id?: number;
+  bankAccountId?: number;
+  partyKind?: string;
+  partyId?: number | null;
   name: string;
   code: string;
   value: number;
