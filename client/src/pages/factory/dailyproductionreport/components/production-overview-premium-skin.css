@@ -105,7 +105,7 @@
   flex-direction: column;
 }
 .factory-production-premium .production-premium-chart-content {
-  grid-template-columns: minmax(0, 17rem) minmax(0, 7rem);
+  grid-template-columns: minmax(0, 17rem) minmax(0, 9.5rem);
   gap: 8px;
   justify-content: center;
   width: 100%;
@@ -186,13 +186,13 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 800;
   color: var(--op-text);
   letter-spacing: -0.02em;
 }
 .factory-production-premium .production-donut-total small {
-  font-size: 0.63rem;
+  font-size: 0.68rem;
   font-weight: 500;
   color: var(--op-muted);
   letter-spacing: 0;

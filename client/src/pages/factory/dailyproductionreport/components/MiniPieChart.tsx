@@ -65,16 +65,16 @@ function MiniPieChart({
           })}
         </ResponsiveLegendList>
 
-        <ResponsiveChartViewport label={`${title} pie chart`} className="mx-auto w-full max-w-28">
-          <div className="production-donut-area h-28 w-full min-w-0">
+        <ResponsiveChartViewport label={`${title} pie chart`} className="mx-auto w-full max-w-[9.5rem]">
+          <div className="production-donut-area h-36 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={1}>
-              <PieChart>
+              <PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
                 <Pie
                   data={slices}
                   cx="50%"
                   cy="50%"
-                  innerRadius="61%"
-                  outerRadius="96%"
+                  innerRadius={43}
+                  outerRadius={66}
                   paddingAngle={2}
                   dataKey="value"
                   strokeWidth={0}
