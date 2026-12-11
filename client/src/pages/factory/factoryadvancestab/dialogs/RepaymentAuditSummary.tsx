@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./RepaymentAuditDialog.tsx
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Fragment } from "react";
@@ -5,7 +6,6 @@ import { CheckCircle2, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { fmt } from "../utils";
 import type { AuditAdvance } from "../types";
 import type { CashAccount } from "@/pages/factory/factoryadvancestab/types";
 import type { Dispatch } from "react";
@@ -32,6 +32,7 @@ export function RepaymentAuditSummary({
   grouped: Record<string, AuditAdvance[]>;
   formatDate: (val: string | null | undefined) => string;
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">

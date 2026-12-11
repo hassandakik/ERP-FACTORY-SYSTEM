@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * ConfirmRepaymentDialog — extracted from AdvancesView.tsx during the Phase 4 split.
  *
@@ -17,7 +18,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmt } from "../utils";
 
 export function ConfirmRepaymentDialog({
   cashAccounts,
@@ -34,6 +34,7 @@ export function ConfirmRepaymentDialog({
   setConfirmRepay: AdvancesModel["setConfirmRepay"];
   setRepayingMonth: AdvancesModel["setRepayingMonth"];
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog
       open={!!confirmRepay}

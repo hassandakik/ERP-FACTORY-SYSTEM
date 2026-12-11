@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * RepaymentsView — extracted sub-component.
  *
@@ -15,11 +16,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { FactoryWorker } from "@shared/schema";
 
 import type { RepaymentRecord } from "../types";
-import { fmt } from "../utils";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { API } from "@/lib/api/endpoints";
 
 export function RepaymentsView() {
+  const fmt = useDisplayUsdFormatter();
   const { formatDisplayDate } = useDateFormat();
   const [filterWorker, setFilterWorker] = useState("all");
 

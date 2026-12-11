@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * ReconcileBalancesDialog — extracted from AdvancesView.tsx during the Phase 4 split.
  *
@@ -18,7 +19,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmt } from "../utils";
 
 export function ReconcileBalancesDialog({
   formatDate,
@@ -35,6 +35,7 @@ export function ReconcileBalancesDialog({
   reconcilePreviewLoading: AdvancesModel["reconcilePreviewLoading"];
   setReconcileOpen: AdvancesModel["setReconcileOpen"];
 }) {
+  const fmt = useDisplayUsdFormatter();
   const recordChanges = useExistingRecordChangeAccess();
   return (
     <Dialog open={reconcileOpen} onOpenChange={setReconcileOpen}>

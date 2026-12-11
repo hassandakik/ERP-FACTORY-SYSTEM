@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * RepaymentAuditDialog — extracted from AdvancesView.tsx during the Phase 4 split.
  *
@@ -18,7 +19,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmt } from "../utils";
 
 import type { AuditAdvance } from "../types";
 import { RepaymentAuditSummary } from "./RepaymentAuditSummary";
@@ -47,6 +47,7 @@ export function RepaymentAuditDialog({
   setRepayAuditForm: AdvancesModel["setRepayAuditForm"];
   setRepayAuditOpen: AdvancesModel["setRepayAuditOpen"];
 }) {
+  const fmt = useDisplayUsdFormatter();
   const recordChanges = useExistingRecordChangeAccess();
   return (
     <Dialog

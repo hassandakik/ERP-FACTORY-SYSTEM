@@ -1,10 +1,10 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./FactoryWorkerDetailTabs.tsx
 import { Banknote } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fmtNum } from "./utils";
 import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
 
@@ -18,6 +18,7 @@ export function FactoryWorkerAdvancesHistoryTab({
     worker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>;
   }["model"];
 }) {
+  const fmtNum = useDisplayUsdFormatter();
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -56,8 +57,8 @@ export function FactoryWorkerAdvancesHistoryTab({
                     <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                       {model.formatDate(adv.advanceDate)}
                     </TableCell>
-                    <TableCell className="text-end font-mono text-sm">${fmtNum(adv.amount)}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">${fmtNum(adv.remainingBalance)}</TableCell>
+                    <TableCell className="text-end font-mono text-sm">{fmtNum(adv.amount)}</TableCell>
+                    <TableCell className="text-end font-mono text-sm">{fmtNum(adv.remainingBalance)}</TableCell>
                     <TableCell>
                       <Badge variant="secondary" className="text-xs">
                         {adv.repaymentType === "manual_repayment" ? "Loan" : "Salary Deduction"}

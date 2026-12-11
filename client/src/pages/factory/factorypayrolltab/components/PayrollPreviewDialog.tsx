@@ -1,5 +1,5 @@
 // Extracted from ./PayrollRunDialogs.tsx
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { X } from "lucide-react";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
@@ -18,6 +18,7 @@ import type { FactoryPayrollState } from "../useFactoryPayroll";
 import { PayrollPreviewAdvancesSection } from "./PayrollPreviewAdvancesSection";
 
 export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState }) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <Dialog open={payroll.previewOpen} onOpenChange={payroll.setPreviewOpen}>
       <DialogContent className="max-w-4xl flex flex-col max-h-[90vh]" data-testid="dialog-preview-payroll">
@@ -118,7 +119,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                         {hasAtt && r.totalWorkingDays > 0 && (
                           <span className="text-xs text-warning-soft-foreground font-mono whitespace-nowrap">
                             {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}/{r.totalWorkingDays}d
-                            {" = "}${proratedTransport.toFixed(2)}
+                            {" = "}{formatUsd(proratedTransport, 2)}
                           </span>
                         )}
                       </span>
@@ -134,7 +135,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                       <div key={ded.id} className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs text-muted-foreground">Salary Deduction:</span>
                         <span className="text-sm font-mono font-semibold text-destructive">
-                          -${parseFloat(ded.amount).toFixed(2)}
+                          -{formatUsd(parseFloat(ded.amount), 2)}
                         </span>
                         {ded.reason && <span className="text-xs text-muted-foreground">· {ded.reason}</span>}
                         <span className="text-xs text-muted-foreground italic">(pending, applied at generation)</span>

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { CashAccount } from "@/pages/factory/factoryworkers/types";
@@ -54,6 +54,7 @@ export function FactoryWorkerEndContractDialog({
   handleEndContract: (payNow: boolean) => Promise<void>;
   endSubmitting: boolean;
 }) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <Dialog
       open={endContractWorker !== null}

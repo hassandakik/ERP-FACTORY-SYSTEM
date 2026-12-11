@@ -5,7 +5,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PAYROLL_STATUS, fmtNum } from "./utils";
+import { PAYROLL_STATUS } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
 
@@ -19,6 +20,7 @@ export function FactoryWorkerPayrollHistoryTab({
     worker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>;
   }["model"];
 }) {
+  const fmtNum = useDisplayUsdFormatter();
   return (
     <Card>
       <CardContent className="p-0">
@@ -57,11 +59,11 @@ export function FactoryWorkerPayrollHistoryTab({
                       <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                         {p.periodStart?.slice(0, 10)} – {p.periodEnd?.slice(0, 10)}
                       </TableCell>
-                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.baseSalary)}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.transport || "0")}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.bonuses)}</TableCell>
-                      <TableCell className="text-end font-mono text-sm">${fmtNum(p.advances)}</TableCell>
-                      <TableCell className="text-end font-mono text-sm font-semibold">${fmtNum(p.netSalary)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmtNum(p.baseSalary)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmtNum(p.transport || "0")}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmtNum(p.bonuses)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmtNum(p.advances)}</TableCell>
+                      <TableCell className="text-end font-mono text-sm font-semibold">{fmtNum(p.netSalary)}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={`text-xs ${cfg.className}`}>
                           {cfg.label}

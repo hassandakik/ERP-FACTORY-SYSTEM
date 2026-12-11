@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 /**
  * DeductionsView — extracted sub-component.
  *
@@ -22,11 +23,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { FactoryWorker } from "@shared/schema";
 
-import { fmt } from "../utils";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useDeductionsViewState } from "./useDeductionsViewState";
 
 export function DeductionsView() {
+  const fmt = useDisplayUsdFormatter();
   const {
     recordChanges,
     formatDate,

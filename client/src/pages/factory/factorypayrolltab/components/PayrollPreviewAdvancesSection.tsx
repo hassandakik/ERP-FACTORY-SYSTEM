@@ -1,5 +1,5 @@
 // Extracted from ./PayrollPreviewDialog.tsx
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -15,6 +15,7 @@ export function PayrollPreviewAdvancesSection({
   r: PreviewWorkerRow;
   isExpanded: boolean;
 }) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="border-t bg-muted/30 px-3 py-2 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
