@@ -122,20 +122,20 @@ it("shows Zambia's verified income, FX and posted sales bridge without a balanci
   expect(screen.queryByText("Remaining difference")).not.toBeInTheDocument();
 });
 
-it.each([[65, "0.00"], [67, "2.00"]])("keeps the Mali FX and historical amounts independent of the closing total", async (netPosition, remaining) => {
+it.each([[71, "0.00"], [73, "2.00"]])("keeps the Mali FX and historical amounts independent of the closing total", async (netPosition, remaining) => {
   getReport.mockImplementation((url: string) => url.includes("/sales-report/")
     ? { totals: { totalSales: 130, totalCost: 30, costProfit: 100 } }
-    : { total: 20, accounts: [], stockMixing: { voucherCount: 1, netExpense: 5 } });
+    : { total: 20, accounts: [{ id: 8, name: "FX Revaluation", code: "FX-REVALUATION", balance: 6 }], stockMixing: { voucherCount: 1, netExpense: 5 } });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ErpNetPositionSalesProfit companyId={9} reconciliation={{
         whatWeHave: netPosition, whatWeOwe: 0,
         assets: [{ name: "Inventory", value: 40 }],
-        mali: { ledgerBasis: 51, reportedFx: -6 },
+        mali: { ledgerBasis: 51 },
       }} />
     </QueryClientProvider>
   );
   expect((await screen.findByText("Opening Balance Net Position")).nextElementSibling).toHaveTextContent("-4.00");
-  expect(screen.getByText("FX gain or loss in Net Position").nextElementSibling).toHaveTextContent("-6.00");
+  expect(screen.getByText("FX loss already included in indirect expenses").nextElementSibling).toHaveTextContent("6.00");
   expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent(remaining);
 });

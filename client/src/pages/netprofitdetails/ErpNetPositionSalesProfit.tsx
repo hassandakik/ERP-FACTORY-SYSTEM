@@ -22,7 +22,7 @@ type Props = {
     opening?: number;
     closing?: number;
     historicalStockDifference?: number;
-    mali?: { reportedFx: number; ledgerBasis?: number };
+    mali?: { ledgerBasis?: number };
     zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
     assets?: ReadonlyArray<{ name: string; value: number }>;
     liabilities?: ReadonlyArray<{ name: string; value: number }>;
@@ -97,6 +97,10 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     .filter(({ name }) => name === "Inventory" || name === "Stock OTW")
     .reduce((sum, { value }) => differencePositionMoney(sum, -value), 0);
   const mali = reconciliation?.mali;
+  if (mali && indirect) {
+    const postedFx = indirect.accounts.find(account => account.code === "FX-REVALUATION")?.balance ?? 0;
+    rows.push([postedFx < 0 ? "FX gain already included in indirect expenses" : "FX loss already included in indirect expenses", Math.abs(postedFx)]);
+  }
   const maliBasis = mali?.ledgerBasis === undefined ? undefined : differencePositionMoney(
     mali.ledgerBasis + stockTotal + totals.totalCost + mixing, totals.totalSales,
   );
@@ -164,9 +168,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                 ...(reconciliation.opening === undefined ? [] : [["Net Position at the start", reconciliation.opening] as const]),
                 ["Profit after indirect expenses", operatingProfit],
                 ...(mali ? [
-                  ["FX gain or loss in Net Position", mali.reportedFx] as const,
                   ...(maliBasis === undefined ? [] : [[fromDate ? "Change in opening and historical balances" : "Opening Balance Net Position", maliBasis] as const]),
-                  ["Remaining difference", differencePositionMoney(differencePositionMoney(difference, mali.reportedFx), maliBasis ?? 0)] as const,
+                  ["Remaining difference", differencePositionMoney(difference, maliBasis ?? 0)] as const,
                 ] : zambiaAdjustments ? [
                   ...zambiaRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
                   ...(otherDifference ? [["Remaining difference", otherDifference] as const] : []),
@@ -197,7 +200,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
             )}
             <p className="text-xs text-muted-foreground">
               {mali
-                ? "The FX line uses the exchange-rate amount in What We Have and What We Owe. Posted FX is already in indirect expenses. Opening Balance Net Position groups opening accounts, purchase clearing, historical stock and voucher differences, sales returns and rounding."
+                ? "Mali uses posted FX in indirect expenses. Opening Balance Net Position groups opening accounts, purchase clearing, historical stock and voucher differences, sales returns and rounding."
                 : zambiaAdjustments
                 ? "Net Position is what we have minus what we owe. Access Cash and the exchange-rate change explain how profit moves toward that balance."
                 : beiraBasis

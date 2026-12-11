@@ -325,7 +325,7 @@ export default function NetProfitDetails() {
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
                   zambiaAdjustments,
-                  mali: selectedCompany.id === 9 ? { reportedFx, ledgerBasis: data.maliLedgerBasis } : undefined,
+                  mali: selectedCompany.id === 9 ? { ledgerBasis: data.maliLedgerBasis } : undefined,
                   historicalStockDifference,
                   auditedStockDifferences: beiraAllTimeEvidence,
                   assets: adjustedReport.forUs.breakdown,
