@@ -1,0 +1,47 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { OfflinePreparationScopeSelector } from "@/components/OfflinePreparationScopeSelector";
+import { loadOfflinePreparationSelections } from "@/lib/offline/offlinePreparationSelections";
+
+const actor = { companyId: 7, userId: "actor-a" };
+
+vi.mock("@/lib/queryClientGetAppDate", () => ({ getAppDate: () => "2026-12-11" }));
+vi.mock("@/lib/offline/offlineReadCache", () => ({ getVerifiedOfflineReadScope: () => actor }));
+vi.mock("@/lib/offline/prepareSelectedInventoryPages", () => ({ readPreparedInventorySelection: async () => null }));
+vi.mock("@/lib/offline/prepareSelectedDaybookPages", () => ({ readPreparedDaybookSelection: async () => null }));
+vi.mock("@/lib/offline/prepareSelectedStockItemPages", () => ({ readPreparedStockItemSelection: async () => null }));
+vi.mock("@/lib/offline/prepareSelectedSalesDetailPages", () => ({ readPreparedSalesDetailSelection: async () => null }));
+vi.mock("@/lib/offline/prepareSelectedSingleCaptures", () => ({ readPreparedSingleCaptures: async () => ["salesSummary"] }));
+
+describe("offline preparation scope selector", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("persists the exact Sales Summary dates and supported filters", async () => {
+    render(<OfflinePreparationScopeSelector disabled={false} />);
+    await screen.findByText("Sales Summary ready");
+
+    fireEvent.click(screen.getByLabelText("Save exact Sales Summary"));
+    fireEvent.change(screen.getByLabelText("Sales Summary start date"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText("Sales Summary end date"), { target: { value: "2026-12-10" } });
+    fireEvent.change(screen.getByLabelText("Sales Summary grouping"), { target: { value: "monthly" } });
+    fireEvent.click(screen.getByLabelText("Merge cash and credit sales"));
+    fireEvent.change(screen.getByLabelText("Sales Summary profit filter"), { target: { value: "positive" } });
+    fireEvent.change(screen.getByLabelText("Sales Summary search"), { target: { value: "fabric" } });
+    fireEvent.change(screen.getByLabelText("Sales Summary location IDs"), { target: { value: "61,62" } });
+    fireEvent.change(screen.getByLabelText("Sales Summary stock group IDs"), { target: { value: "4,5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save preparation scope" }));
+
+    expect(screen.getByText("Exact preparation scope saved.")).toBeTruthy();
+    expect(loadOfflinePreparationSelections(actor)?.singleCapture.salesSummary).toEqual({
+      startDate: "2026-12-01",
+      endDate: "2026-12-10",
+      grouping: "monthly",
+      mergeView: true,
+      profitFilter: "positive",
+      search: "fabric",
+      locationIds: [61, 62],
+      stockGroupIds: [4, 5],
+    });
+    await waitFor(() => expect(screen.getByText("Sales Summary ready")).toBeTruthy());
+  });
+});

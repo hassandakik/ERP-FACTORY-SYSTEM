@@ -412,11 +412,17 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
       ),
     });
   }
-  if (path === "/api/sales-report/summary") {
+  if (path === "/api/sales-report/summary" || path === "/api/offline-reports/sales-summary") {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_SALES_SUMMARY_SHAPE");
     const record = parsed as Row;
     if (!Array.isArray(record.groups)) throw new Error("OFFLINE_SALES_SUMMARY_GROUPS");
     return JSON.stringify({
+      ...(path === "/api/offline-reports/sales-summary" ? {
+        ...pick(record, ["basisVersion", "companyId", "capturedAt", "complete"]),
+        scope: record.scope && typeof record.scope === "object"
+          ? pick(record.scope as Row, ["startDate", "endDate", "grouping", "mergeView", "profitFilter", "search", "locationIds", "stockGroupIds"])
+          : null,
+      } : {}),
       groups: record.groups.map((value) =>
         value && typeof value === "object"
           ? pick(value as Row, [

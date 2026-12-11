@@ -41,6 +41,7 @@ export interface OfflinePreparationSelections {
     netProfitEndDate: string | null;
     supplierProfit: { supplierId: number; groupId: number | null; startDate: string; endDate: string; grouping: "daily" | "monthly" | "yearly" } | null;
     salesComparison: { companyCodes: string[]; startDate: string; endDate: string } | null;
+    salesSummary: { startDate: string; endDate: string; grouping: "daily" | "monthly" | "yearly"; mergeView: boolean; profitFilter: "all" | "positive" | "negative"; search: string; locationIds: number[]; stockGroupIds: number[] } | null;
   };
 }
 
@@ -67,11 +68,11 @@ export function validatePreparationSelections(
     enabled: false, startDate: scope?.startDate ?? "", endDate: scope?.endDate ?? "",
     locationIds: [], stockGroupIds: [], search: "", pageSize: 100,
   };
-  const singleCapture = input.singleCapture ?? {
+  const singleCapture = input.singleCapture ? { salesSummary: null, ...input.singleCapture } : {
     containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null,
     combinedInventory: false, netPositionToDate: null,
     netProfitStartDate: null, netProfitEndDate: null,
-    supplierProfit: null, salesComparison: null,
+    supplierProfit: null, salesComparison: null, salesSummary: null,
   };
   if (
     input.basis !== BASIS ||
@@ -129,6 +130,18 @@ export function validatePreparationSelections(
       singleCapture.salesComparison.companyCodes.some((code) => typeof code !== "string" || !/^[A-Za-z0-9_-]{1,30}$/.test(code)) ||
       !validDate(singleCapture.salesComparison.startDate) || !validDate(singleCapture.salesComparison.endDate) ||
       singleCapture.salesComparison.startDate > singleCapture.salesComparison.endDate
+    )) || (singleCapture.salesSummary !== null && (
+      !validDate(singleCapture.salesSummary.startDate) || !validDate(singleCapture.salesSummary.endDate) ||
+      singleCapture.salesSummary.startDate > singleCapture.salesSummary.endDate ||
+      !["daily", "monthly", "yearly"].includes(singleCapture.salesSummary.grouping) ||
+      typeof singleCapture.salesSummary.mergeView !== "boolean" ||
+      !["all", "positive", "negative"].includes(singleCapture.salesSummary.profitFilter) ||
+      typeof singleCapture.salesSummary.search !== "string" || singleCapture.salesSummary.search.length > 100 || singleCapture.salesSummary.search.includes("\0") ||
+      !Array.isArray(singleCapture.salesSummary.locationIds) || !Array.isArray(singleCapture.salesSummary.stockGroupIds) ||
+      [...singleCapture.salesSummary.locationIds, ...singleCapture.salesSummary.stockGroupIds].some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+      new Set(singleCapture.salesSummary.locationIds).size !== singleCapture.salesSummary.locationIds.length ||
+      new Set(singleCapture.salesSummary.stockGroupIds).size !== singleCapture.salesSummary.stockGroupIds.length ||
+      singleCapture.salesSummary.locationIds.length > 100 || singleCapture.salesSummary.stockGroupIds.length > 100
     ))
   )
     return null;
@@ -153,7 +166,7 @@ export function saveOfflinePreparationSelections(
   inventory = { enabled: false, locationId: null as number | null, pageSize: 100 as const },
   stockItems = { enabled: false, search: "", active: "all" as const, pageSize: 100 as const },
   salesDetail = { enabled: false, startDate: daybook.startDate, endDate: daybook.endDate, locationIds: [] as number[], stockGroupIds: [] as number[], search: "", pageSize: 100 as const },
-  singleCapture = { containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null as number | null, combinedInventory: false, netPositionToDate: null as string | null, netProfitStartDate: null as string | null, netProfitEndDate: null as string | null, supplierProfit: null as OfflinePreparationSelections["singleCapture"]["supplierProfit"], salesComparison: null as OfflinePreparationSelections["singleCapture"]["salesComparison"] }
+  singleCapture = { containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null as number | null, combinedInventory: false, netPositionToDate: null as string | null, netProfitStartDate: null as string | null, netProfitEndDate: null as string | null, supplierProfit: null as OfflinePreparationSelections["singleCapture"]["supplierProfit"], salesComparison: null as OfflinePreparationSelections["singleCapture"]["salesComparison"], salesSummary: null as OfflinePreparationSelections["singleCapture"]["salesSummary"] }
 ): OfflinePreparationSelections {
   const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory, stockItems, salesDetail, singleCapture });
   if (!value) throw new Error("OFFLINE_PREPARATION_SELECTION_INVALID");

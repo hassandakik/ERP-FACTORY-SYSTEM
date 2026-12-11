@@ -4,7 +4,7 @@ import { discardPageResponse, pageReadContext, readPageResponse, savePageRespons
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
-type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" | "supplierProfit" | "salesComparison" };
+type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" | "supplierProfit" | "salesComparison" | "salesSummary" };
 
 function specs(actor: OfflineReadActor): Spec[][] {
   const selected = loadOfflinePreparationSelections(actor)?.singleCapture;
@@ -31,6 +31,14 @@ function specs(actor: OfflineReadActor): Spec[][] {
     const value = selected.salesComparison;
     const query = new URLSearchParams({ offlineScope: "exact-v1", companyFilter: value.companyCodes.join(","), startDate: value.startDate, endDate: value.endDate });
     result.push([{ key: "salesComparison", page: "/sales-report/comparison", url: `/api/dashboard/sales-report-comparison?${query}`, maxRows: 10_000, shape: "salesComparison" }]);
+  }
+  if (selected.salesSummary) {
+    const value = selected.salesSummary;
+    const query = new URLSearchParams({ startDate: value.startDate, endDate: value.endDate, grouping: value.grouping, mergeView: String(value.mergeView), profitFilter: value.profitFilter });
+    if (value.search) query.set("search", value.search);
+    if (value.locationIds.length) query.set("locationIds", value.locationIds.join(","));
+    if (value.stockGroupIds.length) query.set("stockGroupIds", value.stockGroupIds.join(","));
+    result.push([{ key: "salesSummary", page: "/sales-report", url: `/api/offline-reports/sales-summary?${query}`, maxRows: 10_000, shape: "salesSummary" }]);
   }
   return result;
 }
@@ -100,6 +108,15 @@ function assertCompleteCapture(value: unknown, spec: Spec, response: Response, c
     const codes = url.searchParams.get("companyFilter")?.split(",") ?? [];
     if (!record || record.basisVersion !== "sales-comparison-exact-v1" || record.complete !== true || !Array.isArray(record.companyCodes) || JSON.stringify(record.companyCodes) !== JSON.stringify(codes) || !Array.isArray(record.companyIds) || record.companyIds.length !== codes.length || !Array.isArray(record.companies) || record.companies.length !== codes.length || !Array.isArray(record.rows) || record.rows.length > spec.maxRows || record.startDate !== url.searchParams.get("startDate") || record.endDate !== url.searchParams.get("endDate"))
       throw new Error("OFFLINE_SALES_COMPARISON_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "salesSummary") {
+    const record = value as Record<string, unknown>;
+    const url = new URL(spec.url, "https://offline.invalid");
+    const scope = record.scope as Record<string, unknown> | null;
+    const ids = (key: string) => url.searchParams.get(key)?.split(",").map(Number) ?? [];
+    if (!record || record.basisVersion !== "sales-summary-exact-v1" || record.companyId !== companyId || record.complete !== true || typeof record.capturedAt !== "string" || !Number.isFinite(Date.parse(record.capturedAt)) || !scope || scope.startDate !== url.searchParams.get("startDate") || scope.endDate !== url.searchParams.get("endDate") || scope.grouping !== url.searchParams.get("grouping") || scope.mergeView !== (url.searchParams.get("mergeView") === "true") || scope.profitFilter !== url.searchParams.get("profitFilter") || scope.search !== (url.searchParams.get("search") ?? "") || JSON.stringify(scope.locationIds) !== JSON.stringify(ids("locationIds")) || JSON.stringify(scope.stockGroupIds) !== JSON.stringify(ids("stockGroupIds")) || !Array.isArray(record.groups) || record.groups.length > spec.maxRows || !record.totals || typeof record.totals !== "object")
+      throw new Error("OFFLINE_SALES_SUMMARY_CAPTURE_INVALID");
     return;
   }
   if (!Array.isArray(value) || value.length > spec.maxRows) throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);

@@ -22,6 +22,22 @@ import { apiError } from "@shared/i18n/serverMessages";
 import { runWithPinnedDbClient } from "../../lib/pinnedDbClient";
 
 const SALES_COMPARISON_OFFLINE_BASIS = "sales-comparison-exact-v1";
+const EXACT_SUMMARY_KEYS = new Set(["startDate", "endDate", "grouping", "mergeView", "profitFilter", "search", "locationIds", "stockGroupIds"]);
+function validExactDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+function hasExactSummaryScope(req: Request): boolean {
+  const query = req.query;
+  if (Object.keys(query).some((key) => !EXACT_SUMMARY_KEYS.has(key))) return false;
+  if (Object.values(query).some(Array.isArray)) return false;
+  if (!validExactDate(query.startDate) || !validExactDate(query.endDate) || query.startDate > query.endDate) return false;
+  if (query.grouping !== undefined && !["daily", "monthly", "yearly"].includes(String(query.grouping))) return false;
+  if (query.mergeView !== undefined && !["true", "false"].includes(String(query.mergeView))) return false;
+  if (query.profitFilter !== undefined && !["all", "positive", "negative"].includes(String(query.profitFilter))) return false;
+  return true;
+}
 
 function parseIdList(value: unknown): number[] {
   if (typeof value !== "string" || !value.trim()) return [];
@@ -190,6 +206,38 @@ async function buildComparisonRows(companies: CompanyOption[], req: Request) {
 }
 
 export function registerSalesReportBandwidthRoutes(app: Express): void {
+  app.get(
+    "/api/offline-reports/sales-summary",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_analytics"),
+    requirePageAccess("page_sales_report"),
+    async (req, res) => {
+      try {
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        if (!hasExactSummaryScope(req))
+          return res.status(400).json({ message: "Exact startDate and endDate are required" });
+        const params = readSummaryParams(req);
+        const groups = await buildSalesSummary([companyId], params);
+        if (groups.length > 10_000) return res.status(413).json({ message: "Selected report is too large for offline preparation" });
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json({
+          basisVersion: "sales-summary-exact-v1",
+          companyId,
+          capturedAt: new Date().toISOString(),
+          complete: true,
+          scope: params,
+          groups,
+          totals: buildSummaryTotals(groups),
+        });
+      } catch (error: unknown) {
+        logger.error("Offline sales summary error:", { error });
+        return res.status(500).json({ message: getErrorMessage(error) });
+      }
+    }
+  );
+
   app.get("/api/sales-report/summary", requireAuth, requireNonPOS, async (req, res) => {
     try {
       const companyId = req.session.currentCompanyId;

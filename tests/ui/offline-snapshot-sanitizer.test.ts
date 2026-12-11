@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeOfflineSnapshotBody } from "@/lib/offline/sanitizeOfflineSnapshot";
 describe("offline snapshot storage minimization", () => {
+  it("stores only the exact Sales Summary contract and rendered aggregates", () => {
+    const saved = JSON.parse(sanitizeOfflineSnapshotBody(
+      "/api/offline-reports/sales-summary?startDate=2026-12-01&endDate=2026-12-11&grouping=monthly&mergeView=false&profitFilter=positive&search=fabric&locationIds=61&stockGroupIds=4",
+      JSON.stringify({
+        basisVersion: "sales-summary-exact-v1", companyId: 7, capturedAt: "2026-12-11T12:00:00.000Z", complete: true,
+        scope: { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: false, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [4], internal: "SECRET-SCOPE" },
+        groups: [{ dateKey: "2026-12", displayDate: "December 2026", totalSales: 144, totalCost: 100, costProfit: 44, itemCount: 3, totalQty: 4, isCreditSale: false, hasMixedSales: false, customerName: "SECRET-CUSTOMER" }],
+        totals: { itemCount: 3, totalQty: 4, totalSales: 144, totalCost: 100, totalConfiguredCost: 100, costProfit: 44, configuredProfit: 44, rawVoucherTotal: 999 },
+        rawRows: [{ voucherNumber: "SECRET-VOUCHER" }],
+      }),
+      7
+    ));
+    expect(saved.scope).toEqual({ startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: false, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [4] });
+    expect(saved.groups[0].totalSales).toBe(144);
+    expect(JSON.stringify(saved)).not.toMatch(/SECRET|rawRows|rawVoucherTotal|customerName/);
+  });
   it("keeps only complete Combined Inventory quantities", () => {
     const body = JSON.stringify({
       basisVersion: "combined-inventory-atomic-v1",

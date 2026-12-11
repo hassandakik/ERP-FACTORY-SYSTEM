@@ -31,6 +31,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
   const [singleCapture, setSingleCapture] = useState({ containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: "", combinedInventory: false, netPositionToDate: "", netProfitStartDate: "", netProfitEndDate: "" });
   const [supplierProfit, setSupplierProfit] = useState({ enabled: false, supplierId: "", groupId: "", startDate: getAppDate(), endDate: getAppDate(), grouping: "daily" as "daily" | "monthly" | "yearly" });
   const [salesComparison, setSalesComparison] = useState({ enabled: false, companyCodes: "", startDate: getAppDate(), endDate: getAppDate() });
+  const [salesSummary, setSalesSummary] = useState({ enabled: false, startDate: getAppDate(), endDate: getAppDate(), grouping: "daily" as "daily" | "monthly" | "yearly", mergeView: false, profitFilter: "all" as "all" | "positive" | "negative", search: "", locationIds: "", stockGroupIds: "" });
   const [saved, setSaved] = useState(false);
   const [inventoryReady, setInventoryReady] = useState<string | null>(null);
   const [daybookReady, setDaybookReady] = useState<string | null>(null);
@@ -53,6 +54,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
       setSingleCapture({ ...existing.singleCapture, priceListLocationId: existing.singleCapture.priceListLocationId === null ? "" : String(existing.singleCapture.priceListLocationId), netPositionToDate: existing.singleCapture.netPositionToDate ?? "", netProfitStartDate: existing.singleCapture.netProfitStartDate ?? "", netProfitEndDate: existing.singleCapture.netProfitEndDate ?? "" });
       if (existing.singleCapture.supplierProfit) setSupplierProfit({ enabled: true, supplierId: String(existing.singleCapture.supplierProfit.supplierId), groupId: existing.singleCapture.supplierProfit.groupId ? String(existing.singleCapture.supplierProfit.groupId) : "", startDate: existing.singleCapture.supplierProfit.startDate, endDate: existing.singleCapture.supplierProfit.endDate, grouping: existing.singleCapture.supplierProfit.grouping });
       if (existing.singleCapture.salesComparison) setSalesComparison({ enabled: true, companyCodes: existing.singleCapture.salesComparison.companyCodes.join(","), startDate: existing.singleCapture.salesComparison.startDate, endDate: existing.singleCapture.salesComparison.endDate });
+      if (existing.singleCapture.salesSummary) setSalesSummary({ enabled: true, ...existing.singleCapture.salesSummary, locationIds: existing.singleCapture.salesSummary.locationIds.join(","), stockGroupIds: existing.singleCapture.salesSummary.stockGroupIds.join(",") });
     }
     if (actor) void readPreparedInventorySelection(actor).then((value) => setInventoryReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedDaybookSelection(actor).then((value) => setDaybookReady(value ? `${value.pages} pages ready` : null));
@@ -82,7 +84,8 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         stockGroupIds: parseIds(salesDetail.stockGroupIds),
       }, { ...singleCapture, priceListLocationId: singleCapture.priceListLocationId ? Number(singleCapture.priceListLocationId) : null, netPositionToDate: singleCapture.netPositionToDate || null, netProfitStartDate: singleCapture.netProfitStartDate || null, netProfitEndDate: singleCapture.netProfitEndDate || null,
         supplierProfit: supplierProfit.enabled ? { supplierId: Number(supplierProfit.supplierId), groupId: supplierProfit.groupId ? Number(supplierProfit.groupId) : null, startDate: supplierProfit.startDate, endDate: supplierProfit.endDate, grouping: supplierProfit.grouping } : null,
-        salesComparison: salesComparison.enabled ? { companyCodes: salesComparison.companyCodes.split(",").map((code) => code.trim()).filter(Boolean), startDate: salesComparison.startDate, endDate: salesComparison.endDate } : null });
+        salesComparison: salesComparison.enabled ? { companyCodes: salesComparison.companyCodes.split(",").map((code) => code.trim()).filter(Boolean), startDate: salesComparison.startDate, endDate: salesComparison.endDate } : null,
+        salesSummary: salesSummary.enabled ? { startDate: salesSummary.startDate, endDate: salesSummary.endDate, grouping: salesSummary.grouping, mergeView: salesSummary.mergeView, profitFilter: salesSummary.profitFilter, search: salesSummary.search, locationIds: parseIds(salesSummary.locationIds), stockGroupIds: parseIds(salesSummary.stockGroupIds) } : null });
       setSaved(true);
     } catch {
       setSaved(false);
@@ -241,6 +244,18 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
           <label className="text-xs">Comparison start date<Input type="date" value={salesComparison.startDate} onChange={(event) => setSalesComparison((value) => ({ ...value, startDate: event.target.value }))} /></label>
           <label className="text-xs">Comparison end date<Input type="date" value={salesComparison.endDate} onChange={(event) => setSalesComparison((value) => ({ ...value, endDate: event.target.value }))} /></label>
         </div>}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={salesSummary.enabled} disabled={disabled} onChange={(event) => { setSaved(false); setSalesSummary((value) => ({ ...value, enabled: event.target.checked })); }} />Save exact Sales Summary</label>
+        {salesSummary.enabled && <div className="grid gap-2 sm:grid-cols-3">
+          <label className="text-xs">Sales Summary start date<Input type="date" value={salesSummary.startDate} disabled={disabled} onChange={(event) => { setSaved(false); setSalesSummary((value) => ({ ...value, startDate: event.target.value })); }} /></label>
+          <label className="text-xs">Sales Summary end date<Input type="date" value={salesSummary.endDate} disabled={disabled} onChange={(event) => { setSaved(false); setSalesSummary((value) => ({ ...value, endDate: event.target.value })); }} /></label>
+          <label className="text-xs">Sales Summary grouping<select className="block h-10 w-full rounded-md border bg-background px-3" value={salesSummary.grouping} disabled={disabled} onChange={(event) => { setSaved(false); setSalesSummary((value) => ({ ...value, grouping: event.target.value as typeof value.grouping })); }}><option value="daily">Daily</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
+          <label className="text-xs">Sales Summary profit filter<select className="block h-10 w-full rounded-md border bg-background px-3" value={salesSummary.profitFilter} disabled={disabled} onChange={(event) => { setSaved(false); setSalesSummary((value) => ({ ...value, profitFilter: event.target.value as typeof value.profitFilter })); }}><option value="all">All</option><option value="positive">Positive profit</option><option value="negative">Negative profit</option></select></label>
+          <label className="text-xs">Sales Summary search<Input value={salesSummary.search} maxLength={100} disabled={disabled} onChange={(event) => { setSaved(false); setSalesSummary((value) => ({ ...value, search: event.target.value })); }} /></label>
+          <label className="text-xs">Sales Summary location IDs<Input value={salesSummary.locationIds} disabled={disabled} onChange={(event) => { setSaved(false); setSalesSummary((value) => ({ ...value, locationIds: event.target.value })); }} /></label>
+          <label className="text-xs">Sales Summary stock group IDs<Input value={salesSummary.stockGroupIds} disabled={disabled} onChange={(event) => { setSaved(false); setSalesSummary((value) => ({ ...value, stockGroupIds: event.target.value })); }} /></label>
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={salesSummary.mergeView} disabled={disabled} onChange={(event) => { setSaved(false); setSalesSummary((value) => ({ ...value, mergeView: event.target.checked })); }} />Merge cash and credit sales</label>
+        </div>}
+        {singleCaptureReady.includes("salesSummary") ? <p className="text-xs text-muted-foreground">Sales Summary ready</p> : null}
       </fieldset>
       {inventory.enabled && (
         <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>

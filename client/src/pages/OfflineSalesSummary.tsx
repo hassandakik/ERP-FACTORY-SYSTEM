@@ -30,7 +30,7 @@ function validIds(value: string | null) {
   return value === null || (/^[1-9]\d*(?:,[1-9]\d*)*$/.test(value) && value.split(",").length <= 100);
 }
 
-function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
+function parseSaved(read: SavedStockQueryRead, now: number, companyId: number): Saved | null {
   if (
     read.page !== "/sales-report" ||
     read.expiresAt <= now ||
@@ -40,7 +40,8 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
   ) return null;
   try {
     const url = new URL(read.label, "https://offline.invalid");
-    if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/sales-report/summary" || url.hash) return null;
+    const prepared = url.pathname === "/api/offline-reports/sales-summary";
+    if (url.origin !== "https://offline.invalid" || (!prepared && url.pathname !== "/api/sales-report/summary") || url.hash) return null;
     const allowed = new Set(["startDate", "endDate", "grouping", "mergeView", "profitFilter", "search", "locationIds", "stockGroupIds"]);
     if ([...url.searchParams.keys()].some((key) => !allowed.has(key))) return null;
     const startDate = exactOne(url.searchParams, "startDate");
@@ -58,6 +59,19 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
       url.searchParams.getAll("search").length > 1 || (url.searchParams.get("search")?.length ?? 0) > 100
     ) return null;
     const value = JSON.parse(read.body) as Record<string, unknown>;
+    if (prepared) {
+      const scope = value.scope as Record<string, unknown> | null;
+      const ids = (key: string) => url.searchParams.get(key)?.split(",").map(Number) ?? [];
+      if (
+        value.basisVersion !== "sales-summary-exact-v1" || value.companyId !== companyId || value.complete !== true ||
+        typeof value.capturedAt !== "string" || !Number.isFinite(Date.parse(value.capturedAt)) || !scope ||
+        scope.startDate !== startDate || scope.endDate !== endDate || scope.grouping !== grouping ||
+        scope.mergeView !== (mergeView === "true") || scope.profitFilter !== profitFilter ||
+        scope.search !== (url.searchParams.get("search") ?? "") ||
+        JSON.stringify(scope.locationIds) !== JSON.stringify(ids("locationIds")) ||
+        JSON.stringify(scope.stockGroupIds) !== JSON.stringify(ids("stockGroupIds"))
+      ) return null;
+    }
     const totals = value.totals as Record<string, unknown> | null;
     if (!totals || !Array.isArray(value.groups) || value.groups.length > 10_000) return null;
     const totalKeys = ["itemCount", "totalQty", "totalSales", "totalCost", "totalConfiguredCost", "costProfit", "configuredProfit"];
@@ -74,7 +88,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
 }
 
 export function OfflineSalesSummary({ companyId, reads, now }: { companyId: number; reads: readonly SavedStockQueryRead[]; now: number }) {
-  const saved = reads.map((read) => parseSaved(read, now)).filter((value) => value !== null).sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  const saved = reads.map((read) => parseSaved(read, now, companyId)).filter((value) => value !== null).sort((a, b) => b.cachedAt - a.cachedAt)[0];
   return (
     <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-sales-summary-heading">
       <h2 id="offline-sales-summary-heading" className="text-xl font-semibold">Sales Report</h2>
