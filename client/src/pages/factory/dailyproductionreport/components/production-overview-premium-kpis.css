@@ -104,10 +104,6 @@
   .factory-production-premium .production-premium-chart-content {
     grid-template-columns: minmax(0, 1fr);
   }
-  .factory-production-premium .production-premium-chart-content > [data-responsive-chart-viewport] {
-    border-inline-start: 0;
-    padding-inline-start: 0;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .factory-production-premium [data-testid="production-valuation-toggle"] button {
