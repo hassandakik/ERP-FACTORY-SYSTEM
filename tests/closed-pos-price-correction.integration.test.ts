@@ -39,8 +39,8 @@ describe("closed ERP POS price correction", () => {
       expect(await original()).toEqual(before);
       expect((await apply("115",0)).body.correctionAmount).toBe("0.00");
       await expect(apply("120",0)).rejects.toMatchObject({code:"STALE_DOCUMENT"});
-      await expect(apply("115",correctionId,"11")).rejects.toThrow();
-      expect((await apply("110",correctionId)).body.correctionAmount).toBe("-50.00");
+      const second = await apply("110",correctionId);
+      expect(second.body.correctionAmount).toBe("-50.00");
       const deltas = await w.q(`SELECT count(*)::int AS count, sum(s.total_sales)::numeric AS revenue,
         sum(s.quantity)::numeric AS qty,sum(s.total_cost)::numeric AS cost
         FROM sales_items s JOIN vouchers v ON v.id=s.voucher_id
@@ -51,6 +51,39 @@ describe("closed ERP POS price correction", () => {
       expect(Number(deltas[0].cost)).toBe(0);
       expect(await original()).toEqual(before);
       await expect(db.transaction(tx=>assertVoucherEditableTx(tx,correctionId,{companyId:w.companyId}))).rejects.toMatchObject({code:"CLOSED_POS_CORRECTION_IMMUTABLE"});
+      const increased = await apply("110",second.body.voucher!.id,"12");
+      expect(increased.body.correctionAmount).toBe("220.00");
+      expect(increased.body.costProfitDelta).toBe("80.00");
+      const afterIncrease = await original();
+      expect(afterIncrease.items).toEqual(before.items);
+      expect(afterIncrease.entries).toEqual(before.entries);
+      expect(Number(afterIncrease.stock[0].quantity)).toBe(18);
+      expect(Number(afterIncrease.stock[0].total_value)).toBe(1260);
+      const decreased = await apply("110",increased.body.voucher!.id,"9");
+      expect(decreased.body.correctionAmount).toBe("-330.00");
+      expect(decreased.body.costProfitDelta).toBe("-120.00");
+      expect(Number((await original()).stock[0].quantity)).toBe(21);
+      const alternate = await w.one("INSERT INTO stock_items (company_id,code,name,uom) VALUES ($1,$2,'Replacement SKU','PCS') RETURNING id",[w.companyId,w.tag+"ALT"]);
+      await w.q("INSERT INTO inventory (company_id,location_id,stock_item_id,quantity,average_rate,total_value) VALUES ($1,$2,$3,20,50,1000)",[w.companyId,w.locationId,alternate]);
+      const cash2 = await ledger(w,"CASH2","Cash");
+      const replacement = await db.transaction(tx=>postClosedPosPriceCorrectionTx(tx,{
+        voucherId,currentCompanyId:w.companyId,userId:w.userId,username:w.username,userRole:"Admin",canSellNegativeStock:false,
+        body:{closedPeriodCorrectionRevision:decreased.body.voucher!.id,description:"",items:[{stockItemId:alternate,quantity:"9",sellingPrice:"110"}],paymentAccountType:"cash",paymentAccountId:cash2,isCreditSale:false,voucherDate:"2026-01-15",locationId:w.locationId},
+      }));
+      expect(replacement.body.correctionAmount).toBe("0.00");
+      expect(replacement.body.costProfitDelta).toBe("180.00");
+      expect(Number((await original()).stock[0].quantity)).toBe(30);
+      expect(Number((await w.q("SELECT quantity FROM inventory WHERE company_id=$1 AND location_id=$2 AND stock_item_id=$3",[w.companyId,w.locationId,alternate]))[0].quantity)).toBe(11);
+      const cancel=()=>db.transaction(tx=>postClosedPosPriceCorrectionTx(tx,{voucherId,currentCompanyId:w.companyId,userId:w.userId,username:w.username,userRole:"Admin",canSellNegativeStock:false,body:{description:"",items:[],paymentAccountType:undefined,paymentAccountId:undefined,isCreditSale:undefined,voucherDate:undefined,locationId:undefined}},{cancel:true}));
+      expect((await cancel()).body.correctionAmount).toBe("-990.00");
+      expect((await cancel()).body.correctionAmount).toBe("0.00");
+      expect(Number((await w.q("SELECT quantity FROM inventory WHERE company_id=$1 AND location_id=$2 AND stock_item_id=$3",[w.companyId,w.locationId,alternate]))[0].quantity)).toBe(20);
+      expect((await original()).items).toEqual(before.items);
+      expect((await original()).entries).toEqual(before.entries);
+      const net=await w.q("SELECT sum(s.total_sales) AS revenue,sum(s.total_cost) AS cost,sum(s.quantity) AS quantity FROM sales_items s JOIN vouchers v ON v.id=s.voucher_id WHERE v.company_id=$1 AND (v.id=$2 OR v.source_module='ERP_POS_CORRECTION')",[w.companyId,voucherId]);
+      expect(Number(net[0].revenue)).toBe(0);
+      expect(Number(net[0].cost)).toBe(0);
+      expect(Number(net[0].quantity)).toBe(0);
     });
   },60000);
 });
