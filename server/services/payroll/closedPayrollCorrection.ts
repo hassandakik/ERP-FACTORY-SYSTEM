@@ -1,0 +1,74 @@
+import {and,eq,sql,isNull} from "drizzle-orm";
+import {erpPayrollRuns,erpPayrollRunItems,vouchers,voucherEntries,ledgerAccounts} from "@shared/schema";
+import {db,type DbTransaction,type DatabaseOrTransaction} from "../../db";
+import {toMoney,parseMoneyInput,sumMoney} from "../../lib/money";
+import {postErpVoucherTx,type ErpVoucherLine} from "../accounting/erp-voucher-posting/erpVoucherPosting";
+import {payrollDeductionOf} from "./payrollRunItems";
+import {beginSourceCorrection,readSourceRevisions,checkSourceRevision,recordSourceRevision,MANAGEMENT_SOURCE_MODULE,sourceRefuse,type SourceActor} from "../accounting/managementSourceRevisions";
+import {companyClosedThroughTx} from "../accounting/voucherCorrection";
+type Item=typeof erpPayrollRunItems.$inferSelect;
+type Payload={items:Item[];paymentAccountId:number;totalNet:string;totalBase:string;delta:string};
+const groupCode=(name:string|null)=>name?.trim()?"SAL_EXP_"+name.trim().toUpperCase().replace(/[^A-Z0-9]/g,"_").substring(0,25):"SALARY_EXPENSE";
+const exact=(value:unknown)=>{const n=parseMoneyInput(value);if(!n||n.lt(0)||!n.eq(n.toDecimalPlaces(2)))sourceRefuse("Salary must be non-negative USD cents.");return n;};
+export async function payrollCorrectionState(executor:DatabaseOrTransaction,companyId:number,runId:number,items:Item[]){
+ const revisions=await readSourceRevisions<Payload>(executor,companyId,"payroll",runId);
+ return {revision:revisions.at(-1)?.revision??0,items:revisions.at(-1)?.payload.items??items,paymentAccountId:revisions.at(-1)?.payload.paymentAccountId??null,revisions};
+}
+/** Correct net pay/base salary on an existing paid run. Historical advance and
+ * worker deductions are retained; changing allocations requires a separate
+ * employee-specific adjustment, never an inferred monthly undo. */
+export async function correctClosedPayrollTx(tx:DbTransaction,p:{companyId:number;runId:number;actor:SourceActor;reason:string;expectedRevision:number;items:{employeeId:number;baseSalary:unknown}[];paymentAccountId?:number}){
+ const {companyId,runId,actor,reason,expectedRevision}=p;
+ const {through,date}=await beginSourceCorrection(tx,companyId,"payroll",runId,actor,reason,expectedRevision);
+ const [run]=await tx.select().from(erpPayrollRuns).where(and(eq(erpPayrollRuns.id,runId),eq(erpPayrollRuns.companyId,companyId))).for("update");
+ if(!run||run.status!=="PAID"||run.date>through)sourceRefuse("Choose a paid payroll run in the closed period.");
+ const original=await tx.select().from(erpPayrollRunItems).where(eq(erpPayrollRunItems.runId,runId)).orderBy(erpPayrollRunItems.id).for("update");
+ if(!original.length||original.some(i=>i.nativeSalaryZmw!=null)||new Set(original.map(i=>i.employeeId)).size!==original.length)sourceRefuse("Original USD payroll item evidence is incomplete.");
+ const originalVouchers=await tx.select().from(vouchers).where(and(eq(vouchers.companyId,companyId),isNull(vouchers.deletedAt),eq(vouchers.optional,false),sql`${vouchers.voucherNumber} LIKE ${"SAL-"+runId+"-%"}`)).for("update");
+ if(originalVouchers.length!==1||originalVouchers[0].currency!=="USD"||originalVouchers[0].voucherType!=="Payment"||originalVouchers[0].reversalOfVoucherId!=null)sourceRefuse("Exactly one original posted USD payroll payment is required.");
+ const originalVoucher=originalVouchers[0];
+ const reversed=await tx.execute(sql`SELECT 1 FROM vouchers WHERE company_id=${companyId} AND reversal_of_voucher_id=${originalVoucher.id} AND deleted_at IS NULL LIMIT 1`);
+ if(reversed.rows.length)sourceRefuse("Original payroll payment was reversed.");
+ const state=await payrollCorrectionState(tx,companyId,runId,original);
+ checkSourceRevision(state.revisions,expectedRevision);
+ const old=state.items;
+ const oldAccount=state.paymentAccountId??run.paymentAccountId;
+ const newAccount=p.paymentAccountId??oldAccount;
+ if(!oldAccount||!newAccount)sourceRefuse("Missing funding account.");
+ const [funding]=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId,companyId),eq(ledgerAccounts.id,newAccount),isNull(ledgerAccounts.deletedAt)));
+ if(!funding||!["Cash","Bank"].includes(funding.accountType))sourceRefuse("Select an owned cash or bank ledger account.");
+ const entries=await tx.select().from(voucherEntries).where(and(eq(voucherEntries.companyId,companyId),eq(voucherEntries.voucherId,originalVoucher.id)));
+ const originalTotal=sumMoney(original.map(i=>i.netPay));
+ if(!toMoney(originalVoucher.totalAmount).eq(originalTotal)||!sumMoney(entries.filter(e=>e.ledgerAccountId===run.paymentAccountId).map(e=>toMoney(e.creditAmount).minus(e.debitAmount??0))).eq(originalTotal))sourceRefuse("Original payment and payroll rows do not balance.");
+ const requested=new Map(p.items.map(i=>[i.employeeId,exact(i.baseSalary)]));
+ if(requested.size!==p.items.length||requested.size!==old.length||old.some(i=>!requested.has(i.employeeId)))sourceRefuse("Keep the original employee list; enter corrected salary for every worker.");
+ const next=old.map(i=>{
+  const base=requested.get(i.employeeId)!;const net=base.minus(i.deduction).minus(payrollDeductionOf(i));if(net.lt(0))sourceRefuse("Corrected salary cannot be below the original deductions.");
+  return {...i,baseSalary:base.toFixed(2),netPay:net.toFixed(2),payrollDeduction:payrollDeductionOf(i).toFixed(2)};
+ });
+ const accountRows=await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.companyId,companyId));
+ const groupIds=new Map<string,number>();
+ for(const i of original){const code=groupCode(i.groupName);const candidates=accountRows.filter(a=>a.code===code&&a.accountType==="Expense"&&!a.deletedAt);if(candidates.length!==1)sourceRefuse("Original payroll expense group account is unavailable.");groupIds.set(code,candidates[0].id);}
+ const byAccount=new Map<number,ReturnType<typeof toMoney>>();
+ const add=(id:number,amount:ReturnType<typeof toMoney>)=>byAccount.set(id,(byAccount.get(id)??toMoney(0)).plus(amount));
+ for(const i of original)add(groupIds.get(groupCode(i.groupName))!,toMoney(i.netPay));
+ for(const [id,amount] of byAccount){if(!sumMoney(entries.filter(e=>e.ledgerAccountId===id).map(e=>toMoney(e.debitAmount).minus(e.creditAmount??0))).eq(amount))sourceRefuse("Original salary expense group does not match the payroll rows.");}
+ if(entries.some(e=>!e.ledgerAccountId||e.employeeId||e.customerId||e.supplierId||e.factorySupplierId||e.bankAccountId||e.fixedAssetId||(e.transactionCurrency??"USD")!=="USD"||(!byAccount.has(e.ledgerAccountId)&&e.ledgerAccountId!==run.paymentAccountId)))sourceRefuse("Original payroll journal contains unsupported linked lines.");
+ byAccount.clear();
+ for(let i=0;i<old.length;i++)add(groupIds.get(groupCode(old[i].groupName))!,toMoney(next[i].netPay).minus(old[i].netPay));
+ const oldTotal=sumMoney(old.map(i=>i.netPay)),newTotal=sumMoney(next.map(i=>i.netPay));
+ add(oldAccount,oldTotal);add(newAccount,newTotal.negated());
+ const lines:ErpVoucherLine[]=[...byAccount].filter(([,n])=>!n.isZero()).map(([id,n])=>({ledgerAccountId:id,debit:n.gt(0)?n.toFixed(2):"0",credit:n.lt(0)?n.abs().toFixed(2):"0",narration:"Correction to payroll run #"+runId}));
+ if(!lines.length){if(next.some((i,k)=>i.baseSalary!==old[k].baseSalary))sourceRefuse("Net-zero worker redistribution needs a worker-specific reviewed adjustment.");return {revision:expectedRevision,changed:false,totalNet:newTotal.toFixed(2)};}
+ const revision=expectedRevision+1;
+ const posted=await postErpVoucherTx(tx,{companyId,voucherType:"Journal",voucherDate:date,effectiveDate:date,currency:"USD",sourceModule:MANAGEMENT_SOURCE_MODULE,description:"Payroll correction #"+runId,lines,source:{type:"management-payroll-correction",id:companyId+":"+runId,revision},actor:{...actor,reason}});
+ if(posted.replayed)sourceRefuse("Payroll correction already posted; refresh.");
+ const payload:Payload={items:next,paymentAccountId:newAccount,totalNet:newTotal.toFixed(2),totalBase:sumMoney(next.map(i=>i.baseSalary)).toFixed(2),delta:newTotal.minus(oldTotal).toFixed(2)};
+ await recordSourceRevision(tx,{companyId,kind:"payroll",id:runId,revision,originalVoucherId:originalVoucher.id,voucherId:posted.voucher.id,date,payload,actor,reason});
+ return {revision,changed:true,voucherId:posted.voucher.id,date,...payload};
+}
+export async function readPayrollCorrectionEligibility(companyId:number,runId:number,date:string,status:string,items:Item[]){
+ const through=await companyClosedThroughTx(db,companyId);
+ const state=await payrollCorrectionState(db,companyId,runId,items);
+ return {locked:!!through&&date<=through,available:status==="PAID"&&!!through&&date<=through&&!items.some(i=>i.nativeSalaryZmw!=null),...state};
+}

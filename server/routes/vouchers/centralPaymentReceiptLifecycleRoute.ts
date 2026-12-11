@@ -1,3 +1,5 @@
+import { correctClosedManagementLedgerTx } from "../../services/accounting/closedManagementLedgerCorrection";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import type { Express, NextFunction, Request, Response } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { voucherEntries, vouchers } from "@shared/schema";
@@ -122,6 +124,7 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
       return;
     }
 
+    const liveAccess=await getActiveCompanyPermissionContext(req);
     const result = await db.transaction(async (tx) => {
       await tx.execute(sql`
         SELECT id FROM vouchers
@@ -143,15 +146,7 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
       }
       // Phase 22 A (correction policy): open period only (409
       // VOUCHER_CLOSED_PERIOD_REVERSE_INSTEAD otherwise); a reversed voucher is not edited.
-      const editContext = await assertVoucherEditableTx(tx, voucherId, {
-        companyId,
-        newVoucherDate: String(body.voucherDate),
-        newEffectiveDate: body.effectiveDate ? String(body.effectiveDate) : null,
-        versionCheck: {
-          expectedVersion: expectedVoucherVersion(body),
-          route: "PATCH /api/vouchers/:id/payment-receipt",
-        },
-      });
+
 
       const built = await buildPaymentReceiptPostingRequest({
         companyId,
@@ -175,6 +170,17 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
         resolveTarget: async (accountType, accountId) => buildLegacyPaymentReceiptEditTarget(accountType, accountId),
       });
 
+      const correction=await correctClosedManagementLedgerTx(tx,{companyId,voucherId,role:liveAccess.role,actor:{userId:liveAccess.userId,username:req.session.username||"unknown"},proposed:built.request,versionCheck:{expectedVersion:expectedVoucherVersion(body),route:"PATCH /api/vouchers/:id/payment-receipt"}});
+      if(correction)return correction;
+      const editContext = await assertVoucherEditableTx(tx, voucherId, {
+        companyId,
+        newVoucherDate: String(body.voucherDate),
+        newEffectiveDate: body.effectiveDate ? String(body.effectiveDate) : null,
+        versionCheck: {
+          expectedVersion: expectedVoucherVersion(body),
+          route: "PATCH /api/vouchers/:id/payment-receipt",
+        },
+      });
       await postingDependencies.ownership.validateVoucherOwnership({
         tx,
         companyId,
@@ -247,6 +253,7 @@ async function updateActivePaymentReceipt(req: Request, res: Response, next: Nex
       };
     });
 
+    if("closedPeriodCorrection" in result&&result.closedPeriodCorrection){res.json({...result,message:"Correction posted in the current period; original retained."});return;}
     const whatsapp = await paymentReceiptWhatsAppPrompt(companyId, voucherId, body, body.voucherType, "update");
 
     logger.info("central Payment/Receipt update succeeded", {

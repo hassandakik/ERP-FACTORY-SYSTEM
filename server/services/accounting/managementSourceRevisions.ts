@@ -1,0 +1,40 @@
+import {sql} from "drizzle-orm";
+import {db,type DatabaseOrTransaction,type DbTransaction} from "../../db";
+import {assertTransactionCompanyScope} from "../security/transactionCompanyScope";
+import {companyBusinessDate} from "./companyBusinessDate";
+import {companyClosedThroughTx,VoucherCorrectionError} from "./voucherCorrection";
+import {writeAuditEvent} from "../audit";
+export const MANAGEMENT_SOURCE_MODULE="ERP_MANAGEMENT_SOURCE_CORRECTION";
+export type ManagementSourceKind="payroll"|"container-charge";
+export type SourceActor={userId:string;username:string;role:string};
+export type SourceRevision<T>={revision:number;originalVoucherId:number;voucherId:number;date:string;payload:T;reason:string};
+export const sourceRefuse=(message:string):never=>{throw new VoucherCorrectionError(409,"MANAGEMENT_SOURCE_REVIEW_REQUIRED",message)};
+export async function readSourceRevisions<T>(executor:DatabaseOrTransaction,companyId:number,kind:ManagementSourceKind,sourceId:number):Promise<SourceRevision<T>[]>{
+ const result=await executor.execute(sql`SELECT revision,original_voucher_id AS "originalVoucherId",correction_voucher_id AS "voucherId",posting_date::text AS date,payload,reason
+ FROM erp_management_source_revisions WHERE company_id=${companyId} AND source_kind=${kind} AND source_id=${sourceId} ORDER BY revision`);
+ return result.rows as unknown as SourceRevision<T>[];
+}
+export async function beginSourceCorrection(tx:DbTransaction,companyId:number,kind:ManagementSourceKind,id:number,actor:SourceActor,reason:string,expectedRevision:number){
+ if(!["Admin","Owner","Developer"].includes(actor.role)||!actor.userId)throw new VoucherCorrectionError(403,"MANAGEMENT_SOURCE_FORBIDDEN","An authorized administrator must post the correction.");
+ if(!Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||!reason?.trim()||reason.length>1000)sourceRefuse("A valid source, reviewed revision and reason are required.");
+ await assertTransactionCompanyScope(tx,companyId);
+ await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(74122,${companyId})`);
+ await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"management-source:"+companyId+":"+kind+":"+id}))`);
+ const [c]= (await tx.execute(sql`SELECT company_type,base_currency FROM companies WHERE id=${companyId}`)).rows;
+ if(c?.company_type!=="erp"||c.base_currency!=="USD")sourceRefuse("Only USD ERP source corrections are supported.");
+ const through=await companyClosedThroughTx(tx,companyId),date=await companyBusinessDate(companyId,tx);
+ if(!through||date<=through)sourceRefuse("An active closed period and current open accounting date are required.");
+ return {through,date};
+}
+export function checkSourceRevision(revisions:readonly SourceRevision<unknown>[],expected:number){
+ if((revisions.at(-1)?.revision??0)!==expected)throw new VoucherCorrectionError(409,"STALE_DOCUMENT","Refresh the source correction before posting.");
+}
+export async function recordSourceRevision(tx:DbTransaction,p:{companyId:number;kind:ManagementSourceKind;id:number;revision:number;originalVoucherId:number;voucherId:number;date:string;payload:object;actor:SourceActor;reason:string}){
+ await tx.execute(sql`INSERT INTO erp_management_source_revisions(company_id,source_kind,source_id,revision,original_voucher_id,correction_voucher_id,posting_date,payload,actor_id,reason)
+ VALUES(${p.companyId},${p.kind},${p.id},${p.revision},${p.originalVoucherId},${p.voucherId},${p.date}::date,${JSON.stringify(p.payload)}::jsonb,${p.actor.userId},${p.reason})`);
+ await writeAuditEvent({companyId:p.companyId,userId:p.actor.userId,username:p.actor.username,action:"adjust",tableName:p.kind==="payroll"?"erp_payroll_runs":"vouchers",recordId:p.id,reason:p.reason,changes:{correction:{new:{revision:p.revision,voucherId:p.voucherId,date:p.date}},items:{new:p.payload}}},tx);
+}
+export async function hasManagementSourceHistory(executor:DatabaseOrTransaction= db,companyId:number,voucherId:number){
+ const r=await executor.execute(sql`SELECT 1 FROM erp_management_source_revisions WHERE company_id=${companyId} AND (original_voucher_id=${voucherId} OR correction_voucher_id=${voucherId}) LIMIT 1`);
+ return r.rows.length>0;
+}

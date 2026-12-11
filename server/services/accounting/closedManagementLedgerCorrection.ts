@@ -18,7 +18,7 @@ import { applyEmployeeBalanceDeltasTx } from "./employeeBalancePosting";
 import type { VoucherEntryInsertFields,VoucherInsertFields } from "./account/accountingTypes";
 
 export const MANAGEMENT_LEDGER_REVERSAL="ERP_MANAGEMENT_REVERSAL";
-const MANUAL_TYPES=new Set(["manual-journal","manual-journal-legacy","payment-receipt-legacy","management-ledger-replacement"]);
+const MANUAL_TYPES=new Set(["manual-journal","manual-journal-legacy","payment-receipt","payment-receipt-legacy","management-ledger-replacement"]);
 const deps=createDatabasePostingDependencies();
 const refuse=(message:string):never=>{throw new VoucherCorrectionError(409,"MANAGEMENT_CORRECTION_REVIEW_REQUIRED",message)};
 const isClosed=(v:{voucherDate:unknown;effectiveDate:unknown},through:string|null)=>Boolean(through&&[v.voucherDate,v.effectiveDate].map(dateOnly).some(d=>d!=null&&d<=through));

@@ -99,6 +99,7 @@ export function voucherMutationBlockReason(voucher: {
   voucherNumber?: string | null;
 }): string | null {
   if (!voucher) return null;
+  if (voucher.sourceModule === "ERP_MANAGEMENT_SOURCE_CORRECTION") return "Source corrections are immutable; post a new linked correction from the original source.";
   if (voucher.sourceModule === "ERP_MANAGEMENT_REVERSAL") return "A management correction reversal is immutable. Edit the replacement voucher instead.";
   if (voucher.sourceModule === CLOSED_POS_PRICE_MODULE) return "Closed-period POS corrections are immutable. Use the linked sale correction workflow.";
   if (isReadonlyMigratedVoucher(voucher)) return READONLY_MIGRATED_VOUCHER_MESSAGE;
