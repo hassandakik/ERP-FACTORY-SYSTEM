@@ -1,68 +1,61 @@
 /**
- * Graceful shutdown must stop both LISTEN relays (the company FX rate cache
- * relay and the WebSocket realtime relay) before it closes the database pool.
+ * Graceful shutdown must stop the LISTEN relays (the company FX rate cache
+ * relay and the WebSocket realtime relay) before it ends the database pool.
  * Each relay holds a dedicated pool client, and pg's Pool.end() waits for
- * every checked-out client, so closing the pool first hung shutdown forever:
+ * every checked-out client, so ending the pool first hung shutdown forever:
  * the CI boot step's `wait` on the app never returned and every backend shard
- * ran into its job timeout.
+ * ran into its job timeout. The wiring in server/startup/listenWithRetry.ts is
+ * exercised end to end by that CI step, which now fails if the app does not
+ * exit within 30s of SIGTERM.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-const h = vi.hoisted(() => {
+import { stopListenersThenEndPool } from "../server/startup/stopListenersThenEndPool";
+
+function recorder() {
   const order: string[] = [];
+  const errors: string[] = [];
   return {
     order,
-    end: vi.fn(async () => {
+    errors,
+    listener: (name: string, fail = false) => ({
+      name,
+      stop: async () => {
+        if (fail) throw new Error(`${name} failed`);
+        order.push(`${name}.stop`);
+      },
+    }),
+    endPool: async () => {
       order.push("pool.end");
-    }),
-    stopFxRelay: vi.fn(async () => {
-      order.push("fx-relay.stop");
-    }),
-    closeWS: vi.fn(async () => {
-      order.push("ws.close");
-    }),
+    },
+    onStopError: (name: string, error: unknown) => {
+      errors.push(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+    },
   };
-});
-
-vi.mock("../server/db", () => ({
-  db: {},
-  pool: { query: vi.fn(), connect: vi.fn(), end: h.end },
-}));
-vi.mock("../server/services/accounting/invalidateCompanyFxRateCaches", () => ({
-  stopCompanyFxRateCacheRelay: h.stopFxRelay,
-}));
-vi.mock("../server/wsServer", () => ({ closeWS: h.closeWS }));
-
-import { registerGracefulShutdown } from "../server/startup/listenWithRetry";
-
-type Hook = () => Promise<void>;
-const registry = globalThis as { __erpRegisterShutdownHook?: (name: string, hook: Hook) => void };
-
-afterEach(() => {
-  delete registry.__erpRegisterShutdownHook;
-  h.order.length = 0;
-});
+}
 
 describe("graceful shutdown releases LISTEN clients", () => {
-  it("stops both relays before closing the pool", async () => {
-    const hooks: Hook[] = [];
-    registry.__erpRegisterShutdownHook = (_name, hook) => hooks.push(hook);
-    registerGracefulShutdown();
-    expect(hooks).toHaveLength(1);
-
-    await hooks[0]();
-
-    expect(h.order).toEqual(["fx-relay.stop", "ws.close", "pool.end"]);
+  it("stops every listener before ending the pool", async () => {
+    const r = recorder();
+    await stopListenersThenEndPool([r.listener("fx-relay"), r.listener("ws")], r.endPool, r.onStopError);
+    expect(r.order).toEqual(["fx-relay.stop", "ws.stop", "pool.end"]);
+    expect(r.errors).toEqual([]);
   });
 
-  it("still closes the pool when a relay fails to stop", async () => {
-    const hooks: Hook[] = [];
-    registry.__erpRegisterShutdownHook = (_name, hook) => hooks.push(hook);
-    h.stopFxRelay.mockRejectedValueOnce(new Error("relay stop failed"));
-    registerGracefulShutdown();
+  it("still stops the others and ends the pool when one listener fails to stop", async () => {
+    const r = recorder();
+    await stopListenersThenEndPool([r.listener("fx-relay", true), r.listener("ws")], r.endPool, r.onStopError);
+    expect(r.order).toEqual(["ws.stop", "pool.end"]);
+    expect(r.errors).toEqual(["fx-relay: fx-relay failed"]);
+  });
 
-    await hooks[0]();
-
-    expect(h.order).toEqual(["ws.close", "pool.end"]);
+  it("waits for a slow listener before ending the pool", async () => {
+    const r = recorder();
+    const slow = {
+      name: "slow",
+      stop: () => new Promise<void>((resolve) => setTimeout(() => (r.order.push("slow.stop"), resolve()), 20)),
+    };
+    await stopListenersThenEndPool([slow], r.endPool, r.onStopError);
+    expect(r.order).toEqual(["slow.stop", "pool.end"]);
   });
 });

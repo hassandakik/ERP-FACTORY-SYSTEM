@@ -13,6 +13,7 @@ import { logger } from "../lib/logger";
 import { stopCompanyFxRateCacheRelay } from "../services/accounting/invalidateCompanyFxRateCaches";
 import { flushRemoteSupportCommandAudits } from "../services/remoteSupportCommandAuditQueue";
 import { closeWS } from "../wsServer";
+import { stopListenersThenEndPool } from "./stopListenersThenEndPool";
 import { stopStockTransferOrderWaWorkers } from "./stockTransferOrderWaWorkers";
 import { log } from "../vite";
 import { pcLocalReadOnly } from "../offline/pcLocal/localReadOnlyGuard";
@@ -67,22 +68,21 @@ async function closeBackgroundWorkAndPool(): Promise<void> {
   }
   // Both LISTEN relays hold a dedicated pool client, and pool.end() waits for
   // every checked-out client, so they must be stopped first or shutdown hangs.
-  try {
-    await stopCompanyFxRateCacheRelay();
-  } catch (e: unknown) {
-    logger.warn("[Shutdown] FX rate cache relay stop error:", { error: getErrorMessage(e) });
-  }
-  try {
-    await closeWS();
-  } catch (e: unknown) {
-    logger.warn("[Shutdown] WebSocket server and realtime relay stop error:", { error: getErrorMessage(e) });
-  }
-  try {
-    await pool.end();
-    logger.info("[Shutdown] DB pool closed cleanly.");
-  } catch (e: unknown) {
-    logger.warn("[Shutdown] DB pool close error:", { error: getErrorMessage(e) });
-  }
+  await stopListenersThenEndPool(
+    [
+      { name: "FX rate cache relay", stop: stopCompanyFxRateCacheRelay },
+      { name: "WebSocket server and realtime relay", stop: closeWS },
+    ],
+    async () => {
+      try {
+        await pool.end();
+        logger.info("[Shutdown] DB pool closed cleanly.");
+      } catch (e: unknown) {
+        logger.warn("[Shutdown] DB pool close error:", { error: getErrorMessage(e) });
+      }
+    },
+    (name, error) => logger.warn(`[Shutdown] ${name} stop error:`, { error: getErrorMessage(error) })
+  );
 }
 
 export function registerGracefulShutdown(): void {
