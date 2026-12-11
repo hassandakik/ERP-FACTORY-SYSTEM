@@ -58,7 +58,7 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
       };
       let vpayRows: VoucherPaymentRow[] = [];
       if (allSupplierIds.length > 0) {
-        let vpayQ = db
+        vpayRows = await db
           .select({
             id: voucherEntries.id,
             ...voucherEntryCurrencyColumns,
@@ -85,13 +85,12 @@ export function registerSupplierBrokerVisualStatementRoutes(app: Express) {
               sql`${vouchers.voucherNumber} NOT LIKE 'FACTORY-CORRECTION-%'`,
               eq(vouchers.companyId, companyId),
               eq(vouchers.optional, false),
-              isNull(vouchers.deletedAt)
+              isNull(vouchers.deletedAt),
+              from ? sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) >= ${from}` : undefined,
+              to ? sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) <= ${to}` : undefined
             )
           )
-          .$dynamic();
-        if (from) vpayQ = vpayQ.where(sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) >= ${from}`);
-        if (to) vpayQ = vpayQ.where(sql`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate}) <= ${to}`);
-        vpayRows = await vpayQ.orderBy(vouchers.voucherDate);
+          .orderBy(vouchers.voucherDate);
       }
 
       // Build payment rows (unified format)
