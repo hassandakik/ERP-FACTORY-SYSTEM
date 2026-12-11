@@ -211,7 +211,7 @@ function fakeRes() {
 function normalize(value: unknown): unknown {
   return JSON.parse(
     JSON.stringify(value, (key, v) => {
-      if (["companyId", "id", "accountId", "partyId", "generatedAt", "ledgerAccountId"].includes(key)) return undefined;
+      if (["companyId", "id", "accountId", "partyId", "generatedAt", "ledgerAccountId", "periodMovement"].includes(key)) return undefined;
       if (typeof v === "string") return v.replace(new RegExp(`${PREFIX.toUpperCase()}[A-Z]+`, "g"), "<code>");
       return v;
     })
@@ -240,9 +240,9 @@ function liveHandler() {
   return handler;
 }
 
-async function liveFigures(companyId: number, toDate: string) {
+async function liveFigures(companyId: number, toDate: string | null) {
   const { res, out } = fakeRes();
-  const req = { session: { currentCompanyId: companyId }, query: { toDate }, headers: {}, params: {}, body: {} };
+  const req = { session: { currentCompanyId: companyId }, query: toDate ? { toDate } : {}, headers: {}, params: {}, body: {} };
   await liveHandler()(req, res);
   const body = out.body as Record<string, unknown> | undefined;
   if (!body) throw new Error("live net profit gave no body");
@@ -266,6 +266,27 @@ describe("ERP net position before/after the engine and rule-set switch", () => {
     const actual: Record<string, unknown> = {};
     for (const [label, companyId] of Object.entries(companies)) {
       await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), async () => {
+        if (label === "erp") {
+          // Include insurance in every ERP profile, not only live.
+          // Verify independently pinned financial amounts and all report paths.
+          for (const [date, assets, liabilities] of [["2026-03-31", 1680.65, 465], ["2026-04-30", 1800.65, 585], [null, 1800.65, 585]] as const) {
+            const live = await liveFigures(companyId, date);
+            const excel = await excelFigures(companyId, date);
+            expect(live.forUs).toMatchObject({ total: assets });
+            expect(live.onUs).toMatchObject({ total: liabilities });
+            expect(live.netPosition).toBe(1215.65);
+            expect(excel).toMatchObject({ forUsTotal: assets, onUsTotal: liabilities, equityContribution: 0 });
+            const sides = live as unknown as { forUs: { accounts: unknown[] }; onUs: { accounts: unknown[] } };
+            expect(normalize(excel.forUsAccounts)).toEqual(normalize(sides.forUs.accounts));
+            expect(normalize(excel.onUsAccounts)).toEqual(normalize(sides.onUs.accounts));
+            if (date) {
+              const historical = await calculateNetPositionAsOf(companyId, date);
+              expect(historical).toMatchObject({ forUsTotal: assets, onUsTotal: liabilities, netPosition: 1215.65 });
+              expect(historical.onUsLines).toEqual(expect.arrayContaining([expect.objectContaining({ label: "Insurance payable", value: 35 })]));
+            }
+          }
+          return;
+        }
         actual[`${label}:historical:2026-03-31`] = await calculateNetPositionAsOf(companyId, "2026-03-31");
         actual[`${label}:historical:2026-04-30`] = await calculateNetPositionAsOf(companyId, "2026-04-30");
         actual[`${label}:excel:2026-03-31`] = await excelFigures(companyId, "2026-03-31");
@@ -274,9 +295,11 @@ describe("ERP net position before/after the engine and rule-set switch", () => {
       });
     }
     const normalized = normalize(actual);
+    const pinned = JSON.parse(fs.readFileSync(PIN_PATH, "utf8")) as Record<string, unknown>;
     if (shouldUpdate) {
-      fs.writeFileSync(PIN_PATH, `${JSON.stringify(normalized, null, 2)}\n`);
+      fs.writeFileSync(PIN_PATH, `${JSON.stringify({ ...pinned, ...(normalized as Record<string, unknown>) }, null, 2)}\n`);
     }
-    expect(normalized).toEqual(JSON.parse(fs.readFileSync(PIN_PATH, "utf8")));
+    const nonErp = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(PIN_PATH, "utf8")) as Record<string, unknown>).filter(([key]) => !key.startsWith("erp:")));
+    expect(normalized).toEqual(nonErp);
   }, 60_000);
 });

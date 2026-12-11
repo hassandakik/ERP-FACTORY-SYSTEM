@@ -182,7 +182,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       } else {
         // A dated report must never use today's mutable payroll cache.
         // The balance engine has already applied the voucher cutoff and opening side.
-        const payrollBalance = options.canonicalErpPayroll || asOf
+        const payrollBalance = options.canonicalErpPayroll
           ? round2(value.negated().toNumber())
           : round2(toMoney(types.get(party.id!)?.currentBalance).toNumber());
         if (payrollBalance > 0) {
@@ -282,7 +282,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
         count: managed.length,
       });
     }
-    if (options.payrollCurrentBalanceMemo && !asOf) {
+    if (options.payrollCurrentBalanceMemo && (!options.canonicalErpPayroll || !asOf)) {
       // employees.current_balance is Cr positive (we owe them); the ledger's
       // Employees net, Cr positive, is −employeesDr.
       const delta = round2(currentBalanceCr.plus(employeesDr).toNumber());
