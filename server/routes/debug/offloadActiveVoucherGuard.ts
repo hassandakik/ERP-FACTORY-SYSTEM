@@ -6,6 +6,7 @@ import { db } from "../../db";
 import { logger } from "../../lib/logger";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { sumMoney, toMoney } from "../../lib/money";
+import { readOffloadCostCorrections } from "../../services/containers/closedOffloadCostCorrection";
 
 type OffloadDetailResponse = {
   liveCharges?: unknown;
@@ -62,12 +63,13 @@ export function registerOffloadActiveVoucherGuard(app: Express) {
           )
         );
 
+      const costCorrections = await readOffloadCostCorrections(db, offload.companyId, offloadId);
       const sumByPrefix = (prefix: string) =>
         sumMoney(
           activeVouchers
             .filter((voucher) => voucher.voucherNumber.startsWith(`${prefix}-${cn}-`))
             .map((voucher) => voucher.totalAmount)
-        );
+        ).plus(sumMoney(costCorrections.filter(c => c.payload.prefix === prefix).map(c => c.payload.delta)));
 
       const duties = sumByPrefix("DUTY");
       const officeCharges = sumByPrefix("OFFICE");
