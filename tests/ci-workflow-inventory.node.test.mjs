@@ -15,6 +15,7 @@ const APPROVED = [
   "e2e.yml",
   "native-builds.yml",
   "main-certification.yml",
+  "main-ci.yml",
   "release.yml",
   "bots.yml",
   // Maintenance with its own security boundary.
@@ -57,11 +58,14 @@ function loadWorkflow(name) {
 }
 
 test("optional contract workflows run only for PRs targeting main", () => {
-  for (const name of ["domain-contracts.yml", "e2e.yml"]) {
-    const workflow = loadWorkflow(name);
-    assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
-    assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
-  }
+  const domain = loadWorkflow("domain-contracts.yml");
+  const browser = loadWorkflow("e2e.yml");
+  assert.deepEqual(domain.on.pull_request.branches, ["main"]);
+  assert.ok(Object.hasOwn(domain.on, "workflow_dispatch"));
+  assert.ok(!Object.hasOwn(browser.on, "pull_request"));
+  assert.ok(Object.hasOwn(browser.on, "workflow_call"));
+  assert.ok(Object.hasOwn(browser.on, "workflow_dispatch"));
+  assert.equal(domain.jobs.browser.uses, "./.github/workflows/e2e.yml");
   assert.equal(loadWorkflow("domain-contracts.yml").jobs.paths.if, "github.event_name == 'pull_request'");
 });
 
@@ -116,4 +120,29 @@ test("weekly dependency scans have one owner while manual toolchain audits retai
   const manual = maintenance.jobs["production-health"].steps.filter((step) => step.run?.includes("verify:dependency-audit"));
   assert.equal(manual.length, 2);
   assert.ok(manual.every((step) => step.if.includes("github.event_name == 'workflow_dispatch'")));
+});
+
+test("the automatic main smoke cannot masquerade as full certification", () => {
+  const main = loadWorkflow("main-ci.yml");
+  const certification = loadWorkflow("main-certification.yml");
+  assert.deepEqual(main.on.push.branches, ["main"]);
+  assert.ok(!Object.hasOwn(main.on, "pull_request"));
+  assert.ok(Object.hasOwn(main.on, "workflow_dispatch"));
+  assert.deepEqual(Object.keys(certification.on), ["workflow_dispatch"]);
+  const job = main.jobs.smoke;
+  assert.equal(job.name, "Main CI");
+  assert.deepEqual(job.permissions, { contents: "read" });
+  assert.equal(job.env.DATABASE_URL, "postgresql://postgres:postgres@127.0.0.1:5432/main_ci");
+  const commands = job.steps.map((step) => step.run ?? "").join("\n");
+  for (const command of ["npm run check", "npm run build", "npm run db:migrate", "npm run db:verify", "npm run verify:boot-no-ddl"]) {
+    assert.ok(commands.includes(command), command);
+  }
+  assert.doesNotMatch(commands, /gh api --method POST|statuses\//);
+});
+
+test("migration test files serialize cluster-wide role creation without removing proofs", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(pkg.scripts["test:db:migrations"], /^node --test --test-concurrency=1 /);
+  assert.ok(pkg.scripts["test:db:migrations"].includes("tests/db/factory-master-bale-ref-sac.node.test.mjs"));
+  assert.ok(pkg.scripts["test:db:migrations"].includes("tests/db/migration-runner.node.test.mjs"));
 });

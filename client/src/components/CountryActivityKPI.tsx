@@ -86,22 +86,26 @@ export function CountryActivityKPI() {
         credentials: "include",
       });
       if (!res.ok) throw new Error(`Failed (${res.status})`);
-      return res.json();
+      const payload = (await res.json()) as ActivityResponse;
+      if (!Array.isArray(payload?.companies)) throw new Error("Invalid company activity response");
+      return payload;
     },
     staleTime: 60_000,
     retry: 1,
   });
 
+  const companies = Array.isArray(data?.companies) ? data.companies : null;
+  const activityUnavailable = isError || (data != null && companies === null);
   const summary = useMemo(() => {
-    if (!data) return { totalOffloads: 0, totalPurchases: 0 };
-    return data.companies.reduce(
+    if (!companies) return { totalOffloads: 0, totalPurchases: 0 };
+    return companies.reduce(
       (acc, c) => ({
         totalOffloads: acc.totalOffloads + c.totalOffloads,
         totalPurchases: acc.totalPurchases + c.totalPurchases,
       }),
       { totalOffloads: 0, totalPurchases: 0 }
     );
-  }, [data]);
+  }, [companies]);
 
   return (
     <Card className="overflow-hidden">
@@ -135,6 +139,8 @@ export function CountryActivityKPI() {
         {/* KPI badges */}
         {isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        ) : activityUnavailable ? (
+          <span className="text-sm text-muted-foreground">Unavailable</span>
         ) : (
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="gap-1 text-xs" data-testid="badge-total-offloads">
@@ -186,13 +192,13 @@ export function CountryActivityKPI() {
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             </div>
-          ) : isError ? (
+          ) : activityUnavailable ? (
             <p className="text-sm text-destructive text-center py-8">Failed to load activity data — please refresh.</p>
-          ) : !data || data.companies.length === 0 ? (
+          ) : !companies || companies.length === 0 ? (
             <EmptyState title="No ERP companies found." className="m-3 py-8" />
           ) : (
             <div className="px-2 py-1">
-              {data.companies.map((c) => (
+              {companies.map((c) => (
                 <CompanyRow key={c.id} company={c} />
               ))}
             </div>

@@ -751,6 +751,13 @@ jobs:
       - frontend-tests
       - architecture-census
       - architecture-regression
+      - i18n-audit
+      - rtl-accessibility
+      - mobile-responsive
+      - actionlint
+      - zizmor
+      - source-size
+      - migrations
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
@@ -794,6 +801,26 @@ jobs:
           ARCHITECTURE_REGRESSION_SELECTED: ${{ github.event_name == 'pull_request' && github.head_ref == 'refactor/system-architecture-god-file-elimination' }}
           ARCHITECTURE_REGRESSION_RESULT: ${{ needs.architecture-regression.result }}
         run: node scripts/ci-check-gate.mjs
+
+      - name: Evaluate applicable UI, workflow and migration jobs
+        if: always() && (github.event_name == 'pull_request' || inputs.only == 'all')
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          I18N_SELECTED: "true"
+          I18N_RESULT: ${{ needs.i18n-audit.result }}
+          RTL_SELECTED: ${{ needs.changes.outputs.rtl }}
+          RTL_RESULT: ${{ needs.rtl-accessibility.result }}
+          MOBILE_SELECTED: ${{ needs.changes.outputs.mobile }}
+          MOBILE_RESULT: ${{ needs.mobile-responsive.result }}
+          ACTIONLINT_SELECTED: "true"
+          ACTIONLINT_RESULT: ${{ needs.actionlint.result }}
+          ZIZMOR_SELECTED: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          ZIZMOR_RESULT: ${{ needs.zizmor.result }}
+          SOURCE_SIZE_SELECTED: "true"
+          SOURCE_SIZE_RESULT: ${{ needs.source-size.result }}
+          MIGRATIONS_SELECTED: "true"
+          MIGRATIONS_RESULT: ${{ needs.migrations.result }}
+        run: node scripts/ci-check-gate.mjs --group=core-specialists
 
   i18n-audit:
     name: Classified untranslated-text audit

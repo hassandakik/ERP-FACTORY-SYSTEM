@@ -1,8 +1,8 @@
 name: E2E
 
 on:
-  pull_request:
-    branches: [main]
+  # Domain Contracts calls this once per PR and owns the Business CI verdict.
+  workflow_call:
   # Cost control: browser/query suites only. PR Checks owns migrations and source-line policy.
   # No post-merge rerun on push to main; dispatch manually.
   workflow_dispatch:
@@ -691,3 +691,34 @@ jobs:
           path: /tmp/factory-phase5-screenshots/*.png
           if-no-files-found: ignore
           retention-days: 7
+
+  browser-gate:
+    name: Browser contract verdict
+    if: always() && (github.event_name == 'pull_request' && github.base_ref == 'main')
+    needs: [paths, business-journeys, realtime-browser-verification, transactional-browser-e2e]
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout gate helper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-check-gate.mjs
+          sparse-checkout-cone-mode: false
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Evaluate selected jobs
+        env:
+          CHANGES_RESULT: ${{ needs.paths.result }}
+          JOURNEYS_SELECTED: ${{ needs.paths.outputs.business-journeys-pr }}
+          JOURNEYS_RESULT: ${{ needs.business-journeys.result }}
+          REALTIME_SELECTED: ${{ needs.paths.outputs.realtime-verification-pr }}
+          REALTIME_RESULT: ${{ needs.realtime-browser-verification.result }}
+          TRANSACTIONAL_SELECTED: ${{ needs.paths.outputs.sack-browser-pr }}
+          TRANSACTIONAL_RESULT: ${{ needs.transactional-browser-e2e.result }}
+        run: node scripts/ci-check-gate.mjs --group=browser

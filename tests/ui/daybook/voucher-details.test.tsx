@@ -117,7 +117,7 @@ describe("Daybook voucher details", () => {
     expect(screen.queryByRole("dialog", { name: "Voucher Details" })).toBeNull();
   });
 
-  it("offers an automatic FX revaluation for date correction instead of editing", async () => {
+  it("opens the audited FX correction editor instead of the generic journal editor", async () => {
     const { view, dialog } = await openDetails(
       voucher(9, "Journal", "12.40", { description: "Automatic FX revaluation (2026-11-30)" }),
       [
@@ -126,7 +126,7 @@ describe("Daybook voucher details", () => {
       ]
     );
     expect(within(dialog).queryByRole("button", { name: "Edit" })).toBeNull();
-    await view.user.click(within(dialog).getByRole("button", { name: "Correct FX" }));
+    await view.user.click(within(dialog).getByRole("button", { name: "Edit / Correct FX" }));
     expect(await screen.findByRole("dialog", { name: "Correct FX Revaluation" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Voucher Details" })).toBeNull();
   });
