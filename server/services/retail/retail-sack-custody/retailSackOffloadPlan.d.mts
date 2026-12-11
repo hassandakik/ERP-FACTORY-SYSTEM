@@ -1,7 +1,0 @@
-import type {RetailSackCostLine} from "./retailSackCostAllocation.mjs";
-export interface OffloadRange {sackId:number;rowNumber:number;variantId:number;barcode:string;locationId:number;offset:number;quantity:number;status:"receiving"|"available"|"sold"|"discarded"|"in_transit";saleItemId?:number;inventoryAccountId?:number;transferOperationId?:number}
-export interface OffloadState {destinationLocationId:number;sourceAccountId:number;destinationAccountId:number;quantity:number;exactValue:string;bookedValue:string}
-export interface OffloadSource {locationId:number;quantity:number;baseTotal:string;allocation:{lines:RetailSackCostLine[]};batches:OffloadRange[];offloadState?:OffloadState}
-export type OffloadSelection={mode:"all"}|{mode:"partial";lines:Array<{variantId:number;quantity:number}>};
-export function summarizeSackOffload(sackId:number,sack:OffloadSource):{remainingQuantity:number;remainingValue:string;priorQuantity:number;priorValue:string;destinationLocationId:number|null;variants:Array<{variantId:number;rowNumber:number;barcode:string;quantity:number;value:string}>};
-export function planSackOffload(sackId:number,sack:OffloadSource,toLocationId:number,selection:OffloadSelection):{batches:OffloadRange[];moved:Array<OffloadRange&{value:string}>;transfers:Array<{variantId:number;quantity:number;value:string}>;movedQuantity:number;movedValue:string;remainingQuantity:number;remainingValue:string;cumulativeQuantity:number;cumulativeValue:string;cumulativeBookedValue:string;bookedValue:string};

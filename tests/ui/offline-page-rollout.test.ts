@@ -16,3 +16,19 @@ it("enables encrypted page reads without enabling the legacy browser outbox", as
   expect(denied.done && denied.value.status).toBe(423);
   expect(fetchWithCsrfColdStartStep("GET", "/api/daybook").done).toBe(false);
 });
+
+it("keeps API writes blocked while the saved workspace is mounted, even without a valid ticket", async () => {
+  vi.stubEnv("VITE_OFFLINE_PAGE_READS_ENABLED", "1");
+  const { enterOfflineSavedWorkspace, setColdStartReadOnlyUntil } = await import("@/lib/offline/coldStartState");
+  const { fetchWithCsrfColdStartStep } = await import("@/lib/queryClientFetchWithCsrf");
+  const exitA = enterOfflineSavedWorkspace();
+  const exitB = enterOfflineSavedWorkspace();
+  setColdStartReadOnlyUntil(Date.now() - 1);
+  const attempt = () => fetchWithCsrfColdStartStep("POST", "/api/vouchers/with-entries");
+  expect(attempt()).toMatchObject({ done: true, value: { status: 423 } });
+  exitA();
+  exitA();
+  expect(attempt().done).toBe(true);
+  exitB();
+  expect(attempt().done).toBe(false);
+});

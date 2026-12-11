@@ -6,6 +6,20 @@
 import { translateApplicationText } from "@/i18n/applicationTranslations";
 
 let readOnlyUntil: number | null = null;
+const savedWorkspaceLocks = new Set<symbol>();
+
+/** A mounted saved workspace is never a live session, even if its grant expires. */
+export function enterOfflineSavedWorkspace(): () => void {
+  const lock = Symbol();
+  savedWorkspaceLocks.add(lock);
+  return () => {
+    savedWorkspaceLocks.delete(lock);
+  };
+}
+
+export function offlineBusinessWritesBlocked(): boolean {
+  return savedWorkspaceLocks.size > 0 || coldStartReadOnlyActive();
+}
 
 export function setColdStartReadOnlyUntil(until: number | null): void {
   readOnlyUntil = until;

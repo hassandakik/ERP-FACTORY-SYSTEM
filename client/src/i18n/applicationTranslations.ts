@@ -270,8 +270,7 @@ export const applicationEnglishTranslations = {
   "offline.legacy.reenterHelp": "Enter this again through its normal form, then mark it re-entered.",
   "offline.legacy.markReentered": "Mark re-entered",
   "offline.legacy.notRecorded": "Your choice could not be recorded. Nothing was changed; try again when connected.",
-  "offline.coldStart.banner":
-    "Offline: entries that work offline are saved on this laptop and sent when the connection is back",
+  "offline.coldStart.banner": "Saved data is read-only. Reconnect to make changes.",
   "offline.coldStart.until": "Cached data stays viewable until",
   "export.download.empty": "The server returned an empty export (0 bytes). Please retry or contact support.",
   "stockEntryHistory.pageFailed": "Stock entry history page {page} failed: {status}",

@@ -1,1 +1,0 @@
-export { registerFactoryPressingConfirmRoutes } from "./registerFactoryPressingConfirmRoutes";

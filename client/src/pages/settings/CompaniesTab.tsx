@@ -1,1 +1,0 @@
-export { CompaniesTab } from "./CompaniesTabCompaniesTab";
