@@ -30,7 +30,7 @@ it("shows the signed difference using the same dates and Analytics expense adjus
         companyId={2}
         fromDate="2026-12-01"
         toDate="2026-12-11"
-        reconciliation={{ netPosition: -10, includeStockMixing: true }}
+        reconciliation={{ netPosition: -10 }}
       />
     </QueryClientProvider>
   );
@@ -44,4 +44,22 @@ it("shows the signed difference using the same dates and Analytics expense adjus
   expect(getReport).toHaveBeenCalledWith(expect.stringContaining(
     "summary?startDate=2026-12-01&endDate=2026-12-11"
   ));
+});
+
+it.each([
+  [undefined, "includeStockMixing=1", "All-Time Sales Cost Profit"],
+  ["2026-12-11", "endDate=2026-12-11&includeStockMixing=1", "Sales Cost Profit for the selected period"],
+])("compares cumulative activity through %s with the closing balance", async (toDate, expenseParams, heading) => {
+  getReport.mockClear();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ErpNetPositionSalesProfit companyId={2} toDate={toDate} reconciliation={{ netPosition: 110 }} />
+    </QueryClientProvider>
+  );
+
+  expect(await screen.findByText("35.00")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+  expect(screen.getByText("Net Position balance")).toBeInTheDocument();
+  expect(getReport).toHaveBeenCalledWith(expect.stringContaining("indirect-expenses?" + expenseParams));
+  expect(getReport.mock.calls.every(([url]) => !url.includes("startDate="))).toBe(true);
 });

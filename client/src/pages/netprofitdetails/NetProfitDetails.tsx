@@ -257,14 +257,13 @@ export default function NetProfitDetails() {
         assetPct={assetPct}
       />
 
-      {roleReady && selectedCompany &&
-        (selectedCompany.companyType === "erp" || selectedCompany.companyType === "supplier_partner") && (
+      {roleReady && selectedCompany?.companyType === "erp" && (
           <ErpNetPositionSalesProfit
             companyId={selectedCompany.id}
             fromDate={fromDate}
             toDate={toDate}
-            reconciliation={fromDate && selectedCompany.id !== GC_LSHI_MOVEMENT_COMPANY_ID
-              ? { netPosition: netPos, includeStockMixing: selectedCompany.companyType === "erp" }
+            reconciliation={selectedCompany.id !== GC_LSHI_MOVEMENT_COMPANY_ID
+              ? { netPosition: netPos }
               : undefined}
           />
       )}

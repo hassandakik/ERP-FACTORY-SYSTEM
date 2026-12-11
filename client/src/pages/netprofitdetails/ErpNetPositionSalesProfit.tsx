@@ -16,18 +16,23 @@ type Props = {
   companyId: number;
   fromDate?: string;
   toDate?: string;
-  reconciliation?: { netPosition?: number; includeStockMixing: boolean };
+  reconciliation?: { netPosition: number };
 };
 
 /** Compare the Sales Report and Analytics expense figures with same-period balance movements. */
 export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconciliation }: Props) {
   const { formatHistoricalBaseAmount: formatAmount } = useCurrencyContext();
   const today = getDefaultPeriodValue("today");
-  const start = fromDate || toDate || today.fromDate;
-  const end = toDate || today.toDate;
+  const dates = new URLSearchParams();
+  if (reconciliation) {
+    if (fromDate) dates.set("startDate", fromDate);
+    if (toDate || fromDate) dates.set("endDate", toDate || today.toDate);
+  } else {
+    dates.set("startDate", fromDate || toDate || today.fromDate);
+    dates.set("endDate", toDate || today.toDate);
+  }
   const params = new URLSearchParams({
-    startDate: start,
-    endDate: end,
+    ...Object.fromEntries(dates),
     grouping: "daily",
     mergeView: "true",
     profitFilter: "all",
@@ -38,8 +43,8 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     staleTime: 30_000,
     retry: false,
   });
-  const expenseParams = new URLSearchParams({ startDate: start, endDate: end });
-  if (reconciliation?.includeStockMixing) expenseParams.set("includeStockMixing", "1");
+  const expenseParams = new URLSearchParams(dates);
+  expenseParams.set("includeStockMixing", "1");
   const expense = useQuery({
     queryKey: erpCompanyDataKey(`/api/reports/net-profit-statement/indirect-expenses?${expenseParams}`, companyId),
     queryFn: getQueryFn<ExpensePeriodBreakdown>({ on401: "throw" }),
@@ -68,7 +73,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     rows.push(
       ["Indirect expenses", total],
       ["Cost profit less indirect expenses", operatingProfit.toNumber()],
-      ["Net Position change", netPosition],
+      [fromDate ? "Net Position change" : "Net Position balance", netPosition],
       ["Reconciliation difference", difference.toNumber()],
     );
   }
@@ -77,7 +82,9 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     <Card data-testid="erp-net-position-sales-profit">
       <CardContent className="space-y-2 p-4">
         <h2 className="text-sm font-semibold">
-          {fromDate || toDate ? "Sales Cost Profit for the selected period" : "Today’s Sales Cost Profit"}
+          {fromDate || toDate
+            ? "Sales Cost Profit for the selected period"
+            : reconciliation ? "All-Time Sales Cost Profit" : "Today’s Sales Cost Profit"}
         </h2>
         <dl className="grid gap-2 text-sm sm:grid-cols-3">
           {rows.map(([label, amount]) => (
@@ -97,8 +104,9 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">
-            The difference compares the Net Position change with operating profit after indirect expenses.
-            Other ledger movements and inventory valuation differences can contribute to this amount.
+            {fromDate
+              ? "Other ledger movements and inventory valuation differences can contribute to the period difference."
+              : "Opening balances, other ledger movements, and inventory valuation differences can contribute to the cumulative difference."}
           </p>
         )}
       </CardContent>
