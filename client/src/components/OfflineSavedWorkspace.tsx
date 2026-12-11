@@ -34,6 +34,7 @@ import { OfflinePOSDaybook } from "@/pages/pos/OfflinePOSDaybook";
 import { OfflinePosPriceList } from "@/pages/OfflinePosPriceList";
 import { OfflineStockInSalesSummary } from "@/pages/OfflineStockInSalesSummary";
 import { OfflineSalesDetail } from "@/pages/OfflineSalesDetail";
+import { OfflineCombinedInventory } from "@/pages/OfflineCombinedInventory";
 import { OfflineItemMarketAnalysis } from "@/pages/OfflineItemMarketAnalysis";
 import {
   OfflineOpeningStockDetail,
@@ -263,6 +264,10 @@ export function OfflineSavedWorkspace() {
   const closingStock = path === "/closing-stock-summary";
   const closingStockDetail = parseOfflineClosingStockDetailRoute(path, queryString);
   const locationSummary = path === "/location-summary";
+  const combinedInventory =
+    path === "/inventory" &&
+    new URLSearchParams(queryString).get("tab") === "on-the-way" &&
+    new URLSearchParams(queryString).get("view") === "combined";
   const netPosition = path === "/net-position-details";
   const locationMovements = parseOfflineLocationStockMovementRoute(path, queryString);
   const ledgerMonthly = parseOfflineLedgerMonthlyRoute(path, queryString);
@@ -302,6 +307,7 @@ export function OfflineSavedWorkspace() {
     closingStock ||
     closingStockDetail ||
     locationSummary ||
+    combinedInventory ||
     netPosition ||
     locationMovements ||
     ledgerMonthly ||
@@ -399,6 +405,7 @@ export function OfflineSavedWorkspace() {
             closingStock ||
             closingStockDetail ||
             locationSummary ||
+            combinedInventory ||
             netPosition ||
             locationMovements ||
             ledgerMonthly ||
@@ -431,6 +438,12 @@ export function OfflineSavedWorkspace() {
               </Link>
               <Link href="/inventory?tab=by-location" aria-current={locationDirectory ? "page" : undefined}>
                 Inventory by Location
+              </Link>
+              <Link
+                href="/inventory?tab=on-the-way&view=combined"
+                aria-current={combinedInventory ? "page" : undefined}
+              >
+                Combined Inventory
               </Link>
               <Link href="/accounts" aria-current={accountsUnavailable ? "page" : undefined}>
                 Accounts
@@ -548,6 +561,12 @@ export function OfflineSavedWorkspace() {
             />
           ) : locationSummary ? (
             <OfflineLocationStockSummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : combinedInventory ? (
+            <OfflineCombinedInventory
               companyId={workspace.ticket.companyId}
               reads={workspace.reads}
               now={Math.max(now, Date.now())}

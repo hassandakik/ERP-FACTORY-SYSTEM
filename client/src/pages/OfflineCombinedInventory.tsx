@@ -1,0 +1,116 @@
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+type Row = {
+  stockItemId: number | null;
+  stockItemCode: string;
+  stockItemName: string;
+  stockGroupName: string;
+  inHandQty: number;
+  otwQty: number;
+  totalQty: number;
+};
+type Capture = { cachedAt: number; locationIds: number[]; rows: Row[] };
+const number = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+function parse(read: SavedStockQueryRead, companyId: number, now: number): Capture | null {
+  try {
+    if (read.expiresAt <= now || read.cachedAt > now || read.variants.length || read.page !== "/inventory") return null;
+    const url = new URL(read.label, "https://offline.invalid");
+    if (url.pathname !== "/api/offline-reports/combined-inventory" || url.search || url.hash) return null;
+    const value = JSON.parse(read.body) as Record<string, unknown>;
+    if (
+      value.basisVersion !== "combined-inventory-atomic-v1" ||
+      value.companyId !== companyId ||
+      value.complete !== true ||
+      !Array.isArray(value.locationIds) ||
+      !Array.isArray(value.rows) ||
+      value.rows.length > 5_000
+    )
+      return null;
+    const locations = value.locationIds as unknown[];
+    const rows = value.rows as Array<Record<string, unknown>>;
+    if (
+      !locations.every((id) => Number.isSafeInteger(id) && Number(id) > 0) ||
+      !rows.every(
+        (row) =>
+          typeof row.stockItemName === "string" &&
+          typeof row.stockItemCode === "string" &&
+          typeof row.stockGroupName === "string" &&
+          number(row.inHandQty) &&
+          number(row.otwQty) &&
+          number(row.totalQty) &&
+          Math.abs(row.inHandQty + row.otwQty - row.totalQty) < 1e-9
+      )
+    )
+      return null;
+    return { cachedAt: read.cachedAt, locationIds: locations as number[], rows: rows as unknown as Row[] };
+  } catch {
+    return null;
+  }
+}
+
+const qty = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 3 });
+export function OfflineCombinedInventory({
+  companyId,
+  reads,
+  now,
+}: {
+  companyId: number;
+  reads: readonly SavedStockQueryRead[];
+  now: number;
+}) {
+  const capture = reads
+    .map((read) => parse(read, companyId, now))
+    .filter((value): value is Capture => value !== null)
+    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  return (
+    <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-combined-inventory-heading">
+      <h2 id="offline-combined-inventory-heading" className="text-xl font-semibold">
+        Combined Inventory
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        One complete atomic capture of in-hand and canonical OTW quantities for the authorized locations. No financial
+        totals or independently saved pages are combined.
+      </p>
+      {!capture ? (
+        <p role="status">No complete Combined Inventory snapshot was saved for offline use.</p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Locations {capture.locationIds.join(", ")} · saved {new Date(capture.cachedAt).toLocaleString()}
+          </p>
+          <ErpListTable
+            companyId={companyId}
+            pageKey={`offline-combined-inventory-${capture.cachedAt}`}
+            scrollLabel="Saved Combined Inventory"
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Item</TableHead>
+                <TableHead>Group</TableHead>
+                <TableHead>In hand</TableHead>
+                <TableHead>OTW</TableHead>
+                <TableHead>Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {capture.rows.map((row) => (
+                <TableRow key={row.stockItemId ?? `${row.stockItemCode}:${row.stockItemName}`}>
+                  <TableCell>{row.stockItemCode}</TableCell>
+                  <TableCell>{row.stockItemName}</TableCell>
+                  <TableCell>{row.stockGroupName || "Unassigned"}</TableCell>
+                  <TableCell>{qty(row.inHandQty)}</TableCell>
+                  <TableCell>{qty(row.otwQty)}</TableCell>
+                  <TableCell>{qty(row.totalQty)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </ErpListTable>
+        </>
+      )}
+    </section>
+  );
+}

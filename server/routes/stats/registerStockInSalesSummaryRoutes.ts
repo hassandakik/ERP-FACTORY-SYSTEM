@@ -18,6 +18,7 @@ import {
   getStockInSalesReconciliation,
 } from "../../services/reports/stockInSalesReconciliation";
 import { getStockInSalesReport } from "../../services/reports/stockInSalesReportService";
+import { readCombinedInventorySnapshot } from "../../services/reports/readCombinedInventorySnapshot";
 
 export const isoDateSchema = z
   .string()
@@ -103,6 +104,35 @@ export async function resolveRequestLocationIds(
 
 export function registerStockInSalesSummaryRoutes(app: Express) {
   const reportPageAccess = requirePageAccess("page_sales_report");
+  const stockOtwPageAccess = requirePageAccess("page_stock_otw");
+
+  app.get(
+    "/api/offline-reports/combined-inventory",
+    requireAuth,
+    requireNonPOS,
+    stockOtwPageAccess,
+    async (req, res) => {
+      const companyId = req.session.currentCompanyId;
+      const actorId = req.session.userId;
+      if (!companyId || !actorId) return res.status(400).json({ message: "An active company session is required" });
+      const parsed = idListSchema.safeParse(req.query.locationIds ?? req.query.locationId);
+      if (!parsed.success) return res.status(400).json({ message: "Invalid location scope" });
+      try {
+        const locationIds = await resolveRequestLocationIds(req, parsed.data);
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(await readCombinedInventorySnapshot({ companyId, actorId, locationIds }));
+      } catch (error: unknown) {
+        if (locationAccessResponse(error, res)) return;
+        logger.error("Combined inventory offline projection failed", {
+          module: "reports",
+          action: "combined-inventory-offline",
+          companyId,
+          error,
+        });
+        return res.status(500).json({ message: "Failed to load combined inventory" });
+      }
+    }
+  );
 
   app.get("/api/reports/stock-in-sales", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {
     const companyId = req.session.currentCompanyId;

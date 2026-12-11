@@ -25,6 +25,40 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
       ])
     );
   }
+  if (path === "/api/offline-reports/combined-inventory") {
+    if (parsedUrl.search || !parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      throw new Error("OFFLINE_COMBINED_INVENTORY_SCOPE");
+    const record = parsed as Row;
+    if (
+      record.basisVersion !== "combined-inventory-atomic-v1" ||
+      record.complete !== true ||
+      !Array.isArray(record.locationIds) ||
+      !Array.isArray(record.rows) ||
+      record.rows.length > 5_000
+    )
+      throw new Error("OFFLINE_COMBINED_INVENTORY_SHAPE");
+    return JSON.stringify({
+      basisVersion: record.basisVersion,
+      companyId: record.companyId,
+      locationIds: record.locationIds,
+      capturedAt: record.capturedAt,
+      complete: true,
+      rows: record.rows.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, [
+              "stockItemId",
+              "stockItemCode",
+              "stockItemName",
+              "stockGroupId",
+              "stockGroupName",
+              "inHandQty",
+              "otwQty",
+              "totalQty",
+            ])
+          : value
+      ),
+    });
+  }
   if (path === "/api/stock-transfers/list") {
     if (
       [...parsedUrl.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key)) ||

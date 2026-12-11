@@ -116,6 +116,9 @@ const seedBundle = await build({
         const openingDetailContext = pageReadContext("/api/reports/opening-stock-summary/91/items", undefined, captureCompanyReadSnapshot(), "/opening-stock/91");
         const openingDetailBody = JSON.stringify({ stockGroup: { id: 91, code: "CLOTH", name: "Cloth", private: "SECRET-GROUP" }, items: [{ id: 41, code: "SYN-041", name: "Synthetic cloth", uom: "BL", opening: { quantity: 10, rate: 9, value: 90 }, closing: { quantity: 8, rate: 11, value: 88 } }], grandTotal: { opening: { value: 90 }, closing: { value: 88 } } });
         if (!openingDetailContext || !(await savePageResponse(openingDetailContext, new Response(openingDetailBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Opening Stock detail snapshot failed");
+        const combinedContext = pageReadContext("/api/offline-reports/combined-inventory", undefined, captureCompanyReadSnapshot(), "/inventory");
+        const combinedBody = JSON.stringify({ basisVersion: "combined-inventory-atomic-v1", companyId: 7, actorId: "SECRET-ACTOR", locationIds: [61], capturedAt: "2026-12-11T09:00:00.000Z", complete: true, rows: [{ stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockGroupId: 91, stockGroupName: "Cloth", inHandQty: 11, otwQty: 4, totalQty: 15, avgRate: 999, combinedValue: 14985 }] });
+        if (!combinedContext || !(await savePageResponse(combinedContext, new Response(combinedBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Combined Inventory snapshot failed");
         const netPositionContext = pageReadContext("/api/offline-reports/net-position-summary?currency=USD&toDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/net-position-details");
         const netPositionBody = JSON.stringify({ basisVersion: "net-position-canonical-v2-3858", companyId: 7, currency: "USD", asOf: "2026-12-11", forUsTotal: 1500, onUsTotal: 400, netPosition: 1100, netPositionLabel: "We have more than we owe", capturedAt: "2026-12-11T09:00:00.000Z", forUs: [{ secret: "SECRET-ACCOUNT" }] });
         if (!netPositionContext || !(await savePageResponse(netPositionContext, new Response(netPositionBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Net Position snapshot failed");
@@ -200,7 +203,7 @@ try {
   await page.addScriptTag({ url: `${origin}/seed.mjs`, type: "module" });
   await page.waitForFunction(() => typeof window.seedOfflineNormalRoute === "function");
   const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
-  assert.deepEqual(seeded, { tickets: 1, snapshots: 23, mismatchedScopeRejected: true, staleBasisRejected: true, salesDetailBulkRejected: true });
+  assert.deepEqual(seeded, { tickets: 1, snapshots: 24, mismatchedScopeRejected: true, staleBasisRejected: true, salesDetailBulkRejected: true });
   await page.evaluate(async (asset) => import(asset), workspaceAsset);
   await page.evaluate(async (asset) => {
     const response = await fetch(asset);
@@ -390,8 +393,13 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes("Stock in page 2 of 2; sales page 1 of 1"), { timeout: 15000 });
   const salesDetailText = await page.evaluate(() => document.body.innerText);
   assert.match(salesDetailText, /Pages saved at different times are not reconciled/); assert.match(salesDetailText, /Synthetic cloth/); assert.doesNotMatch(salesDetailText, /SECRET-CONTAINER|401|402/);
+  await page.goto(`${origin}/inventory?tab=on-the-way&view=combined`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-combined-inventory-heading"]', { timeout: 15000 });
+  const combinedText = await page.evaluate(() => document.body.innerText);
+  assert.match(combinedText, /Combined Inventory/); assert.match(combinedText, /Synthetic cloth/); assert.match(combinedText, /15/); assert.doesNotMatch(combinedText, /SECRET-ACTOR|14985|999/);
   await page.goto(`${origin}/location-summary`, { waitUntil: "domcontentloaded" }); await page.waitForSelector('input[type="password"]',{timeout:10000}); await page.type('input[type="password"]',passphrase); await page.click('button[type="submit"]'); await page.waitForSelector('[aria-labelledby="offline-location-summary-heading"]',{timeout:15000}); const locationSummaryText=await page.evaluate(()=>document.body.innerText); assert.match(locationSummaryText,/Lusaka Warehouse/); assert.match(locationSummaryText,/12\.5/); assert.match(locationSummaryText,/No other snapshot is combined/); assert.doesNotMatch(locationSummaryText,/112\.50/);
-  console.log("Disconnected browser restart reopened canonical-basis Net Position, exact-date Transfer History, view-only Saved Vouchers, and a bounded independently labeled Sales Detail page, plus all previously qualified routes and explicit unavailable states.");
+  console.log("Disconnected browser restart reopened atomic quantity-only Combined Inventory, canonical-basis Net Position, exact-date Transfer History, view-only Saved Vouchers, and bounded Sales Detail, plus all previously qualified routes and explicit unavailable states.");
 } finally {
   await browser?.close();
   if (serverOpen) await new Promise((resolveClose) => server.close(resolveClose));

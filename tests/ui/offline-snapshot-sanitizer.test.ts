@@ -1,6 +1,45 @@
 import { describe, expect, it } from "vitest";
 import { sanitizeOfflineSnapshotBody } from "@/lib/offline/sanitizeOfflineSnapshot";
 describe("offline snapshot storage minimization", () => {
+  it("keeps only complete Combined Inventory quantities", () => {
+    const body = JSON.stringify({
+      basisVersion: "combined-inventory-atomic-v1",
+      companyId: 7,
+      actorId: "private-user",
+      locationIds: [61],
+      capturedAt: "2026-12-11T00:00:00Z",
+      complete: true,
+      rows: [
+        {
+          stockItemId: 4,
+          stockItemCode: "A",
+          stockItemName: "Alpha",
+          stockGroupId: 2,
+          stockGroupName: "Group",
+          inHandQty: 7,
+          otwQty: 5,
+          totalQty: 12,
+          combinedValue: 999,
+          avgRate: 99,
+        },
+      ],
+    });
+    const saved = JSON.parse(sanitizeOfflineSnapshotBody("/api/offline-reports/combined-inventory", body));
+    expect(saved.rows[0]).toEqual({
+      stockItemId: 4,
+      stockItemCode: "A",
+      stockItemName: "Alpha",
+      stockGroupId: 2,
+      stockGroupName: "Group",
+      inHandQty: 7,
+      otwQty: 5,
+      totalQty: 12,
+    });
+    expect(JSON.stringify(saved)).not.toContain("private-user");
+    expect(() => sanitizeOfflineSnapshotBody("/api/offline-reports/combined-inventory?locationIds=61", body)).toThrow(
+      "SCOPE"
+    );
+  });
   it("accepts only an exact active-company Item Market response", () => {
     const response = {
       rows: [
