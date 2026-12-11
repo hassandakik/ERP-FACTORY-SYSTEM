@@ -15,7 +15,7 @@ function respond(routes: Record<string, unknown>) {
   (global as any).fetch = vi.fn(async (url: string) => {
     calls.push(url);
     const body = routes[url];
-    return { ok: body !== undefined, json: async () => body };
+    return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
   });
   return calls;
 }
@@ -25,7 +25,7 @@ function run(props: Partial<Parameters<typeof useAccountBalance>[0]>) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(
+  const hook = renderHook(
     () =>
       useAccountBalance({
         paymentAccountType: "ledger",
@@ -35,6 +35,7 @@ function run(props: Partial<Parameters<typeof useAccountBalance>[0]>) {
       } as any),
     { wrapper }
   );
+  return { ...hook, client };
 }
 
 const tx = [
@@ -69,7 +70,7 @@ describe("useAccountBalance", () => {
   it("derives a ledger balance debit-positive from a Cr opening balance", async () => {
     respond({
       "/api/ledger-accounts/1": { openingBalance: "50", openingBalanceSide: "Cr" },
-      "/api/accounts/ledger/1/transactions": tx,
+      "/api/accounts/ledger/1/transactions": { transactions: tx, preNetBalance: 0 },
     });
     const { result } = run({ paymentAccountType: "ledger", paymentAccountId: 1 });
     await waitFor(() => expect(result.current.accountBalance).toBe(20));
@@ -78,11 +79,14 @@ describe("useAccountBalance", () => {
   it("derives a supplier balance credit-positive and splits it by currency", async () => {
     respond({
       "/api/suppliers/3": { openingBalance: "10" },
-      "/api/accounts/supplier/3/transactions": [
-        { debitAmount: "20", creditAmount: "0", currency: "USD" },
-        { debitAmount: "0", creditAmount: "70", currency: "USD" },
-        { debitAmount: "0", creditAmount: "500", currency: "CFA" },
-      ],
+      "/api/accounts/supplier/3/transactions": {
+        transactions: [
+          { debitAmount: "20", creditAmount: "0", currency: "USD" },
+          { debitAmount: "0", creditAmount: "70", currency: "USD" },
+          { debitAmount: "0", creditAmount: "500", currency: "CFA" },
+        ],
+        preNetBalance: 0,
+      },
     });
     const { result } = run({ paymentAccountType: "supplier", paymentAccountId: 3 });
     await waitFor(() => expect(result.current.accountBalance).toBe(560));
@@ -94,7 +98,7 @@ describe("useAccountBalance", () => {
     );
   });
 
-  it("reports no currency split for a USD-only supplier", async () => {
+  it("supports legacy arrays and reports no currency split for a USD-only supplier", async () => {
     respond({
       "/api/suppliers/3": { openingBalance: "0" },
       "/api/accounts/supplier/3/transactions": tx,
@@ -106,8 +110,8 @@ describe("useAccountBalance", () => {
 
   it("derives employee (credit-positive) and fixed-asset (debit-positive) balances from the opening balance", async () => {
     respond({
-      "/api/accounts/employee/4/transactions": tx,
-      "/api/accounts/fixed-asset/6/transactions": tx,
+      "/api/accounts/employee/4/transactions": { transactions: tx, preNetBalance: 0 },
+      "/api/accounts/fixed-asset/6/transactions": { transactions: tx, preNetBalance: 0 },
     });
     const employee = run({ paymentAccountType: "employee", paymentAccountId: 4, selectedAccountOpeningBalance: "5" });
     const asset = run({ paymentAccountType: "fixedAsset", paymentAccountId: 6, selectedAccountOpeningBalance: "5" });
@@ -118,7 +122,11 @@ describe("useAccountBalance", () => {
   it("derives a customer balance debit-positive", async () => {
     respond({
       "/api/customers/7": { openingBalance: "1" },
-      "/api/accounts/customer/7/transactions": tx,
+      "/api/accounts/customer/7/transactions": {
+        transactions: tx,
+        preNetBalance: 0,
+        notInLedger: { rows: [{ debitAmount: "9000" }] },
+      },
     });
     const { result } = run({ paymentAccountType: "customer", paymentAccountId: 7 });
     await waitFor(() => expect(result.current.accountBalance).toBe(71));
@@ -143,6 +151,41 @@ describe("useAccountBalance", () => {
         { currency: "CFA", balance: 9000 },
       ])
     );
+  });
+
+  it("preserves the signed opening balance for an empty statement", async () => {
+    respond({
+      "/api/ledger-accounts/1": { openingBalance: "50", openingBalanceSide: "Cr" },
+      "/api/accounts/ledger/1/transactions": { transactions: [], preNetBalance: 0 },
+    });
+    const { result } = run({});
+    await waitFor(() => expect(result.current.accountBalance).toBe(-50));
+  });
+
+  it("reports malformed statements instead of treating them as empty transactions", async () => {
+    respond({
+      "/api/ledger-accounts/1": { openingBalance: "50" },
+      "/api/accounts/ledger/1/transactions": { message: "Unexpected statement payload" },
+    });
+    const { client } = run({});
+    const key = ["/api/accounts", "ledger", 1, "balance"];
+    await waitFor(() =>
+      expect(client.getQueryState(key)?.error?.message).toBe("Invalid voucher account statement response")
+    );
+    expect(client.getQueryData(key)).toBeUndefined();
+  });
+
+  it("checks HTTP errors before interpreting the transaction response", async () => {
+    respond({ "/api/ledger-accounts/1": { openingBalance: "50" } });
+    const { client } = run({});
+    const key = ["/api/accounts", "ledger", 1, "balance"];
+    await waitFor(() =>
+      expect(client.getQueryState(key)?.error).toMatchObject({
+        message: "Could not load voucher account balance",
+        status: 404,
+      })
+    );
+    expect(client.getQueryData(key)).toBeUndefined();
   });
 
   it("does not query without an account selected", async () => {
