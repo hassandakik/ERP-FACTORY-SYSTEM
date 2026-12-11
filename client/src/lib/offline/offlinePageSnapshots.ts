@@ -187,60 +187,55 @@ async function matchingGrant(context: PageReadContext) {
   return { grant, vault };
 }
 
-/** Best effort, bounded, encrypted. Online data always remains authoritative. */
-export async function savePageResponse(context: PageReadContext, response: Response): Promise<boolean> {
-  let saved = false;
+export interface AtomicPageResponse {
+  context: PageReadContext;
+  response: Response;
+}
+
+/** Seal and publish a coherent generation in one IndexedDB transaction. No
+ * page from the candidate becomes visible unless every page is accepted. */
+export async function savePageResponsesAtomically(entries: readonly AtomicPageResponse[]): Promise<boolean> {
+  if (entries.length < 1 || entries.length > MAX_ENTRIES) return false;
+  const first = entries[0].context;
+  let state: Awaited<ReturnType<typeof matchingGrant>> = null;
   try {
-    if (
-      !mayCapturePage(context) ||
-      response.status !== 200 ||
-      response.redirected ||
-      response.headers.get("X-ERP-Offline-Read-Scope") !==
-        `${context.actor.companyId}:${encodeURIComponent(context.actor.userId)}` ||
-      response.headers.has("X-ERP-Offline-Snapshot") ||
-      !response.headers.get("content-type")?.toLowerCase().includes("application/json") ||
-      response.headers.has("content-disposition")
-    )
-      return false;
-    const state = await matchingGrant(context);
+    if (entries.some(({ context }) =>
+      context.actor.companyId !== first.actor.companyId || context.actor.userId !== first.actor.userId ||
+      context.version !== first.version || context.company.companyId !== first.company.companyId
+    )) return false;
+    state = await matchingGrant(first);
     if (!state) return false;
-    const rawBody = await readBoundedBody(response);
-    if (!rawBody) return false;
-    const body = sanitizeOfflineSnapshotBody(context.url, rawBody, context.company.companyId ?? undefined);
-    const parsed: unknown = JSON.parse(body);
-    if (
-      !parsed ||
-      typeof parsed !== "object" ||
-      containsSecret(parsed) ||
-      ("offline" in parsed && parsed.offline === true)
-    )
-      return false;
-    const key = await pageKey(context);
-    const cachedAt = context.requestedAt;
-    if (cachedAt < state.grant.preparedAt || state.grant.expiresAt <= Date.now()) return false;
-    const row: OfflineReadSnapshot = {
-      ...context.actor,
-      key,
-      url: key,
-      body: "",
-      cachedAt,
-      expiresAt: state.grant.expiresAt,
-    };
-    const headers: Record<string, string> = {};
-    for (const name of REPLAY_HEADERS) {
-      const value = response.headers.get(name);
-      if (value !== null) headers[name] = value;
-    }
-    row.body = await sealOfflineVaultBody(
-      JSON.stringify({ body, headers, representation: context.representation }),
-      state.vault.vault,
-      row
-    );
-    if (!current(context) || unlockedVault !== state.vault) return false;
-    await db.transaction("rw", db.offlineReadSnapshots, db.offlineReadGrants, async () => {
-      const latest = await getOfflineReadGrant(context.actor);
+    const rowsToPublish: OfflineReadSnapshot[] = [];
+    for (const { context, response } of entries) {
       if (
-        !current(context) ||
+        !mayCapturePage(context) || response.status !== 200 || response.redirected ||
+        response.headers.get("X-ERP-Offline-Read-Scope") !== `${context.actor.companyId}:${encodeURIComponent(context.actor.userId)}` ||
+        response.headers.has("X-ERP-Offline-Snapshot") ||
+        !response.headers.get("content-type")?.toLowerCase().includes("application/json") ||
+        response.headers.has("content-disposition")
+      ) return false;
+      const rawBody = await readBoundedBody(response);
+      if (!rawBody) return false;
+      const body = sanitizeOfflineSnapshotBody(context.url, rawBody, context.company.companyId ?? undefined);
+      const parsed: unknown = JSON.parse(body);
+      if (!parsed || typeof parsed !== "object" || containsSecret(parsed) || ("offline" in parsed && parsed.offline === true)) return false;
+      const key = await pageKey(context);
+      if (rowsToPublish.some((row) => row.key === key) || context.requestedAt < state.grant.preparedAt || state.grant.expiresAt <= Date.now()) return false;
+      const row: OfflineReadSnapshot = { ...context.actor, key, url: key, body: "", cachedAt: context.requestedAt, expiresAt: state.grant.expiresAt };
+      const headers: Record<string, string> = {};
+      for (const name of REPLAY_HEADERS) {
+        const value = response.headers.get(name);
+        if (value !== null) headers[name] = value;
+      }
+      row.body = await sealOfflineVaultBody(JSON.stringify({ body, headers, representation: context.representation }), state.vault.vault, row);
+      rowsToPublish.push(row);
+    }
+    if (entries.some(({ context }) => !current(context)) || unlockedVault !== state.vault) return false;
+    let saved = false;
+    await db.transaction("rw", db.offlineReadSnapshots, db.offlineReadGrants, async () => {
+      const latest = await getOfflineReadGrant(first.actor);
+      if (
+        entries.some(({ context }) => !current(context)) ||
         unlockedVault !== state.vault ||
         latest?.vaultSalt !== state.grant.vaultSalt ||
         latest?.preparedAt !== state.grant.preparedAt ||
@@ -249,34 +244,39 @@ export async function savePageResponse(context: PageReadContext, response: Respo
         return;
       // Transactionally cap each actor's page cache. The original prepared
       // datasets are never evicted by this independent namespace.
-      const rows = await db.offlineReadSnapshots
+      const existingRows = await db.offlineReadSnapshots
         .where("[companyId+userId]")
-        .equals([context.actor.companyId, context.actor.userId])
+        .equals([first.actor.companyId, first.actor.userId])
         .filter((r) => r.key.startsWith(PREFIX))
         .toArray();
-      const previous = rows.find((r) => r.key === key);
-      if (previous && previous.cachedAt > row.cachedAt) return;
-      const candidates = rows.filter((r) => r.key !== key).sort((a, b) => a.cachedAt - b.cachedAt);
-      let bytes = row.body.length * 2 + candidates.reduce((sum, r) => sum + r.body.length * 2, 0);
+      const keys = new Set(rowsToPublish.map((row) => row.key));
+      if (existingRows.some((existing) => keys.has(existing.key) && existing.cachedAt > (rowsToPublish.find((row) => row.key === existing.key)?.cachedAt ?? 0))) return;
+      const candidates = existingRows.filter((r) => !keys.has(r.key)).sort((a, b) => a.cachedAt - b.cachedAt);
+      let bytes = rowsToPublish.reduce((sum, row) => sum + row.body.length * 2, 0) + candidates.reduce((sum, r) => sum + r.body.length * 2, 0);
       const remove: string[] = [];
-      let count = candidates.length + 1;
+      let count = candidates.length + rowsToPublish.length;
       for (const candidate of candidates) {
-        if (candidate.expiresAt > cachedAt && count <= MAX_ENTRIES && bytes <= MAX_ENCRYPTED_BYTES) continue;
+        if (candidate.expiresAt > first.requestedAt && count <= MAX_ENTRIES && bytes <= MAX_ENCRYPTED_BYTES) continue;
         remove.push(candidate.key);
         count--;
         bytes -= candidate.body.length * 2;
       }
+      if (count > MAX_ENTRIES || bytes > MAX_ENCRYPTED_BYTES) throw new Error("OFFLINE_PAGE_GENERATION_EXCEEDS_BUDGET");
       await db.offlineReadSnapshots.bulkDelete(remove);
-      await db.offlineReadSnapshots.put(row);
+      await db.offlineReadSnapshots.bulkPut(rowsToPublish);
       saved = true;
     });
     return saved;
   } catch {
     return false; /* Offline storage must never fail a live business read. */
   } finally {
-    // A refused clone must not retain a second buffered response stream.
-    if (!response.bodyUsed) void response.body?.cancel().catch(() => {});
+    for (const { response } of entries) if (!response.bodyUsed) void response.body?.cancel().catch(() => {});
   }
+}
+
+/** Best effort single-representation capture for ordinary live reads. */
+export async function savePageResponse(context: PageReadContext, response: Response): Promise<boolean> {
+  return savePageResponsesAtomically([{ context, response }]);
 }
 
 export async function readPageResponse(context: PageReadContext): Promise<Response | null> {

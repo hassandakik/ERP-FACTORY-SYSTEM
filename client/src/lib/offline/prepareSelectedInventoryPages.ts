@@ -1,6 +1,6 @@
 import { captureCompanyReadSnapshot } from "../companyCacheScope";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
-import { pageReadContext, readPageResponse, savePageResponse } from "./offlinePageSnapshots";
+import { pageReadContext, readPageResponse, savePageResponsesAtomically, type AtomicPageResponse } from "./offlinePageSnapshots";
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
@@ -34,6 +34,7 @@ export async function prepareSelectedInventoryPages(actor: OfflineReadActor, sig
     pages.some((page, index) => page.page !== index + 1 || page.revision !== value.revision)
   )
     throw new Error("OFFLINE_INVENTORY_CAPTURE_INVALID");
+  const publication: AtomicPageResponse[] = [];
   for (const page of pages) {
     const normal = new URLSearchParams({ page: String(page.page), pageSize: String(page.pageSize) });
     if (selection.locationId !== null) normal.set("locationId", String(selection.locationId));
@@ -41,19 +42,16 @@ export async function prepareSelectedInventoryPages(actor: OfflineReadActor, sig
     const url = `/api/inventory?${normal}`;
     const context = pageReadContext(url, { signal }, company, "/inventory");
     if (!context) throw new Error("OFFLINE_INVENTORY_SCOPE_INVALID");
-    const saved = await savePageResponse(
-      context,
-      new Response(JSON.stringify(page), {
+    publication.push({ context, response: new Response(JSON.stringify(page), {
         status: 200,
         headers: {
           "Content-Type": "application/json",
           "X-ERP-Offline-Read-Scope": `${actor.companyId}:${encodeURIComponent(actor.userId)}`,
           "X-ERP-Offline-Dataset-Revision": page.revision,
         },
-      })
-    );
-    if (!saved) throw new Error("OFFLINE_INVENTORY_PAGE_NOT_SAVED");
+      }) });
   }
+  if (!(await savePageResponsesAtomically(publication))) throw new Error("OFFLINE_INVENTORY_GENERATION_NOT_PUBLISHED");
   return { state: "complete" as const, pages: pages.length, revision: String(value.revision) };
 }
 
