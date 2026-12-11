@@ -110,11 +110,11 @@ describe("ERP management period (no fiscal closing journal)",()=>{
       const before=await count();
       await changeManagementPeriod(w.companyId,actor,{action:"lock",date:"2026-01-31",expectedRevision:0,expectedSnapshotHash:preview.snapshotHash,reason:"Test approved opening"});
       expect(await count()).toEqual(before);
-      expect(await w.q("SELECT count(*)::int AS n FROM fiscal_periods WHERE company_id=$1",[w.companyId])).toEqual([{n:0}]);
+      expect(await w.q("SELECT count(*)::int AS n FROM fiscal_period_closures WHERE company_id=$1",[w.companyId])).toEqual([{n:0}]);
       await expect(db.transaction(tx=>tx.execute(sql`UPDATE vouchers SET total_amount=50 WHERE id=${posted.voucher.id}`))).rejects.toThrow();
       const version=await readVoucherEditVersion(db,posted.voucher.id,w.companyId);
       const original=await w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id",[posted.voucher.id]);
-      const correction=()=>db.transaction(tx=>correctClosedManagementLedgerTx(tx,{companyId:w.companyId,voucherId:posted.voucher.id,role:"Admin",actor,versionCheck:{expectedVersion:version,route:"test"},proposed:{voucher:{companyId:w.companyId,voucherType:"Journal",voucherDate:"2026-01-15",currency:"USD",totalAmount:"125",description:"Corrected expense"},entries:[{ledgerAccountId:exp,debitAmount:"125",creditAmount:"0"},{ledgerAccountId:cash,debitAmount:"0",creditAmount:"125"}]}}));
+      const correction=()=>db.transaction(tx=>correctClosedManagementLedgerTx(tx,{companyId:w.companyId,voucherId:posted.voucher.id,role:"Admin",actor,versionCheck:{expectedVersion:version??undefined,route:"test"},proposed:{voucher:{companyId:w.companyId,voucherType:"Journal",voucherDate:"2026-01-15",currency:"USD",totalAmount:"125",description:"Corrected expense"},entries:[{ledgerAccountId:exp,debitAmount:"125",creditAmount:"0"},{ledgerAccountId:cash,debitAmount:"0",creditAmount:"125"}]}}));
       const corrected=await correction();
       expect(corrected?.closedPeriodCorrection).toBe(true);
       expect(await w.q("SELECT * FROM voucher_entries WHERE voucher_id=$1 ORDER BY id",[posted.voucher.id])).toEqual(original);
