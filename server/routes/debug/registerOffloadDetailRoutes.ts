@@ -41,9 +41,12 @@ export function registerOffloadDetailRoutes(app: Express) {
           -offloadId,
           access.activeCompanyId,
         );
-        return linked
-          ? res.json(linked)
-          : res.status(404).json({ message: "Offload not found" });
+        if(!linked)return res.status(404).json({message:"Offload not found"});
+        const corrections=await readOffloadCostCorrections(db,access.activeCompanyId,offloadId);
+        return res.json({...linked,
+          managementCostCorrection:["Admin","Owner","Developer"].includes(access.role)?await readOffloadCostCorrectionOptions(access.activeCompanyId,offloadId):null,
+          managementCostDelta:sumMoney(corrections.map(c=>c.payload.delta)).toFixed(2),
+        });
       }
 
       const [offload] = await db

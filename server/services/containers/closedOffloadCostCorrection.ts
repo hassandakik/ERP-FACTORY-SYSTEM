@@ -11,6 +11,7 @@ import {parseContainerChargeVoucherNumber} from "./offload-lifecycle/charge-vouc
 import {beginSourceCorrection,readSourceRevisions,checkSourceRevision,recordSourceRevision,MANAGEMENT_SOURCE_MODULE,sourceRefuse,type SourceActor} from "../accounting/managementSourceRevisions";
 import {companyClosedThroughTx} from "../accounting/voucherCorrection";
 import {dateOnly} from "../accounting/voucherCorrectionHelpers";
+import {readLinkedChargeSource,readLinkedChargeOptions} from "./closedLinkedChargeSource";
 
 type Allocation={stockItemId:number;locationId:number;quantity:string};
 type Payload={offloadId:number;containerId:number;prefix:string;before:string;after:string;delta:string;stockDelta:string;soldDelta:string;expenseAccountId:number;allocations:(Allocation&{valueDelta:string})[];periodic:boolean};
@@ -21,6 +22,7 @@ export async function readOffloadCostCorrections(executor:DatabaseOrTransaction,
  return r.rows as unknown as {sourceId:number;revision:number;voucherId:number;date:string;payload:Payload;reason:string}[];
 }
 export async function readOffloadCostCorrectionOptions(companyId:number,offloadId:number){
+ if(offloadId<0)return readLinkedChargeOptions(companyId,-offloadId,await readOffloadCostCorrections(db,companyId,offloadId));
  const r=await db.execute(sql`SELECT c.id AS "containerId",c.container_number AS "containerNumber",COALESCE(c.offload_date,o.offloaded_at::date)::text AS date,o.optional
  FROM container_offloads o JOIN containers c ON c.id=o.container_id WHERE c.company_id=${companyId} AND o.id=${offloadId} AND c.deleted_at IS NULL AND c.status='OFFLOADED'`);
  const offload=r.rows[0] as {containerId:number;containerNumber:string;date:string;optional:boolean}|undefined;
@@ -45,17 +47,31 @@ export async function readOffloadCostCorrectionOptions(companyId:number,offloadI
 export async function correctClosedOffloadCostTx(tx:DbTransaction,p:{companyId:number;offloadId:number;voucherId:number;newAmount:string;allocations:Allocation[];expectedRevision:number;reason:string;actor:SourceActor}){
  const {companyId,offloadId,voucherId,actor,reason,expectedRevision}=p;
  const {through,date}=await beginSourceCorrection(tx,companyId,"container-charge",voucherId,actor,reason,expectedRevision);
+ // A negative offload ID denotes an immutable destination receipt, never a source PO.
+ const linked=offloadId<0?await readLinkedChargeSource(tx,companyId,-offloadId,voucherId,through,true):null;
+ let container:{id:number;containerNumber:string},totalBales:string|number|null;
+ let items:{stockItemId:number;quantity:string;valueMoved:string|null}[];
+ if(linked){
+  container={id:linked.containerId,containerNumber:linked.containerNumber};
+  items=linked.items;totalBales=sumMoney(items.map(i=>i.quantity)).toFixed(3);
+  if(await isPerpetualInventoryActive(tx,companyId,date))sourceRefuse("Receipt accounting basis changed; a reviewed perpetual correction is required.");
+ }else{
  const [offload]=await tx.select().from(containerOffloads).where(eq(containerOffloads.id,offloadId)).for("update");
  if(!offload||offload.optional)sourceRefuse("An active owned offload is required.");
- const [container]=await tx.select().from(containers).where(and(eq(containers.id,offload.containerId),eq(containers.companyId,companyId))).for("update");
- if(!container||container.deletedAt||container.status!=="OFFLOADED"||!container.offloadDate||container.offloadDate>through)sourceRefuse("Choose an offload in the closed period.");
- const blocked=await tx.execute(sql`SELECT (SELECT count(*) FROM container_offloads WHERE container_id=${container.id})<>1 OR EXISTS(SELECT 1 FROM erp_supplier_return_lines WHERE offload_id=${offloadId})
- OR EXISTS(SELECT 1 FROM intercompany_trades WHERE physical_container_id=${container.id} AND (source_company_id=${companyId} OR destination_company_id=${companyId})) AS blocked`);
+ const [ownedContainer]=await tx.select().from(containers).where(and(eq(containers.id,offload.containerId),eq(containers.companyId,companyId))).for("update");
+ if(!ownedContainer||ownedContainer.deletedAt||ownedContainer.status!=="OFFLOADED"||!ownedContainer.offloadDate||ownedContainer.offloadDate>through)sourceRefuse("Choose an offload in the closed period.");
+ const blocked=await tx.execute(sql`SELECT (SELECT count(*) FROM container_offloads WHERE container_id=${ownedContainer.id})<>1 OR EXISTS(SELECT 1 FROM erp_supplier_return_lines WHERE offload_id=${offloadId})
+ OR EXISTS(SELECT 1 FROM intercompany_trades WHERE physical_container_id=${ownedContainer.id} AND (source_company_id=${companyId} OR destination_company_id=${companyId})) AS blocked`);
  if(blocked.rows[0]?.blocked)sourceRefuse("Multiple offloads, linked-company receipts or supplier returns require their own reviewed cost allocation.");
+
+  container=ownedContainer;totalBales=offload.totalBales;
+  items=await tx.select().from(containerOffloadItems).where(eq(containerOffloadItems.offloadId,offloadId)).orderBy(containerOffloadItems.stockItemId).for("update");
+ }
  const [original]=await tx.select().from(vouchers).where(and(eq(vouchers.id,voucherId),eq(vouchers.companyId,companyId))).for("update");
- const parsed=parseContainerChargeVoucherNumber(original?.voucherNumber);
+ const parsed=linked?{prefix:linked.prefix,containerNumber:linked.containerNumber}:parseContainerChargeVoucherNumber(original?.voucherNumber);
  if(!original||original.deletedAt||original.optional||original.currency!=="USD"||!parsed||parsed.containerNumber!==container.containerNumber||
   ![original.voucherDate,original.effectiveDate].map(dateOnly).some(d=>d!=null&&d<=through)||!["Payment","Journal"].includes(original.voucherType)||original.reversalOfVoucherId!=null)sourceRefuse("An exact original USD landing charge voucher is required.");
+ if(linked&&(original.sourceModule!=="INTERCOMPANY_CONTAINER"||original.voucherType!=="Payment"||!toMoney(original.totalAmount).eq(linked.amount)))sourceRefuse("Mapped receipt charge payment does not match the original posted amount.");
  const reverse=await tx.execute(sql`SELECT 1 FROM vouchers WHERE company_id=${companyId} AND reversal_of_voucher_id=${voucherId} AND deleted_at IS NULL LIMIT 1`);
  if(reverse.rows.length)sourceRefuse("Original charge has been reversed.");
  const entries=await tx.select().from(voucherEntries).where(and(eq(voucherEntries.companyId,companyId),eq(voucherEntries.voucherId,voucherId)));
@@ -67,13 +83,14 @@ export async function correctClosedOffloadCostTx(tx:DbTransaction,p:{companyId:n
  const expense=debit[0].ledgerAccountId!,funding=credit[0].ledgerAccountId!;
  const accounts=await tx.select().from(ledgerAccounts).where(eq(ledgerAccounts.companyId,companyId));
  if(!accounts.some(a=>a.id===expense&&!a.deletedAt&&/expense|purchases/i.test(a.accountType+" "+a.code))||!accounts.some(a=>a.id===funding&&!a.deletedAt))sourceRefuse("Original charge accounts cannot be verified.");
+ if(linked&&!accounts.some(a=>a.id===expense&&a.code===linked.expenseCode))sourceRefuse("Original linked expense account does not match the mapped charge kind.");
  const prior=await readSourceRevisions<Payload>(tx,companyId,"container-charge",voucherId);
  checkSourceRevision(prior,expectedRevision);
+ if(prior.some(r=>r.payload.offloadId!==offloadId))sourceRefuse("Charge correction belongs to a different receipt.");
  const before=toMoney(prior.at(-1)?.payload.after??original.totalAmount),after=exact(p.newAmount,2),delta=after.minus(before);
  if(delta.isZero())return {changed:false,revision:expectedRevision,delta:"0.00"};
- const items=await tx.select().from(containerOffloadItems).where(eq(containerOffloadItems.offloadId,offloadId)).orderBy(containerOffloadItems.stockItemId).for("update");
  if(!items.length||items.some(i=>!toMoney(i.quantity).gt(0)||i.valueMoved==null)||new Set(items.map(i=>i.stockItemId)).size!==items.length||
-  !sumMoney(items.map(i=>i.quantity)).eq(offload.totalBales??0))sourceRefuse("Original offload quantities and exact cost evidence are incomplete.");
+  !sumMoney(items.map(i=>i.quantity)).eq(totalBales??0))sourceRefuse("Original offload quantities and exact cost evidence are incomplete.");
  const itemIds=new Set(items.map(i=>i.stockItemId));
  const requested=new Map<string,Allocation>();
  for(const a of p.allocations){

@@ -52,7 +52,7 @@ export default function OffloadDetail() {
         backButtonTestId="button-back-offload"
         meta={<OffloadDetailStatusBadges offload={offload} anyVoucherUpdated={anyVoucherUpdated} />}
       >
-        {offload && !offload.linkedReceipt && recordChanges.allowed && <ClosedOffloadCostCorrection offload={offload}/>}
+        {offload && recordChanges.allowed && <ClosedOffloadCostCorrection offload={offload}/>}
         {offload && !offload.linkedReceipt && !offload.managementCostCorrection && recordChanges.allowed && (
           <OffloadDetailSuspendToggle offload={offload} toggleOptionalMutation={toggleOptionalMutation} />
         )}

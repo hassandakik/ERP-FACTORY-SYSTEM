@@ -75,7 +75,7 @@ export function registerOffloadDiagnosticsRoutes(app: Express) {
         if (!Number.isSafeInteger(offloadId)) return res.status(400).json({ message: "Invalid offload ID" });
 
         if(req.body.managementCostCorrection){
-          if(offloadId<=0||req.body.linkedReceipt||req.body.optional!=null)return res.status(400).json({message:"Choose only the standalone cost correction."});
+          if(req.body.linkedReceipt||req.body.optional!=null)return res.status(400).json({message:"Choose only the dated cost correction."});
           const result=await db.transaction(tx=>correctClosedOffloadCostTx(tx,{...req.body.managementCostCorrection,companyId:access.activeCompanyId,offloadId,actor:{userId:String(req.session.userId),username:req.session.username||"unknown",role:access.role}}));
           return res.json(result);
         }

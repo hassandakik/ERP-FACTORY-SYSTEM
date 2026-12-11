@@ -136,7 +136,7 @@ export const updatePayrollRunInput = {
     ...paymentFx,
     action: z.string().nullable().optional(),
     expectedRevision: z.number().int().nonnegative().optional(),
-    correctionItems: z.array(z.strictObject({employeeId:z.number().int().positive(),baseSalary:numberOrString})).optional(),
+    correctionItems: z.array(z.strictObject({employeeId:z.number().int().positive(),baseSalary:numberOrString,payrollDeduction:numberOrString.optional()})).optional(),
     items: z.array(payrollRunItem).nullable().optional(),
     paymentAccountId: id,
     date,
