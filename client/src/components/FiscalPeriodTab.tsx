@@ -1,3 +1,4 @@
+import { ManagementPeriodLockCard } from "./ManagementPeriodLockCard";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -79,6 +80,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
         </Card>
       )}
 
+      {isAuthorized && <ManagementPeriodLockCard key={currentCompanyId} companyId={currentCompanyId} canReopen={canReopen}/>}
       {/* Close Period Form */}
       <FiscalPeriodTabCardSection
         closePeriodMutation={closePeriodMutation}

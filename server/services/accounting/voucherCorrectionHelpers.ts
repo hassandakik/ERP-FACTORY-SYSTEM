@@ -74,7 +74,7 @@ export async function companyClosedThroughTx(
 ): Promise<string | null> {
   const row = resultRows<{ closed_through: string | null }>(
     await tx.execute(sql`
-      SELECT max(period_end_date)::text AS closed_through
+      SELECT greatest(max(period_end_date),public.erp_management_locked_through(${companyId}))::text AS closed_through
         FROM fiscal_period_closures
        WHERE company_id = ${companyId} AND status = 'CLOSED'
     `)

@@ -13,12 +13,12 @@ export interface CanonicalErpPosition {
 
 /** The same server pipeline used by the screen and Group Net Position,
  * including live cash/bank FX translation. Caller supplies authorized scope. */
-export async function readCanonicalErpNetPosition(companyId: number, asOf: string | null): Promise<CanonicalErpPosition> {
+export async function readCanonicalErpNetPosition(companyId: number, asOf: string | null, includeReconciliation = false): Promise<CanonicalErpPosition> {
   let status = 200;
   let payload: unknown;
   const request: NetProfitRequest = {
     method: "GET", path: "/api/stats/net-profit", session: { currentCompanyId: companyId },
-    query: { stockAdjustments: "1", ...(asOf ? { toDate: asOf } : {}) },
+    query: { stockAdjustments: "1", ...(includeReconciliation ? { reconcile: "1" } : {}), ...(asOf ? { toDate: asOf } : {}) },
   };
   const response: NetProfitResponse = {
     status(code) { status = code; return response; },

@@ -15,6 +15,8 @@ import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { readManagementLockState } from "../services/accounting/managementPeriodLockState";
+import { getActiveCompanyPermissionContext } from "../services/security/activeCompanyPermissionContext";
 import { apiError } from "@shared/i18n/serverMessages";
 
 const reopenFiscalPeriodInput = {
@@ -76,6 +78,13 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         return res.status(400).json({ message: "No company selected" });
       }
 
+      if (req.query.management === "1") {
+        const access = await getActiveCompanyPermissionContext(req);
+        if (!hasRolePermission(access.role,"company.privileged")) return res.status(403).json({message:"Not authorized to manage this accounting period"});
+        const company=await storage.getCompanyById(req.session.currentCompanyId);
+        if(company?.companyType!=="erp") return res.json({supported:false,current:null});
+        return res.json({supported:true,current:await readManagementLockState(req.session.currentCompanyId)});
+      }
       const closures = await storage.getFiscalPeriodClosures(req.session.currentCompanyId);
       res.json(closures);
     } catch (error: unknown) {
