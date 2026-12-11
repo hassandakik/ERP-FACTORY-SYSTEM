@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createUsdReportProjection,
+  formatCompactProjectedUsd,
   formatProjectedUsd,
   formatProjectedUsdNumber,
   formatSignedProjectedUsd,
@@ -50,6 +51,16 @@ describe("USD report projection", () => {
     expect(formatProjectedUsdNumber(createUsdReportProjection({ ...zmw, exchangeRate: null }), 10)).toBe("$10.00");
     expect(formatProjectedUsdNumber(createUsdReportProjection(cfa), 10)).toBe("CFA 6,000");
     expect(formatProjectedUsdNumber(usd, null)).toBe("—");
+  });
+
+  it("keeps legacy compact USD totals without losing cents or native precision", () => {
+    const usd = createUsdReportProjection({ ...zmw, selectedCurrency: "USD" });
+    expect(formatCompactProjectedUsd(usd, 1875)).toBe("$1,875");
+    expect(formatCompactProjectedUsd(usd, 54.5)).toBe("$54.50");
+    expect(formatCompactProjectedUsd(usd, null)).toBe("—");
+    expect(formatCompactProjectedUsd(usd, 0.75, 3, 10)).toBe("$0.750");
+    expect(formatCompactProjectedUsd(createUsdReportProjection(zmw), 10)).toBe("K200.00");
+    expect(formatCompactProjectedUsd(createUsdReportProjection(cfa), 10)).toBe("CFA 6,000");
   });
 
   it("retains the signs of financial differences across viewing currencies", () => {

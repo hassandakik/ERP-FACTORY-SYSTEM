@@ -60,6 +60,24 @@ export function formatProjectedUsd(
   });
 }
 
+/** Existing compact USD totals show whole dollars or two digits for fractional dollars.
+ * Explicit unit-rate precision and translated native-currency precision are unchanged. */
+export function formatCompactProjectedUsd(
+  projection: UsdReportProjection,
+  amount: Amount,
+  minimumFractionDigits?: number,
+  maximumFractionDigits = minimumFractionDigits
+): string {
+  if (minimumFractionDigits !== undefined) {
+    return formatProjectedUsd(projection, amount, minimumFractionDigits, maximumFractionDigits);
+  }
+  if (projection.currencyCode !== "USD") return formatProjectedUsd(projection, amount);
+  const usd = numeric(amount);
+  if (usd === null) return "—";
+  const rounded = Math.round(usd * 100) / 100;
+  return formatProjectedUsd(projection, rounded, Number.isInteger(rounded) ? 0 : 2);
+}
+
 /** Retain legacy numeric-only USD columns, but show the currency on a local
  * translation or when an unresolved local quote falls back to USD. */
 export function formatProjectedUsdNumber(

@@ -2,12 +2,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
 
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { SalaryOverviewEmployeeCard } from "./SalaryOverviewEmployeeCard";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 
 export function SalaryOverviewSection({ report }: { report: DailyProductionReportState }) {
-  const fmtSalary = useDisplayUsdFormatter();
+  const fmtSalary = useDisplayUsdNumberFormatter();
   const {
     salaryKpi,
     monthlySalarySummary,
@@ -209,7 +209,7 @@ function WorkerRemainingCard({
   workerRemaining: number | null;
   totalWorkerPaid?: number;
 }) {
-  const fmtSalary = useDisplayUsdFormatter();
+  const fmtSalary = useDisplayUsdNumberFormatter();
   return (
     <Card className="border-warning-soft-border" data-testid="card-worker-remaining">
       <CardContent className="py-3 px-4">

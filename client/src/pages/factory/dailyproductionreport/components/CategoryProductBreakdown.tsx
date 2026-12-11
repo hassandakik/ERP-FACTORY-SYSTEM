@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChevronDown, ChevronRight, Tag } from "lucide-react";
 import { fmtKg } from "../utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 type CategoryRow = { categoryName: string; qty: number; totalWeightKg: number; totalValue: number };
 type ProductRow = {
@@ -76,7 +76,7 @@ export function CategoryProductBreakdown({
   hideCosts?: boolean;
   valuationMode?: "cost" | "selling";
 }) {
-  const fmtMoney = useDisplayUsdFormatter();
+  const fmtMoney = useCompactDisplayUsdFormatter();
   const [openCats, setOpenCats] = useState<Set<string>>(new Set());
   const { selectedCompany } = useCompany();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, periodScope, valuationMode, hideCosts]);

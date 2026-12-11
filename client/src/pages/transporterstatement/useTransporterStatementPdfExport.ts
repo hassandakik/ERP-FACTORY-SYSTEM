@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import type { StatementRow } from "./types";
 import { today } from "./utils";
 import type { useTransporterStatementData } from "./useTransporterStatementData";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function useTransporterStatementPdfExport({
   transporters,
@@ -19,7 +19,7 @@ export function useTransporterStatementPdfExport({
   ReturnType<typeof useTransporterStatementData>,
   "transporters" | "selectedAccountId" | "statement" | "dateFrom" | "dateTo" | "stats" | "setPdfExporting" | "toast"
 >) {
-  const displayAmount = useDisplayUsdFormatter();
+  const displayAmount = useDisplayUsdNumberFormatter();
   const selectedTransporter = transporters.find((t) => String(t.id) === selectedAccountId);
 
   // Build an off-screen, light-themed HTML card for capture

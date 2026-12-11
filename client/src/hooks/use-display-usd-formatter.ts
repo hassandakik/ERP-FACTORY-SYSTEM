@@ -1,6 +1,11 @@
 import { useCallback } from "react";
 import { useUsdReportProjection } from "./use-usd-report-projection";
-import { formatProjectedUsd, formatProjectedUsdNumber, formatSignedProjectedUsd } from "@/lib/usdReportProjection";
+import {
+  formatCompactProjectedUsd,
+  formatProjectedUsd,
+  formatProjectedUsdNumber,
+  formatSignedProjectedUsd,
+} from "@/lib/usdReportProjection";
 
 /** Read-only USD-denominated measures, not native cash or posting inputs. */
 export function useDisplayUsdFormatter() {
@@ -11,6 +16,19 @@ export function useDisplayUsdFormatter() {
       minimumFractionDigits = 2,
       maximumFractionDigits = minimumFractionDigits
     ) => formatProjectedUsd(projection, amount, minimumFractionDigits, maximumFractionDigits),
+    [projection]
+  );
+}
+
+/** For legacy compact totals, including production value and cost. */
+export function useCompactDisplayUsdFormatter() {
+  const projection = useUsdReportProjection();
+  return useCallback(
+    (
+      amount: number | string | null | undefined,
+      minimumFractionDigits?: number,
+      maximumFractionDigits = minimumFractionDigits
+    ) => formatCompactProjectedUsd(projection, amount, minimumFractionDigits, maximumFractionDigits),
     [projection]
   );
 }

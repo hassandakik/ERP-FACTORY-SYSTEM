@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlaskConical, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { fmtKg } from "../utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { ExpandableCard } from "./ExpandableCard";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
 
@@ -29,7 +29,7 @@ export function ProductionTabPanelCardSummaryBar({
   | "showMoneySummary"
   | "valuationMode"
 >) {
-  const fmtMoney = useDisplayUsdFormatter();
+  const fmtMoney = useCompactDisplayUsdFormatter();
   return (
     <Card data-testid="card-summary-bar">
       <CardContent className="py-3 px-4">
@@ -180,7 +180,7 @@ export function ProductionTabPanelExpandableCardSection({
   ReturnType<typeof useProductionTabPanelState>,
   "costsHidden" | "data" | "isLoading" | "setSelectedMixBatchId"
 >) {
-  const fmtMoney = useDisplayUsdFormatter();
+  const fmtMoney = useCompactDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
   const rules = useToolbarColumnRules(
     isLoading ? [] : (data?.rawMaterial.batches ?? []),

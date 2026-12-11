@@ -4,7 +4,7 @@
  * Extracted from TransporterStatement.tsx during the Phase 4 god-file split.
  */
 import { StatusBadge as SharedStatusBadge } from "@/components/StatusBadge";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 
 /** Amount calculation stays here; the shared status component owns presentation. */
 export function StatusBadge({
@@ -16,7 +16,7 @@ export function StatusBadge({
   paidAmount: string | null;
   total: string | null;
 }) {
-  const fmtAmt = useDisplayUsdFormatter();
+  const fmtAmt = useDisplayUsdNumberFormatter();
   if (!status) return null;
   if (status === "partial") {
     const remaining = parseFloat(total || "0") - parseFloat(paidAmount || "0");

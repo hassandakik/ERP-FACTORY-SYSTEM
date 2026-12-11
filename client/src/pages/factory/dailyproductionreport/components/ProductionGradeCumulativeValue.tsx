@@ -3,11 +3,11 @@ import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ReportData } from "../types";
 import { fmtKg } from "../utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { useCompactDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 /** Display-only comparison with the existing cumulative table rate, not posted profit. */
 export function ProductionGradeCumulativeValue({ data }: { data: ReportData }) {
-  const fmtMoney = useDisplayUsdFormatter();
+  const fmtMoney = useCompactDisplayUsdFormatter();
   const value = data.production.totalValue;
   const weightKg = data.production.totalWeightKg;
   const rate = data.balanceOnTable.costPerKg;
