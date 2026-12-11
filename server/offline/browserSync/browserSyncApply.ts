@@ -178,7 +178,7 @@ export async function applyBrowserOperation(
       const extras = pcRequestExtras(request, { pcRoute, deviceId, kind: prepared.event.kind, override });
       if (!extras) throw new BrowserSyncRefusal("OFFLINE_BROWSER_REQUEST_INVALID", 400);
       if (override) {
-        if (!pcRoute && [PHASE9_RECEIVING_KIND, PHASE9_FACTORY_REQUEST_KIND].includes(prepared.event.kind as never)) {
+        if (!pcRoute && (prepared.event.kind === PHASE9_RECEIVING_KIND || prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND)) {
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
         }
         const allowed = phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(override);

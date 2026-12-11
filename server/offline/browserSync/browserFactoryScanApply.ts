@@ -54,7 +54,7 @@ async function preflight(client: PoolClient,event: Phase9FactoryRequestEvent,inp
 }
 
 interface ScanResult { outcome:"cloud-applied"; cloudRef:number; businessDate:string }
-async function apply(client:PoolClient,event:Phase9FactoryRequestEvent):Promise<ScanResult> {
+async function apply(client:PoolClient,event:Phase9FactoryRequestEvent,_context?:unknown):Promise<ScanResult> {
   const input=inputOf(event);
   await preflight(client,event,input);
   const app=getReplayApp();
@@ -83,8 +83,8 @@ async function verify(client:PoolClient,event:Phase9FactoryRequestEvent,result:S
   if(input.scanType==="daily") {
     const row=await client.query(
       `SELECT 1 FROM factory_daily_bale_scans s JOIN factory_bales b
-        ON b.company_id=$1 AND b.id=$2 AND b.reference_number=s.reference_number
-        WHERE s.id=$3 AND s.company_id=$1::text AND s.reference_number=$4
+        ON b.company_id=$1::int AND b.id=$2 AND b.reference_number=s.reference_number
+        WHERE s.id=$3 AND s.company_id=$1::int::text AND s.reference_number=$4
          AND s.scan_date=$5::date AND s.scanned_by_user_id=$6`,
       [event.companyId,input.baleId,result.cloudRef,input.referenceNumber,input.businessDate,event.actorUserId]);
     return row.rows.length===1;
