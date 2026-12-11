@@ -51,11 +51,18 @@ export function useCombinedInventoryData() {
   } = useQuery<{ data: InventoryRow[]; total: number; page: number; pageSize: number; totalPages: number }>({
     // Include company ID so each company's data is cached separately and
     // cross-company cache reuse is impossible when switching companies.
-    queryKey: ["/api/inventory", selectedCompany?.id, selectedCompany?.role],
-    queryFn: async () => {
-      const res = await fetch("/api/inventory?page=1&pageSize=100", { credentials: "include" });
+    queryKey: ["/api/inventory", selectedCompany?.id, selectedCompany?.role, "combined-preview"],
+    queryFn: async ({ signal }) => {
+      const res = await fetch("/api/inventory?page=1&pageSize=100", { credentials: "include", signal });
       if (!res.ok) throw new Error(await res.text());
-      return res.json();
+      const payload = await res.json();
+      if (!payload || !Array.isArray(payload.data) || !Number.isSafeInteger(payload.total) ||
+          payload.total < 0 || payload.page !== 1 || payload.pageSize !== 100 ||
+          payload.totalPages !== Math.ceil(payload.total / 100) ||
+          payload.data.length !== Math.min(payload.total, 100)) {
+        throw new Error("Inventory preview is incomplete or inconsistent; refresh and retry.");
+      }
+      return payload;
     },
     enabled: !!selectedCompany?.id,
     // Long stale time — combined inventory is large; only re-download when the
@@ -81,7 +88,7 @@ export function useCombinedInventoryData() {
   const inventoryRows = useMemo(() => activeInventoryPage?.data ?? [], [activeInventoryPage?.data]);
   const inventoryTotal = activeInventoryPage?.total ?? 0;
   const inventoryTotalPages = activeInventoryPage?.totalPages ?? 1;
-  const inventoryComplete = !!activeInventoryPage && activeInventoryPage.data.length === activeInventoryPage.total &&
+  const inventoryComplete = !!activeInventoryPage && Array.isArray(activeInventoryPage.data) && activeInventoryPage.data.length === activeInventoryPage.total &&
     (fullRequested ? fullInventory.isSuccess && !fullInventory.isFetching : !isInventoryError && !isFetchingInventory);
   const loadAllInventory = () => {
     if (fullRequested) void fullInventory.refetch();

@@ -34,15 +34,18 @@ describe("Stock on the way", () => {
     const expand = await screen.findByRole("button", { name: "Expand containers for Cotton Bale" });
     await page.user.click(expand);
     const first = screen.getAllByTestId("row-container-0-0");
-    expect(first[0]).toHaveTextContent("MSKU1100$ 10");
-    expect(first[1]).toHaveTextContent("MSKU1100·$ 1,000");
-    expect(screen.getAllByTestId("row-container-0-1")[1]).toHaveTextContent("MSKU250·$ 600");
+    for (const row of first) {
+      expect(row).toHaveTextContent("MSKU1100Acme$ 10$ 1,000");
+    }
+    for (const row of screen.getAllByTestId("row-container-0-1")) {
+      expect(row).toHaveTextContent("MSKU250Bolt$ 12$ 600");
+    }
 
     await page.user.click(screen.getByRole("button", { name: "Collapse containers for Cotton Bale" }));
     expect(screen.queryByTestId("row-container-0-0")).toBeNull();
     screen.getAllByTestId("row-item-1")[0].focus();
     await page.user.keyboard("{Enter}");
-    expect(screen.getAllByTestId("row-container-1-0")[0]).toHaveTextContent("MSKU220$ 20");
+    expect(screen.getAllByTestId("row-container-1-0")[0]).toHaveTextContent("MSKU220Bolt$ 20$ 400");
   });
 
   it("searches and shows the filtered value instead of the container total", async () => {
@@ -146,8 +149,19 @@ describe("Stock on the way", () => {
     );
   });
 
+  it("rejects malformed combined-inventory previews without losing navigation", async () => {
+    const page = openStockOtw({ api: (api) => api.get("/api/inventory", { total: 1 }) });
+    await page.user.click(await screen.findByRole("button", { name: "Combined" }));
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.queryByText("Load all inventory for filters")).toBeNull();
+    await page.user.click(screen.getByRole("button", { name: "Stock OTW" }));
+    expect(await screen.findByRole("heading", { name: "Stock On The Way" })).toBeInTheDocument();
+  });
+
   it("switches to the combined inventory and back", async () => {
-    const page = openStockOtw();
+    const page = openStockOtw({ api: (api) => api.get("/api/inventory", {
+      data: [], total: 0, page: 1, pageSize: 100, totalPages: 0,
+    }) });
     await page.user.click(await screen.findByRole("button", { name: "Combined" }));
     const back = await screen.findByRole("button", { name: "Stock OTW" });
     await page.user.click(back);

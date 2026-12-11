@@ -51,6 +51,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
   if (isLoading) {
     return (
       <div className="space-y-4">
+        <PageHeader title="Combined Inventory">{headerActions}</PageHeader>
         <div className="flex flex-wrap gap-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="h-10 w-32 rounded-lg" />
@@ -66,7 +67,12 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
     );
   }
   if (isInventoryError && !inventoryPage) {
-    return <ErrorState onAction={() => void refetchInventory()} actionLabel="Try again" />;
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Combined Inventory">{headerActions}</PageHeader>
+        <ErrorState onAction={() => void refetchInventory()} actionLabel="Try again" />
+      </div>
+    );
   }
 
   return (
