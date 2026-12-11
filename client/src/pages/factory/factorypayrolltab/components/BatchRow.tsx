@@ -17,7 +17,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { ProductionBonusDecisionPanel } from "../../factorypayroll/ProductionBonusDecisionPanel";
 import type { BatchRowProps, PayrollRecord } from "../types";
 import { STATUS_CONFIG, fmtDate } from "../utils";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { BatchPayrollAmounts } from "./BatchPayrollAmounts";
 import { BatchRowActions } from "./BatchRowActions";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -54,6 +54,7 @@ export function BatchRow({
   condensed,
   isDeveloper,
 }: BatchRowProps) {
+  const formatUsd = useDisplayUsdFormatter();
   const [bonusPayrollId, setBonusPayrollId] = useState<number | null>(null);
   // View Only / Create Only roles see payroll history without pay, undo or delete.
   const recordChanges = useExistingRecordChangeAccess();

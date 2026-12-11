@@ -2,10 +2,9 @@
 import { LoadingState } from "@/components/ui/page-state";
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { formatNumber } from "@/lib/formatNumber";
+import { DaybookEntryAmount } from "./DaybookEntryAmount";
 import type { DaybookEntry } from "./types";
 import { OpenContainerButton } from "./entry-views/OpenContainerButton";
-import { formatUsd } from "@/lib/moneyDisplay";
 import type { ContainerDetail } from "@/pages/factory/daybook/entry-views/types";
 
 export function ViewEntryOffloadRawStockSection({
@@ -17,8 +16,6 @@ export function ViewEntryOffloadRawStockSection({
   metaContainerId,
   onClose,
   onNavigate,
-  sym,
-  amt,
 }: {
   badgeVariant: "default" | "secondary" | "destructive" | "outline";
   badgeClass: string | undefined;
@@ -28,8 +25,6 @@ export function ViewEntryOffloadRawStockSection({
   metaContainerId: number | undefined;
   onClose: () => void;
   onNavigate: (path: string) => void;
-  sym: string;
-  amt: number;
 }) {
   return (
     <>
@@ -61,15 +56,7 @@ export function ViewEntryOffloadRawStockSection({
         </div>
         <div className="rounded-md border px-4 py-3 space-y-1">
           <p className="text-xs text-muted-foreground">Amount</p>
-          <p className="text-lg font-bold font-mono">
-            {sym}
-            {formatNumber(amt)}
-          </p>
-          {entry.currencyCode !== "USD" && parseFloat(entry.fxRateToUsd || "1") !== 1 && (
-            <p className="text-xs font-mono text-muted-foreground">
-              {formatUsd(parseFloat(entry.amountUsd || "0"), 0, 2)} USD
-            </p>
-          )}
+          <DaybookEntryAmount entry={entry} />
           {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
         </div>
       </div>

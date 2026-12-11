@@ -7,7 +7,7 @@
 import { LoadingState } from "@/components/ui/page-state";
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { formatNumber } from "@/lib/formatNumber";
+import { DaybookEntryAmount } from "./DaybookEntryAmount";
 import type { DaybookEntry } from "./types";
 import { ContainerImportView } from "./entry-views/ContainerImportView";
 import { PayrollPaymentView } from "./entry-views/PayrollPaymentView";
@@ -161,8 +161,6 @@ export function ViewEntryModal({
         metaContainerId={metaContainerId}
         onClose={onClose}
         onNavigate={onNavigate}
-        sym={sym}
-        amt={amt}
       />
     );
   }
@@ -197,10 +195,7 @@ export function ViewEntryModal({
           </div>
           <div className="rounded-md border px-4 py-3 space-y-1">
             <p className="text-xs text-muted-foreground">Commission Amount</p>
-            <p className="text-lg font-bold font-mono">
-              {sym}
-              {formatNumber(amt)}
-            </p>
+            <DaybookEntryAmount entry={entry} />
             {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
           </div>
         </div>
@@ -229,10 +224,7 @@ export function ViewEntryModal({
           )}
           <div className="rounded-md border px-4 py-3">
             <p className="text-xs text-muted-foreground">Written Off Value</p>
-            <p className="text-lg font-bold font-mono">
-              {sym}
-              {formatNumber(amt)}
-            </p>
+            <DaybookEntryAmount entry={entry} />
           </div>
         </div>
       </>
@@ -269,10 +261,7 @@ export function ViewEntryModal({
           )}
           <div className="rounded-md border px-4 py-3 space-y-1">
             <p className="text-xs text-muted-foreground">Amount</p>
-            <p className="text-lg font-bold font-mono">
-              {sym}
-              {formatNumber(amt)}
-            </p>
+            <DaybookEntryAmount entry={entry} />
             {entry.description && <p className="text-sm text-muted-foreground mt-1">{entry.description}</p>}
           </div>
         </div>
@@ -286,8 +275,6 @@ export function ViewEntryModal({
       badgeClass={badgeClass}
       entry={entry}
       formatDisplayDate={formatDisplayDate}
-      sym={sym}
-      amt={amt}
       isBaleRemoval={isBaleRemoval}
       bales={bales}
       hasBalesMeta={hasBalesMeta}

@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { CurrencyToggle } from "@/components/CurrencyToggle";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { MixBatchView } from "@/pages/factory/daybook/entry-views/MixBatchView";
+import { ViewEntryTransactionDetailsSection } from "@/pages/factory/daybook/ViewEntryTransactionDetailsSection";
 import { renderPage } from "./pageHarness";
 
 const entry = {
@@ -65,5 +66,52 @@ describe("Factory currency selection reaches portalled detail dialogs", () => {
     await waitFor(() => expect(within(popup).getAllByText(expected).length).toBeGreaterThan(0));
     expect(within(popup).getByText(header)).toBeInTheDocument();
     expect(within(popup).getAllByText(/2 kg/).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    {
+      currency: { base: "USD", display: "ZMW", rate: 21.9, selected: "USD" },
+      local: "ZMW",
+      original: "2000",
+      usd: "96.15",
+      expected: "K2,000.00",
+    },
+    {
+      currency: { base: "CFA", display: "USD", rate: 600, selected: "USD" },
+      local: "CFA",
+      original: "40000",
+      usd: "66.12",
+      expected: "CFA 40,000",
+    },
+  ])("preserves posted native money in transaction pop-ups: $local", async ({ currency, local, original, usd, expected }) => {
+    const page = renderPage(
+      <Dialog defaultOpen>
+        <DialogContent>
+          <CurrencyToggle />
+          <ViewEntryTransactionDetailsSection
+            badgeVariant="default"
+            badgeClass={undefined}
+            entry={{ ...entry, txType: "OTHER_CHARGE", currencyCode: local, amountCurrency: original, amountUsd: usd }}
+            formatDisplayDate={(v) => v}
+            isBaleRemoval={false}
+            bales={[]}
+            hasBalesMeta={false}
+            onClose={vi.fn()}
+            onNavigate={vi.fn()}
+          />
+        </DialogContent>
+      </Dialog>,
+      {
+        currency,
+        appMode: "factory",
+        api: (api) => api.put("/api/user-preferences", { preferredCurrency: local }),
+      }
+    );
+    const popup = await screen.findByRole("dialog");
+    expect(within(popup).getByTestId("factory-daybook-view-amount")).toHaveTextContent(usd);
+    expect(within(popup).getByTestId("factory-daybook-original-amount")).toHaveTextContent(expected);
+    await page.user.click(within(popup).getByTestId("button-currency-toggle"));
+    await waitFor(() => expect(within(popup).getByTestId("factory-daybook-view-amount")).toHaveTextContent(expected));
+    expect(within(popup).queryByTestId("factory-daybook-original-amount")).not.toBeInTheDocument();
   });
 });
