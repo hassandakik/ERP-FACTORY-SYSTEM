@@ -1,4 +1,5 @@
 import { OtwContainerDetails } from "./OtwContainerDetails";
+import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 // Extracted from ./StockOTWContent.tsx
 import { Fragment } from "react";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";

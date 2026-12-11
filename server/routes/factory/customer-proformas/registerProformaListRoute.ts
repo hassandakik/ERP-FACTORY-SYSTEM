@@ -215,7 +215,7 @@ export function registerProformaListRoute(app: Express) {
         productName: nameMap.get(l.articleCode) || l.productName,
       }));
 
-      const linesByProforma = new Map<number, unknown[]>();
+      const linesByProforma = new Map<number, (typeof enrichedLines)[number][]>();
       for (const line of enrichedLines) {
         const current = linesByProforma.get(line.proformaId) || [];
         current.push(line);
