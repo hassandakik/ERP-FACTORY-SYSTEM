@@ -179,7 +179,11 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
           payrollDr = payrollDr.plus(value);
         }
       } else {
-        const payrollBalance = round2(toMoney(types.get(party.id!)?.currentBalance).toNumber());
+        // A dated report must never use today's mutable payroll cache.
+        // The balance engine has already applied the voucher cutoff and opening side.
+        const payrollBalance = asOf
+          ? round2(value.negated().toNumber())
+          : round2(toMoney(types.get(party.id!)?.currentBalance).toNumber());
         if (payrollBalance > 0) {
           onUs.push({
             name: party.name,

@@ -140,7 +140,7 @@ export default function NetProfitDetails() {
       </div>
       <p className="text-xs text-muted-foreground">
         {fromDate ? "Selected-period movement on or after Dec 10, 2026" : "Net movement from Dec 10, 2026"}, already
-        reflected in stock value. {adjustment < 0 ? "Also included in What We Owe as a reporting adjustment." : "Not added separately to assets."}
+        reflected in stock value. Not added separately to either side of Net Position.
       </p>
     </div>
   );
@@ -159,7 +159,7 @@ export default function NetProfitDetails() {
       orderActions={orderActions}
       groupExpansion={expansion}
       informationalGroup={
-        adjustment > 0 ? (
+        adjustment !== 0 ? (
           <>
             {adjustmentMemo}
             {informationalGroup}
@@ -185,10 +185,9 @@ export default function NetProfitDetails() {
       orderActions={orderActions}
       groupExpansion={expansion}
       informationalGroup={
-        showGcMovement || adjustment < 0 ? (
+        showGcMovement ? (
           <>
             {showGcMovement && <GcLshiMovementRow result={gcMovement.result} isPending={gcMovement.isPending} fromDate={fromDate} />}
-            {adjustment < 0 && adjustmentMemo}
             {informationalGroup}
           </>
         ) : (
@@ -244,7 +243,7 @@ export default function NetProfitDetails() {
 
       {showGcMovement && !gcAvailable && (
         <p role="status" className="text-xs text-warning-soft-foreground">
-          {gcMovement.isPending ? "Calculating GC–LSHI movement; totals are provisional." : "GC–LSHI movement unavailable; totals exclude this amount."}
+          {gcMovement.isPending ? "Loading GC–LSHI voucher details." : "GC–LSHI voucher details unavailable; the server report already includes the posted payable."}
         </p>
       )}
       {/* ── Summary hero ── */}

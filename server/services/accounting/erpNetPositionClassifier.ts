@@ -4,6 +4,10 @@ import {
   type AccountBalance,
   type AccountLike,
 } from "../../netPositionHelper";
+import { GC_LSHI_MOVEMENT_COMPANY_ID, GC_LSHI_MOVEMENT_START } from "@shared/gcLshiMovement";
+import { readGcLshiLedgerAccounts, readGcLshiMovement } from "../stats/gcLshiMovement";
+import { getCompanyBusinessDate } from "../../lib/dateUtils";
+import { roundCents, toMoney } from "../../lib/money";
 import { readRetailNetPositionStock } from "../retail/retailNetPositionStock";
 import { ledgerCarriesStock } from "./perpetualInventory/reportBasis";
 import {
@@ -61,6 +65,25 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     accountBalances,
     classifyOptionsFor(isSupplierPartner, ledgerStock)
   );
+  // GC's historic pre-cutoff balance remains excluded by the owner-approved
+  // management basis; the signed, posted movement since Dec 9 is a real
+  // payable. Include it once on the server for every ERP report consumer.
+  const gcToday = getCompanyBusinessDate("Africa/Lubumbashi");
+  const gcAsOf = toDate && toDate < gcToday ? toDate : gcToday;
+  if (companyType === "erp" && companyId === GC_LSHI_MOVEMENT_COMPANY_ID && gcAsOf >= GC_LSHI_MOVEMENT_START) {
+    const accounts = await readGcLshiLedgerAccounts(companyId);
+    if (accounts.length !== 1) throw new Error("GC–LSHI ledger could not be uniquely verified");
+    const rows = await readGcLshiMovement(companyId, accounts[0].id, gcAsOf);
+    const amount = rows.length ? rows[0].netPayableUsd : 0;
+    if (amount == null || !Number.isFinite(amount)) throw new Error("GC–LSHI payable is unavailable");
+    if (amount !== 0) {
+      // Retain the actual ledger identity for consolidation elimination.
+      const category = "Intercompany";
+      classified.onUsAccounts.push({ id: accounts[0].id, name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category, value: amount });
+      classified.onUsTotal = roundCents(toMoney(classified.onUsTotal).plus(amount));
+      classified.categoryTotals["liability_Intercompany"] = roundCents(toMoney(classified.categoryTotals["liability_Intercompany"] ?? 0).plus(amount));
+    }
+  }
   const equity = classifyEquityAccounts(companyAccounts, accountBalances);
   return { classified, equity, ledgerStock, retailStock };
 }
