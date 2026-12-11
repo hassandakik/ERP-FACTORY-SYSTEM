@@ -15,6 +15,7 @@ import { getPageLabel } from "./pageLabels";
 import { RemoteSupportWatchDialog } from "./RemoteSupportWatchDialog";
 import type { AuthMe } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function ActiveUsersSection() {
   const [watchingUser, setWatchingUser] = useState<{ userId: string; username: string } | null>(null);

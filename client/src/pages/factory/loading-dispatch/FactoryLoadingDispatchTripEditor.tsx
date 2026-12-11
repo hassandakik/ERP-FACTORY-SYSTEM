@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { FACTORY_DISPATCH_TRIP_STATUS_LABELS, type FactoryDispatchTripStatus } from "@shared/factoryStatusPresentation";
 import { formatNumber } from "@/lib/format/numbers";
+import { StatCard as SharedStatCard } from "@/components/StatCard";
 
 interface OrderBale {
   id: number;

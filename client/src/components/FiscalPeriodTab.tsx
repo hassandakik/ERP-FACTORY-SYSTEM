@@ -21,6 +21,7 @@ import {
 } from "./useFiscalPeriodTabState";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { formatNumber } from "@/lib/format/numbers";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
   const {

@@ -11,6 +11,7 @@ import {
 import { profitGroups, profitPageSize, type ProfitReportView } from "./useRetailSackProfitReport";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type ResultsProps = { view: ProfitReportView; data: SackProfitReport };
 
@@ -49,7 +50,7 @@ function GroupControls({ view }: { view: ProfitReportView }) {
   const { group, selection, setGroup, open, applied } = view;
   return (
     <>
-      <div className="flex flex-wrap gap-1" role="group" aria-label={t("retail.retailSackProfitResults.compareBy")}>
+      <ToggleGroup aria-label={t("retail.retailSackProfitResults.compareBy")}>
         {profitGroups.map((name) => (
           <ToggleGroupItem pressed={group === name} key={name} onClick={() => setGroup(name)}>
             {name}

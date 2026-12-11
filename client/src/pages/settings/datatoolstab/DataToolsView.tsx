@@ -23,6 +23,7 @@ import type { ReactNode } from "react";
 import { SectionHeading, ToolCard } from "./DataToolsViewParts";
 import type { DataToolsLocation } from "./types";
 import type { DataToolsAppMode } from "./useDataToolsReferenceData";
+import { SectionHeading as SharedSectionHeading } from "@/components/ui/section-heading";
 
 export interface DataToolsViewProps {
   selectedCompany: { name: string } | null;

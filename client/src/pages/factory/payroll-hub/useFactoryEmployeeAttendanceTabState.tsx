@@ -7,6 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import type { AttendancePrintKind } from "../factoryattendance/components/AttendanceActionsMenu";
 import {
@@ -15,6 +16,7 @@ import {
   attendanceToday,
 } from "../factoryattendance/attendanceEditPolicy";
 import { statusPillClass } from "@/lib/statusColors";
+import { StatCard, statToneFromClass, statValueToneFor } from "@/components/StatCard";
 
 export type AttendanceStatus = "Present" | "Absent" | "Late" | "Half Day" | "Leave";
 
@@ -52,29 +54,6 @@ export const STATUS_COLORS: Record<string, string> = {
   Late: statusPillClass("warning"),
   "Half Day": statusPillClass("info"),
   Leave: statusPillClass("accent"),
-};
-
-const SUMMARY_TONES: Record<string, { card: string; icon: string; glow: string }> = {
-  Total: {
-    card: "border-blue-200 bg-gradient-to-br from-blue-50 via-white to-sky-100 dark:border-blue-500/35 dark:from-[hsl(var(--factory-hue)_57%_23%)] dark:via-[hsl(var(--factory-hue)_56%_18%)] dark:to-[hsl(var(--factory-hue)_68%_29%)]",
-    icon: "bg-blue-100 text-blue-700 dark:bg-blue-400/20 dark:text-blue-200",
-    glow: "bg-blue-400/15 dark:bg-blue-400/25",
-  },
-  Present: {
-    card: "border-success-soft-border bg-gradient-to-br from-emerald-50 via-white to-emerald-100 dark:from-[#123e3a] dark:via-[#10332f] dark:to-[#12694b]",
-    icon: "bg-success-soft text-success-soft-foreground",
-    glow: "bg-success-soft",
-  },
-  Absent: {
-    card: "border-destructive-soft-border bg-gradient-to-br from-rose-50 via-white to-rose-100 dark:from-[#4b2135] dark:via-[#392033] dark:to-[#732f47]",
-    icon: "bg-destructive-soft text-destructive-soft-foreground",
-    glow: "bg-destructive-soft",
-  },
-  Other: {
-    card: "border-warning-soft-border bg-gradient-to-br from-amber-50 via-white to-amber-100 dark:from-[#44351a] dark:via-[#3b301d] dark:to-[#77520e]",
-    icon: "bg-warning-soft text-warning-soft-foreground",
-    glow: "bg-warning-soft",
-  },
 };
 
 function localDateStr(d: Date) {
@@ -116,23 +95,13 @@ export function SummaryCard({
 }) {
   const tone = statToneFromClass(color);
   return (
-    <Card className={`relative isolate overflow-hidden rounded-2xl shadow-sm ${tone.card}`}>
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -bottom-12 -end-8 h-32 w-44 rotate-[-20deg] rounded-full blur-2xl ${tone.glow}`}
-      />
-      <CardContent className="relative flex items-center justify-between gap-3 px-4 py-4 sm:px-5 sm:py-5">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <p className={`mt-1 text-3xl font-bold tracking-tight tabular-nums ${color}`} data-testid={testId}>
-            {value}
-          </p>
-        </div>
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-sm ${tone.icon}`}>
-          {icon}
-        </div>
-      </CardContent>
-    </Card>
+    <StatCard
+      title={label}
+      value={<span data-testid={testId}>{value}</span>}
+      icon={icon}
+      tone={tone}
+      valueTone={statValueToneFor(tone)}
+    />
   );
 }
 

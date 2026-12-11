@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatNumber } from "@/lib/format/numbers";
 import { DataTable } from "@/components/ui/data-table";
+import { StatCard } from "@/components/StatCard";
 
 export interface DashboardRow {
   product_id?: number;

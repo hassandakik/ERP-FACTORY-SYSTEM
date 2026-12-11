@@ -12,6 +12,7 @@ import { InvoiceSummaryBar } from "@/components/InvoiceSummaryBar";
 import { useFactoryPendingInvoicesState } from "./useFactoryPendingInvoicesState";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { formatNumber } from "@/lib/format/numbers";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export default function FactoryPendingInvoices() {
   const {
@@ -45,12 +46,7 @@ export default function FactoryPendingInvoices() {
         </div>
         <ToggleGroup aria-label="Invoice status filters" data-testid="filter-tabs">
           {filters.map((f) => (
-            <ToggleGroupItem
-              pressed={statusFilter === f.key}
-              key={f.key}
-              onClick={() => setStatusFilter(f.key)}
-              data-testid={`button-filter-${f.key.toLowerCase()}`}
-            >
+            <ToggleGroupItem pressed={statusFilter === f.key} key={f.key} onClick={() => setStatusFilter(f.key)} data-testid={`button-filter-${f.key.toLowerCase()}`}>
               {f.label} ({f.count})
             </ToggleGroupItem>
           ))}

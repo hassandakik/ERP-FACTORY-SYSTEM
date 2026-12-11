@@ -81,8 +81,6 @@
   --color-success-foreground: hsl(var(--success-foreground));
   --color-success-soft: hsl(var(--success-soft));
   --color-success-soft-foreground: hsl(var(--success-soft-foreground));
-  --color-destructive-soft: hsl(var(--destructive-soft));
-  --color-destructive-soft-foreground: hsl(var(--destructive-soft-foreground));
 
   --color-warning: hsl(var(--warning));
   --color-warning-foreground: hsl(var(--warning-foreground));

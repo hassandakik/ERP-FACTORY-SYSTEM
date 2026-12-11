@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useExportAccountsSectionState } from "./useExportAccountsSectionState";
 import { formatNumber } from "@/lib/format/numbers";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function ExportAccountsSection() {
   const {

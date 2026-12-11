@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { ArticleStatus, BaleFinding, Comparison, FindingsKind } from "./FactoryLoadingDispatchComparePartsTypes";
 import { formatNumber } from "@/lib/format/numbers";
+import { StatCard } from "@/components/StatCard";
 export type {
   TripSummary,
   ArticleStatus,
@@ -78,29 +79,14 @@ export function Metric({
   emphasis?: "default" | "good" | "warning";
 }) {
   return (
-    <Card className="border-border bg-white/95 dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
-      <CardContent className="flex items-center justify-between gap-2 p-3 sm:p-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-          <p
-            className={
-              "mt-1 font-mono text-xl font-bold sm:text-2xl " +
-              (emphasis === "warning"
-                ? "text-warning-soft-foreground"
-                : emphasis === "good"
-                  ? "text-success-soft-foreground"
-                  : "")
-            }
-            data-testid={"compare-" + label.toLowerCase().replace(/\s+/g, "-")}
-          >
-            {value} {unit && <span className="text-xs font-normal text-muted-foreground">{unit}</span>}
-          </p>
-        </div>
-        <span className="rounded-xl bg-blue-50 p-2 text-blue-600 dark:bg-blue-500/10 dark:text-sky-300">
-          <Icon className="h-5 w-5" />
-        </span>
-      </CardContent>
-    </Card>
+    <StatCard
+      compact
+      title={label}
+      value={<span data-testid={"compare-" + label.toLowerCase().replace(/\s+/g, "-")}>{value}</span>}
+      unit={unit}
+      icon={icon}
+      valueTone={emphasis === "warning" ? "warning" : emphasis === "good" ? "success" : "default"}
+    />
   );
 }
 

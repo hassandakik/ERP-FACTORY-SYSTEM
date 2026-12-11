@@ -10,6 +10,7 @@ import { FileStorageFolderDialogs, type FolderDialogRequest } from "./FileStorag
 import { useDialogRequester } from "./useDialogRequest";
 import { useFilePreview } from "./useFilePreview";
 import { useFileDownload, useFileStorageFiles, useFileUpload, type FolderSelection } from "./useFileStorageLibrary";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export function FileStorageTab() {

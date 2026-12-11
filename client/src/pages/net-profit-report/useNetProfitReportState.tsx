@@ -2,6 +2,7 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
@@ -12,6 +13,7 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { PERIODS, MONTH_NAMES, getDateRange, type Period } from "./useNetProfitReportStateGetDateRange";
 import { API } from "@/lib/api/endpoints";
+import { StatCard, statToneFromClass } from "@/components/StatCard";
 export { PERIODS, MONTH_NAMES, type Period } from "./useNetProfitReportStateGetDateRange";
 
 export function formatAmount(n: number) {
@@ -47,7 +49,6 @@ export function KpiCard({
   isProfit?: boolean;
 }) {
   const isNeg = value < 0;
-  const textColor = isProfit ? (isNeg ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "";
   return (
     <StatCard
       compact
