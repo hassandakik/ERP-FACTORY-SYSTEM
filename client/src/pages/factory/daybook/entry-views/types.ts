@@ -129,6 +129,11 @@ export interface VoucherViewEntry {
   accountName?: string | null;
   debitAmount?: ApiValue;
   creditAmount?: ApiValue;
+  transactionCurrency?: string | null;
+  transactionDebitAmount?: ApiValue;
+  transactionCreditAmount?: ApiValue;
+  baseDebitAmount?: ApiValue;
+  baseCreditAmount?: ApiValue;
   bankAccountId?: ApiValue;
   customerId?: ApiValue;
   employeeId?: ApiValue;

@@ -2,7 +2,10 @@
 import { EmptyState } from "@/components/ui/page-state";
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { formatNumber } from "@/lib/formatNumber";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
+import { formatDaybookViewAmount, sumDaybookViewAmounts } from "./daybookViewMoney";
+import { voucherSideMoney, formatVoucherSide } from "./voucherViewMoney";
+import { DaybookEntryAmount } from "./DaybookEntryAmount";
 import type { DaybookEntry } from "./types";
 import { apiNumber } from "./entry-views/types";
 import { formatDaybookDescription } from "./daybookUtils";
@@ -21,15 +24,13 @@ export function ViewEntryVoucherView({
 }) {
   const {
     viewEntries,
-    totalDebit,
-    totalCredit,
     badgeVariant,
     badgeClass,
     displayCurrentBalance,
     sourceBalance,
-    sym,
     entryBalances,
   } = m;
+  const projection = useUsdReportProjection();
   const voucherType =
     entry.txType === "PAYMENT"
       ? "Payment"
@@ -50,12 +51,14 @@ export function ViewEntryVoucherView({
       ? viewEntries.find((e) => apiNumber(e.debitAmount) > 0)
       : null;
 
-  // Total = opposite side of source for Payment/Receipt
-  const totalAmount = isPayment
-    ? viewEntries.reduce((s: number, e) => s + apiNumber(e.debitAmount), 0)
-    : isReceipt
-      ? viewEntries.reduce((s: number, e) => s + apiNumber(e.creditAmount), 0)
-      : Math.max(totalDebit, totalCredit);
+  const debit = viewEntries.map((row) => voucherSideMoney(row, "debit", entry.currencyCode));
+  const credit = viewEntries.map((row) => voucherSideMoney(row, "credit", entry.currencyCode));
+  const totalDebit = sumDaybookViewAmounts(debit, projection);
+  const totalCredit = sumDaybookViewAmounts(credit, projection);
+  const totalAmount = isPayment ? totalDebit : isReceipt ? totalCredit
+    : totalDebit === null || totalCredit === null ? null : Math.max(totalDebit, totalCredit);
+  const formatSide = (row: (typeof viewEntries)[number], side: "debit" | "credit") =>
+    formatVoucherSide(voucherSideMoney(row, side, entry.currencyCode), projection);
 
   // Display entries: Payment = debit side only, Receipt = credit side only, Journal = all
   const displayEntries = isPayment
@@ -107,9 +110,7 @@ export function ViewEntryVoucherView({
               </div>
               <div className="sm:text-end">
                 <p className="text-sm text-muted-foreground mb-1">Total Amount</p>
-                <p className="text-xl md:text-2xl font-bold font-mono">
-                  {sym} {formatNumber(totalAmount)}
-                </p>
+                <DaybookEntryAmount entry={entry} />
               </div>
             </div>
           </div>
@@ -160,16 +161,15 @@ export function ViewEntryVoucherView({
                       </td>
                       {isPaymentOrReceipt || isJournal ? (
                         <td className="px-3 py-2 text-end font-mono">
-                          {sym}
-                          {formatNumber(Math.max(apiNumber(e.debitAmount), apiNumber(e.creditAmount)))}
+                          {formatSide(e, apiNumber(e.debitAmount) >= apiNumber(e.creditAmount) ? "debit" : "credit")}
                         </td>
                       ) : (
                         <>
                           <td className="px-3 py-2 text-end font-mono">
-                            {apiNumber(e.debitAmount) > 0 ? `${sym}${formatNumber(apiNumber(e.debitAmount))}` : "-"}
+                            {apiNumber(e.debitAmount) > 0 ? formatSide(e, "debit") : "-"}
                           </td>
                           <td className="px-3 py-2 text-end font-mono">
-                            {apiNumber(e.creditAmount) > 0 ? `${sym}${formatNumber(apiNumber(e.creditAmount))}` : "-"}
+                            {apiNumber(e.creditAmount) > 0 ? formatSide(e, "credit") : "-"}
                           </td>
                         </>
                       )}
@@ -181,18 +181,15 @@ export function ViewEntryVoucherView({
                     <td className="px-3 py-2">Total</td>
                     {isPaymentOrReceipt || isJournal ? (
                       <td className="px-3 py-2 text-end font-mono">
-                        {sym}
-                        {formatNumber(totalAmount)}
+                        {formatDaybookViewAmount(totalAmount, projection)}
                       </td>
                     ) : (
                       <>
                         <td className="px-3 py-2 text-end font-mono">
-                          {sym}
-                          {formatNumber(totalDebit)}
+                          {formatDaybookViewAmount(totalDebit, projection)}
                         </td>
                         <td className="px-3 py-2 text-end font-mono">
-                          {sym}
-                          {formatNumber(totalCredit)}
+                          {formatDaybookViewAmount(totalCredit, projection)}
                         </td>
                       </>
                     )}
