@@ -9,21 +9,27 @@
 export class ContinuousScanGate {
   private visible: string | null = null;
   private missed = 0;
+  private missingSinceMs: number | null = null;
   private readonly recent = new Map<string, number>();
 
   constructor(
     private readonly repeatCooldownMs = 3500,
     private readonly missingFramesToRearm = 3,
+    private readonly minimumMissingMs = 0,
   ) {}
 
   frame(value: string | null | undefined, atMs: number): string | null {
     const barcode = value?.trim() || null;
     if (!barcode) {
       this.missed += 1;
-      if (this.missed >= this.missingFramesToRearm) this.visible = null;
+      this.missingSinceMs ??= atMs;
+      if (this.missed >= this.missingFramesToRearm && atMs - this.missingSinceMs >= this.minimumMissingMs) {
+        this.visible = null;
+      }
       return null;
     }
     this.missed = 0;
+    this.missingSinceMs = null;
     if (barcode === this.visible) return null;
     this.visible = barcode;
     const last = this.recent.get(barcode);
@@ -39,6 +45,7 @@ export class ContinuousScanGate {
     if (last !== undefined && atMs - last < this.repeatCooldownMs) return null;
     this.visible = barcode;
     this.missed = 0;
+    this.missingSinceMs = null;
     this.note(barcode, atMs);
     return barcode;
   }
@@ -51,6 +58,7 @@ export class ContinuousScanGate {
   suspend(): void {
     this.visible = null;
     this.missed = 0;
+    this.missingSinceMs = null;
   }
 
   reset(): void {
