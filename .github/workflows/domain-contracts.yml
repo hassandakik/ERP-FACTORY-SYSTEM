@@ -116,6 +116,7 @@ jobs:
             server/whatsappService*
             server/routes/stockTransferOrderWaApproval*
             server/routes/stockTransferExportWhatsApp*
+            server/routes/stock-transfer-export-whatsapp/**
             server/routes/fiscal-transfers/**
             server/routes*.ts
             server/security/originGuard*
