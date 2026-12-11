@@ -1,7 +1,7 @@
 import { and,eq,sql } from "drizzle-orm";
 import { companies,ledgerAccounts,vouchers,voucherEntries } from "@shared/schema";
 import type { DbTransaction } from "../../db";
-import { toMoney } from "../../lib/money";
+import { MoneyDecimal,toMoney } from "../../lib/money";
 import { voucherMutationBlockReason } from "../../lib/migratedVoucherGuard";
 import { readVoucherAuditState } from "../../routes/helpers/voucherAuditTrail";
 import { writeAuditEvent } from "../audit";
@@ -48,9 +48,17 @@ async function assertStandalone(tx:DbTransaction,companyId:number,voucherId:numb
   `);
   if(links.rows[0]?.linked||await isStockVoucherTx(tx,companyId,voucherId))refuse("This voucher has linked stock, payroll, rental, intercompany or other source records; use the corresponding correction workflow.");
 }
-async function assertTargets(tx:DbTransaction,companyId:number,entries:readonly Pick<VoucherEntryInsertFields,"transactionCurrency"|"fixedAssetId"|"factorySupplierId"|"ledgerAccountId">[]){
+type CorrectionEntry=Pick<VoucherEntryInsertFields,"transactionCurrency"|"fixedAssetId"|"factorySupplierId"|"ledgerAccountId"|"historicalExchangeRate">;
+const rateKey=(value:unknown)=>value==null||value===""?null:new MoneyDecimal(String(value)).toDecimalPlaces(10).toFixed(10);
+/** Foreign-currency corrections keep the original transaction currency and
+ * its original historical rate: the change is a transaction correction, not
+ * an FX gain or loss, and today's rate is never applied to history. */
+async function assertTargets(tx:DbTransaction,companyId:number,entries:readonly CorrectionEntry[],fx:{currency:string;rate:string|null}){
   for(const e of entries){
-    if((e.transactionCurrency??"USD")!=="USD"||e.fixedAssetId!=null||e.factorySupplierId!=null)refuse("Foreign-currency, fixed-asset and factory-linked corrections require source-specific review.");
+    const currency=e.transactionCurrency??"USD";
+    if(currency!=="USD"&&currency!==fx.currency)refuse("A correction cannot introduce another transaction currency.");
+    if(currency!=="USD"&&(fx.rate==null||rateKey(e.historicalExchangeRate)!==fx.rate))refuse("A historical foreign-currency correction must use the original exchange rate. Record a rate difference as an FX revaluation, not as a transaction correction.");
+    if(e.fixedAssetId!=null||e.factorySupplierId!=null)refuse("Fixed-asset and factory-linked corrections require source-specific review.");
     if(e.ledgerAccountId!=null){
       const [account]=await tx.select().from(ledgerAccounts).where(and(eq(ledgerAccounts.companyId,companyId),eq(ledgerAccounts.id,e.ledgerAccountId)));
       if(!account||/inventory|stock|goods.in.transit|loan|intercompany|advance|clearing/i.test([account.code,account.name,account.subType].join(" ")))refuse("A restricted control or allocation account requires its source workflow.");
@@ -72,9 +80,10 @@ export async function correctClosedManagementLedgerTx(tx:DbTransaction,input:{
   if(!original||!isClosed(original,through))return null;
   if(!["Admin","Owner","Developer"].includes(input.role)||!actor.userId)throw new VoucherCorrectionError(403,"MANAGEMENT_CORRECTION_FORBIDDEN","Only administrators can correct locked vouchers.");
   const [company]=await tx.select({type:companies.companyType,currency:companies.baseCurrency}).from(companies).where(eq(companies.id,companyId));
-  if(company?.type!=="erp"||company.currency!=="USD"||original.currency!=="USD"||original.optional||original.deletedAt||original.reversalOfVoucherId!=null||
+  const originalCurrency=original.currency??"USD";
+  if(company?.type!=="erp"||company.currency!=="USD"||original.optional||original.deletedAt||original.reversalOfVoucherId!=null||
     !["Journal","Payment","Receipt"].includes(original.voucherType)||voucherMutationBlockReason(original)||
-    proposed.voucher.voucherType!==original.voucherType||proposed.voucher.optional||proposed.voucher.currency!=="USD")refuse("Only posted standalone USD ERP journals, payments and receipts can use this correction.");
+    proposed.voucher.voucherType!==original.voucherType||proposed.voucher.optional||(proposed.voucher.currency??"USD")!==originalCurrency)refuse("Only posted standalone ERP journals, payments and receipts in their original currency can use this correction.");
   if(proposed.voucher.voucherDate!==dateOnly(original.voucherDate)||
     (proposed.voucher.effectiveDate!=null&&dateOnly(proposed.voucher.effectiveDate)!==dateOnly(original.effectiveDate)))refuse("Historical dates cannot be rewritten. Keep the original date when editing.");
   if(!input.versionCheck?.expectedVersion)throw new VoucherCorrectionError(409,"STALE_DOCUMENT","Reload the original voucher before correcting it.");
@@ -87,8 +96,11 @@ export async function correctClosedManagementLedgerTx(tx:DbTransaction,input:{
   if(/^(DUTY|OFFICE|TRANS|XFER|CHG)-/.test(original.voucherNumber))refuse("Use the offload detail cost correction so current inventory and sold cost are allocated together.");
   await assertStandalone(tx,companyId,voucherId);
   const oldEntries=await tx.select().from(voucherEntries).where(and(eq(voucherEntries.companyId,companyId),eq(voucherEntries.voucherId,voucherId)));
-  await assertTargets(tx,companyId,oldEntries);
-  await assertTargets(tx,companyId,proposed.entries);
+  const originalRates=[...new Set(oldEntries.filter(e=>(e.transactionCurrency??"USD")!=="USD").map(e=>rateKey(e.historicalExchangeRate)))];
+  if(originalCurrency!=="USD"&&(originalRates.length!==1||originalRates[0]==null))refuse("The original foreign-currency voucher has no single recorded historical rate.");
+  const fx={currency:originalCurrency,rate:originalCurrency==="USD"?null:originalRates[0]};
+  await assertTargets(tx,companyId,oldEntries,fx);
+  await assertTargets(tx,companyId,proposed.entries,fx);
   await assertExactReversalAllowedTx(tx,companyId,voucherId);
   const date=await companyBusinessDate(companyId,tx);
   if(!through||date<=through)refuse("There is no current open accounting date.");
@@ -98,7 +110,7 @@ export async function correctClosedManagementLedgerTx(tx:DbTransaction,input:{
   const reversalEntries=mirror.entries.map(ledgerExactMirrorLine);
   const reversal=await postBalancedVoucherTx(tx,{voucher:{...mirror.voucher,voucherNumber:undefined,voucherType:"Journal",sourceModule:MANAGEMENT_LEDGER_REVERSAL,totalAmount:reversalEntries.reduce((s,l)=>s.plus(l.debitAmount??0),toMoney(0)).toFixed(),reversalOfVoucherId:voucherId},entries:reversalEntries,source:{sourceType:"management-ledger-reversal",sourceId:String(voucherId),idempotencyKey:"management-ledger-reversal:"+companyId+":"+voucherId},actor:{...actor,reason:"Closed-period manual voucher correction"}},deps);
   if(reversal.replayed)refuse("The reversal already exists. Refresh the document.");
-  const replacement=await postErpEntriesTx(tx,{companyId,voucherType:original.voucherType,voucherDate:date,effectiveDate:date,currency:"USD",description:proposed.voucher.description??null,locationId:original.locationId,entries:proposed.entries,source:{type:"management-ledger-replacement",id:voucherId},actor:{...actor,reason:"Replacement for "+original.voucherNumber}});
+  const replacement=await postErpEntriesTx(tx,{companyId,voucherType:original.voucherType,voucherDate:date,effectiveDate:date,currency:originalCurrency,exchangeRate:originalCurrency==="USD"?null:original.exchangeRate,description:proposed.voucher.description??null,locationId:original.locationId,entries:proposed.entries,source:{type:"management-ledger-replacement",id:voucherId},actor:{...actor,reason:"Replacement for "+original.voucherNumber}});
   if(replacement.replayed)refuse("The replacement already exists. Refresh the document.");
   await applyEmployeeBalanceDeltasTx({tx,companyId,entries:reversal.entries,direction:"apply",missingEmployeeBehavior:"throw"});
   await applyEmployeeBalanceDeltasTx({tx,companyId,entries:replacement.entries,direction:"apply",missingEmployeeBehavior:"throw"});
