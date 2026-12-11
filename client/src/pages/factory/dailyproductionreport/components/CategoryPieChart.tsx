@@ -5,7 +5,7 @@
  */
 import { useMemo } from "react";
 import { Sun } from "lucide-react";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { ProductionDonutPlot } from "./ProductionDonutPlot";
 import { ResponsiveChartPanel, ResponsiveChartViewport, ResponsiveLegendList } from "@/components/ui/responsive-report";
 
 import { GROUP_ORDER, PIE_COLORS, classifyCategory } from "../utils";
@@ -42,7 +42,7 @@ export function CategoryPieChart({
   return (
     <ResponsiveChartPanel data-testid="card-category-pie" aria-label="Production weight by category">
       <div className="production-premium-chart-title"><Sun className="h-4 w-4" aria-hidden="true" />Production by Season</div>
-      <div className="production-premium-chart-content grid min-w-0 items-center">
+      <div className="production-premium-chart-content grid min-w-0">
         <ResponsiveLegendList aria-label="Category chart legend">
           {slices.map((slice) => {
             const percentage = ((slice.value / total) * 100).toFixed(1);
@@ -61,32 +61,8 @@ export function CategoryPieChart({
           })}
         </ResponsiveLegendList>
 
-        <ResponsiveChartViewport label="Production category pie chart" className="mx-auto w-full max-w-28">
-          <div className="production-donut-area h-28 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={1}>
-              <PieChart>
-                <Pie
-                  data={slices}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius="61%"
-                  outerRadius="96%"
-                  paddingAngle={2}
-                  dataKey="value"
-                  strokeWidth={0}
-                >
-                  {slices.map((slice) => (
-                    <Cell key={slice.name} fill={slice.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(value) => [`${Math.round(Number(value)).toLocaleString()} kg`, ""]}
-                  contentStyle={{ fontSize: 11, borderRadius: 6, maxWidth: "calc(100vw - 2rem)" }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="production-donut-total" aria-hidden="true">{Math.round(total).toLocaleString()} kg<small>Total</small></div>
-          </div>
+        <ResponsiveChartViewport label="Production category pie chart" className="w-full min-w-0 max-w-[9rem]">
+          <ProductionDonutPlot slices={slices} total={total} />
         </ResponsiveChartViewport>
       </div>
     </ResponsiveChartPanel>
