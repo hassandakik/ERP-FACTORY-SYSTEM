@@ -85,3 +85,35 @@ test("runner diagnostic is isolated from normal PR and full manual checks", () =
   assert.deepEqual(job.permissions, {});
   assert.ok(!workflow.jobs["ci-gate"].needs.includes("runner-smoke"));
 });
+
+test("E2E does not duplicate the canonical source-line and migration jobs", () => {
+  const e2e = loadWorkflow("e2e.yml");
+  const core = loadWorkflow("pr-checks.yml");
+  for (const [job, selector] of [
+    ["source-size", "code-file-line-policy"],
+    ["migrations", "database-migrations"],
+  ]) {
+    assert.ok(!Object.hasOwn(e2e.jobs, job), job);
+    assert.ok(core.jobs[job].if.includes("github.event_name == 'pull_request'"));
+    assert.ok(core.jobs[job].if.includes("inputs.only == 'all'"));
+    assert.ok(core.jobs[job].if.includes(`inputs.only == '${selector}'`));
+  }
+  assert.ok(core.jobs.migrations.steps.some((step) => step.run === "npm run test:db:migrations"));
+  assert.ok(core.jobs.migrations.steps.some((step) => step.run === "npm run verify:boot-no-ddl"));
+});
+
+test("weekly dependency scans have one owner while manual toolchain audits retain both scopes", () => {
+  const security = loadWorkflow("security.yml").jobs["dependency-audit"];
+  const maintenance = loadWorkflow("repo-maintenance.yml");
+  assert.ok(!Object.hasOwn(maintenance.jobs, "full-tooling-audit"));
+  assert.ok(!Object.hasOwn(maintenance.jobs, "paths"));
+  assert.ok(security.if.includes("17 4 * * 1"));
+  const commands = security.steps.map((step) => step.run).filter(Boolean);
+  assert.equal(commands.filter((command) => command.includes("verify:dependency-audit")).length, 2);
+  assert.ok(commands.includes("npm run verify:dependency-audit -- --report=production-audit.json"));
+  assert.ok(commands.includes("npm run verify:dependency-audit -- --include-dev --report=full-dependency-audit.json"));
+  assert.ok(!commands.some((command) => command.includes("npm audit ")));
+  const manual = maintenance.jobs["production-health"].steps.filter((step) => step.run?.includes("verify:dependency-audit"));
+  assert.equal(manual.length, 2);
+  assert.ok(manual.every((step) => step.if.includes("github.event_name == 'workflow_dispatch'")));
+});
