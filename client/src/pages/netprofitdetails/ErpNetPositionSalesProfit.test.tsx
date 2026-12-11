@@ -31,14 +31,17 @@ it("shows the signed difference using the same dates and Analytics expense adjus
         companyId={2}
         fromDate="2026-12-01"
         toDate="2026-12-11"
-        reconciliation={{ whatWeHave: 15, whatWeOwe: 25 }}
+        reconciliation={{ whatWeHave: 15, whatWeOwe: 25, opening: 50, closing: 40 }}
       />
     </QueryClientProvider>
   );
 
   expect(await screen.findByText("-85.00")).toBeInTheDocument();
   expect(screen.getByText("75.00")).toBeInTheDocument();
-  expect(screen.getByText("25.00")).toBeInTheDocument();
+  expect(screen.getByText("Indirect expenses").nextElementSibling).toHaveTextContent("25.00");
+  expect(screen.getByText("Net Position at the start")).toBeInTheDocument();
+  expect(screen.getByText("Net Position at the end")).toBeInTheDocument();
+  expect(screen.getByText("Other amounts still to break down")).toBeInTheDocument();
   expect(getReport).toHaveBeenCalledWith(expect.stringContaining(
     "indirect-expenses?startDate=2026-12-01&endDate=2026-12-11&includeStockMixing=1"
   ));
@@ -58,7 +61,7 @@ it.each([
     </QueryClientProvider>
   );
 
-  expect(await screen.findByText("35.00")).toBeInTheDocument();
+  expect(await screen.findByText("+35.00")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
   expect(screen.getByText("Net Position balance")).toBeInTheDocument();
   expect(getReport).toHaveBeenCalledWith(expect.stringContaining("indirect-expenses?" + expenseParams));

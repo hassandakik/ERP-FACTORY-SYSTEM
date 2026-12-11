@@ -264,7 +264,12 @@ export default function NetProfitDetails() {
             fromDate={fromDate}
             toDate={toDate}
             reconciliation={showsErpPositionComparison(selectedCompany)
-              ? { whatWeHave: forUsTotal, whatWeOwe: onUsTotal }
+              ? {
+                whatWeHave: forUsTotal,
+                whatWeOwe: onUsTotal,
+                opening: data.periodOpeningNetPosition,
+                closing: data.periodClosingNetPosition,
+              }
               : undefined}
           />
       )}

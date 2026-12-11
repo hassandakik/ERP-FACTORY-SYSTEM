@@ -16,7 +16,7 @@ type Props = {
   companyId: number;
   fromDate?: string;
   toDate?: string;
-  reconciliation?: { whatWeHave: number; whatWeOwe: number };
+  reconciliation?: { whatWeHave: number; whatWeOwe: number; opening?: number; closing?: number };
 };
 
 /** Compare the Sales Report and Analytics expense figures with same-period balance movements. */
@@ -61,22 +61,24 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
     ["Cost of sales", totals.totalCost],
     ["Cost Profit", totals.costProfit],
   ];
-  if (reconciliation && expense.data && !expense.isError) {
-    const netPosition = differencePositionMoney(reconciliation.whatWeHave, reconciliation.whatWeOwe);
-    const indirect = withExpenseParents(expense.data, []);
-    const { total } = selectExpensePeriodReport(
-      { direct: { accounts: [], total: 0 }, indirect },
+  const indirect = reconciliation && expense.data && !expense.isError
+    ? selectExpensePeriodReport(
+      { direct: { accounts: [], total: 0 }, indirect: withExpenseParents(expense.data, []) },
       "indirect-expenses",
-    );
-    const operatingProfit = differencePositionMoney(totals.costProfit, total);
-    const difference = differencePositionMoney(netPosition, operatingProfit);
-    rows.push(
-      ["Indirect expenses", total],
-      ["Cost profit less indirect expenses", operatingProfit],
-      [fromDate ? "Net Position change" : "Net Position balance", netPosition],
-      ["Reconciliation difference", difference],
-    );
-  }
+    )
+    : undefined;
+  if (indirect) rows.push(["Indirect expenses", indirect.total]);
+
+  const operatingProfit = indirect ? differencePositionMoney(totals.costProfit, indirect.total) : undefined;
+  const netPosition = reconciliation
+    ? differencePositionMoney(reconciliation.whatWeHave, reconciliation.whatWeOwe)
+    : undefined;
+  const difference = operatingProfit !== undefined && netPosition !== undefined
+    ? differencePositionMoney(netPosition, operatingProfit)
+    : undefined;
+  const mixing = indirect?.stockMixing?.netExpense ?? 0;
+  const otherDifference = difference === undefined ? undefined : differencePositionMoney(difference, mixing);
+  const signedAmount = (amount: number) => amount > 0 ? `+${formatAmount(amount)}` : formatAmount(amount);
 
   return (
     <Card data-testid="erp-net-position-sales-profit">
@@ -102,13 +104,46 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
           <p className="text-xs text-muted-foreground" role="status">
             {expense.isError ? "Indirect expenses are unavailable for this period." : "Loading indirect expenses."}
           </p>
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            {fromDate
-              ? "Other ledger movements and inventory valuation differences can contribute to the period difference."
-              : "Opening balances, other ledger movements, and inventory valuation differences can contribute to the cumulative difference."}
-          </p>
-        )}
+        ) : indirect && operatingProfit !== undefined && netPosition !== undefined && difference !== undefined ? (
+          <section aria-label="How profit connects to Net Position" className="space-y-3 border-t pt-3">
+            <h3 className="text-sm font-semibold">How profit connects to Net Position</h3>
+            <dl className="divide-y text-sm">
+              {([
+                ...(reconciliation.opening === undefined ? [] : [["Net Position at the start", reconciliation.opening] as const]),
+                ["Profit after indirect expenses", operatingProfit],
+                ["Difference between the reports", difference],
+                [fromDate ? "Net Position change" : "Net Position balance", netPosition],
+                ...(reconciliation.closing === undefined ? [] : [["Net Position at the end", reconciliation.closing] as const]),
+              ] as const).map(([label, amount]) => (
+                <div key={label} className="flex justify-between gap-3 py-2">
+                  <dt>{label}</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {label === "Difference between the reports" ? signedAmount(amount) : formatAmount(amount)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xs text-muted-foreground">
+              Net Position is what we have minus what we owe. The difference above is calculated from the two reports. It does not create a ledger entry.
+            </p>
+            <details className="space-y-2 text-sm">
+              <summary className="cursor-pointer font-medium">Show the amounts behind this calculation</summary>
+              <dl className="space-y-1">
+                {([
+                  [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
+                  [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
+                  ...(mixing === 0 ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
+                  ...(otherDifference === 0 || otherDifference === undefined ? [] : [["Other amounts still to break down", otherDifference] as const]),
+                ] as const).map(([label, amount]) => (
+                  <div key={label} className="flex justify-between gap-3">
+                    <dt>{label}</dt>
+                    <dd className="tabular-nums">{formatAmount(amount)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          </section>
+        ) : null}
       </CardContent>
     </Card>
   );

@@ -79,6 +79,8 @@ export function useNetProfitDetailsState(
         forUsTotal: diff(closing.forUsTotal, opening.forUsTotal),
         onUsTotal: diff(closing.onUsTotal, opening.onUsTotal),
         netPosition: diff(closing.netPosition, opening.netPosition),
+        periodOpeningNetPosition: opening.netPosition,
+        periodClosingNetPosition: closing.netPosition,
         totalIncome: diff(closing.totalIncome, opening.totalIncome),
         totalExpenses: diff(closing.totalExpenses, opening.totalExpenses),
         incomeTotal: diff(closing.incomeTotal, opening.incomeTotal),
