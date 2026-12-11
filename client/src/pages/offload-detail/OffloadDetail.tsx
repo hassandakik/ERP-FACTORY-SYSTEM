@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { LinkedReceiptCorrectionControls } from "../LinkedReceiptCorrectionControls";
 import { offloadItemDisplayName } from "@shared/offloadItemSort";
 import { ArrowLeft } from "lucide-react";
@@ -12,6 +13,7 @@ import { useOffloadDetailTotals } from "./useOffloadDetailTotals";
 import { OffloadDetailItemsAndCharges } from "./OffloadDetailItemsAndCharges";
 
 export default function OffloadDetail() {
+  const projection = useUsdReportProjection();
   const offloadDetailData = useOffloadDetailData();
   const { copy, navigate, handleBack, id, recordChanges, offload, isLoading, isError, error, toggleOptionalMutation } =
     offloadDetailData;
@@ -70,8 +72,8 @@ export default function OffloadDetail() {
               type: "number",
             },
             { header: copy.netQty, value: (item) => item.netQty ?? item.quantity, type: "number" },
-            { header: "Rate", value: (item) => item.rate, type: "number" },
-            { header: copy.originalLanded, value: (item) => item.totalValue, type: "number" },
+            { header: "Rate", value: (item) => projection.amount(item.rate), type: "unit-price" },
+            { header: copy.originalLanded, value: (item) => projection.amount(item.totalValue), type: "money" },
           ]}
           footer={
             offload
@@ -81,10 +83,11 @@ export default function OffloadDetail() {
                   offload.items.reduce((sum, item) => sum + Number(item.returnedQty || 0), 0),
                   Number(offload.netTotalBales ?? offload.totalBales),
                   null,
-                  itemsTotal,
+                  projection.amount(itemsTotal),
                 ]
               : undefined
           }
+          currencyCode={projection.currencyCode}
           resource="erp.containers"
         />
       </PageHeader>

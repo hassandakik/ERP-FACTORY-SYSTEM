@@ -12,7 +12,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Plus, X } from "lucide-react";
 import { formatNumber } from "@/lib/formatNumber";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
 import { useOffloadDialogModel } from "./OffloadDialogModel";
 import { OffloadDialogSpChargeFields } from "./OffloadDialogSpChargeFields";
@@ -35,6 +35,7 @@ export function OffloadDialog({
   totalBales,
   linkedTrade,
 }: OffloadDialogProps) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const m = useOffloadDialogModel({ open, onOpenChange, containerId, containerNumber, totalBales, linkedTrade });
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -246,19 +247,19 @@ export function OffloadDialog({
                 {m.manualCharges > 0 && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Manual Charges</span>
-                    <span className="font-medium tabular-nums">{formatUsd(m.manualCharges, 0, 2)}</span>
+                    <span className="font-medium tabular-nums">{formatDisplayUsd(m.manualCharges, 0, 2)}</span>
                   </div>
                 )}
                 {m.poChargesTotal > 0 && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">PO Charges (Freight, Docs, etc.)</span>
-                    <span className="font-medium tabular-nums">{formatUsd(m.poChargesTotal, 0, 2)}</span>
+                    <span className="font-medium tabular-nums">{formatDisplayUsd(m.poChargesTotal, 0, 2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between font-semibold border-t pt-2 mt-1">
                   <span>Total Charges</span>
                   <span className="tabular-nums" data-testid="text-total-charges">
-                    {formatUsd(m.totalCharges, 0, 2)}
+                    {formatDisplayUsd(m.totalCharges, 0, 2)}
                   </span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
@@ -270,7 +271,7 @@ export function OffloadDialog({
                 <div className="flex justify-between font-semibold border-t pt-2 mt-1">
                   <span>Cost Added per Bale</span>
                   <span className="tabular-nums" data-testid="text-cost-per-bale">
-                    {formatUsd(m.additionalCostPerBale, 0, 2)}
+                    {formatDisplayUsd(m.additionalCostPerBale, 0, 2)}
                   </span>
                 </div>
               </div>

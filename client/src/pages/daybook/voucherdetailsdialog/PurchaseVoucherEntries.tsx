@@ -11,7 +11,6 @@ import type { ViewVoucherEntry } from ".././types";
 import type { PurchaseOrderDialogData } from "./types";
 import { purchaseOrderLinks } from "./purchaseOrderLinks";
 import { PurchaseAccountingEntries, purchaseAccountingEntries } from "./PurchaseAccountingEntries";
-import { formatNumber } from "@/lib/format/numbers";
 
 export function PurchaseVoucherEntries({
   viewVoucherEntries,
@@ -72,8 +71,7 @@ export function PurchaseVoucherEntries({
               <p className="text-xs text-muted-foreground">
                 Balance:{" "}
                 <span className="font-mono">
-                  ${" "}
-                  {formatNumber(parseFloat(poSupplierBalance), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                  {formatAmount(poSupplierBalance)}
                 </span>
               </p>
             )}

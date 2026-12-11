@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { ViewVoucherEntry } from "../types";
 
 export function purchaseAccountingEntries(entries: ViewVoucherEntry[]): ViewVoucherEntry[] {
@@ -16,18 +16,19 @@ export function PurchaseAccountingEntries({
   entries: ViewVoucherEntry[];
   entryBalances: Record<number, string>;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const rows = purchaseAccountingEntries(entries);
   if (rows.length === 0) return null;
 
   const debit = rows.reduce((total, row) => total.plus(row.debitAmount || "0"), new Decimal(0));
   const credit = rows.reduce((total, row) => total.plus(row.creditAmount || "0"), new Decimal(0));
-  const displaySide = (amount: string) => (new Decimal(amount || "0").isZero() ? "—" : formatUsd(amount));
+  const displaySide = (amount: string) => (new Decimal(amount || "0").isZero() ? "—" : formatDisplayUsd(amount));
 
   return (
     <section className="border-b" aria-label="Purchase accounting entries" data-testid="purchase-accounting-entries">
       <div className="flex flex-wrap items-center justify-between gap-1 px-4 py-2 bg-muted/20">
         <h4 className="text-sm font-semibold">Accounting entries</h4>
-        <span className="text-xs text-muted-foreground">Posted amounts · USD</span>
+        <span className="text-xs text-muted-foreground">Posted amounts · display equivalent</span>
       </div>
       <Table mobileLayout="cards">
         <TableHeader>
@@ -44,7 +45,7 @@ export function PurchaseAccountingEntries({
                 <div className="font-medium break-words">{entry.accountName || "Unknown Account"}</div>
                 {entryBalances[entry.id] !== undefined && (
                   <div className="text-xs text-muted-foreground">
-                    Current balance: <span className="font-mono">{formatUsd(entryBalances[entry.id])}</span>
+                    Current balance: <span className="font-mono">{formatDisplayUsd(entryBalances[entry.id])}</span>
                   </div>
                 )}
               </TableCell>
@@ -58,8 +59,8 @@ export function PurchaseAccountingEntries({
           ))}
           <TableRow className="bg-muted/30 font-semibold">
             <TableCell className="py-2">Total</TableCell>
-            <TableCell className="text-end font-mono tabular-nums py-2">{formatUsd(debit.toFixed(2))}</TableCell>
-            <TableCell className="text-end font-mono tabular-nums py-2">{formatUsd(credit.toFixed(2))}</TableCell>
+            <TableCell className="text-end font-mono tabular-nums py-2">{formatDisplayUsd(debit.toFixed(2))}</TableCell>
+            <TableCell className="text-end font-mono tabular-nums py-2">{formatDisplayUsd(credit.toFixed(2))}</TableCell>
           </TableRow>
         </TableBody>
       </Table>
