@@ -2,13 +2,26 @@ import { ColumnFilterMenu, type ColumnFilterOptionsPage } from "@/components/ui/
 import { Button } from "@/components/ui/button";
 import { apiGet } from "@/lib/api/request";
 import { ColumnFilterToolbar } from "@/pages/stock-ledger/columnFilterParts";
-import { monthlyBaleContract, monthlyBaleFields, monthlyBaleHeaderKinds, type MonthlyBaleField, type MonthlyBaleHeaders } from "@shared/monthlyProductionBaleHeaders";
+import {
+  monthlyBaleContract,
+  monthlyBaleFields,
+  monthlyBaleHeaderKinds,
+  type MonthlyBaleField,
+  type MonthlyBaleHeaders,
+} from "@shared/monthlyProductionBaleHeaders";
 import type { useFactoryMonthlyProductionBalesState } from "./useFactoryMonthlyProductionBalesState";
 
 type State = ReturnType<typeof useFactoryMonthlyProductionBalesState>;
 const labels: Record<MonthlyBaleField, string> = {
-  date: "Date", product: "Product", quantity: "Qty", weight: "Weight (kg)", reference: "Reference number",
-  code: "Bale code", categoryGrade: "Category / grade", location: "Location", status: "Status",
+  date: "Date",
+  product: "Product",
+  quantity: "Qty",
+  weight: "Weight (kg)",
+  reference: "Reference number",
+  code: "Bale code",
+  categoryGrade: "Category / grade",
+  location: "Location",
+  status: "Status",
 };
 export function MonthlyProductionBaleFilters({ state }: { state: State }) {
   const contract = monthlyBaleContract(state.view);
@@ -30,7 +43,11 @@ export function MonthlyProductionBaleFilters({ state }: { state: State }) {
               kind: monthlyBaleHeaderKinds[field],
               current: headers.conditions?.[field],
               save: (condition) => {
-                const next = { ...headers, filters: { ...headers.filters }, conditions: { ...headers.conditions, [field]: condition } };
+                const next = {
+                  ...headers,
+                  filters: { ...headers.filters },
+                  conditions: { ...headers.conditions, [field]: condition },
+                };
                 delete next.filters[field];
                 return save(next);
               },
@@ -60,9 +77,18 @@ export function MonthlyProductionBaleFilters({ state }: { state: State }) {
         ))}
       </ColumnFilterToolbar>
       {state.headerFilters && state.data && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" role="status" data-testid="monthly-production-bale-filtered">
-          <span>Matching {state.data.totalRows} of {state.data.unfilteredRows ?? state.data.totalRows}. Total produced bales still covers the full selected period.</span>
-          <Button type="button" size="sm" variant="ghost" onClick={() => state.setHeaderFilters("")}>Clear column filters</Button>
+        <div
+          className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
+          role="status"
+          data-testid="monthly-production-bale-filtered"
+        >
+          <span>
+            Matching {state.data.totalRows} of {state.data.unfilteredRows ?? state.data.totalRows}. Total produced bales
+            still covers the full selected period.
+          </span>
+          <Button type="button" size="sm" variant="ghost" onClick={() => state.setHeaderFilters("")}>
+            Clear column filters
+          </Button>
         </div>
       )}
     </div>

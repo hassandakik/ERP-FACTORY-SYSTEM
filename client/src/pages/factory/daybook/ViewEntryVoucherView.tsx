@@ -22,14 +22,7 @@ export function ViewEntryVoucherView({
   entry: DaybookEntry;
   formatDisplayDate: (d: string) => string;
 }) {
-  const {
-    viewEntries,
-    badgeVariant,
-    badgeClass,
-    displayCurrentBalance,
-    sourceBalance,
-    entryBalances,
-  } = m;
+  const { viewEntries, badgeVariant, badgeClass, displayCurrentBalance, sourceBalance, entryBalances } = m;
   const projection = useUsdReportProjection();
   const voucherType =
     entry.txType === "PAYMENT"
@@ -55,8 +48,13 @@ export function ViewEntryVoucherView({
   const credit = viewEntries.map((row) => voucherSideMoney(row, "credit", entry.currencyCode));
   const totalDebit = sumDaybookViewAmounts(debit, projection);
   const totalCredit = sumDaybookViewAmounts(credit, projection);
-  const totalAmount = isPayment ? totalDebit : isReceipt ? totalCredit
-    : totalDebit === null || totalCredit === null ? null : Math.max(totalDebit, totalCredit);
+  const totalAmount = isPayment
+    ? totalDebit
+    : isReceipt
+      ? totalCredit
+      : totalDebit === null || totalCredit === null
+        ? null
+        : Math.max(totalDebit, totalCredit);
   const formatSide = (row: (typeof viewEntries)[number], side: "debit" | "credit") =>
     formatVoucherSide(voucherSideMoney(row, side, entry.currencyCode), projection);
 

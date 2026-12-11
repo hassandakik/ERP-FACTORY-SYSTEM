@@ -1,6 +1,11 @@
 import { normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
-import { daybookViewAmount, formatDaybookOriginal, formatDaybookViewAmount, type DaybookMoney } from "./daybookViewMoney";
+import {
+  daybookViewAmount,
+  formatDaybookOriginal,
+  formatDaybookViewAmount,
+  type DaybookMoney,
+} from "./daybookViewMoney";
 import type { ApiValue, VoucherViewEntry } from "./entry-views/types";
 
 type Side = "debit" | "credit";

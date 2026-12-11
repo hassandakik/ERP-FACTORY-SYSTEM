@@ -37,7 +37,12 @@ function invoiceColumns(
       ),
     },
     { id: "qty", header: "Qty", numeric: true, value: (line) => line.qty },
-    { id: "weightPerBale", header: "Weight/Bale", numeric: true, cell: (line) => number(Number(line.weightPerBale || 0)) },
+    {
+      id: "weightPerBale",
+      header: "Weight/Bale",
+      numeric: true,
+      cell: (line) => number(Number(line.weightPerBale || 0)),
+    },
     { id: "totalWeight", header: "Total Weight", numeric: true, cell: (line) => number(Number(line.totalWeight || 0)) },
     m.isAdmin && {
       id: "price",
@@ -68,7 +73,9 @@ export function FilteredInvoiceLines({
   return (
     <div className="print:hidden" data-testid="invoice-filtered-lines">
       {m.canChange && (
-        <p className="px-3 py-2 text-xs text-muted-foreground">Read-only filtered view. Clear column filters to edit prices.</p>
+        <p className="px-3 py-2 text-xs text-muted-foreground">
+          Read-only filtered view. Clear column filters to edit prices.
+        </p>
       )}
       <DataTable
         columns={invoiceColumns(m, v, money)}

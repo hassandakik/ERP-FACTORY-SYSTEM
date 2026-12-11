@@ -18,12 +18,21 @@ const employeeColumns = defineLoadedTableColumns(
   ["employee", "code", "department"] as const,
   { employee: "Employee", code: "Code", department: "Department" },
   { employee: "text", code: "text", department: "text" },
-  { employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "), code: (r: EmployeeRow) => r.code, department: (r: EmployeeRow) => r.department || "No Department" }
+  {
+    employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "),
+    code: (r: EmployeeRow) => r.code,
+    department: (r: EmployeeRow) => r.department || "No Department",
+  }
 );
 
 function payrollColumns(money: ReturnType<typeof useDisplayUsdFormatter>): DataTableColumnInput<EmployeeRow>[] {
   return [
-    { id: "employee", header: "Employee", value: (employee) => [employee.firstName, employee.lastName].filter(Boolean).join(" "), phone: "title" },
+    {
+      id: "employee",
+      header: "Employee",
+      value: (employee) => [employee.firstName, employee.lastName].filter(Boolean).join(" "),
+      phone: "title",
+    },
     { id: "code", header: "Code", value: (employee) => employee.code || "—" },
     { id: "department", header: "Department", value: (employee) => employee.department || "No Department" },
     { id: "salary", header: "Monthly Salary", numeric: true, cell: (employee) => money(employee.monthlySalary) },
@@ -70,9 +79,14 @@ export default function FactoryEmployeePayrollTab() {
   } = useFactoryEmployeePayrollTabState();
   const company = useOptionalCompany()?.selectedCompany;
   const ready = listComplete && !payrollOpen;
-  const rules = useToolbarColumnRules(ready ? employees : [], employeeColumns, JSON.stringify([company?.id, company?.role, ready]), "employee-payroll", "Employee column filters");
+  const rules = useToolbarColumnRules(
+    ready ? employees : [],
+    employeeColumns,
+    JSON.stringify([company?.id, company?.role, ready]),
+    "employee-payroll",
+    "Employee column filters"
+  );
   const shown = ready ? rules.filteredRows : employees;
-
 
   if (isLoading) {
     return (
@@ -115,10 +129,18 @@ export default function FactoryEmployeePayrollTab() {
         )}
       </div>
 
-      {listComplete ? rules.controls : <p className="text-xs text-muted-foreground">The complete employee directory is not confirmed. Column filters are unavailable.</p>}
+      {listComplete ? (
+        rules.controls
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          The complete employee directory is not confirmed. Column filters are unavailable.
+        </p>
+      )}
       {ready && rules.active ? (
         <Card className="overflow-x-auto">
-          <p className="p-3 text-xs text-muted-foreground">Filtered view only. Payroll totals and posting use the original roster.</p>
+          <p className="p-3 text-xs text-muted-foreground">
+            Filtered view only. Payroll totals and posting use the original roster.
+          </p>
           <DataTable
             rows={shown}
             columns={payrollColumns(fmt)}

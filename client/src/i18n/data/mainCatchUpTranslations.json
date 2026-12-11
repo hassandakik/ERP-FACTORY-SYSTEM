@@ -7548,5 +7548,85 @@
     "en": "An approved exchange rate is required to open this draft.",
     "ar": "يلزم سعر صرف معتمد لفتح هذه المسودة.",
     "fr": "Un taux de change approuvé est requis pour ouvrir ce brouillon."
+  },
+  {
+    "en": "Failed to load order summary",
+    "ar": "تعذر تحميل ملخص الطلبات",
+    "fr": "Impossible de charger le résumé des commandes"
+  },
+  {
+    "en": "Invalid order summary",
+    "ar": "ملخص الطلبات غير صالح",
+    "fr": "Résumé des commandes non valide"
+  },
+  {
+    "en": "No rows match the column filters",
+    "ar": "لا توجد صفوف تطابق عوامل تصفية الأعمدة",
+    "fr": "Aucune ligne ne correspond aux filtres des colonnes"
+  },
+  {
+    "en": "Shown",
+    "ar": "معروض",
+    "fr": "Affiché"
+  },
+  {
+    "en": "Location layout",
+    "ar": "تخطيط المواقع",
+    "fr": "Disposition des emplacements"
+  },
+  {
+    "en": "Grouping",
+    "ar": "التجميع",
+    "fr": "Regroupement"
+  },
+  {
+    "en": "Item comparison metric",
+    "ar": "مقياس مقارنة الأصناف",
+    "fr": "Indicateur de comparaison des articles"
+  },
+  {
+    "en": "Open details",
+    "ar": "فتح التفاصيل",
+    "fr": "Ouvrir les détails"
+  },
+  {
+    "en": "Filter stock entry by worker",
+    "ar": "تصفية إدخالات المخزون حسب العامل",
+    "fr": "Filtrer les entrées de stock par employé"
+  },
+  {
+    "en": "Expand",
+    "ar": "توسيع",
+    "fr": "Développer"
+  },
+  {
+    "en": "Stock items layout",
+    "ar": "تخطيط أصناف المخزون",
+    "fr": "Disposition des articles en stock"
+  },
+  {
+    "en": "Stock items overview",
+    "ar": "نظرة عامة على أصناف المخزون",
+    "fr": "Vue d’ensemble des articles en stock"
+  },
+  {
+    "en": "Loading orders…",
+    "ar": "جارٍ تحميل الطلبات…",
+    "fr": "Chargement des commandes…"
+  },
+  {
+    "en": "Could not load orders.",
+    "ar": "تعذر تحميل الطلبات.",
+    "fr": "Impossible de charger les commandes."
+  },
+  {
+    "en": "Already in batch",
+    "ar": "موجود بالفعل في الدفعة",
+    "fr": "Déjà dans le lot"
+  },
+  {
+    "en": "Recent approval requests",
+    "ar": "طلبات الموافقة الأخيرة",
+    "fr": "Demandes d’approbation récentes"
   }
 ]

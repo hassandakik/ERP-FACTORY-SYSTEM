@@ -4,13 +4,16 @@
  */
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 
-export interface CompleteOrderList<T> { rows: T[]; complete: boolean }
+export interface CompleteOrderList<T> {
+  rows: T[];
+  complete: boolean;
+}
 
 export async function readCompleteOrderSummary<T extends { id: number }>(
   url: string,
   signal?: AbortSignal,
-  read: (url: string, signal?: AbortSignal) => Promise<Response> =
-    (path, abort) => fetch(path, { credentials: "include", signal: abort, cache: "no-store" }),
+  read: (url: string, signal?: AbortSignal) => Promise<Response> = (path, abort) =>
+    fetch(path, { credentials: "include", signal: abort, cache: "no-store" })
 ): Promise<CompleteOrderList<T>> {
   const scope = captureCompanyReadSnapshot();
   assertCompanyReadSnapshot(scope);
@@ -33,7 +36,8 @@ export async function readCompleteOrderSummary<T extends { id: number }>(
     if (!response.ok) throw new Error("Failed to load order summary");
     const items: unknown = await response.json();
     assertCompanyReadSnapshot(scope);
-    if (!Array.isArray(items) || items.some((item) => !Number.isSafeInteger(item?.id))) throw new Error("Invalid order summary");
+    if (!Array.isArray(items) || items.some((item) => !Number.isSafeInteger(item?.id)))
+      throw new Error("Invalid order summary");
     const before = rows.length;
     for (const item of items as T[]) {
       if (!seen.has(item.id)) {
@@ -44,9 +48,16 @@ export async function readCompleteOrderSummary<T extends { id: number }>(
     const total = numberHeader(response, "X-Total-Count");
     const size = numberHeader(response, "X-Page-Size");
     const actualPage = numberHeader(response, "X-Page");
-    if (total === null || size === null || size <= 0 || actualPage !== page ||
-        (expectedTotal !== null && total !== expectedTotal) || (expectedPageSize !== null && size !== expectedPageSize) ||
-        rows.length - before !== items.length || rows.length > total) {
+    if (
+      total === null ||
+      size === null ||
+      size <= 0 ||
+      actualPage !== page ||
+      (expectedTotal !== null && total !== expectedTotal) ||
+      (expectedPageSize !== null && size !== expectedPageSize) ||
+      rows.length - before !== items.length ||
+      rows.length > total
+    ) {
       return { rows, complete: false };
     }
     expectedTotal = total;

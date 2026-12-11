@@ -24,10 +24,15 @@ it("does not clear an overnight cart by reporting a previous-day sale queued", a
     paymentAccountId: 2,
     items: [{ stockItemId: 3, quantity: 1, rate: 25 }],
   };
-  await expect(submitOfflinePosCash(user, "POST", "/api/pos/sales", { ...input, voucherDate: "2026-12-10" }, capture))
-    .rejects.toMatchObject({ message: "OFFLINE_WRITE_NOT_AVAILABLE" });
+  await expect(
+    submitOfflinePosCash(user, "POST", "/api/pos/sales", { ...input, voucherDate: "2026-12-10" }, capture)
+  ).rejects.toMatchObject({ message: "OFFLINE_WRITE_NOT_AVAILABLE" });
   expect(capture).not.toHaveBeenCalled();
-  await expect(submitOfflinePosCash(user, "POST", "/api/pos/sales", { ...input, voucherDate: "2026-12-11" }, capture))
-    .rejects.toMatchObject({ name: "OfflineQueued" });
-  expect(capture).toHaveBeenCalledExactlyOnceWith(user, "POST", "/api/pos/sales", { ...input, voucherDate: "2026-12-11" });
+  await expect(
+    submitOfflinePosCash(user, "POST", "/api/pos/sales", { ...input, voucherDate: "2026-12-11" }, capture)
+  ).rejects.toMatchObject({ name: "OfflineQueued" });
+  expect(capture).toHaveBeenCalledExactlyOnceWith(user, "POST", "/api/pos/sales", {
+    ...input,
+    voucherDate: "2026-12-11",
+  });
 });

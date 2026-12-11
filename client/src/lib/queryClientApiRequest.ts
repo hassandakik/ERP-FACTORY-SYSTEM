@@ -55,12 +55,7 @@ export async function apiRequest(
     url === OFFLINE_POS_SALE_ROUTE &&
     isKnownOffline()
   ) {
-    return submitOfflinePosCash(
-      queryClient.getQueryData<{ role?: string }>([API.auth.me.path]),
-      method,
-      url,
-      data
-    );
+    return submitOfflinePosCash(queryClient.getQueryData<{ role?: string }>([API.auth.me.path]), method, url, data);
   }
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
   const prepared = await prepareApiRequest(method, url, data, timeoutMs);

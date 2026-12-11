@@ -14,7 +14,7 @@ import { formatNumber } from "@/lib/format/numbers";
 
 async function copyContainerNumber(
   containerNumber: string | null | undefined,
-  toast: FactoryOtwTrackingTabModel["toast"],
+  toast: FactoryOtwTrackingTabModel["toast"]
 ) {
   if (!containerNumber) return;
   try {
@@ -127,12 +127,19 @@ export function FactoryOtwTrackingTable({
                   <TableCell className="py-3 text-muted-foreground">{idx + 1}</TableCell>
                   <TableCell className="py-3 font-mono font-semibold text-foreground">
                     {c.containerNumber ? (
-                      <button type="button" className="cursor-pointer rounded-sm hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        title="Copy container number" aria-label={"Copy container number " + c.containerNumber}
-                        data-testid={"button-otw-copy-number-" + c.id} onClick={() => copyContainerNumber(c.containerNumber, m.toast)}>
+                      <button
+                        type="button"
+                        className="cursor-pointer rounded-sm hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        title="Copy container number"
+                        aria-label={"Copy container number " + c.containerNumber}
+                        data-testid={"button-otw-copy-number-" + c.id}
+                        onClick={() => copyContainerNumber(c.containerNumber, m.toast)}
+                      >
                         {c.containerNumber}
                       </button>
-                    ) : "—"}
+                    ) : (
+                      "—"
+                    )}
                   </TableCell>
                   <TableCell className="py-3 font-medium text-foreground/85">{c.supplierName || "—"}</TableCell>
                   <TableCell className="py-3" onClick={(e) => e.stopPropagation()}>
