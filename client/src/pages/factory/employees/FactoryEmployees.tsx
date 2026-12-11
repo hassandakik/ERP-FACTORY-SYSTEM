@@ -38,6 +38,8 @@ export default function FactoryEmployees() {
     refetch,
     isError,
     employeesData,
+    employeeListComplete,
+    employeeFilterScope,
     createMutation,
     createOpen,
     deactivateMutation,
@@ -219,6 +221,9 @@ export default function FactoryEmployees() {
 
       {/* Table */}
       <FactoryEmployeesTable
+        key={JSON.stringify([employeeFilterScope, employeeListComplete])}
+        filterScope={employeeFilterScope}
+        listComplete={employeeListComplete}
         isLoading={isLoading}
         isError={isError}
         employeesData={employeesData}

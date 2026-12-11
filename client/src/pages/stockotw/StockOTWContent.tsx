@@ -13,6 +13,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
   const {
     categoryOptions,
     clearFilters,
+    columnRules,
     containerGrandTotal,
     containersFailed,
     displayTotal,
@@ -162,13 +163,21 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
         />
       )}
 
+      {columnRules.controls}
+
       {/* Content */}
       {filteredItems.length === 0
         ? hasLoadedSources &&
           !hasErrors && (
             <EmptyState
               icon={Ship}
-              title={stockItems.length === 0 ? "No stock on the way" : "No items match your search criteria"}
+              title={
+                stockItems.length === 0
+                  ? "No stock on the way"
+                  : columnRules.noMatches
+                    ? "No items match the column filters"
+                    : "No items match your search criteria"
+              }
             />
           )
         : hasLoadedSources && (

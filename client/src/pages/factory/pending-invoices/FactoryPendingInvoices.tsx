@@ -30,6 +30,8 @@ export default function FactoryPendingInvoices() {
     isLoading,
     hasLoadError,
     filteredOrders,
+    columnRules,
+    listComplete,
     getStatusBadge,
     filters,
   } = useFactoryPendingInvoicesState();
@@ -53,7 +55,9 @@ export default function FactoryPendingInvoices() {
         </ToggleGroup>
       </div>
 
+      {!isLoading && !hasLoadError && !listComplete && <p className="mb-3 text-sm text-warning-soft-foreground" role="status">The complete invoice list could not be confirmed. Totals cover loaded orders only; column filters are disabled.</p>}
       {!isLoading && !hasLoadError && allOrders.length > 0 && <InvoiceSummaryBar orders={allOrders} />}
+      {!isLoading && !hasLoadError && columnRules.controls}
 
       {isLoading ? (
         <div className="space-y-3">
@@ -99,7 +103,7 @@ export default function FactoryPendingInvoices() {
                   >
                     <div className="flex flex-col items-center gap-2">
                       <Package className="h-10 w-10 opacity-40" />
-                      <p>No invoices found</p>
+                      <p>{columnRules.active ? "No invoices match the column filters" : "No invoices found"}</p>
                     </div>
                   </TableCell>
                 </TableRow>

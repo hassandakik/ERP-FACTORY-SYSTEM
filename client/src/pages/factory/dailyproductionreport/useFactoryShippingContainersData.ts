@@ -10,6 +10,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useShippingColumnVisibility } from "../factoryshippingcontainers/hooks/useShippingColumnVisibility";
 import type { useFactoryShippingContainersFilters } from "./useFactoryShippingContainersFilters";
 import { API } from "@/lib/api/endpoints";
+import { readCompleteOrderSummary, type CompleteOrderList } from "../shared/readCompleteOrderSummary";
 
 interface AuthMe {
   id: number;
@@ -29,46 +30,63 @@ export function useFactoryShippingContainersData({
   ReturnType<typeof useFactoryShippingContainersFilters>,
   "donePage" | "doneExpanded" | "docsRowId" | "toast" | "setShippingInvoiceUploadingId" | "shippingInvoiceUploadingId"
 >) {
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
   const { data: me } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const { colVis, toggleCol, showAllCols, hiddenCount } = useShippingColumnVisibility(me?.id);
   const clientLeft: 130 | 0 = colVis.invoiceNumber ? 130 : 0;
   const containerLeft = clientLeft + (colVis.clientName ? 144 : 0);
 
   // ── Data ──────────────────────────────────────────────────────────────────────
-  const { data: activeRows = [], isLoading } = useQuery<ShippingRow[]>({
-    queryKey: companyQueryKey(LIST_KEY, useOptionalCompany()?.selectedCompany?.id, "active"),
-    queryFn: async () => {
-      const response = await fetch(`${LIST_KEY}?isDone=false&pageSize=500`, { credentials: "include" });
-      if (!response.ok) throw new Error("Failed to load active shipping containers");
-      return response.json();
-    },
+  const activeQuery = useQuery<CompleteOrderList<ShippingRow>>({
+    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "active-complete", selectedCompany?.role),
+    queryFn: ({ signal }) => readCompleteOrderSummary<ShippingRow>(LIST_KEY + "?isDone=false&pageSize=500", signal),
+    enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
   });
+  const activeRows = activeQuery.data?.rows ?? [];
+  const isLoading = activeQuery.isLoading;
+  const activeError = activeQuery.isError;
+  const activeComplete = activeQuery.data?.complete === true && !activeError;
 
-  const { data: donePageData } = useQuery<{
+  const completedQuery = useQuery<CompleteOrderList<ShippingRow>>({
+    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-complete", selectedCompany?.role),
+    queryFn: ({ signal }) => readCompleteOrderSummary<ShippingRow>(LIST_KEY + "?isDone=true&pageSize=500", signal),
+    enabled: doneExpanded && Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
+    staleTime: 60_000,
+  });
+  const doneComplete = completedQuery.data?.complete === true && !completedQuery.isError;
+  const useFallback = doneExpanded && (completedQuery.isError || completedQuery.data?.complete === false);
+  const { data: donePageData, isLoading: donePageLoading, isError: donePageError } = useQuery<{
     rows: ShippingRow[];
     total: number;
     totalPages: number;
   }>({
-    queryKey: companyQueryKey(LIST_KEY, useOptionalCompany()?.selectedCompany?.id, "done", donePage),
-    queryFn: async () => {
-      const response = await fetch(`${LIST_KEY}?isDone=true&page=${donePage}&pageSize=100`, {
-        credentials: "include",
+    queryKey: companyQueryKey(LIST_KEY, selectedCompany?.id, "done-page", donePage, selectedCompany?.role),
+    queryFn: async ({ signal }) => {
+      const response = await fetch(LIST_KEY + "?isDone=true&page=" + donePage + "&pageSize=100", {
+        credentials: "include", signal, cache: "no-store",
       });
       if (!response.ok) throw new Error("Failed to load completed shipping containers");
-      const rows = await response.json();
+      const rows: ShippingRow[] = await response.json();
       const total = Number(response.headers.get("X-Total-Count")) || rows.length;
       const totalPages = Number(response.headers.get("X-Total-Pages")) || (total > 0 ? 1 : 0);
       return { rows, total, totalPages };
     },
-    enabled: doneExpanded,
-    placeholderData: (previous) => previous,
+    enabled: useFallback && Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
   });
-  const done = useMemo(() => donePageData?.rows ?? [], [donePageData?.rows]);
-  const doneTotal = donePageData?.total ?? 0;
-  const doneTotalPages = donePageData?.totalPages ?? 0;
+  const completeDoneRows = doneComplete ? completedQuery.data?.rows : undefined;
+  const done = useMemo(() => completeDoneRows?.slice((donePage - 1) * 100, donePage * 100) ?? donePageData?.rows ?? [], [completeDoneRows, donePage, donePageData?.rows]);
+  const doneTotal = completeDoneRows?.length ?? donePageData?.total ?? 0;
+  const doneTotalPages = completeDoneRows ? Math.ceil(completeDoneRows.length / 100) : donePageData?.totalPages ?? 0;
+  const doneLoading = doneExpanded && (completedQuery.isLoading || (useFallback && donePageLoading));
+  const doneError = useFallback && donePageError;
 
   const { data: trackingData = [] } = useQuery<TrackingRow[]>({
-    queryKey: ["/api/factory/invoice-container-tracking"],
+    queryKey: companyQueryKey("/api/factory/invoice-container-tracking", selectedCompany?.id, selectedCompany?.role),
+    enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
   });
 
   // Auto-create backing rows for all active orders on mount
@@ -92,7 +110,7 @@ export function useFactoryShippingContainersData({
     syncShippingContainers();
   }, [me?.id, me?.currentCompanyId, me?.companyId, syncShippingContainers]);
 
-  const rows = useMemo(() => [...activeRows, ...done], [activeRows, done]);
+  const rows = useMemo(() => [...activeRows, ...(completeDoneRows ?? done)], [activeRows, completeDoneRows, done]);
 
   // Current row for docs modal (search real rows only)
   const docsRow = docsRowId ? rows.find((r) => r.id === docsRowId) : null;
@@ -182,6 +200,12 @@ export function useFactoryShippingContainersData({
     containerLeft,
     activeRows,
     isLoading,
+    activeError,
+    activeComplete,
+    refetchActive: activeQuery.refetch,
+    completeDoneRows,
+    doneLoading,
+    doneError,
     done,
     doneTotal,
     doneTotalPages,

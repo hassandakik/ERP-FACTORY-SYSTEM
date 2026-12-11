@@ -5,12 +5,15 @@ import { cn } from "@/lib/utils";
 import { fmtKg, fmtNum } from "../utils";
 import { DiffCell } from "./DiffCell";
 import { WorkerSummaryHover } from "./WorkerSummaryHover";
+import { useProductionArticleColumnRules } from "../productionComparisonColumnRules";
 
 export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
+  const rules = useProductionArticleColumnRules(m);
   return (
     <>
+      {rules.controls}
       {/* ── Bale comparison table ── */}
-      {m.filtered.length === 0 ? (
+      {rules.filteredRows.length === 0 ? (
         <div className="rounded-xl border p-12 text-center text-sm text-muted-foreground">
           {m.mergedAll.length === 0
             ? "No production data found for either period."
@@ -112,7 +115,7 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {m.filtered.map((row, idx) => {
+                  {rules.filteredRows.map((row, idx) => {
                     const qDiff = row.aQty - row.bQty;
                     const kDiff = row.aKg - row.bKg;
                     const workerSummary = m.workerSummaryByArticle.get(row.articleCode) ?? [];

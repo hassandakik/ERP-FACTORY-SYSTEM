@@ -93,14 +93,14 @@ test("runner diagnostic is isolated from normal PR and full manual checks", () =
 test("E2E does not duplicate the canonical source-line and migration jobs", () => {
   const e2e = loadWorkflow("e2e.yml");
   const core = loadWorkflow("pr-checks.yml");
-  for (const [job, selector] of [
-    ["source-size", "code-file-line-policy"],
-    ["migrations", "database-migrations"],
+  for (const [job, manualCondition] of [
+    ["source-size", "inputs.only == 'code-file-line-policy'"],
+    ["migrations", "inputs.only == 'database-migrations'"],
   ]) {
     assert.ok(!Object.hasOwn(e2e.jobs, job), job);
     assert.ok(core.jobs[job].if.includes("github.event_name == 'pull_request'"));
     assert.ok(core.jobs[job].if.includes("inputs.only == 'all'"));
-    assert.ok(core.jobs[job].if.includes(`inputs.only == '${selector}'`));
+    assert.ok(core.jobs[job].if.includes(manualCondition));
   }
   assert.ok(core.jobs.migrations.steps.some((step) => step.run === "npm run test:db:migrations"));
   assert.ok(core.jobs.migrations.steps.some((step) => step.run === "npm run verify:boot-no-ddl"));

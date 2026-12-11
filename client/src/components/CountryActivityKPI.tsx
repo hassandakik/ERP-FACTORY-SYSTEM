@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/page-state";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { translateApplicationText } from "@/i18n/applicationTranslations";
 import {
   addDays,
   formatRange,
@@ -62,6 +64,7 @@ function CompanyRow({ company }: { company: CompanyActivity }) {
 
 // ── Main exported component ───────────────────────────────────────────────────
 export function CountryActivityKPI() {
+  const language = useApplicationLanguageCode();
   const today = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -140,7 +143,7 @@ export function CountryActivityKPI() {
         {isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         ) : activityUnavailable ? (
-          <span className="text-sm text-muted-foreground">Unavailable</span>
+          <span className="text-sm text-muted-foreground">{translateApplicationText("dashboard.activityUnavailable", language)}</span>
         ) : (
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="gap-1 text-xs" data-testid="badge-total-offloads">

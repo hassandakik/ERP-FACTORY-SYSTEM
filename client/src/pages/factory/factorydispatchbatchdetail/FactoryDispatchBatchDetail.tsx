@@ -147,7 +147,7 @@ export default function FactoryDispatchBatchDetail() {
               </span>
             </button>
 
-            {bd.showBales && <FactoryDispatchBatchDetailSection auditScans={bd.auditScans} />}
+            {bd.showBales && <FactoryDispatchBatchDetailSection auditScans={bd.auditScans} batchId={bd.batchId} />}
           </CardContent>
         </Card>
       )}

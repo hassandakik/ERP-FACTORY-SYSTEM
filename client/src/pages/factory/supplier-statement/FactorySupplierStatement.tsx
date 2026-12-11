@@ -17,6 +17,8 @@ import {
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
 import { FactorySupplierCurrencyGroupCard } from "./FactorySupplierCurrencyGroupCard";
 import { FactorySupplierStatementUsdEstimate } from "./FactorySupplierStatementUsdEstimate";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { brokerCommissionTableColumns } from "./brokerCommissionColumns";
 
 type FormatDate = (date: string) => string;
 type StatementColumns = RowsExportColumn<StatementRow>[];
@@ -80,6 +82,13 @@ export default function FactorySupplierStatement() {
     suppliers,
     suppliersLoading,
   } = useFactorySupplierStatementState();
+  const brokerRules = useToolbarColumnRules(
+    (statement?.brokerContainers ?? []) as StatementRow[],
+    brokerCommissionTableColumns,
+    `factory-broker-commission:${companyId ?? "none"}:${supplierId || "none"}`,
+    "factory-broker-commission",
+    "Commission earned"
+  );
 
   return (
     <div className="space-y-6">
@@ -190,6 +199,7 @@ export default function FactorySupplierStatement() {
                 </p>
               </CardHeader>
               <CardContent>
+                {brokerRules.controls}
                 <div className="table-responsive">
                   <Table mobileLayout="cards">
                     <TableHeader className="sticky top-0 z-30 bg-background">
@@ -203,7 +213,14 @@ export default function FactorySupplierStatement() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {statement.brokerContainers.map((c: StatementRow) => (
+                      {brokerRules.noMatches && (
+                        <TableRow>
+                          <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
+                            No containers match the column filters.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {brokerRules.filteredRows.map((c: StatementRow) => (
                         <TableRow key={c.id} data-testid={`row-broker-container-${c.id}`}>
                           <TableCell className="font-mono font-medium">{c.containerNumber}</TableCell>
                           <TableCell className="text-muted-foreground text-sm">{c.supplierName || "—"}</TableCell>
@@ -227,10 +244,7 @@ export default function FactorySupplierStatement() {
                 <div className="mt-3 flex justify-end">
                   <div className="text-sm font-medium">
                     Total Commission Earned:{" "}
-                    <span
-                      className="font-mono text-success-soft-foreground"
-                      data-testid="text-broker-commission-total"
-                    >
+                    <span className="font-mono text-success-soft-foreground" data-testid="text-broker-commission-total">
                       {formatNumber(parseFloat(statement.summary?.totalBrokerCommission || "0"))}
                     </span>
                   </div>

@@ -117,6 +117,11 @@ export async function applyStagedEventOnce(queryable, input, handlers) {
       }
       const handler = Object.prototype.hasOwnProperty.call(handlers, event.kind) ? handlers[event.kind] : null;
       if (!handler) throw new Phase9ApplyRefusal("PHASE9_HANDLER_MISSING");
+      // The staged company matched the operator-approved company above, and
+      // this restricted connection proved its cloud writer fence. Scope the
+      // same transaction before any tenant reads or writes by the handler.
+      // SET LOCAL via set_config clears on both COMMIT and ROLLBACK.
+      await queryable.query("SELECT set_config('app.current_company_id', $1, true)", [String(approved.companyId)]);
       // Plan batch 2: items created on the LAN are named by their LAN id; the
       // handler sees the cloud item instead (or the apply waits for its create).
       const handled = await translatePhase9LanStockItems(queryable, approved.siteId, event);

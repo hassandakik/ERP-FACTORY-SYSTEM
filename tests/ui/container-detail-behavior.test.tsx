@@ -1,5 +1,6 @@
 import React from "react";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "./helpers";
@@ -180,6 +181,38 @@ describe("Wave H populated container-detail behavior", () => {
     expect(screen.getByText("Extra Charges")).toBeInTheDocument();
     expect(screen.getByText("Freight")).toBeInTheDocument();
     expect(screen.getByText("3.5")).toBeInTheDocument();
+  });
+
+  it("filters PO lines by column while PO and container totals keep the posted values", async () => {
+    const twoPos = {
+      ...populatedContainer,
+      pos: [
+        ...populatedContainer.pos,
+        {
+          id: 10,
+          poNumber: "PO-10",
+          currency: "USD",
+          itemsTotal: "40",
+          items: [{ id: 101, itemName: "Gamma Bale", quantity: "4", rate: "10", lineTotal: "40" }],
+        },
+      ],
+    };
+    renderWithProviders(<ContainerDetail id="42" />, { seedQueries: commonSeeds(twoPos) });
+    await screen.findByTestId("text-po-PO-10");
+    expect(screen.queryByRole("button", { name: /Rate/ })).toBeNull();
+
+    await userEvent.click(screen.getByTestId("container-po-items-desktop-item"));
+    const filter = await screen.findByRole("dialog", { name: "Item Name column filter" });
+    await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await userEvent.click(within(filter).getByRole("checkbox", { name: "Alpha Bale" }));
+    await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getAllByText("Alpha Bale").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Beta Bale")).toBeNull();
+    expect(screen.queryByTestId("text-po-PO-10")).toBeNull();
+    expect(screen.getByTestId("text-po-PO-9")).toBeInTheDocument();
+    expect(screen.getByTestId("container-po-items-filtered")).toHaveTextContent(/1.*3/);
+    expect(screen.getByTestId("text-items-total")).toHaveTextContent("$140.00");
   });
 
   it("renders sold and offloaded evidence without losing the underlying container totals", async () => {

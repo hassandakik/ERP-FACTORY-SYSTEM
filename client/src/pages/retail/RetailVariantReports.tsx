@@ -3,13 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DataTable } from "@/components/ui/data-table";
+import { useCompany } from "@/contexts/CompanyContext";
+import { VariantReportRows } from "./RetailVariantReportTables";
 import { cn } from "@/lib/utils";
-import { getJson, money, type Brand, type Location, type RetailCatalogFacets } from "./retailInventoryTypes";
+import { getJson, type Brand, type Location, type RetailCatalogFacets } from "./retailInventoryTypes";
 import {
   selectClass,
   FilterSelect,
@@ -31,6 +32,8 @@ export function RetailVariantReports({
   assignedLocation?: number | null;
 }) {
   const { t } = useModuleTranslation(retailCatalog);
+  const { selectedCompany } = useCompany();
+  const role = selectedCompany?.role ?? null;
 
   const [kind, setKind] = useState<ReportKind>("stock");
   const [exporting, setExporting] = useState(false);
@@ -81,9 +84,11 @@ export function RetailVariantReports({
   }, [debounced, brandId, color, size, locationId, status, kind, from, to]);
 
   const endpoint = kind === "stock" ? "/api/retail/reporting/stock" : "/api/retail/reporting/variant-sales";
-  const { data: rows = [], isLoading } = useQuery<Array<StockRow | SalesRow>>({
-    queryKey: ["retail-variant-report", companyKey, kind, query],
-    queryFn: () => getJson(`${endpoint}?${query}`),
+  const reportScope = JSON.stringify([companyKey, role, assignedLocation ?? null, kind, query]);
+  const { data: rows = [], isLoading, isError, isPlaceholderData } = useQuery<Array<StockRow | SalesRow>>({
+    queryKey: ["retail-variant-report", companyKey, kind, query, role, assignedLocation ?? null],
+    queryFn: ({ signal }) => getJson(`${endpoint}?${query}`, signal),
+    placeholderData: () => undefined,
   });
 
   const exportCsv = async () => {
@@ -106,8 +111,9 @@ export function RetailVariantReports({
     }
   };
 
-  const stockRows = kind === "stock" ? (rows as StockRow[]) : [];
-  const salesRows = kind === "sales" ? (rows as SalesRow[]) : [];
+  const currentRows = isError || isPlaceholderData ? [] : rows;
+  const stockRows = kind === "stock" ? (currentRows as StockRow[]) : [];
+  const salesRows = kind === "sales" ? (currentRows as SalesRow[]) : [];
 
   return (
     <Card>
@@ -200,96 +206,16 @@ export function RetailVariantReports({
           <ExportButton kind="csv" busy={exporting} onClick={exportCsv} />
         </div>
       </CardHeader>
-      <VariantReportRows kind={kind} isLoading={isLoading} stockRows={stockRows} salesRows={salesRows} />
+      <VariantReportRows
+        key={reportScope}
+        scope={reportScope}
+        kind={kind}
+        isLoading={isLoading || isPlaceholderData}
+        isError={isError}
+        stockRows={stockRows}
+        salesRows={salesRows}
+      />
     </Card>
   );
 }
 
-function VariantReportRows({
-  kind,
-  isLoading,
-  stockRows,
-  salesRows,
-}: {
-  kind: ReportKind;
-  isLoading: boolean;
-  stockRows: StockRow[];
-  salesRows: SalesRow[];
-}) {
-  const { t } = useModuleTranslation(retailCatalog);
-
-  return (
-    <CardContent>
-      {isLoading ? (
-        <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.loadingReport")}</p>
-      ) : !stockRows.length && !salesRows.length ? (
-        <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.noRowsForTheseFilters")}</p>
-      ) : kind === "stock" ? (
-        <StockReportTable stockRows={stockRows} />
-      ) : (
-        <DataTable
-          data-testid="sales-report"
-          minimumWidth="900px"
-          columns={[
-            { id: "brand", header: "Brand", value: (row) => row.brand },
-            { id: "style", header: "Style", value: (row) => row.style },
-            { id: "color", header: "Color", value: (row) => row.color },
-            { id: "size", header: "Size", value: (row) => row.size },
-            { id: "barcode", header: "Barcode", className: "font-mono text-xs", value: (row) => row.barcode },
-            { id: "sold", header: "Sold", numeric: true, value: (row) => row.soldQuantity },
-            { id: "returned", header: "Returned", numeric: true, value: (row) => row.returnedQuantity },
-            { id: "net", header: "Net", numeric: true, className: "font-semibold", value: (row) => row.netQuantity },
-            { id: "revenue", header: "Net revenue", numeric: true, cell: (row) => money(row.netRevenue) },
-            { id: "profit", header: "Profit", numeric: true, cell: (row) => money(row.profit) },
-          ]}
-          rows={salesRows}
-          rowKey={(row) => row.variantId}
-        />
-      )}
-    </CardContent>
-  );
-}
-
-function StockReportTable({ stockRows }: { stockRows: StockRow[] }) {
-  return (
-    <DataTable
-      data-testid="stock-report"
-      minimumWidth="900px"
-      columns={[
-        { id: "brand", header: "Brand", value: (row) => row.brand },
-        { id: "style", header: "Style", value: (row) => row.style },
-        { id: "color", header: "Color", value: (row) => row.color },
-        { id: "size", header: "Size", value: (row) => row.size },
-        { id: "barcode", header: "Barcode", className: "font-mono text-xs", value: (row) => row.barcode },
-        { id: "sku", header: "SKU", className: "text-xs", value: (row) => row.sku },
-        {
-          id: "quantity",
-          header: "Quantity",
-          numeric: true,
-          className: (row) =>
-            cn(
-              "font-semibold",
-              row.quantity <= 0 && "text-destructive",
-              row.quantity > 0 && row.quantity <= row.lowStockThreshold && "text-warning-soft-foreground"
-            ),
-          value: (row) => row.quantity,
-        },
-        {
-          id: "locations",
-          header: "Locations",
-          className: "text-xs text-muted-foreground",
-          value: (row) => row.locations,
-        },
-        { id: "value", header: "Stock value", numeric: true, cell: (row) => money(row.stockValue) },
-        {
-          id: "lastSale",
-          header: "Last sale",
-          className: "text-xs",
-          cell: (row) => (row.lastSaleAt ? new Date(row.lastSaleAt).toLocaleDateString() : "—"),
-        },
-      ]}
-      rows={stockRows}
-      rowKey={(row) => row.variantId}
-    />
-  );
-}

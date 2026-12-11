@@ -151,9 +151,11 @@ export function useFactoryInvoicesData() {
       `/api/factory/customer-orders${queryString ? `?${queryString}` : ""}`,
       selectedCompany?.id,
       customerFilter,
-      showHidden
+      showHidden,
+      selectedCompany?.role ?? null
     ),
     enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
   });
 
   const changeCustomerMutation = useMutation({

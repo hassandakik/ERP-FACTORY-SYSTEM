@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryInvoiceDetail.tsx
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
@@ -7,6 +10,17 @@ import { Pencil } from "lucide-react";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import type { FactoryInvoiceDetailPageModel, FactoryInvoiceView } from "./FactoryInvoiceDetailPageModel";
 import { formatNumber } from "@/lib/format/numbers";
+import type { OrderLine } from "../factoryinvoicedetail/types";
+import { FilteredInvoiceLines } from "./FilteredInvoiceLines";
+
+const lineColumns = defineLoadedTableColumns(
+  ["article", "name", "quantity", "weightPerBale", "weight"] as const,
+  { article: "Article Code", name: "Bale Name", quantity: "Qty", weightPerBale: "Weight/Bale", weight: "Total Weight" },
+  { article: "text", name: "text", quantity: "number", weightPerBale: "number", weight: "number" },
+  { article: (r: OrderLine) => r.articleCode || null, name: (r: OrderLine) => r.baleName || null,
+    quantity: (r: OrderLine) => String(r.qty), weightPerBale: (r: OrderLine) => String(Number(r.weightPerBale || 0)),
+    weight: (r: OrderLine) => String(Number(r.totalWeight || 0)) }
+);
 
 /** The lines card; Escape cancels an open price edit (the shared handler would blur the input, which saves it). */
 function PriceEditCard({ m, children }: { m: FactoryInvoiceDetailPageModel; children: ReactNode }) {
@@ -23,8 +37,20 @@ export function FactoryInvoiceLinesTable({
   v: FactoryInvoiceView;
   order: NonNullable<FactoryInvoiceDetailPageModel["order"]>;
 }) {
+  const { selectedCompany } = useCompany();
+  const canFilter = !!selectedCompany?.id && Number(order.companyId) === selectedCompany.id &&
+    (v.isFinalized || v.isVerifiedStatus) && !m.editingArticleCode && !m.repriceArticleMutation.isPending;
+  const rules = useToolbarColumnRules(canFilter ? v.sortedLines : [], lineColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, order.id, order.status, canFilter]), "factory-invoice-lines", "Invoice line filters");
+  const filtered = canFilter && rules.active;
   return (
     <PriceEditCard m={m}>
+      <div className="px-3 pt-2 print:hidden">{rules.controls}</div>
+      {filtered && (
+        <FilteredInvoiceLines m={m} v={v} rows={rules.filteredRows} />
+      )}
+      {/* Preserve original full invoice rows, their order, and the existing print rendering. */}
+      <div className={filtered ? "hidden print:block" : undefined}>
       <Table mobileLayout="cards">
         <TableHeader className="sticky top-0 z-30 bg-background">
           <TableRow>
@@ -152,6 +178,7 @@ export function FactoryInvoiceLinesTable({
           )}
         </TableBody>
       </Table>
+      </div>
     </PriceEditCard>
   );
 }

@@ -4,6 +4,7 @@
  * the same filtered report.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { RETAIL_VARIANT_REPORT_DEFAULT_LIMIT } from "@shared/retailVariantReportLimit";
 import { RetailVariantReports } from "@/pages/retail/RetailVariantReports";
 import type { SalesRow, StockRow } from "@/pages/retail/RetailVariantReportsParts";
 import type { FakeApi } from "../fakeApi";
@@ -179,5 +180,60 @@ describe("Retail variant reports", () => {
     const [url, options] = mocks.downloadFromUrl.mock.calls[1] as unknown as [string, { fileName: string }];
     expect(url).toMatch(new RegExp(`^${SALES_URL}\\?from=.+&to=.+&format=csv$`));
     expect(options.fileName).toMatch(/^variant-sales-report.*\.csv$/);
+  });
+
+  it("filters complete stock rows, preserves CSV scope, and clears rules on a toolbar change", async () => {
+    const page = openReports();
+    const table = await screen.findByTestId("stock-report");
+    await page.user.click(screen.getByTestId("retail-variant-stock-desktop-color"));
+    const picker = await screen.findByRole("dialog", { name: "Color column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "Blue" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(within(table).queryByText("Denim Skirt")).toBeNull();
+    expect(within(table).getByText("Linen Shirt")).toBeInTheDocument();
+    expect(screen.getByTestId("retail-variant-stock-filtered")).toHaveTextContent("Showing 1 of 2");
+    expect(screen.queryByTestId("retail-variant-stock-desktop-value")).toBeNull();
+
+    await page.user.click(screen.getByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(mocks.downloadFromUrl).toHaveBeenCalledWith(
+      `${STOCK_URL}?status=all&format=csv`,
+      expect.anything()
+    ));
+    await choose(page, "Stock status", "Low stock");
+    expect(await screen.findByText("Denim Skirt")).toBeInTheDocument();
+    expect(screen.queryByTestId("retail-variant-stock-filtered")).toBeNull();
+  });
+
+  it("filters the sales rows without adding monetary facets", async () => {
+    const page = openReports({
+      api: (api) => api.get(SALES_URL, [
+        ...sales,
+        { ...sales[0], variantId: 51, style: "Denim Skirt", color: "Black", barcode: "ZR-0002" },
+      ]),
+    });
+    await screen.findByTestId("stock-report");
+    await page.user.click(screen.getByRole("button", { name: "Sales by variant" }));
+    const table = await screen.findByTestId("sales-report");
+    await page.user.click(screen.getByTestId("retail-variant-sales-desktop-style"));
+    const picker = await screen.findByRole("dialog", { name: "Style column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "Linen Shirt" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(within(table).queryByText("Denim Skirt")).toBeNull();
+    expect(screen.getByTestId("retail-variant-sales-filtered")).toHaveTextContent("Showing 1 of 2");
+    expect(screen.queryByTestId("retail-variant-sales-desktop-profit")).toBeNull();
+    expect(screen.queryByTestId("retail-variant-sales-desktop-revenue")).toBeNull();
+  });
+
+  it("does not offer incomplete facets when the report reaches its server cap", async () => {
+    openReports({
+      api: (api) => api.get(STOCK_URL, Array.from({ length: RETAIL_VARIANT_REPORT_DEFAULT_LIMIT }, (_, i) => ({
+        ...stock[0], variantId: i + 1, barcode: `CAP-${i + 1}`,
+      }))),
+    });
+    expect(await screen.findByTestId("retail-variant-stock-capped")).toHaveTextContent("may be incomplete");
+    expect(screen.queryByTestId("retail-variant-stock-desktop-color")).toBeNull();
+    expect(screen.queryByTestId("retail-variant-stock-mobile-filters")).toBeNull();
   });
 });

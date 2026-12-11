@@ -54,7 +54,9 @@ export function ItemMarketAnalysisTable({ m }: { m: ItemMarketAnalysisModel }) {
           {!m.isLoading && (m.multiCompany ? m.groupedRows.length === 0 : m.rows.length === 0) && (
             <TableRow>
               <TableCell colSpan={m.multiCompany ? 13 : 11} className="py-10 text-center text-sm text-muted-foreground">
-                No imported or sold items match these filters.
+                {m.columnRules.noMatches
+                  ? "No items match the column filters."
+                  : "No imported or sold items match these filters."}
               </TableCell>
             </TableRow>
           )}

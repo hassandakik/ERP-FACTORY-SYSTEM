@@ -1,5 +1,8 @@
 // Extracted from ./FactoryMonthlyProductionDrilldown.tsx to keep that module under the source-size cap.
 import { Users } from "lucide-react";
+import { useMemo } from "react";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { monthlyWorkerColumns } from "./monthlyWorkerColumns";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Button } from "@/components/ui/button";
@@ -29,8 +32,13 @@ export {
 } from "./FactoryMonthlyProductionWorkersParts";
 
 export function FactoryMonthlyProductionWorkers() {
-  const { backToMatrix, data, dt, enabled, error, filtered, isLoading, months, openBales, refetch, search, setSearch } =
+  const { backToMatrix, data, dt, enabled, error, filtered, filterScope, isLoading, months, openBales, refetch, search, setSearch } =
     useFactoryMonthlyProductionWorkersState();
+  const columns = useMemo(() => monthlyWorkerColumns(data?.months ?? []), [data?.months]);
+  const rules = useToolbarColumnRules(
+    !error && !isLoading ? filtered : [], columns, filterScope,
+    "monthly-production-worker", "Worker production column filters"
+  );
 
   return (
     <main className="space-y-4 p-3 sm:p-5" data-testid="monthly-production-workers">
@@ -109,6 +117,7 @@ export function FactoryMonthlyProductionWorkers() {
               aria-label="Search workers"
               wrapperClassName="max-w-sm"
             />
+            {rules.controls}
             <p className="text-xs text-muted-foreground">
               Highest month per worker <strong className="text-success-soft-foreground">green</strong>
               {" · "}lowest <strong className="text-destructive-soft-foreground">red</strong>. Click a monthly count to
@@ -119,7 +128,7 @@ export function FactoryMonthlyProductionWorkers() {
               aria-label={dt("productionByMonth")}
               data-testid="monthly-production-workers-mobile"
             >
-              {filtered.map((worker) => {
+              {rules.filteredRows.map((worker) => {
                 const values = data.months.map((month) => worker.monthlyBales[month] ?? 0);
                 const min = Math.min(...values);
                 const max = Math.max(...values);
@@ -177,7 +186,7 @@ export function FactoryMonthlyProductionWorkers() {
                   </article>
                 );
               })}
-              {!filtered.length && (
+              {!rules.filteredRows.length && (
                 <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
                   {dt("noMatchingWorkers")}
                 </p>
@@ -201,7 +210,7 @@ export function FactoryMonthlyProductionWorkers() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((worker) => {
+                  {rules.filteredRows.map((worker) => {
                     const values = data.months.map((month) => worker.monthlyBales[month] ?? 0);
                     const min = Math.min(...values);
                     const max = Math.max(...values);
@@ -283,7 +292,7 @@ export function FactoryMonthlyProductionWorkers() {
                   </tr>
                 </tfoot>
               </MobileCardsTable>
-              {filtered.length === 0 && (
+              {rules.filteredRows.length === 0 && (
                 <p className="p-6 text-center text-muted-foreground">No workers match your search.</p>
               )}
             </div>

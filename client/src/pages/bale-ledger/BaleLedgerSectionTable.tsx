@@ -7,6 +7,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtMoney, fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
 import { formatNumber } from "@/lib/format/numbers";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
+import { baleLedgerColumns } from "./baleLedgerColumnHeaders";
 export { fmtMoney, fmtKg, type BucketRow, type SectionTotal, type SectionKey } from "./BaleLedgerSectionTableParts";
 
 export function fmtN(n: number) {
@@ -46,6 +50,18 @@ export function SectionTable({
     });
   }
 
+  const { selectedCompany } = useCompany();
+  const rules = useLoadedTableColumnMenus(
+    rows,
+    baleLedgerColumns,
+    [selectedCompany?.id ?? "none", section].join("|"),
+    `bale-ledger-${section}`
+  );
+  const visible = new Set(rules.filteredRows);
+  // A header sort orders products within each category; categories keep their ledger order.
+  const order = new Map(rules.filteredRows.map((row, index) => [row, index]));
+  const ordered = (items: BucketRow[]) =>
+    rules.sorted ? [...items].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)) : items;
   const avgRate = total.baleCount > 0 && total.totalCost > 0 ? total.totalCost / total.baleCount : 0;
   const groups = groupByCategory(rows);
   const colSpan = showSoldPrice ? 7 : 5;
@@ -55,6 +71,13 @@ export function SectionTable({
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
           <CardHeader
+            role="button"
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              setOpen((current) => !current);
+            }}
             className="cursor-pointer hover-elevate select-none py-3 px-4"
             data-testid={`section-toggle-${title.replace(/\s+/g, "-").toLowerCase()}`}
           >
@@ -86,8 +109,27 @@ export function SectionTable({
         </CollapsibleTrigger>
         <CollapsibleContent>
           <CardContent className="p-0">
+            {rows.length > 0 && (
+              <div className="px-3 pt-1">
+                <ColumnFilterToolbar testId={`bale-ledger-${section}-filters`} label={`${title} column filters`}>
+                  {baleLedgerColumns.fields.map((field) => (
+                    <span key={field}>{rules.render(field, "desktop")}</span>
+                  ))}
+                </ColumnFilterToolbar>
+                {rules.active && (
+                  <FilteredNote
+                    shown={rules.filteredRows.length}
+                    total={rows.length}
+                    clear={rules.clear}
+                    testId={`bale-ledger-${section}-filtered`}
+                  />
+                )}
+              </div>
+            )}
             {rows.length === 0 ? (
               <p className="text-sm text-muted-foreground p-4 pt-0 text-center">No records.</p>
+            ) : rules.active && rules.filteredRows.length === 0 ? (
+              <p className="text-sm text-muted-foreground p-4 pt-0 text-center">No rows match the column filters</p>
             ) : (
               <Table mobileLayout="cards">
                 <TableHeader>
@@ -107,6 +149,7 @@ export function SectionTable({
                 </TableHeader>
                 <TableBody>
                   {groups.map(({ category, items }) => {
+                    if (rules.active && !items.some((row) => visible.has(row))) return null;
                     const catBales = items.reduce((s, r) => s + r.baleCount, 0);
                     const catWeight = items.reduce((s, r) => s + r.totalWeightKg, 0);
                     const catCost = items.reduce((s, r) => s + r.totalCost, 0);
@@ -129,7 +172,8 @@ export function SectionTable({
                           </div>
                         </TableCell>
                       </TableRow>,
-                      ...items.flatMap((r, i) => {
+                      ...ordered(items).flatMap((r, i) => {
+                        if (rules.active && !visible.has(r)) return [];
                         const rowKey = `${category}-${r.productId ?? "null"}-${i}`;
                         const isOpen = expandedRows.has(rowKey);
                         const rowAvgRate = r.baleCount > 0 && r.totalCost > 0 ? r.totalCost / r.baleCount : 0;

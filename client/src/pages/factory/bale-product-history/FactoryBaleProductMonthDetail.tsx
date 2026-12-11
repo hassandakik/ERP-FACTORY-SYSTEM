@@ -38,6 +38,7 @@ export function FactoryBaleProductMonthDetail() {
     data,
     sellingPricePerBale,
     filteredData,
+    columnRules,
     monthName,
     formatNumber,
     formatDateTime,
@@ -144,11 +145,13 @@ export function FactoryBaleProductMonthDetail() {
             )}
             <span className="text-sm text-muted-foreground ms-auto">{filteredData.length} bale(s)</span>
           </div>
+          {columnRules.controls}
 
           {/* Desktop table */}
           <FactoryBaleProductMonthDetailContent
             data={data}
             filteredData={filteredData}
+            noRuleMatches={columnRules.noMatches}
             formatAmount={formatAmount}
             formatDateTime={formatDateTime}
             formatNumber={formatNumber}

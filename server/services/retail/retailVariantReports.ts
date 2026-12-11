@@ -1,4 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
+import { RETAIL_VARIANT_REPORT_DEFAULT_LIMIT } from "@shared/retailVariantReportLimit";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
 
@@ -75,7 +76,7 @@ type StockRow = VariantRow & {
   last_sale_at: Date | string | null;
 };
 type SalesRow = VariantRow & { sold_qty: string; returned_qty: string; net_revenue: string; net_cost: string };
-const rowLimit = (filters: RetailVariantReportFilters) => Math.min(Math.max(filters.limit ?? 2000, 1), 10000);
+const rowLimit = (filters: RetailVariantReportFilters) => Math.min(Math.max(filters.limit ?? RETAIL_VARIANT_REPORT_DEFAULT_LIMIT, 1), 10000);
 
 /**
  * One row per exact variant (and per location when a location is chosen):

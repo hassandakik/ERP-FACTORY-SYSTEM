@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryWorkerDetailTabs.tsx
 import { DollarSign, Wrench, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +12,17 @@ import { PAYROLL_STATUS, fmtNum } from "./utils";
 import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
 
+type PayrollRow = NonNullable<FactoryWorkerDetailModelProps["model"]["payrolls"]>[number];
+const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const payrollColumns = defineLoadedTableColumns(
+  ["period", "status", "paid"] as const,
+  { period: "Period", status: "Status", paid: "Paid On" },
+  { period: "text", status: "text", paid: "date" },
+  { period: (r: PayrollRow) => [day(r.periodStart), day(r.periodEnd)].filter(Boolean).join(" – ") || null,
+    status: (r: PayrollRow) => (PAYROLL_STATUS[r.status] || PAYROLL_STATUS.DRAFT).label,
+    paid: (r: PayrollRow) => day(r.paidAt) }
+);
+
 export function FactoryWorkerPayrollHistoryTab({
   model,
 }: {
@@ -19,6 +33,9 @@ export function FactoryWorkerPayrollHistoryTab({
     worker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>;
   }["model"];
 }) {
+  const { selectedCompany } = useCompany();
+  const rules = useToolbarColumnRules(model.payrollsLoading ? [] : model.payrolls ?? [], payrollColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, model.payrollsLoading]), "worker-payroll-history", "Payroll history filters");
   return (
     <Card>
       <CardContent className="p-0">
@@ -35,6 +52,8 @@ export function FactoryWorkerPayrollHistoryTab({
           </div>
         ) : (
           <div className="table-responsive">
+            <div className="p-3">{rules.controls}</div>
+            {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>}
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
@@ -50,7 +69,7 @@ export function FactoryWorkerPayrollHistoryTab({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {model.payrolls.map((p) => {
+                {rules.filteredRows.map((p) => {
                   const cfg = PAYROLL_STATUS[p.status] || PAYROLL_STATUS.DRAFT;
                   return (
                     <TableRow key={p.id} data-testid={`row-payroll-${p.id}`}>

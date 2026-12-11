@@ -1,3 +1,6 @@
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { Play, Users, Building2, WalletCards, Loader2, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,11 +11,20 @@ import { fmt, useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayr
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { FactoryEmployeePayrollTabDialog } from "./FactoryEmployeePayrollTabDialog";
 
+type EmployeeRow = ReturnType<typeof useFactoryEmployeePayrollTabState>["employees"][number];
+const employeeColumns = defineLoadedTableColumns(
+  ["employee", "code", "department"] as const,
+  { employee: "Employee", code: "Code", department: "Department" },
+  { employee: "text", code: "text", department: "text" },
+  { employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "), code: (r: EmployeeRow) => r.code, department: (r: EmployeeRow) => r.department || "No Department" }
+);
+
 export default function FactoryEmployeePayrollTab() {
   const {
     refetch,
     isError,
     employeesData,
+    listComplete,
     amounts,
     deductions,
     employees,
@@ -43,6 +55,11 @@ export default function FactoryEmployeePayrollTab() {
     totalMonthlyBase,
     totalNet,
   } = useFactoryEmployeePayrollTabState();
+  const company = useOptionalCompany()?.selectedCompany;
+  const ready = listComplete && !payrollOpen;
+  const rules = useToolbarColumnRules(ready ? employees : [], employeeColumns, JSON.stringify([company?.id, company?.role, ready]), "employee-payroll", "Employee column filters");
+  const shown = ready ? rules.filteredRows : employees;
+
 
   if (isLoading) {
     return (
@@ -85,7 +102,17 @@ export default function FactoryEmployeePayrollTab() {
         )}
       </div>
 
-      {employees.length === 0 ? (
+      {listComplete ? rules.controls : <p className="text-xs text-muted-foreground">The complete employee directory is not confirmed. Column filters are unavailable.</p>}
+      {ready && rules.active ? (
+        <Card className="overflow-x-auto">
+          <p className="p-3 text-xs text-muted-foreground">Filtered view only. Payroll totals and posting use the original roster.</p>
+          <Table mobileLayout="cards">
+            <TableHeader><TableRow><TableHead>Employee</TableHead><TableHead>Code</TableHead><TableHead>Department</TableHead><TableHead className="text-end">Monthly Salary</TableHead><TableHead className="text-end">Balance</TableHead></TableRow></TableHeader>
+            <TableBody>{shown.map((emp) => <TableRow key={emp.id}><TableCell>{emp.firstName} {emp.lastName}</TableCell><TableCell>{emp.code || "—"}</TableCell><TableCell>{emp.department || "No Department"}</TableCell><TableCell className="text-end font-mono">{fmt(emp.monthlySalary)}</TableCell><TableCell className="text-end font-mono">{fmt(emp.currentBalance)}</TableCell></TableRow>)}</TableBody>
+          </Table>
+          {!shown.length && <p className="p-4 text-center text-sm text-muted-foreground">No matching employees.</p>}
+        </Card>
+      ) : employees.length === 0 ? (
         <EmptyState icon={Users} title="No active employees found." />
       ) : (
         <div className="space-y-2.5">

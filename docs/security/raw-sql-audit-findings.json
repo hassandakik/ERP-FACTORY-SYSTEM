@@ -12605,7 +12605,7 @@
     },
     {
       "findingId": "RSQL-0554",
-      "id": "e0dfb4f4936d5ecc072f",
+      "id": "f1a78393964cc707d3b5",
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "line": 98,
       "category": "assembled-sql-text",
@@ -12614,23 +12614,23 @@
       "dynamicInputs": [
         {
           "expression": "customerLinksBody(\"$1\")",
-          "source": "customerLinksBody(\"$1\") called with literal at monetaryFxValuationService.ts:156",
-          "validation": "placeholderOrLiteral regex (partyLineRules.ts:53-58); $1/$2 converted to bound companyId/businessDate by readSql (lines 237-242)"
+          "source": "Code-owned customerLinksBody(\"$1\") in loadNativeMovements; partyLineRules validates the literal placeholder",
+          "validation": "The helper accepts only a validated placeholder, integer or column reference; readSql binds every $1/$2 parameter."
         },
         {
           "expression": "noNonCustomerTarget(\"p\")",
-          "source": "noNonCustomerTarget(\"p\") (partyLineRules.ts:80-82) with literal alias \"p\" at monetaryFxValuationService.ts:208",
-          "validation": "Columns from NON_CUSTOMER_TARGET_COLUMNS const (partyLineRules.ts:31-38); alias is a literal"
+          "source": "Code-owned noNonCustomerTarget(\"p\") with literal alias and NON_CUSTOMER_TARGET_COLUMNS",
+          "validation": "assertSqlAlias validates the fixed alias and column names come only from the constant list."
         }
       ],
       "userControlled": "no",
-      "validation": "placeholderOrLiteral regex (partyLineRules.ts:53-58); $1/$2 converted to bound companyId/businessDate by readSql (lines 237-242) / Columns from NON_CUSTOMER_TARGET_COLUMNS const (partyLineRules.ts:31-38); alias is a literal",
+      "validation": "The helper accepts only a validated placeholder, integer or column reference; readSql binds every $1/$2 parameter. / assertSqlAlias validates the fixed alias and column names come only from the constant list.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
       "reviewStatus": "closed",
       "disposition": "reviewed:placeholder-text",
-      "reason": "Both helpers return code-owned SQL from constant column lists and literal aliases/placeholders; companyId and businessDate are bound via readSql, never spliced."
+      "reason": "The changed query adds static latest_fx and manual_keys CTEs and a static audit JSON path. Its only interpolations are customerLinksBody(\"$1\") and noNonCustomerTarget(\"p\"), which use a literal placeholder and fixed alias/column list. Module-private readSql binds companyId and businessDate; no request data becomes SQL text."
     },
     {
       "findingId": "RSQL-0555",

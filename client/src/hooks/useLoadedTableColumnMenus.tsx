@@ -29,6 +29,8 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   const { fields, labels, kinds, values, contract } = columns;
   const [saved, setSaved] = useState({ scope, query: contract.empty });
   const instance = useId();
+  // Reset the owned state on a dataset change; a previously visited scope must not resurrect old rules.
+  if (saved.scope !== scope) setSaved({ scope, query: contract.empty });
   const query = saved.scope === scope ? saved.query : contract.empty;
   const filteredRows = useMemo(
     () => applyLoadedColumnHeaders(rows, query, values, kinds),
