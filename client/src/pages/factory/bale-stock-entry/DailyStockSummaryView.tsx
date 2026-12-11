@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Factory, Layers3, Trash2 } from "lucide-react";
 import type { translatePressingUiText } from "@/i18n/pressingUiTranslations";
+import { StatCard } from "@/components/StatCard";
 
 export function formatDailyNum(val: number): string {
   if (val === 0) return "0";
@@ -39,29 +40,8 @@ export function summarizeDailyStockRows(
   return totals;
 }
 
-const TONES = {
-  emerald: {
-    card: "flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-success-soft-border bg-gradient-to-br from-emerald-500/15 via-card to-card p-4 shadow-sm",
-    icon: "rounded-xl bg-success-soft p-3 text-success-soft-foreground",
-    qty: "text-2xl font-extrabold tabular-nums",
-    divider: "shrink-0 border-s border-success-soft-border ps-4 text-end",
-    kg: "block text-xl font-extrabold tabular-nums text-success-soft-foreground",
-  },
-  amber: {
-    card: "flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-warning-soft-border bg-gradient-to-br from-amber-500/15 via-card to-card p-4 shadow-sm",
-    icon: "rounded-xl bg-warning-soft p-3 text-warning-soft-foreground",
-    qty: "text-2xl font-extrabold tabular-nums text-warning-soft-foreground",
-    divider: "shrink-0 border-s border-warning-soft-border ps-4 text-end",
-    kg: "block text-xl font-extrabold tabular-nums text-warning-soft-foreground",
-  },
-  sky: {
-    card: "flex min-w-0 items-center justify-between gap-4 rounded-2xl border border-sky-500/25 bg-gradient-to-br from-sky-500/15 via-card to-card p-4 shadow-sm",
-    icon: "rounded-xl bg-sky-500/15 p-3 text-sky-500",
-    qty: "text-2xl font-extrabold tabular-nums text-sky-600 dark:text-sky-300",
-    divider: "shrink-0 border-s border-sky-500/20 ps-4 text-end",
-    kg: "block text-xl font-extrabold tabular-nums text-sky-600 dark:text-sky-300",
-  },
-} as const;
+/** Produced bales use the brand blue; garbage and wipers keep caution and info tones. */
+const TONES = { emerald: "primary", amber: "warning", sky: "info" } as const;
 
 function DailySummaryCard(props: {
   tone: keyof typeof TONES;
@@ -73,28 +53,23 @@ function DailySummaryCard(props: {
   kg: number;
   weightLabel: string;
 }) {
-  const tone = TONES[props.tone];
   return (
-    <div data-summary-tone={props.tone} className={tone.card}>
-      <div className="flex min-w-0 items-center gap-3">
-        <span className={tone.icon}>{props.icon}</span>
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-1.5">
-            <strong data-testid={`${props.testId}-qty`} className={tone.qty}>
-              {props.qty}
-            </strong>
-            <span className="text-xs text-muted-foreground">{props.qtyLabel}</span>
-          </div>
-          <span className="text-xs text-muted-foreground">{props.caption}</span>
-        </div>
-      </div>
-      <div className={tone.divider}>
-        <strong data-testid={`${props.testId}-kg`} className={tone.kg}>
-          {formatDailyNum(props.kg)} <span className="text-xs">KG</span>
-        </strong>
-        <span className="text-[11px] text-muted-foreground">{props.weightLabel}</span>
-      </div>
-    </div>
+    <StatCard
+      compact
+      title={props.caption}
+      value={<span data-testid={`${props.testId}-qty`}>{props.qty}</span>}
+      unit={props.qtyLabel}
+      icon={props.icon}
+      tone={TONES[props.tone]}
+      footer={
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="text-muted-foreground">{props.weightLabel}</span>
+          <strong data-testid={`${props.testId}-kg`} className="tabular-nums">
+            {formatDailyNum(props.kg)} KG
+          </strong>
+        </span>
+      }
+    />
   );
 }
 

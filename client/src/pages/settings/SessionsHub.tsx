@@ -5,6 +5,7 @@ import { ActiveUsersSection } from "./ActiveUsersSection";
 import { ActiveSessionsTab } from "./ActiveSessionsTab";
 import { LoginHistoryTab } from "./LoginHistoryTab";
 import { GlobalForceRefreshCard } from "./GlobalForceRefreshCard";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 const SESSIONS_TABS = ["sessions", "login-history", "watch"] as const;
 type SessionsTab = (typeof SESSIONS_TABS)[number];
@@ -21,10 +22,10 @@ export function SessionsHub({ isAdmin, isDev }: { isAdmin: boolean; isDev: boole
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-2xl font-semibold flex items-center gap-2">
+        <SectionHeading>
           <Shield className="h-5 w-5" />
           Sessions & Users
-        </h2>
+        </SectionHeading>
         <p className="text-muted-foreground text-sm mt-1">
           Monitor active sessions, login history, and watch real-time user activity.
         </p>

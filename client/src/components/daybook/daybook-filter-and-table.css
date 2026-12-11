@@ -45,23 +45,6 @@
   font-weight: 750;
   letter-spacing: -0.025em;
 }
-.daybook-view-toggle {
-  display: flex;
-  overflow: hidden;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--daybook-stroke);
-  border-radius: 12px;
-  background: var(--daybook-soft);
-}
-.daybook-view-toggle button {
-  border-radius: 9px;
-}
-.daybook-view-toggle button.daybook-toggle-active {
-  background: linear-gradient(125deg, #5592f5, #2566cf) !important;
-  color: white !important;
-  box-shadow: 0 3px 12px rgba(58, 127, 237, 0.18);
-}
 .daybook-table-shell {
   overflow: hidden;
   border: 1px solid var(--daybook-stroke);

@@ -15,7 +15,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
       {(m.supplierBreakdownA.length > 0 || m.supplierBreakdownB.length > 0) && (
         <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm dark:bg-[hsl(var(--factory-hue)_44%_11%)]">
           {/* Supplier comparison; all financial fields obey cost visibility. */}
-          <div className="flex flex-col gap-3 border-b border-border/70 bg-gradient-to-r from-blue-500/[0.05] to-violet-500/[0.04] px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3 border-b border-border/70 bg-blue-500/[0.05] px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-300">
                 <Layers3 className="h-5 w-5" />

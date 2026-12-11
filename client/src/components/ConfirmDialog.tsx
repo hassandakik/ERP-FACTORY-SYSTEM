@@ -173,7 +173,7 @@ export function ConfirmDialog({
                 <div
                   className={cn(
                     "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
-                    tone === "destructive" && "bg-destructive-soft text-destructive",
+                    tone === "destructive" && "bg-destructive-soft text-destructive-soft-foreground",
                     tone === "warning" && "bg-warning-soft text-warning-soft-foreground",
                     tone === "default" && "bg-primary/10 text-primary"
                   )}

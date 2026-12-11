@@ -22,7 +22,7 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
       className="overflow-hidden rounded-2xl border border-violet-200/70 bg-card shadow-sm dark:border-violet-500/25"
       data-testid={`agent-view-only-${agent.agentName}`}
     >
-      <div className="grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2 border-b border-violet-300/20 bg-gradient-to-r from-indigo-950 via-violet-950 to-indigo-950 px-3 py-3 text-white sm:px-5">
+      <div className="grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2 border-b border-violet-300/20 bg-blue-950 px-3 py-3 text-white sm:px-5">
         <div className="flex justify-start">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-300/25 bg-violet-500/25 text-violet-200">
             <Building2 className="h-4 w-4" aria-hidden="true" />

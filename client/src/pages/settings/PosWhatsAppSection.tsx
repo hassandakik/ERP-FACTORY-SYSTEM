@@ -7,6 +7,7 @@ import { InstanceStateBadge } from "./PosWhatsAppSectionInstanceStateBadge";
 import { PosWhatsAppSectionCardContentSection, usePosWhatsAppSectionState } from "./usePosWhatsAppSectionState";
 import { PosWhatsAppSectionSection } from "./PosWhatsAppSectionSection";
 import { PosWhatsAppGroupDialog } from "./PosWhatsAppGroupDialog";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function PosWhatsAppSection() {
   const {
@@ -71,7 +72,7 @@ export function PosWhatsAppSection() {
         <div>
           <div className="flex items-center gap-2">
             <MessageCircle className="h-5 w-5" />
-            <h2 className="text-2xl font-semibold">POS WhatsApp Groups</h2>
+            <SectionHeading>POS WhatsApp Groups</SectionHeading>
           </div>
           <p className="text-muted-foreground text-sm mt-1">
             Configure a dedicated Green API instance for POS shift reports, then assign a group to each location.

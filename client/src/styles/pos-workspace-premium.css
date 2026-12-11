@@ -10,9 +10,7 @@
   --pos-soft-blue: color-mix(in srgb, hsl(var(--primary)) 7%, hsl(var(--card)));
   --pos-soft-ink: color-mix(in srgb, hsl(var(--foreground)) 8%, hsl(var(--card)));
   --pos-panel-shadow: 0 12px 34px var(--pos-18355b-a075);
-  background:
-    radial-gradient(ellipse at 55% -16%, color-mix(in srgb, hsl(var(--primary)) 8%, transparent), transparent 53%),
-    hsl(var(--background));
+  background: hsl(var(--background));
 }
 
 .dark [data-pos-modern-workspace="true"] {
@@ -37,7 +35,7 @@
   min-height: 104px;
   padding: 1.15rem 1.3rem;
   overflow: hidden;
-  background: linear-gradient(106deg, var(--pos-panel-bg) 54%, var(--pos-soft-blue));
+  background: var(--pos-panel-bg);
   border: 1px solid var(--pos-panel-edge);
   border-radius: calc(var(--radius) + 0.5rem);
   box-shadow: var(--pos-panel-shadow);
@@ -107,7 +105,7 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
   pointer-events: none;
   opacity: 0.85;
   color: var(--pos-2d9678);
-  background: radial-gradient(ellipse at bottom, var(--pos-8db5db-a250), transparent 71%);
+  background: transparent;
 }
 
 html.dark[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-banner] {
@@ -212,7 +210,7 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
 [data-pos-modern-workspace] [data-pos-sale-panel] {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(180deg, var(--pos-panel-bg) 75%, var(--pos-soft-blue));
+  background: var(--pos-panel-bg);
 }
 
 [data-pos-modern-workspace] [data-pos-grid-wrap] {

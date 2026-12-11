@@ -133,7 +133,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
               ? "bg-success-soft"
               : scanFlash === "error"
                 ? "bg-destructive-soft"
-                : "bg-gradient-to-r from-blue-50/90 via-white to-white dark:from-[hsl(var(--factory-hue)_58%_18%)] dark:via-[hsl(var(--factory-hue)_57%_15%)] dark:to-[hsl(var(--factory-hue)_50%_13%)]"
+                : " bg-blue-50/90 dark:bg-[hsl(var(--factory-hue)_58%_18%)] "
           }`}
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -150,8 +150,8 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
 
           <div className="flex flex-wrap items-center justify-end gap-1.5">
             <Badge
-              variant="secondary"
-              className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 font-semibold text-blue-700 dark:border-blue-400/30 dark:bg-blue-500/15 dark:text-sky-300"
+              variant="info"
+              className="rounded-full border px-3 py-1 font-semibold"
               data-testid="badge-bale-count"
             >
               {bales.length} {model.tr("balesLower")}
@@ -208,7 +208,7 @@ export function ScannedBalesPanel({ model }: { model: FactoryContainerLoadingSca
           </div>
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-gradient-to-b from-white to-slate-50/40 p-3 dark:from-[hsl(var(--factory-hue)_55%_12%)] dark:to-[hsl(var(--factory-hue)_57%_10%)] sm:p-4">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-white p-3 dark:bg-[hsl(var(--factory-hue)_55%_12%)] sm:p-4">
           <ScanControls model={model} />
 
           {viewMode === "detailed" && lastScannedRef && (

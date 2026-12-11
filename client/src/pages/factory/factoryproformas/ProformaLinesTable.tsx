@@ -245,7 +245,7 @@ export function ProformaLinesTable({
       </Table>
 
       {/* Summary footer */}
-      <div className="flex flex-wrap items-center gap-6 border-t border-violet-500/15 bg-gradient-to-r from-violet-500/[0.07] via-card to-card px-5 py-3.5 text-sm">
+      <div className="flex flex-wrap items-center gap-6 border-t border-violet-500/15 bg-blue-500/[0.07] px-5 py-3.5 text-sm">
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted-foreground">Bales</span>
           <span className="font-semibold font-mono" data-testid={`text-total-qty-${proformaId}`}>

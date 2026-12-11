@@ -242,7 +242,7 @@ export function FactoryPosCartTable({ model }: { model: FactoryPosModel }) {
       </div>
 
       {/* Total Section */}
-      <div className="space-y-3 border-t border-warning-soft-border bg-gradient-to-r from-orange-500/5 via-card to-orange-500/10 p-4">
+      <div className="space-y-3 border-t border-warning-soft-border bg-orange-500/5 p-4">
         {/* Summary row */}
         <div className="flex flex-col sm:flex-row sm:justify-end items-stretch sm:items-center gap-2 sm:gap-6 sm:max-w-lg ms-auto">
           <div className="flex items-center justify-between sm:justify-start gap-2 text-sm flex-wrap">

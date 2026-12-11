@@ -56,7 +56,7 @@ export function FactoryInsuranceToolbar({
             Add Extra Charges
           </Button>
           <Button
-            className="rounded-xl bg-gradient-to-r from-blue-700 to-blue-500 text-white shadow-md shadow-blue-700/20 hover:from-blue-800 hover:to-blue-600"
+            className="rounded-xl bg-blue-700 text-white shadow-md shadow-blue-700/20 hover:bg-blue-800 "
             onClick={() => setShowGenDialog(true)}
             data-testid="button-generate-entries"
           >

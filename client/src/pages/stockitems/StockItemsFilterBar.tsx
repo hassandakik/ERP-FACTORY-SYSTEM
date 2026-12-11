@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { stockItemHeaderFields } from "@shared/stockItemHeaderFilters";
 import { StockItemsHeaderFilter } from "./StockItemsHeaderFilter";
 import type { StockItemLookups, StockItemsFilterState } from "./stockItemsFeatureTypes";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export type StockItemsViewMode = "list" | "grid";
 
@@ -89,32 +90,24 @@ function StockItemsLayoutSwitch({
   setViewMode: (mode: StockItemsViewMode) => void;
 }) {
   return (
-    <div className="stock-items-layout-switch" role="group" aria-label="Stock items layout">
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
+    <ToggleGroup aria-label="Stock items layout">
+      <ToggleGroupItem
+        pressed={viewMode === "list"}
         aria-label="List view"
-        aria-pressed={viewMode === "list"}
         onClick={() => setViewMode("list")}
         data-testid="button-stock-list-view"
-        className={viewMode === "list" ? "stock-items-layout-active" : ""}
       >
         <List className="h-4 w-4" />
-      </Button>
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
+      </ToggleGroupItem>
+      <ToggleGroupItem
+        pressed={viewMode === "grid"}
         aria-label="Grid view"
-        aria-pressed={viewMode === "grid"}
         onClick={() => setViewMode("grid")}
         data-testid="button-stock-grid-view"
-        className={viewMode === "grid" ? "stock-items-layout-active" : ""}
       >
         <Grid2X2 className="h-4 w-4" />
-      </Button>
-    </div>
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }
 

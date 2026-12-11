@@ -70,7 +70,7 @@ export function BaleProductsView1Section({
   | "showZeroPrice"
 >) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-gradient-to-r from-slate-50 via-white to-blue-50/60 px-4 py-4 dark:border-blue-300/15 dark:from-[#142444] dark:via-[#111e36] dark:to-[#101b31]">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 bg-slate-50 px-4 py-4 dark:border-blue-300/15 dark:bg-card  ">
       <div className="flex items-center gap-2 flex-wrap">
         <span className="flex items-center gap-2.5 text-base font-bold tracking-tight text-foreground dark:text-white">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
@@ -126,7 +126,7 @@ export function BaleProductsView1Section({
           }}
           placeholder="Search by name or code..."
           wrapperClassName="w-56"
-          className="h-9 rounded-xl border-border bg-white/90 text-sm shadow-sm focus-visible:ring-blue-500 dark:border-blue-300/20 dark:bg-[#0d192c]"
+          className="h-9 rounded-xl border-border bg-white/90 text-sm shadow-sm focus-visible:ring-blue-500 dark:border-blue-300/20 dark:bg-card"
           data-testid="input-search-products"
           clearTestId="button-clear-search"
         />
@@ -139,7 +139,7 @@ export function BaleProductsView1Section({
             }}
           >
             <SelectTrigger
-              className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+              className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
               data-testid="select-filter-category"
             >
               <SelectValue placeholder="All categories" />
@@ -162,7 +162,7 @@ export function BaleProductsView1Section({
           }}
         >
           <SelectTrigger
-            className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+            className="h-9 w-40 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
             data-testid="select-filter-source"
           >
             <SelectValue placeholder="All sources" />
@@ -186,7 +186,7 @@ export function BaleProductsView1Section({
             }}
           >
             <SelectTrigger
-              className="h-9 w-32 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-[#0d192c]"
+              className="h-9 w-32 rounded-xl border-border bg-white/90 text-sm shadow-sm dark:border-blue-300/20 dark:bg-card"
               data-testid="select-filter-weight"
             >
               <SelectValue placeholder="All weights" />

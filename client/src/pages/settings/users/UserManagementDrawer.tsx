@@ -87,10 +87,7 @@ export function UserManagementDrawer({ user, open, onClose, companies, onUserDel
                 </Badge>
               )}
               {isViewOnly && (
-                <Badge
-                  variant="outline"
-                  className="gap-1 shrink-0 border-sky-300 bg-sky-100 text-sky-700 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-300"
-                >
+                <Badge variant="info" className="gap-1 shrink-0">
                   View Only
                 </Badge>
               )}

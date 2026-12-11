@@ -5,6 +5,7 @@ import { DrilldownBack, format, kg, monthText, validMonths } from "./FactoryMont
 import { PaginationBar } from "@/components/PaginationBar";
 import { useFactoryMonthlyProductionBalesState } from "./useFactoryMonthlyProductionBalesState";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 export { FactoryMonthlyProductionWorkers } from "./FactoryMonthlyProductionWorkers";
 const dateLabel = (value: string | null) => (value ? value.slice(0, 10) : "—");
 
@@ -65,32 +66,22 @@ export function FactoryMonthlyProductionBales() {
                   ? "Grouped by production date · Qty = number of bales"
                   : "Individual bales with reference numbers and full details"}
               </p>
-              <div
-                className="inline-flex items-center gap-1 rounded-lg border bg-muted/40 p-1"
-                role="group"
-                aria-label="Bale table view"
-              >
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={view === "condensed" ? "default" : "ghost"}
-                  aria-pressed={view === "condensed"}
+              <ToggleGroup aria-label="Bale table view">
+                <ToggleGroupItem
+                  pressed={view === "condensed"}
                   data-testid="bales-view-condensed"
                   onClick={() => changeView("condensed")}
                 >
                   Condensed
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={view === "detailed" ? "default" : "ghost"}
-                  aria-pressed={view === "detailed"}
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  pressed={view === "detailed"}
                   data-testid="bales-view-detailed"
                   onClick={() => changeView("detailed")}
                 >
                   Detailed
-                </Button>
-              </div>
+                </ToggleGroupItem>
+              </ToggleGroup>
             </div>
             <section
               className="space-y-3 md:hidden phone-land:block"

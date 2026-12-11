@@ -11,6 +11,7 @@ import type { AuthMe } from "@shared/apiTypes";
 import type { LocationStock } from "./useLocationStock";
 import type { LocationItemFilters } from "./AllItemsView";
 import { SearchField } from "@/components/ui/search-field";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 interface StockGroupItemsViewProps {
   stockQueryEnabled?: boolean;
@@ -61,7 +62,7 @@ export function StockGroupItemsView({
     <>
       {/* Group identity and restricted actions */}
       <section
-        className="relative isolate overflow-hidden rounded-2xl border border-violet-200/70 bg-gradient-to-r from-violet-50 via-background to-blue-50/70 px-4 py-4 shadow-sm dark:border-violet-400/20 dark:from-violet-950/40 dark:via-slate-950/70 dark:to-blue-950/30 sm:px-5"
+        className="relative isolate overflow-hidden rounded-2xl border border-violet-200/70 bg-blue-50 px-4 py-4 shadow-sm dark:border-violet-400/20 dark:bg-blue-950/40 sm:px-5"
         aria-label="Selected stock group"
       >
         <div
@@ -76,9 +77,9 @@ export function StockGroupItemsView({
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700/80 dark:text-violet-300/80">
               Stock group
             </p>
-            <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl" data-testid="stock-group-title">
+            <SectionHeading className="truncate" data-testid="stock-group-title">
               {selectedGroup.groupName}
-            </h2>
+            </SectionHeading>
             <p className="text-xs text-muted-foreground">
               {selectedGroup.itemCount.toLocaleString()} items ·{" "}
               {Math.floor(selectedGroup.totalQuantity).toLocaleString()} BL total
@@ -103,7 +104,7 @@ export function StockGroupItemsView({
         className={canViewCost ? "grid grid-cols-2 gap-3 xl:grid-cols-4" : "grid grid-cols-2 gap-3"}
         aria-label="Group inventory summary"
       >
-        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50 to-sky-100/60 p-3 shadow-sm dark:border-blue-400/25 dark:from-blue-950/60 dark:to-sky-900/25 sm:p-4">
+        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-200/70 bg-blue-50 p-3 shadow-sm dark:border-blue-400/25 dark:bg-blue-950/60 sm:p-4">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-300">
             <Package className="h-5 w-5" aria-hidden="true" />
           </span>
@@ -114,7 +115,7 @@ export function StockGroupItemsView({
             </p>
           </div>
         </div>
-        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-200/70 bg-gradient-to-br from-violet-50 to-purple-100/60 p-3 shadow-sm dark:border-violet-400/25 dark:from-violet-950/60 dark:to-purple-900/25 sm:p-4">
+        <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-200/70 bg-blue-50 p-3 shadow-sm dark:border-violet-400/25 dark:bg-blue-950/60 sm:p-4">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300">
             <Boxes className="h-5 w-5" aria-hidden="true" />
           </span>
@@ -127,7 +128,7 @@ export function StockGroupItemsView({
         </div>
         {canViewCost && (
           <>
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 to-teal-100/60 p-3 shadow-sm dark:border-emerald-400/25 dark:from-emerald-950/60 dark:to-teal-900/25 sm:p-4">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50 p-3 shadow-sm dark:border-emerald-400/25 dark:bg-emerald-950/60 sm:p-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
                 <DollarSign className="h-5 w-5" aria-hidden="true" />
               </span>
@@ -141,7 +142,7 @@ export function StockGroupItemsView({
                 </p>
               </div>
             </div>
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-gradient-to-br from-amber-50 to-orange-100/60 p-3 shadow-sm dark:border-amber-400/25 dark:from-amber-950/50 dark:to-orange-900/25 sm:p-4">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50 p-3 shadow-sm dark:border-amber-400/25 dark:bg-amber-950/50 sm:p-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
                 <Gauge className="h-5 w-5" aria-hidden="true" />
               </span>

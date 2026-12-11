@@ -215,8 +215,8 @@ export function BaleProductsView1TableHeaderSection({
   hideSellingPriceBP,
 }: Pick<ReturnType<typeof useBaleProductsView1State>, "hideAvgRate" | "hideSellingPriceBP">) {
   return (
-    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-[#1b2c4d]">
-      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-[#1b2c4d] dark:text-blue-100 dark:hover:bg-[#1b2c4d]">
+    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
+      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
         <TableHead className="w-8"></TableHead>
         <TableHead className="w-8"></TableHead>
         <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">

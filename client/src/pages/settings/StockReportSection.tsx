@@ -50,11 +50,7 @@ export function StockReportSection() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {cfg?.enabled && cfg?.autoSend && label && (
-            <Badge variant="secondary" className="text-blue-700 bg-blue-100 dark:bg-blue-950 dark:text-blue-300">
-              {label}
-            </Badge>
-          )}
+          {cfg?.enabled && cfg?.autoSend && label && <Badge variant="info">{label}</Badge>}
           {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
         </div>
       </button>

@@ -125,7 +125,7 @@ export function AdvancesPanelSection({
                     variant="secondary"
                     className={`text-xs no-default-active-elevate ${
                       adv.repaymentType === "manual_repayment"
-                        ? "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300"
+                        ? "border-transparent bg-info-soft text-info-soft-foreground"
                         : "bg-muted text-muted-foreground"
                     }`}
                     data-testid={`badge-advance-type-${adv.id}`}

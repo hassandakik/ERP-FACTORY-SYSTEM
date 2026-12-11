@@ -21,19 +21,19 @@
   padding: 4px 15px 14px;
 }
 .dark .factory-production-premium [data-testid="card-original-batches"] {
-  background: linear-gradient(145deg, #34200e, #23170f);
+  background: #34200e;
   border-color: rgba(226, 147, 13, 0.57);
 }
 .dark .factory-production-premium [data-testid="card-bales-produced"] {
-  background: linear-gradient(145deg, hsl(var(--factory-hue) 77% 19%), hsl(var(--factory-hue) 69% 13%));
+  background: hsl(var(--factory-hue) 77% 19%);
   border-color: hsl(var(--factory-hue) 100% 58% / 0.57);
 }
 .dark .factory-production-premium [data-testid="card-wipers-garbage"] {
-  background: linear-gradient(145deg, #35121e, #25131c);
+  background: #121f35;
   border-color: rgba(236, 57, 91, 0.51);
 }
 .dark .factory-production-premium [data-testid="card-balance-on-table"] {
-  background: linear-gradient(145deg, hsl(var(--factory-hue) 52% 17%), hsl(var(--factory-hue) 39% 14%));
+  background: hsl(var(--factory-hue) 52% 17%);
   border-color: hsl(var(--factory-hue) 81% 61% / 0.52);
 }
 .factory-production-premium .production-premium-kpis [data-testid] .text-xs {
@@ -55,7 +55,7 @@
 }
 .dark .factory-production-premium [data-testid="card-category-breakdown"],
 .dark .factory-production-premium [data-testid="card-mix-breakdown"] {
-  background: linear-gradient(140deg, hsl(var(--factory-hue) 51% 13%), hsl(var(--factory-hue) 56% 11%));
+  background: hsl(var(--factory-hue) 51% 13%);
 }
 .factory-production-premium [data-testid="card-category-breakdown"] [data-slot="card-header"],
 .factory-production-premium [data-testid="card-mix-breakdown"] [data-slot="card-header"] {

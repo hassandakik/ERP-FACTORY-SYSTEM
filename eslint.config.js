@@ -39,6 +39,30 @@ const sharedTabsOnly = [
     message:
       "Do not build a tablist by hand. Use <TabsList> with <TabsTrigger> (or <PillTabButton>) from @/components/ui/tabs so the bar gets the shared style, phone layout and More menu.",
   },
+  // Shared design guards (blue theme): colours come from theme tokens, not literals.
+  {
+    selector:
+      ":matches(Literal[value=/-\\[#[0-9a-fA-F]{3,8}\\]/], TemplateElement[value.raw=/-\\[#[0-9a-fA-F]{3,8}\\]/])",
+    message:
+      "Do not hard-code hex colours in classes (e.g. bg-[#14152e]). Use theme tokens such as bg-card, bg-muted, text-foreground, text-primary or border-border so light/dark and the blue theme apply.",
+  },
+  {
+    selector:
+      ":matches(Literal[value=/(^|[\\s:])(from|via|to)-(emerald|teal|cyan|pink|rose|orange|fuchsia|lime|violet|purple|indigo|sky)-\\d/], TemplateElement[value.raw=/(^|[\\s:])(from|via|to)-(emerald|teal|cyan|pink|rose|orange|fuchsia|lime|violet|purple|indigo|sky)-\\d/])",
+    message:
+      "Do not add decorative non-blue gradients. Use a flat theme surface (bg-card, bg-muted, bg-primary/10) or StatCard/Badge tones for meaning.",
+  },
+  {
+    selector:
+      "JSXOpeningElement[name.name='Badge'] > JSXAttribute[name.name='className'] :matches(Literal[value=/(^|[\\s:])(bg|text|border)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d/], TemplateElement[value.raw=/(^|[\\s:])(bg|text|border)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d/])",
+    message:
+      'Do not hand-colour badges. Use <Badge variant="success|warning|info|destructive|muted"> (or <StatusBadge>) so status colours stay consistent.',
+  },
+  {
+    selector: "JSXOpeningElement[name.name='ToggleGroupItem'] > JSXAttribute[name.name='className']",
+    message:
+      "Do not style toggle items per page. ToggleGroupItem takes its look from @/components/ui/toggle-group; put layout classes on ToggleGroup.",
+  },
 ];
 
 // Client .tsx files that a later block gives their own no-restricted-syntax

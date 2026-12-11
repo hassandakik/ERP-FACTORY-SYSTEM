@@ -21,8 +21,7 @@ export function roleAccent(role: string): string {
     return "border-violet-300 bg-violet-100 text-violet-800 dark:border-violet-400/35 dark:bg-violet-500/15 dark:text-violet-200";
   if (/forklift|electric|maintenance/.test(value))
     return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
-  if (/bank|account/.test(value))
-    return "border-success-soft-border bg-success-soft text-success-soft-foreground";
+  if (/bank|account/.test(value)) return "border-success-soft-border bg-success-soft text-success-soft-foreground";
   if (/fire|extinguish/.test(value))
     return "border-destructive-soft-border bg-destructive-soft text-destructive-soft-foreground";
   if (/attorney|legal/.test(value))
@@ -109,28 +108,28 @@ export function useFactoryContactsState() {
       label: "Total Contacts",
       value: contacts.length,
       icon: UsersRound,
-      tone: "border-blue-200 bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:border-blue-400/30 dark:from-blue-900/60 dark:via-blue-950/65 dark:to-slate-950",
+      tone: "border-blue-200 bg-blue-50 dark:border-blue-400/30 dark:bg-blue-900/60  ",
       iconTone: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300",
     },
     {
       label: "With Phone Number",
       value: contacts.filter((c) => c.numbers.some((n) => n.number.trim())).length,
       icon: PhoneCall,
-      tone: "border-success-soft-border bg-gradient-to-br from-emerald-50 via-white to-teal-50 dark:from-emerald-900/50 dark:via-emerald-950/65 dark:to-slate-950",
+      tone: "border-success-soft-border bg-emerald-50 dark:bg-emerald-900/50  ",
       iconTone: "bg-success-soft text-success-soft-foreground",
     },
     {
       label: "With Notes",
       value: contacts.filter((c) => Boolean(c.notes?.trim())).length,
       icon: NotebookText,
-      tone: "border-warning-soft-border bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:from-amber-900/50 dark:via-amber-950/65 dark:to-slate-950",
+      tone: "border-warning-soft-border bg-amber-50 dark:bg-amber-900/50  ",
       iconTone: "bg-warning-soft text-warning-soft-foreground",
     },
     {
       label: "Unique Roles",
       value: new Set(contacts.map((c) => c.role?.trim().toLocaleLowerCase()).filter(Boolean)).size,
       icon: Tags,
-      tone: "border-violet-200 bg-gradient-to-br from-violet-50 via-white to-fuchsia-50 dark:border-violet-400/30 dark:from-violet-900/50 dark:via-violet-950/65 dark:to-slate-950",
+      tone: "border-violet-200 bg-blue-50 dark:border-violet-400/30 dark:bg-blue-900/50  ",
       iconTone: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
     },
   ];

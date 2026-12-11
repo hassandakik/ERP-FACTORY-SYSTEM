@@ -123,7 +123,7 @@ export default function CustomerLoading() {
 
       {!customerId ? (
         <Card>
-          <CardContent className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl bg-gradient-to-br from-blue-50 to-violet-50 p-8 text-center dark:from-[hsl(var(--factory-hue)_56%_16%)] dark:to-[hsl(var(--factory-hue)_37%_19%)]">
+          <CardContent className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl bg-blue-50 p-8 text-center dark:bg-[hsl(var(--factory-hue)_56%_16%)] ">
             <div className="rounded-full bg-muted p-4">
               <UsersRound className="h-7 w-7 text-muted-foreground" />
             </div>

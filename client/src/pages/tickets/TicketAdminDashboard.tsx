@@ -6,6 +6,7 @@ import { TicketAdminDashboardContent } from "./TicketAdminDashboardContent";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog } from "@/i18n/catalog/tickets";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export default function TicketAdminDashboard({
   onBack,
@@ -24,7 +25,7 @@ export default function TicketAdminDashboard({
     <section className="mx-auto max-w-7xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-2xl font-semibold">{mt("tickets.ticketAdminDashboard.ticketAdminDashboard")}</h2>
+          <SectionHeading>{mt("tickets.ticketAdminDashboard.ticketAdminDashboard")}</SectionHeading>
           <p className="text-sm text-muted-foreground">
             {mt("tickets.ticketAdminDashboard.companyRestrictedReportingAndFollowUp")}
           </p>
