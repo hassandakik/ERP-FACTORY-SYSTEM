@@ -22,7 +22,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fmt } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function CashAccountAdjustmentDialog({
   cashAccounts,
@@ -39,6 +39,7 @@ export function CashAccountAdjustmentDialog({
   setCashAdjForm: AdvancesModel["setCashAdjForm"];
   setCashAdjOpen: AdvancesModel["setCashAdjOpen"];
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog
       open={cashAdjOpen}

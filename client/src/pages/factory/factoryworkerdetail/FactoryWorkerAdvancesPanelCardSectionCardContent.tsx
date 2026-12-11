@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fmt } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { AdvanceRow } from "./components/AdvanceRow";
 import { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPanelState";
 
@@ -96,6 +96,7 @@ export function FactoryWorkerAdvancesPanelCardSectionCardContent({
   | "workerAdvances"
   | "wrapAdminAction"
 >) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <CardContent className="p-0">
       {showAdvanceForm && (

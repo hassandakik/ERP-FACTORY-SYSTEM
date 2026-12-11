@@ -3,7 +3,7 @@ import { Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { fmt } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryWorkerAdvancesPanelState } from "./useFactoryWorkerAdvancesPanelState";
 import { FactoryWorkerAdvancesPanelCardSectionCardContent } from "./FactoryWorkerAdvancesPanelCardSectionCardContent";
 
@@ -69,6 +69,7 @@ export function FactoryWorkerAdvancesPanelCardSection({
   | "workerAdvances"
   | "wrapAdminAction"
 >) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <Card>
       <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2 flex-wrap">

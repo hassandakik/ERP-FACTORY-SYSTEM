@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdvanceRecord } from "../types";
-import { fmt } from "../utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
 
@@ -35,6 +35,7 @@ export function AdvancesPanelSection({
   | "setReverseTarget"
   | "setSelectedIds"
 > & { onRepay: (advance: AdvanceRecord) => void }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div className="border rounded-xl overflow-x-auto">
       <Table mobileLayout="cards">

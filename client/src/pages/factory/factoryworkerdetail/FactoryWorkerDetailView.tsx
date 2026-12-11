@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { fmt, getAvatarColor, getInitials } from "./utils";
+import { getAvatarColor, getInitials } from "./utils";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { EndContractDialog } from "../factory-worker-detail/dialogs/EndContractDialog";
 import { GenerateMissingAccountingEntryDialog } from "../factory-worker-detail/dialogs/GenerateMissingAccountingEntryDialog";
 import { MarkPayrollPaidDialog } from "../factory-worker-detail/dialogs/MarkPayrollPaidDialog";
@@ -21,6 +22,7 @@ import {
 export type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDeleteDocumentDialog";
 
 export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps) {
+  const fmt = useDisplayUsdFormatter();
   const tabs = useFactoryWorkerDetailViewTabs(model);
 
   if (!model.workerId)

@@ -17,9 +17,10 @@ import { EmptyState } from "@/components/ui/page-state";
 import { BatchRow } from "./BatchRow";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
+  const formatUsd = useDisplayUsdFormatter();
   const {
     formatDisplayDate,
     setRunOpen,
