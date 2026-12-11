@@ -1,9 +1,14 @@
 // Extracted from ./spMigrationCutoverReadiness.ts
-import { sql } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
+import { inventory } from "@shared/schema";
 import { db } from "../../../db";
 import { pn } from "./spMigrationRehearsalCommon";
 import { resultRows, firstRow } from "../../../lib/queryResult";
-import type { LocationMapRow } from "./spMigrationCutoverReadinessTypes";
+import type {
+  CutoverReadinessStockDiff,
+  CutoverReadinessUnmappedInventory,
+  LocationMapRow,
+} from "./spMigrationCutoverReadinessTypes";
 
 export async function resolveTargetLocation(
   sourceId: number,
@@ -119,4 +124,108 @@ export async function resolveTargetLedgerAccount(
   `);
   const rows = resultRows(byName);
   return rows.length === 1 ? pn(rows[0].id) : null;
+}
+
+type InventoryPair = { stockItemId: number; locationId: number };
+type MappedInventory = { source: Record<string, unknown>; pair: InventoryPair };
+const TARGET_INVENTORY_BATCH = 250;
+const inventoryPairKey = ({ stockItemId, locationId }: InventoryPair) => `${locationId}:${stockItemId}`;
+
+async function readTargetInventoryBatch(companyId: number, pairs: InventoryPair[]) {
+  return db
+    .select({
+      id: inventory.id,
+      stockItemId: inventory.stockItemId,
+      locationId: inventory.locationId,
+      quantity: inventory.quantity,
+      averageRate: inventory.averageRate,
+    })
+    .from(inventory)
+    .where(
+      and(
+        eq(inventory.companyId, companyId),
+        or(
+          ...pairs.map((pair) =>
+            and(eq(inventory.stockItemId, pair.stockItemId), eq(inventory.locationId, pair.locationId))
+          )
+        )
+      )
+    );
+}
+
+/** Fetch only mapped item/location pairs, in bounded batches, never one query per inventory row. */
+async function loadTargetInventoryForPairs(companyId: number, pairs: InventoryPair[]) {
+  const unique = [...new Map(pairs.map((pair) => [inventoryPairKey(pair), pair])).values()];
+  const rows = new Map<string, Awaited<ReturnType<typeof readTargetInventoryBatch>>[number]>();
+  for (let start = 0; start < unique.length; start += TARGET_INVENTORY_BATCH) {
+    const batch = await readTargetInventoryBatch(companyId, unique.slice(start, start + TARGET_INVENTORY_BATCH));
+    for (const row of batch) rows.set(inventoryPairKey(row), row);
+  }
+  return rows;
+}
+
+async function mapCutoverInventory(
+  sourceId: number,
+  targetId: number,
+  sourceInventory: Record<string, unknown>[],
+  stockItemMap: Map<number, number>
+) {
+  const locations = new Map<number | null, LocationMapRow | null>();
+  const mapped: MappedInventory[] = [];
+  const unmappedInventory: CutoverReadinessUnmappedInventory[] = [];
+  for (const source of sourceInventory) {
+    const sourceLocationId = source.location_id ? pn(source.location_id) : null;
+    const sourceStockItemId = pn(source.stock_item_id);
+    const stockItemId = stockItemMap.get(sourceStockItemId);
+    if (stockItemId && !locations.has(sourceLocationId)) {
+      locations.set(sourceLocationId, await resolveTargetLocation(sourceId, targetId, sourceLocationId));
+    }
+    const location = locations.get(sourceLocationId);
+    if (!stockItemId || !location) {
+      unmappedInventory.push({
+        sourceInventoryId: pn(source.id),
+        sourceStockItemId,
+        sourceLocationId,
+        missing: !stockItemId ? "stock_item" : "location",
+      });
+      continue;
+    }
+    mapped.push({ source, pair: { stockItemId, locationId: location.targetLocationId } });
+  }
+  return { mapped, unmappedInventory };
+}
+
+export async function compareCutoverInventory(
+  sourceId: number,
+  targetId: number,
+  sourceInventory: Record<string, unknown>[],
+  stockItemMap: Map<number, number>
+) {
+  const { mapped, unmappedInventory } = await mapCutoverInventory(sourceId, targetId, sourceInventory, stockItemMap);
+  const targetRows = await loadTargetInventoryForPairs(
+    targetId,
+    mapped.map(({ pair }) => pair)
+  );
+  const stockDiffs: CutoverReadinessStockDiff[] = [];
+  for (const { source, pair } of mapped) {
+    const target = targetRows.get(inventoryPairKey(pair));
+    const sourceQty = pn(source.quantity);
+    const sourceRate = pn(source.average_rate);
+    const targetQty = pn(target?.quantity);
+    const targetRate = pn(target?.averageRate);
+    if (Math.abs(sourceQty - targetQty) <= 0.0001 && Math.abs(sourceRate - targetRate) <= 0.0001) continue;
+    stockDiffs.push({
+      sourceInventoryId: pn(source.id),
+      targetInventoryId: target ? pn(target.id) : null,
+      sourceStockItemId: pn(source.stock_item_id),
+      targetStockItemId: pair.stockItemId,
+      sourceLocationId: source.location_id ? pn(source.location_id) : null,
+      targetLocationId: pair.locationId,
+      sourceQty,
+      targetQty,
+      sourceRate,
+      targetRate,
+    });
+  }
+  return { stockDiffs, unmappedInventory };
 }

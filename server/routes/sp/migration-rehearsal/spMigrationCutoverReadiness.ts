@@ -2,8 +2,8 @@ import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { sqlArray } from "../../../lib/sqlArray";
 import { loadStockItemMap, pn } from "./spMigrationRehearsalCommon";
-import { resultRows, firstRow } from "../../../lib/queryResult";
-import { resolveTargetLocation } from "./spMigrationCutoverReadinessHelpers";
+import { resultRows } from "../../../lib/queryResult";
+import { compareCutoverInventory } from "./spMigrationCutoverReadinessHelpers";
 import { buildCutoverReadinessChecks } from "./buildCutoverReadinessChecks";
 import type { CutoverReadiness } from "./spMigrationCutoverReadinessTypes";
 
@@ -86,54 +86,12 @@ export async function buildCutoverReadiness(sourceId: number, targetId: number):
     ORDER BY id ASC
   `);
   const sourceInventory = resultRows(sourceInventoryResult);
-  const stockDiffs = [];
-  const unmappedInventory = [];
-
-  for (const sourceRow of sourceInventory) {
-    const targetStockItemId = stockItemMap.get(pn(sourceRow.stock_item_id));
-    const locationMap = await resolveTargetLocation(
-      sourceId,
-      targetId,
-      sourceRow.location_id ? pn(sourceRow.location_id) : null
-    );
-    if (!targetStockItemId || !locationMap) {
-      unmappedInventory.push({
-        sourceInventoryId: pn(sourceRow.id),
-        sourceStockItemId: pn(sourceRow.stock_item_id),
-        sourceLocationId: sourceRow.location_id ? pn(sourceRow.location_id) : null,
-        missing: !targetStockItemId ? "stock_item" : "location",
-      });
-      continue;
-    }
-
-    const targetResult = await db.execute(sql`
-      SELECT id, quantity, average_rate, total_value
-      FROM inventory
-      WHERE company_id = ${targetId}
-        AND stock_item_id = ${targetStockItemId}
-        AND location_id = ${locationMap.targetLocationId}
-      LIMIT 1
-    `);
-    const targetRow = firstRow(targetResult);
-    const sourceQty = pn(sourceRow.quantity);
-    const sourceRate = pn(sourceRow.average_rate);
-    const targetQty = pn(targetRow?.quantity);
-    const targetRate = pn(targetRow?.average_rate);
-    if (Math.abs(sourceQty - targetQty) > 0.0001 || Math.abs(sourceRate - targetRate) > 0.0001) {
-      stockDiffs.push({
-        sourceInventoryId: pn(sourceRow.id),
-        targetInventoryId: targetRow ? pn(targetRow.id) : null,
-        sourceStockItemId: pn(sourceRow.stock_item_id),
-        targetStockItemId,
-        sourceLocationId: sourceRow.location_id ? pn(sourceRow.location_id) : null,
-        targetLocationId: locationMap.targetLocationId,
-        sourceQty,
-        targetQty,
-        sourceRate,
-        targetRate,
-      });
-    }
-  }
+  const { stockDiffs, unmappedInventory } = await compareCutoverInventory(
+    sourceId,
+    targetId,
+    sourceInventory,
+    stockItemMap
+  );
 
   if (unmappedInventory.length) {
     blockers.push({
