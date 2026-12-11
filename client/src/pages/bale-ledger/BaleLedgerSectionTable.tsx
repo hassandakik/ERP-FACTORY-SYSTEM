@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { fmtMoney, fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
+import { fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { formatNumber } from "@/lib/format/numbers";
 export { fmtMoney, fmtKg, type BucketRow, type SectionTotal, type SectionKey } from "./BaleLedgerSectionTableParts";
 
@@ -34,6 +35,7 @@ export function SectionTable({
   defaultOpen = false,
   showSoldPrice = false,
 }: SectionProps) {
+  const fmtMoney = useDisplayUsdFormatter();
   const [open, setOpen] = useState(defaultOpen);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 

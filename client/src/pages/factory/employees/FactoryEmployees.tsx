@@ -16,7 +16,8 @@ import {
   type PeopleExportColumn,
   type PeopleExportSpec,
 } from "@/pages/factory/people/peopleExport";
-import { emptyForm, fmt, useFactoryEmployeesState, type Employee } from "./useFactoryEmployeesState";
+import { emptyForm, useFactoryEmployeesState, type Employee } from "./useFactoryEmployeesState";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import {
   FactoryEmployeesDialogSection,
   FactoryEmployeesRecalculateResultDialog,
@@ -27,6 +28,7 @@ import { FactoryEmployeesTable } from "./FactoryEmployeesTable";
 import { API } from "@/lib/api/endpoints";
 
 export default function FactoryEmployees() {
+  const fmt = useDisplayUsdFormatter();
   const {
     departmentFilter,
     exportBusy,

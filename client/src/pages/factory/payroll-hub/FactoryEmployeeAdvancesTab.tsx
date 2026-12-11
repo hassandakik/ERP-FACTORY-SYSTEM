@@ -14,13 +14,15 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fmt, fmtUsd } from "./FactoryEmployeeAdvancesTabTypes";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvancesTabState";
 import { FactoryEmployeeAdvancesTabSection } from "./FactoryEmployeeAdvancesTabSection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { FactoryEmployeeAdvancesTabDialog } from "./FactoryEmployeeAdvancesTabDialog";
 
 export default function FactoryEmployeeAdvancesTab() {
+  const fmtUsd = useDisplayUsdFormatter();
+  const fmt = fmtUsd;
   const {
     refetch,
     isError,

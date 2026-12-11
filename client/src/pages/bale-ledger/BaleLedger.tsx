@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,6 @@ import { RowsExportMenu, type RowsExportColumn, type RowsExportSheet } from "@/c
 import {
   SectionTable,
   fmtKg,
-  fmtMoney,
   fmtN,
   groupByCategory,
   type BucketRow,
@@ -76,6 +76,7 @@ function ledgerExportSheets(data: LedgerData | undefined): RowsExportSheet<Bucke
 }
 
 export default function BaleLedger() {
+  const fmtMoney = useDisplayUsdFormatter();
   const { data, isLoading, isError, refetch, isFetching } = useQuery<LedgerData>({
     queryKey: ["/api/factory/bale-ledger"],
     staleTime: 5 * 60_000,

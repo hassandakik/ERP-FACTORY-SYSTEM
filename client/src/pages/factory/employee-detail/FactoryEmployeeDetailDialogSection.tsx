@@ -10,7 +10,8 @@ import { PersonAttendancePanel } from "@/pages/factory/people/PersonAttendancePa
 import { EmployeeAdvancesCard } from "@/pages/factory/people/EmployeeAdvancesCard";
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
 import { EmployeeFormFields } from "@/pages/factory/people/EmployeeFormFields";
-import { fmt, type Employee, type EmployeeDetailTab } from "./FactoryEmployeeDetailTypes";
+import type { Employee, EmployeeDetailTab } from "./FactoryEmployeeDetailTypes";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 
@@ -44,6 +45,7 @@ export function FactoryEmployeeDetailSection({
   | "stmtError"
   | "stmtLoading"
 > & { employee: Employee; fullName: string }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div className="flex-1 min-w-0">
       <Tabs value={activeTab} onValueChange={(value) => setRequestedTab(value as EmployeeDetailTab)}>

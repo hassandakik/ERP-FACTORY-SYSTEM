@@ -19,13 +19,12 @@ import { FormGrid } from "@/components/ui/form";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 import type { SheetsAndSacksItem } from "../types";
 import { TYPES } from "../utils";
 import { ColorPicker } from "./ColorPicker";
 
-const usd = (value: string | number) => formatUsd(parseFloat(String(value) || "0"), 2);
 
 const itemSchema = z.object({
   type: z.string(),
@@ -61,6 +60,7 @@ export function ItemFormDialog({
   onClose: () => void;
   existing?: SheetsAndSacksItem | null;
 }) {
+  const usd = useDisplayUsdFormatter();
   const { toast } = useToast();
   const form = useFormDialogForm(itemSchema, valuesOf(existing));
   const [packQty, pcsPerPack, unitPrice, rowColor] = form.watch(["packQty", "pcsPerPack", "unitPrice", "rowColor"]);

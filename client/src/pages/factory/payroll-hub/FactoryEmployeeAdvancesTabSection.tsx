@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fmtUsd, today } from "./FactoryEmployeeAdvancesTabTypes";
+import { today } from "./FactoryEmployeeAdvancesTabTypes";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvancesTabState";
 import { ErrorState } from "@/components/ui/page-state";
 
@@ -34,6 +35,7 @@ export function FactoryEmployeeAdvancesTabSection({
   | "isError"
   | "refetch"
 >) {
+  const fmtUsd = useDisplayUsdFormatter();
   return (
     <div className="border rounded-xl overflow-x-auto">
       <Table mobileLayout="cards">

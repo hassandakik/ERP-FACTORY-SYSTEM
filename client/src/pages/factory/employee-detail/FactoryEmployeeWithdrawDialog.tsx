@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { fmt } from "./FactoryEmployeeDetailTypes";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import type { LedgerAccount } from "@/pages/factory/employee-detail/FactoryEmployeeDetailTypes";
@@ -46,6 +46,7 @@ export function FactoryEmployeeWithdrawDialog({
   wrapAdminAction: (fn: () => void, label?: string) => void;
   withdrawMutation: ReturnType<typeof useFactoryEmployeeDetailState>["withdrawMutation"];
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
       <DialogContent className="max-w-md">

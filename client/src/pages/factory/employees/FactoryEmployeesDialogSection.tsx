@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useFactoryEmployeesState } from "./useFactoryEmployeesState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function FactoryEmployeesDialogSection({
   deactivateMutation,
@@ -21,6 +21,7 @@ export function FactoryEmployeesDialogSection({
   ReturnType<typeof useFactoryEmployeesState>,
   "deactivateMutation" | "employees" | "endingContractEmployee" | "setEndingContractEmployee"
 >) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <Dialog
       open={!!endingContractEmployee}
@@ -105,6 +106,7 @@ export function FactoryEmployeesRecalculateResultDialog({
   recalcResultOpen,
   setRecalcResultOpen,
 }: Pick<ReturnType<typeof useFactoryEmployeesState>, "recalcResult" | "recalcResultOpen" | "setRecalcResultOpen">) {
+  const formatUsd = useDisplayUsdFormatter();
   return (
     <Dialog open={recalcResultOpen} onOpenChange={setRecalcResultOpen}>
       <DialogContent className="max-w-lg">

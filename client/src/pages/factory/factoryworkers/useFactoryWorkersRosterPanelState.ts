@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Banknote, Bus, Download, UserCheck, Users, UserX, WalletCards } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { PeopleFilterChip } from "../people/PeopleRoster";
 import { exportPeopleTablePdf, type PeopleExportColumn } from "../people/peopleExport";
 import type { useFactoryWorkersModel } from "./useFactoryWorkersModel";
@@ -21,6 +21,7 @@ export interface FactoryWorkersModelProps {
 }
 
 export function useFactoryWorkersRosterPanelState({ model, onOpenCategories }: FactoryWorkersModelProps) {
+  const formatUsd = useDisplayUsdFormatter();
   const { toast } = useToast();
   const {
     setLocation,

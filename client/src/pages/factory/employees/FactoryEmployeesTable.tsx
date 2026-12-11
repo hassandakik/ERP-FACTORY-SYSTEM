@@ -9,7 +9,8 @@ import {
   PersonNameCell,
   PersonStatusBadge,
 } from "@/pages/factory/people/PeopleRoster";
-import { fmt, type Employee } from "./useFactoryEmployeesState";
+import type { Employee } from "./useFactoryEmployeesState";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import type { RefetchOptions } from "@tanstack/query-core";
 import type { QueryObserverResult } from "@tanstack/query-core";
 import type { useFactoryEmployeesState } from "./useFactoryEmployeesState";
@@ -46,6 +47,7 @@ export function FactoryEmployeesTable({
   setEndingContractEmployee: Dispatch<SetStateAction<Employee | null>>;
   reactivateMutation: ReturnType<typeof useFactoryEmployeesState>["reactivateMutation"];
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div
       data-horizontal-scroll="true"

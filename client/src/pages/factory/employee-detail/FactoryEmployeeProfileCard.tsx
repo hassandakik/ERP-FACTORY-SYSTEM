@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getInitials } from "@/pages/factory/factoryworkers/utils";
 import { PersonStatusBadge } from "@/pages/factory/people/PeopleRoster";
-import { fmt } from "./FactoryEmployeeDetailTypes";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { FactoryEmployeeDetailSection } from "./FactoryEmployeeDetailDialogSection";
 import type { Employee } from "@/pages/factory/employee-detail/FactoryEmployeeDetailTypes";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -63,6 +63,7 @@ export function FactoryEmployeeProfileCard({
   stmtError: boolean;
   stmtLoading: boolean;
 }) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
       {/* Left Summary Card */}

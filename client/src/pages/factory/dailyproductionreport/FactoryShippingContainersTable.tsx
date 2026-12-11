@@ -1,3 +1,4 @@
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 // Extracted from ./FactoryShippingContainers.tsx
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,7 +10,6 @@ import {
   ShippingStatusBadge,
   stickyCellBase,
   stickyHeadBase,
-  shippingCostUsd,
 } from "../factoryshippingcontainers/utils";
 import { DocIndicator } from "../factoryshippingcontainers/components/DocIndicator";
 import { EditableCellInput } from "../factoryshippingcontainers/components/EditableCellInput";
@@ -19,6 +19,8 @@ import type { FactoryShippingContainersModel } from "./FactoryShippingContainers
 const deleteRowButton = (id: number) => ({ "aria-label": "Delete", "data-testid": `button-delete-row-${id}` });
 
 export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContainersModel }) {
+  const displayAmount = useDisplayUsdFormatter();
+  const shippingCostUsd = (value: string | number | null) => displayAmount(value, 0, 3);
   return (
     <Table
       mobileLayout="cards"

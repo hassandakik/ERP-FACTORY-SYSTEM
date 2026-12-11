@@ -6,13 +6,14 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAvatarColor } from "@/pages/factory/factoryworkers/utils";
-import { fmt } from "./FactoryEmployeeDetailTypes";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryEmployeeDetailState } from "./useFactoryEmployeeDetailState";
 import { FactoryEmployeeDetailDialogSection } from "./FactoryEmployeeDetailDialogSection";
 import { FactoryEmployeeProfileCard } from "./FactoryEmployeeProfileCard";
 import { FactoryEmployeeWithdrawDialog } from "./FactoryEmployeeWithdrawDialog";
 
 export default function FactoryEmployeeDetail() {
+  const fmt = useDisplayUsdFormatter();
   const {
     activeTab,
     exportBusy,
