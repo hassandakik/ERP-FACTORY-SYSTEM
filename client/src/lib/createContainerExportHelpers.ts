@@ -77,7 +77,7 @@ export function createContainerExportHelpers(FULL_EXPORT_HEADERS: readonly ["COD
   }
 
   function currentContainerId(): string | null {
-    const match = window.location.pathname.match(/^\/containers\/(\d+)\/?$/);
+    const match = window.location.pathname.match(/^\/(?:properties\/)?containers\/(\d+)\/?$/);
     return match?.[1] ?? null;
   }
 
