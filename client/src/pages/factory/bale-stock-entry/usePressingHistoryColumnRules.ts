@@ -30,6 +30,7 @@ export function usePressingHistoryColumnRules({
   const scope = JSON.stringify([companyId, userId, selectedCompany?.role, scopeFilters]);
   const [requestedScope, setRequestedScope] = useState<string | null>(null);
   const requested = requestedScope === scope;
+  if (requestedScope !== null && !requested) setRequestedScope(null);
   const [pageState, setPageState] = useState({ scope, page: 1 });
   const page = pageState.scope === scope ? pageState.page : 1;
   const setPage = (value: number) => setPageState({ scope, page: value });

@@ -1,10 +1,14 @@
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
+
 /** Read the bounded employee directory without mistaking a capped list for a complete one. */
 export async function readEmployeeDirectory<T extends { id: number }>(
   url: string,
   read: (path: string) => Promise<Response>,
   signal?: AbortSignal,
 ): Promise<{ rows: T[]; complete: boolean }> {
+  const scope = captureCompanyReadSnapshot();
   const checkAbort = () => {
+    assertCompanyReadSnapshot(scope);
     if (signal?.aborted) throw new DOMException("Request aborted", "AbortError");
   };
   const validRows = (value: unknown): value is T[] =>
@@ -14,6 +18,7 @@ export async function readEmployeeDirectory<T extends { id: number }>(
   checkAbort();
   if (!first.ok) throw new Error("Failed to fetch employees");
   const legacy: unknown = await first.json();
+  checkAbort();
   if (!validRows(legacy)) throw new Error("Invalid employee directory response");
   const partial = { rows: legacy, complete: false };
   const more = first.headers.get("X-Has-More");
@@ -30,6 +35,7 @@ export async function readEmployeeDirectory<T extends { id: number }>(
     checkAbort();
     if (!response.ok) throw new Error("Failed to fetch employee directory page");
     const body = await response.json();
+    checkAbort();
     if (!body || !validRows(body.items) || body.page !== page ||
         !Number.isSafeInteger(body.total) || body.total < 0 ||
         !Number.isSafeInteger(body.limit) || body.limit <= 0 ||
