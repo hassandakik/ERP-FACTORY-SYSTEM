@@ -64,8 +64,8 @@ export function useEditMixBatchFormState(
     enabled: open && !!batch,
   });
 
-  const readOnly = Boolean(initiallyReadOnly || sourcesError || currentSources?.some(source => source.costVisible === false));
   const costsUnavailable = sourcesFetching || sourcesError || !currentSources || currentSources.some(source => source.costVisible === false);
+  const readOnly = Boolean(initiallyReadOnly || costsUnavailable);
 
   // Pre-load fields when batch + sources are ready
   useEffect(() => {
