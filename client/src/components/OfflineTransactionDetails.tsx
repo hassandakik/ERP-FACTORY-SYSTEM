@@ -181,6 +181,14 @@ function Review({ actor, record, busy, act, close }: Props & { close: () => void
 
 function EntryFields({ data, edit }: { data: Fields; edit?: (next: Fields) => void }) {
   const labels: Record<string, string> = {
+    legalName: tr("Legal name", "Raison sociale", "الاسم القانوني"),
+    phone: tr("Phone", "Téléphone", "الهاتف"), email: tr("Email", "Courriel", "البريد الإلكتروني"),
+    address: tr("Address", "Adresse", "العنوان"), taxId: tr("Tax ID", "Identifiant fiscal", "الرقم الضريبي"),
+    paymentTerms: tr("Payment terms", "Conditions de paiement", "شروط الدفع"),
+    paymentTermsDays: tr("Payment term (days)", "Délai de paiement (jours)", "مهلة الدفع بالأيام"),
+    openingBalance: tr("Opening balance", "Solde initial", "الرصيد الافتتاحي"),
+    openingBalanceSide: tr("Opening side", "Sens du solde", "جهة الرصيد"),
+    active: tr("Active", "Actif", "نشط"), statementNote: tr("Statement note", "Note du relevé", "ملاحظة الكشف"),
     scanType: tr("Scan type", "Type de scan", "نوع المسح"),
     referenceNumber: tr("Reference", "Référence", "المرجع"),
     baleId: tr("Bale #", "Balle nº", "رقم البالة"),

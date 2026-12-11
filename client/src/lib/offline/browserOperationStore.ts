@@ -74,7 +74,7 @@ export async function appendBrowserOperation(
 }
 
 export function browserOperationEditable(record: BrowserOperationRecord): boolean {
-  return !["receiving.container-offload.v1", "factory.request.v1"].includes(record.kind) && !isLegacyBrowserOperation(record) &&
+  return !["receiving.container-offload.v1", "factory.request.v1", "customer.create.v1", "supplier.create.v1"].includes(record.kind) && !isLegacyBrowserOperation(record) &&
     ((record.state === "saved" && record.attempts === 0) ||
       record.state === "conflict" || record.state === "rejected" || record.state === "waiting");
 }

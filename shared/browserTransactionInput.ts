@@ -122,6 +122,26 @@ const stockItem = z.strictObject({
   openingValue: optionalAmount, reorderLevel: optionalAmount, active: z.boolean().optional(),
 });
 
+// Creating a party offline must not introduce an opening accounting balance
+// or attach an existing ledger's history to a new record.
+const zeroOpening = z.union([z.number().finite(), z.string().regex(/^(?:0(?:\.0{1,2})?|)$/)])
+  .refine(value => Number(value) === 0).nullish();
+const partyName = z.string().min(1).max(500).refine(value => value.trim().length > 0);
+const partyText = (max: number) => z.string().max(max).nullish();
+const customerCreate = z.strictObject({
+  companyId: cloudId.optional(), legalName: partyName, phone: partyText(100),
+  openingBalance: zeroOpening, openingBalanceSide: z.enum(["Dr","Cr",""]).optional(),
+  active: z.boolean().optional(), ledgerAccountId: z.null().optional(),
+  deletedAt: z.null().optional(), statementNote: partyText(2000),
+  paymentTermsDays: z.number().int().min(1).max(3650).nullish(),
+});
+const supplierCreate = z.strictObject({
+  companyId: cloudId.optional(), legalName: partyName, phone: partyText(100),
+  email: z.union([z.email().max(255), z.literal("")]).nullish(), address: partyText(1000),
+  taxId: partyText(100), paymentTerms: partyText(255), openingBalance: zeroOpening,
+  active: z.boolean().optional(), code: z.literal("").nullish(), stockGroupId: z.null().optional(),
+});
+
 const sale = z.strictObject({
   clientSaleId: z.uuid().optional(),
   locationId: id, paymentAccountId: id.optional(), cashAccountId: id.optional(),
@@ -144,6 +164,8 @@ const sale = z.strictObject({
 const schemas = new Map<string, z.ZodType>([
   ["voucher.payment-receipt.v1", payment],
   ["voucher.journal.v1", journal],
+  ["customer.create.v1", customerCreate],
+  ["supplier.create.v1", supplierCreate],
   ["receiving.container-offload.v1", receiving],
   ["factory.request.v1", factoryScan],
   ["stock.quick-adjust.v1", adjustment],

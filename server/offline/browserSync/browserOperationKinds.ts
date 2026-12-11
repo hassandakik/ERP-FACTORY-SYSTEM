@@ -10,6 +10,8 @@
  * figure (prices, costs, balances).
  */
 import { randomUUID } from "node:crypto";
+import { PHASE9_CUSTOMER_CREATE_KIND, phase9CustomerCreateEnvelope } from "../../edge/customerCreateEnvelope.mjs";
+import { PHASE9_SUPPLIER_CREATE_KIND, phase9SupplierCreateEnvelope } from "../../edge/supplierEnvelope.mjs";
 import { PHASE9_FACTORY_REQUEST_KIND, phase9FactoryRequestEnvelope } from "../../edge/factoryRequestEnvelope.mjs";
 import { parseBrowserFactoryScan } from "@shared/browserTransactionInput";
 import { PHASE9_RECEIVING_KIND, phase9ReceivingEnvelope } from "../../edge/receivingEnvelope.mjs";
@@ -130,6 +132,39 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
   // voucher on the protected central path (USD, active, client request id).
   [PHASE9_SALES_VOUCHER_KIND]: accountingVoucherKind("Sales"),
   [PHASE9_PURCHASE_VOUCHER_KIND]: accountingVoucherKind("Purchase"),
+  // Ordinary master-data creates. Desktop continues to send completed envelopes.
+  [PHASE9_CUSTOMER_CREATE_KIND]: {
+    stream: "payments", route: { method: "POST", path: "/api/customers" }, browserOnly: true,
+    build(raw, { actor, operationId, localRef, capturedAt }) {
+      const input = body(raw);
+      return phase9CustomerCreateEnvelope({
+        requestId: operationId, companyId: actor.companyId, actorUserId: actor.userId,
+        actorUsername: actor.username, businessDate: capturedAt.slice(0,10),
+        localCustomerId: localRef, localLedgerAccountId: null,
+        customer: {
+          legalName: String(input.legalName ?? "").trim(), phone: textOrNull(input.phone),
+          openingBalance: "0", openingBalanceSide: input.openingBalanceSide === "Cr" ? "Cr" : "Dr",
+          active: input.active !== false, ledgerAccountId: null,
+          statementNote: textOrNull(input.statementNote), paymentTermsDays: input.paymentTermsDays == null ? null : Number(input.paymentTermsDays),
+        },
+      });
+    },
+  },
+  [PHASE9_SUPPLIER_CREATE_KIND]: {
+    stream: "payments", route: { method: "POST", path: "/api/suppliers" }, browserOnly: true,
+    build(raw, { actor, operationId, localRef, capturedAt }) {
+      const input = body(raw);
+      return phase9SupplierCreateEnvelope({
+        requestId: operationId, companyId: actor.companyId, actorUserId: actor.userId,
+        actorUsername: actor.username, businessDate: capturedAt.slice(0,10), localSupplierId: localRef,
+        supplier: {
+          legalName: String(input.legalName ?? "").trim(), code: null, email: textOrNull(input.email),
+          phone: textOrNull(input.phone), address: textOrNull(input.address), taxId: textOrNull(input.taxId),
+          paymentTerms: textOrNull(input.paymentTerms), active: input.active !== false, openingBalance: "0",
+        },
+      });
+    },
+  },
   // Local browser capture; desktop receiving uses its existing finished envelope.
   [PHASE9_RECEIVING_KIND]: {
     stream: "receiving",

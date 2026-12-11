@@ -4,6 +4,8 @@ import { PHASE9_POS_SALE_KIND } from "../../edge/posSaleEnvelope.mjs";
 import { PHASE9_JOURNAL_KIND } from "../../edge/journalEnvelope.mjs";
 import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
 import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
+import { PHASE9_CUSTOMER_CREATE_KIND } from "../../edge/customerCreateEnvelope.mjs";
+import { PHASE9_SUPPLIER_CREATE_KIND } from "../../edge/supplierEnvelope.mjs";
 import { assertBrowserJournalAccounts } from "./browserJournalAccess";
 import { PHASE9_STOCK_TRANSFER_KIND } from "../../edge/stockEnvelope.mjs";
 import { getCompanyBusinessDate } from "../../lib/dateUtils";
@@ -37,7 +39,7 @@ export async function assertBrowserPostingAccess(client: PoolClient, access: Bro
   ) {
     throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
   }
-  if (factoryScan || event.kind === PHASE9_RECEIVING_KIND) {
+  if (factoryScan || event.kind === PHASE9_RECEIVING_KIND || event.kind === PHASE9_CUSTOMER_CREATE_KIND || event.kind === PHASE9_SUPPLIER_CREATE_KIND) {
     if (!hasRolePermission(role, "system.admin")) throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
     return;
   }

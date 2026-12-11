@@ -39,6 +39,7 @@ import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
 import { verifyBrowserReceiving } from "./browserReceivingSnapshot";
 import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
 import { browserFactoryScanHandler } from "./browserFactoryScanApply";
+import { verifyBrowserPartyCreation, browserConflictRequiresReview } from "./browserPartyCreation";
 import {
   bindBrowserReceipt,
   lockBrowserDelivery,
@@ -178,7 +179,7 @@ export async function applyBrowserOperation(
       const extras = pcRequestExtras(request, { pcRoute, deviceId, kind: prepared.event.kind, override });
       if (!extras) throw new BrowserSyncRefusal("OFFLINE_BROWSER_REQUEST_INVALID", 400);
       if (override) {
-        if (!pcRoute && (prepared.event.kind === PHASE9_RECEIVING_KIND || prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND)) {
+        if (!pcRoute && browserConflictRequiresReview(prepared.event.kind)) {
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
         }
         const allowed = phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(override);
@@ -226,6 +227,7 @@ export async function applyBrowserOperation(
       if (!pcRoute) {
         await verifyBrowserJournal(client, handled, result.cloudRef);
         await verifyBrowserReceiving(client, handled, result.cloudRef);
+        await verifyBrowserPartyCreation(client, handled, result.cloudRef, deviceId, result.outcome);
       }
       if (!pcRoute && result.outcome === "already-present") {
         await verifyRecoveredSale(client, handled, result.cloudRef);
@@ -239,7 +241,7 @@ export async function applyBrowserOperation(
       return {
         status: "conflict",
         code: error.message,
-        overridable: !(options.allowEnvelope !== true && (prepared.event.kind === PHASE9_RECEIVING_KIND || prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND)) &&
+        overridable: !(options.allowEnvelope !== true && browserConflictRequiresReview(prepared.event.kind)) &&
           phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
         detail: ((error as unknown as { detail?: Record<string, unknown> }).detail ?? {}) as Record<string, unknown>,
       };

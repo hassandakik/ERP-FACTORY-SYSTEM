@@ -16,6 +16,7 @@ import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
 import { API } from "@/lib/api/endpoints";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 
 export const formSchema = insertCustomerSchema.extend({
   legalName: z.string().min(1, "Legal name is required"),
@@ -99,6 +100,7 @@ export function useCompanyCustomersData() {
   }, [selectedCompany?.id, form]);
 
   const createMutation = useMutation({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: z.infer<typeof formSchema>) => {
       return await customersApi.create(data);
     },
@@ -119,6 +121,13 @@ export function useCompanyCustomersData() {
       });
     },
     onError: (error: Error) => {
+      if (error.name === "OfflineQueued") {
+        setIsCreateOpen(false);
+        form.reset({companyId: selectedCompany?.id || 0, legalName:"", phone:"", openingBalance:"0", openingBalanceSide:"Dr"});
+        // The queue is the only source of pending records. No temporary
+        // customer ID is added to the live account picker.
+        return;
+      }
       if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
       toast({ title: "Save failed", description: error.message, variant: "destructive" });
     },

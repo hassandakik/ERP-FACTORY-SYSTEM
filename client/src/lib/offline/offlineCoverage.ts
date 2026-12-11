@@ -54,6 +54,22 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     label: (input) => `${lineCount(input.entries)} line(s)`,
   },
   {
+    kind: "customer.create.v1",
+    stream: "payments",
+    method: "POST",
+    path: API.customers.list.path,
+    title: "New customer (zero opening balance)",
+    label: () => "New customer",
+  },
+  {
+    kind: "supplier.create.v1",
+    stream: "payments",
+    method: "POST",
+    path: API.suppliers.list.path,
+    title: "New supplier (zero opening balance)",
+    label: () => "New supplier",
+  },
+  {
     kind: "receiving.container-offload.v1",
     stream: "receiving",
     method: "POST",
