@@ -1,0 +1,68 @@
+import { Badge } from "@/components/ui/badge";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { parseSavedContainers } from "./savedContainers";
+
+export function OfflineContainers({
+  companyId,
+  reads,
+  now,
+}: {
+  companyId: number;
+  reads: readonly SavedStockQueryRead[];
+  now: number;
+}) {
+  const saved = reads
+    .map((read) => parseSavedContainers(read, now))
+    .filter((read) => read !== null)
+    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  return (
+    <section className="flex flex-col gap-4 sm:p-4 md:p-6" aria-labelledby="offline-containers-heading">
+      <div>
+        <h2 className="text-xl font-semibold" id="offline-containers-heading">
+          Containers
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Saved active directory · read only. Costs, suppliers, documents, tracking, sold containers, details, exports,
+          and edits require a connection.
+        </p>
+      </div>
+      {!saved ? (
+        <p role="status">The active Containers directory wasn’t saved for this company. Reconnect to open it.</p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">Saved at {new Date(saved.cachedAt).toLocaleString()}</p>
+          {saved.containers.length === 0 ? (
+            <p>No active containers in this saved result.</p>
+          ) : (
+            <ErpListTable companyId={companyId} pageKey="containers" scrollLabel="Saved active containers">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Container</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Import date</TableHead>
+                  <TableHead>ETA</TableHead>
+                  <TableHead>Item</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {saved.containers.map((container) => (
+                  <TableRow key={container.id}>
+                    <TableCell className="font-mono font-medium">{container.containerNumber}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{container.status}</Badge>
+                    </TableCell>
+                    <TableCell>{container.importDate}</TableCell>
+                    <TableCell>{container.eta ?? "—"}</TableCell>
+                    <TableCell>{container.itemName ?? "—"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </ErpListTable>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

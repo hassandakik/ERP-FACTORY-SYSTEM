@@ -20,6 +20,12 @@ import { installWebVitals } from "./lib/webVitals";
 import { ObservabilityErrorBoundary } from "./components/ObservabilityErrorBoundary";
 import { createStaleAssetRecoveryPanel } from "./createStaleAssetRecoveryPanel";
 import { createStaleAssetRecoveryContent } from "./createStaleAssetRecoveryContent";
+import { OFFLINE_PAGE_READS_ENABLED } from "./lib/offlineReadFeature";
+
+// Build-time capability marker used by the disconnected verification harness.
+// It contains no identity or runtime state and prevents an incorrectly flagged
+// bundle from being mistaken for a cold-start product failure.
+document.documentElement.dataset.offlinePageReads = OFFLINE_PAGE_READS_ENABLED ? "enabled" : "disabled";
 
 const ASSET_RECOVERY_PREFIX = "assetRecovery:";
 const SCREEN_FEED_RECOVERY_PREFIX = "screenFeedAssetRecovery:";

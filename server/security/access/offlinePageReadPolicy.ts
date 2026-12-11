@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import type { ActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
 import type { EffectiveRouteAccess } from "./routeAccessManifest";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 
 /**
  * Phase 2: mark business GETs that the verified user may save on this device.
@@ -165,6 +166,11 @@ export function markOfflinePageRead(
   if (!pageRequested) return;
   if (!BUSINESS_ROOTS.has(path.split("/")[2] ?? "") || DENIED_PATH.test(path)) return;
   if (Object.keys(req.query ?? {}).some((key) => DENIED_QUERY.test(key))) return;
+  // POS customer balances are company-wide rather than location-scoped. A
+  // location-bound terminal may view them online when explicitly enabled, but
+  // must not persist that wider directory for disconnected use. Non-terminal
+  // actors still need the endpoint's ordinary live permission checks above.
+  if (path === "/api/pos/customers" && hasRolePermission(context.role, "pos.terminal")) return;
   res.setHeader("Cache-Control", "private, no-store");
   res.vary("Cookie");
   res.vary("X-ERP-Offline-Read");

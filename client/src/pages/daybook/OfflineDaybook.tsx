@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { DaybookHeader, DaybookPage } from "@/components/daybook/DaybookFrame";
 import { Badge } from "@/components/ui/badge";
+import { OfflineSavedPagePicker } from "@/components/OfflineSavedPagePicker";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
-import { ErpListPagination } from "@/erp-core/ErpListPagination";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { parseSavedDaybook } from "./savedDaybook";
 
@@ -28,7 +28,7 @@ export function OfflineDaybook({
   const key = view.key;
   const metadata = key ? options.get(key) : undefined;
   const current = available.find((item) => item.key === key && item.page === view.page);
-  const pagination = current ?? metadata;
+  const savedPages = available.filter((item) => item.key === key);
 
   return (
     <DaybookPage className="sm:p-4 md:p-6" data-testid="offline-daybook">
@@ -92,15 +92,7 @@ export function OfflineDaybook({
           )}
         </>
       )}
-      {pagination && (
-        <ErpListPagination
-          page={view.page}
-          pageSize={pagination.pageSize}
-          totalPages={pagination.totalPages}
-          totalItems={pagination.total}
-          onPageChange={(page) => setView({ key: pagination.key, page })}
-        />
-      )}
+      <OfflineSavedPagePicker page={view.page} pages={savedPages} onPageChange={(page) => setView({ key, page })} />
     </DaybookPage>
   );
 }

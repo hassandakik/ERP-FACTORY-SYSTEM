@@ -1,0 +1,373 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { extname, join, resolve } from "node:path";
+import { build } from "esbuild";
+import puppeteer from "puppeteer";
+
+const publicRoot = resolve("dist/public");
+const workspaceFile = (await readdir(join(publicRoot, "assets"))).find((name) => /^OfflineSavedWorkspace-.*\.js$/.test(name));
+if (!workspaceFile) throw new Error("OFFLINE_NORMAL_ROUTE_WORKSPACE_ASSET_MISSING");
+const workspaceAsset = `/assets/${workspaceFile}`;
+const offlineCacheFile = (await readdir(join(publicRoot, "assets"))).find((name) => /^offlineReadCache-.*\.js$/.test(name));
+if (!offlineCacheFile) throw new Error("OFFLINE_NORMAL_ROUTE_CACHE_ASSET_MISSING");
+const offlineCacheAsset = `/assets/${offlineCacheFile}`;
+const passphrase = "synthetic-offline-passphrase";
+const chrome = process.env.CHROME_BIN || (await puppeteer.executablePath());
+const profile = await mkdtemp(join(tmpdir(), "erp-offline-normal-route-"));
+const seedBundle = await build({
+  stdin: {
+    resolveDir: process.cwd(),
+    sourcefile: "offline-normal-route-seed.ts",
+    contents: `
+      import { activateCompanyCacheScope, captureCompanyReadSnapshot } from "./client/src/lib/companyCacheScope";
+      import { db } from "./client/src/lib/db";
+      import { verifyOfflineReadScope, saveVerifiedOfflineReadBatch } from "./client/src/lib/offline/saveVerifiedOfflineReadBatch";
+      import { pageReadContext, savePageResponse } from "./client/src/lib/offline/offlinePageSnapshots";
+      window.seedOfflineNormalRoute = async () => {
+        const original = window.fetch.bind(window);
+        window.fetch = async (input, init) => {
+          const path = new URL(input instanceof Request ? input.url : String(input), location.origin).pathname;
+          const bodies = {
+            "/api/auth/me": { id: "synthetic-user", username: "synthetic", role: "Manager", active: true },
+            "/api/auth/session-company": { companyId: 7 },
+            "/api/user/companies": [{ companyId: 7, companyName: "Synthetic Company", companyActive: true }],
+          };
+          if (path in bodies) return new Response(JSON.stringify(bodies[path]), { status: 200, headers: { "Content-Type": "application/json" } });
+          return original(input, init);
+        };
+        activateCompanyCacheScope(7);
+        const actor = await verifyOfflineReadScope(7);
+        if (!actor) throw new Error("seed identity failed");
+        await saveVerifiedOfflineReadBatch({ companyId: 7, userId: actor.userId, total: 1, snapshots: [{ url: "/api/locations", body: "[]" }] }, ${JSON.stringify(passphrase)});
+        const context = pageReadContext("/api/stock-items?page=1&pageSize=100", undefined, captureCompanyReadSnapshot(), "/stock");
+        if (!context) throw new Error("page context failed");
+        const body = JSON.stringify({ page: 1, pageSize: 100, total: 1, totalPages: 1, data: [{ id: 41, code: "SYN-041", name: "Synthetic cloth", uom: "kg", active: true, sellingPrice: "999.00", companyId: 7 }] });
+        const saved = await savePageResponse(context, new Response(body, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }));
+        if (!saved) throw new Error("page snapshot failed");
+        const containersContext = pageReadContext("/api/containers/active", undefined, captureCompanyReadSnapshot(), "/containers");
+        if (!containersContext) throw new Error("containers context failed");
+        const containersBody = JSON.stringify([{ id: 51, companyId: 7, containerNumber: "MSCU-SYN-051", status: "OTW", importDate: "2026-12-01", eta: "2026-12-20", itemName: "Synthetic cloth", itemsTotal: "9000.00", trackingLink: "https://example.invalid/private" }]);
+        const containersSaved = await savePageResponse(containersContext, new Response(containersBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }));
+        if (!containersSaved) throw new Error("containers snapshot failed");
+        const locationsContext = pageReadContext("/api/locations", undefined, captureCompanyReadSnapshot(), "/inventory");
+        if (!locationsContext) throw new Error("locations context failed");
+        const locationsBody = JSON.stringify([{ id: 61, companyId: 7, code: "LUS-WH", name: "Lusaka Warehouse", city: "Lusaka", state: null, country: "ZM", whatsappGroupChatId: "private" }]);
+        const locationsSaved = await savePageResponse(locationsContext, new Response(locationsBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }));
+        if (!locationsSaved) throw new Error("locations snapshot failed");
+        const inventoryContext = pageReadContext("/api/inventory", undefined, captureCompanyReadSnapshot(), "/inventory");
+        if (!inventoryContext) throw new Error("inventory context failed");
+        const inventoryBody = JSON.stringify({ total: 1, data: [{ inventoryId: 71, companyId: 7, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.500", averageRate: "9.00", totalValue: "112.50", stockGroupId: 91, stockGroupName: "Cloth", categoryName: null }] });
+        const inventorySaved = await savePageResponse(inventoryContext, new Response(inventoryBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }));
+        if (!inventorySaved) throw new Error("inventory snapshot failed");
+        for (const [url, page, body] of [["/api/ledger-accounts", "/accounts", [{ id: 81, companyId: 7, code: "LED-081", name: "Synthetic ledger", active: true, openingBalance: "500" }]], ["/api/suppliers", "/parties", [{ id: 82, companyId: 7, code: "SUP-082", legalName: "Synthetic supplier", active: true, email: "private@example.invalid" }]], ["/api/customers", "/parties", [{ id: 83, companyId: 7, code: "CUS-083", legalName: "Synthetic customer", active: true, phone: "private" }]]]) {
+          const context = pageReadContext(url, undefined, captureCompanyReadSnapshot(), page);
+          if (!context || !(await savePageResponse(context, new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("business directory snapshot failed");
+        }
+        const movementPage = "/locations/61/stock-items/41/vouchers/2026/12";
+        const movementContext = pageReadContext("/api/locations/61/stock-items/41/vouchers/2026/12?startDate=2026-12-01&endDate=2026-12-31", undefined, captureCompanyReadSnapshot(), movementPage);
+        const movementBody = JSON.stringify({ stockItem: { id: 41, code: "SYN-041", name: "Synthetic cloth", uom: "kg", costPrice: 9 }, location: { id: 61, code: "LUS-WH", name: "Lusaka Warehouse", whatsappGroupChatId: "private" }, year: 2026, month: 12, monthName: "December", transactions: [{ date: "2026-12-11", particulars: "SECRET-REFERENCE", vchType: "Sale", voucherId: 991, inwardQty: 0, inwardRate: 0, inwardValue: 0, outwardQty: 2, outwardRate: 9, outwardValue: 18, closingQty: 10.5, closingRate: 9, closingValue: 94.5 }], totals: { inwardQty: 0, inwardValue: 0, outwardQty: 2, outwardValue: 18, closingQty: 10.5, closingValue: 94.5 } });
+        if (!movementContext || !(await savePageResponse(movementContext, new Response(movementBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("location movement snapshot failed");
+        const monthlyPage = "/ledger-monthly/12";
+        const monthlyContext = pageReadContext("/api/reports/ledger-monthly-summary/12?startDate=2026-01-01&endDate=2026-12-31", undefined, captureCompanyReadSnapshot(), monthlyPage);
+        const months = Array.from({ length: 12 }, (_, index) => ({ month: index + 1, monthName: new Date(2026, index, 1).toLocaleString("en", { month: "long" }), debit: index + 1, credit: index, closingBalance: -10 - index, voucherIds: [900 + index] }));
+        const monthlyBody = JSON.stringify({ account: { id: 12, code: "SYN-CASH", name: "Synthetic Cash", privateNote: "SECRET-LEDGER-NOTE" }, openingBalance: -10, months, grandTotal: { debit: 78, credit: 66, closingBalance: -22, internalDifference: 12 }, dateRange: { startDate: "2026-01-01", endDate: "2026-12-31", generatedBy: "private" }, rentServiceMonthPreview: { kind: "non-posting-rental-subledger", total: 999 } });
+        if (!monthlyContext || !(await savePageResponse(monthlyContext, new Response(monthlyBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("ledger monthly snapshot failed");
+        const ledgerPeriodPage = "/ledger-vouchers/12/2026/12";
+        const ledgerPeriodContext = pageReadContext("/api/reports/ledger-vouchers/12/2026/12?startDate=2026-12-01&endDate=2026-12-31", undefined, captureCompanyReadSnapshot(), ledgerPeriodPage);
+        const ledgerPeriodBody = JSON.stringify({ companyId: 7, account: { id: 12, code: "SYN-CASH", name: "Synthetic Cash", openingBalance: "private" }, startDate: "2026-12-01", endDate: "2026-12-31", year: 2026, month: 12, monthName: "December", openingBalance: -10, totals: { debit: 20, credit: 15 }, closingBalance: -15, vouchers: [{ voucherId: 999, voucherNumber: "SECRET-VOUCHER", particulars: "SECRET-PARTY", debit: 20 }] });
+        if (!ledgerPeriodContext || !(await savePageResponse(ledgerPeriodContext, new Response(ledgerPeriodBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("ledger period snapshot failed");
+        const salesPage = "/sales-report";
+        const salesContext = pageReadContext("/api/sales-report/summary?startDate=2026-12-01&endDate=2026-12-31&grouping=daily&mergeView=false&profitFilter=all", undefined, captureCompanyReadSnapshot(), salesPage);
+        const salesBody = JSON.stringify({ groups: [{ date: "2026-12-11", dateKey: "2026-12-11", displayDate: "2026-12-11", totalSales: 100, totalCost: 70, totalConfiguredCost: 75, costProfit: 30, configuredProfit: 25, itemCount: 2, totalQty: 3, isCreditSale: false, hasMixedSales: false, items: [{ voucherId: 999, customerName: "SECRET-CUSTOMER" }] }], totals: { itemCount: 2, totalQty: 3, totalSales: 100, totalCost: 70, totalConfiguredCost: 75, costProfit: 30, configuredProfit: 25, customerName: "SECRET-CUSTOMER" }, companies: [{ code: "SECRET-COMPANY", name: "Other" }] });
+        if (!salesContext || !(await savePageResponse(salesContext, new Response(salesBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("sales summary snapshot failed");
+        const offloadContext = pageReadContext("/api/offload-item-search?q=Synthetic%20cloth", undefined, captureCompanyReadSnapshot(), "/stock");
+        const offloadBody = JSON.stringify([{ itemName: "Synthetic cloth", quantity: "4", rate: "11", lineTotal: "44", poNumber: "SECRET-PO", containerNumber: "MSCU-OFFLOAD-1", offloadDate: "2026-12-02", importDate: "2026-11-20", containerStatus: "OFFLOADED", currency: "USD", supplierName: "SECRET-SUPPLIER" }]);
+        if (!offloadContext || !(await savePageResponse(offloadContext, new Response(offloadBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("offload search snapshot failed");
+        const posCustomersContext = pageReadContext("/api/pos/customers", undefined, captureCompanyReadSnapshot(), "/pos-customers");
+        const posCustomersBody = JSON.stringify([{ id: 101, legalName: "Synthetic POS customer", phone: "+260-SECRET-PHONE", email: "SECRET-EMAIL", ledgerAccountId: 999, balance: 25, balanceSide: "Dr" }]);
+        if (!posCustomersContext || !(await savePageResponse(posCustomersContext, new Response(posCustomersBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("POS customer directory snapshot failed");
+        const posDaybookContext = pageReadContext("/api/vouchers?startDate=2026-12-11&endDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/pos-daybook");
+        const posDaybookBody = JSON.stringify([{ id: 201, voucherNumber: "SECRET-POS-RECEIPT", voucherType: "Sales", voucherDate: "2026-12-11", description: "SECRET-POS-NARRATION", customerName: "SECRET-POS-CUSTOMER", optional: false, totalAmount: "25", currency: "USD", nativeZmwTotal: null, locationId: 61, locationName: "Assigned till", createdAt: "2026-12-11T08:00:00.000Z", userId: "SECRET-CASHIER", salesItems: [{ costPrice: "9", profit: "16" }] }]);
+        if (!posDaybookContext || !(await savePageResponse(posDaybookContext, new Response(posDaybookBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("POS Daybook snapshot failed");
+        const priceListContext = pageReadContext("/api/pos/price-list?locationId=61&fromDate=2026-12-01&toDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/sales-tools?tab=pricelist");
+        const priceListBody = JSON.stringify([{ stockItemId: 41, code: "SYN-041", name: "Synthetic cloth", stockGroupName: "Cloth", baseSellingPrice: "20", hasCustomPrice: true, sellingPrice: "21", quantity: "8", costPrice: "SECRET-COST", offloadingCost: "SECRET-OFFLOAD", highestPriceSold: "SECRET-HIGH", lowestPriceSold: "SECRET-LOW", qtySold: "SECRET-SOLD" }]);
+        if (!priceListContext || !(await savePageResponse(priceListContext, new Response(priceListBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("POS price-list snapshot failed");
+        const stockInSalesContext = pageReadContext("/api/reports/stock-in-sales?startDate=2026-12-01&endDate=2026-12-31&grouping=monthly&profitFilter=all&locationIds=61", undefined, captureCompanyReadSnapshot(), "/stock-in-sales-report");
+        const stockInSalesMetrics = { openingStockQty: 10, openingStockValue: 90, stockInQty: 4, stockInValue: 40, stockInAvgRate: 10, stockAdjustmentQty: 0, stockAdjustmentValue: 0, totalAvailableQty: 14, stockOutQty: 3, stockOutValue: 30, closingStockQty: 11, closingStockValue: 110, totalSales: 60, costOfSales: 40, costProfit: 20, avgProfitPerBale: 6.66, privateReconciliation: "SECRET-RECONCILIATION" };
+        const stockInSalesBody = JSON.stringify({ generatedAt: "SECRET-GENERATED", rowCount: 1, rows: [{ ...stockInSalesMetrics, periodKey: "2026-12", periodStart: "2026-12-01", periodEnd: "2026-12-31" }], summary: stockInSalesMetrics, reconciliation: { private: "SECRET-RECONCILIATION" } });
+        if (!stockInSalesContext || !(await savePageResponse(stockInSalesContext, new Response(stockInSalesBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Stock and Sales summary snapshot failed");
+        const itemMarketContext = pageReadContext("/api/reports/item-market-analysis?companyIds=7", undefined, captureCompanyReadSnapshot(), "/item-market-analysis");
+        const itemMarketBody = JSON.stringify({ rows: [{ companyId: 7, companyCode: "SYN", companyName: "Synthetic Company", stockItemId: 41, code: "SYN-041", name: "Synthetic cloth", stockGroupName: "Cloth", importCount: 1, importedQty: 10, purchaseValue: "SECRET-PURCHASE", historicalCost: "SECRET-COST", soldQty: 4, revenue: 80, profit: 20, avgSellingPrice: 20, profitPerUnit: 5, marginPct: 25, marketStatus: "strong" }], companySummaries: [{ companyId: 7, companyCode: "SYN", companyName: "Synthetic Company", itemCount: 1, importedQty: 10, soldQty: 4, revenue: 80, profit: 20, marginPct: 25 }], summary: { itemCount: 1, importedQty: 10, soldQty: 4, revenue: 80, profit: 20, marginPct: 25 }, generatedAt: "SECRET-GENERATED" });
+        if (!itemMarketContext || !(await savePageResponse(itemMarketContext, new Response(itemMarketBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Item Market snapshot failed");
+        const mismatchedScopeRejected = !(await savePageResponse(posDaybookContext, new Response(posDaybookBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "8:other-user" } })));
+        const openingContext = pageReadContext("/api/reports/opening-stock-summary", undefined, captureCompanyReadSnapshot(), "/opening-stock");
+        const openingBody = JSON.stringify({ stockGroups: [{ id: 91, code: "CLOTH", name: "Cloth", itemCount: 1, opening: { quantity: 10, rate: 9, value: 90 }, closing: { quantity: 8, rate: 11, value: 88 } }], grandTotal: { opening: { quantity: 10, value: 90 }, closing: { quantity: 8, value: 88 } }, filters: { locationId: null }, notes: { private: "SECRET-OPENING-NOTE" } });
+        if (!openingContext || !(await savePageResponse(openingContext, new Response(openingBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Opening Stock summary snapshot failed");
+        const openingDetailContext = pageReadContext("/api/reports/opening-stock-summary/91/items", undefined, captureCompanyReadSnapshot(), "/opening-stock/91");
+        const openingDetailBody = JSON.stringify({ stockGroup: { id: 91, code: "CLOTH", name: "Cloth", private: "SECRET-GROUP" }, items: [{ id: 41, code: "SYN-041", name: "Synthetic cloth", uom: "BL", opening: { quantity: 10, rate: 9, value: 90 }, closing: { quantity: 8, rate: 11, value: 88 } }], grandTotal: { opening: { value: 90 }, closing: { value: 88 } } });
+        if (!openingDetailContext || !(await savePageResponse(openingDetailContext, new Response(openingDetailBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Opening Stock detail snapshot failed");
+        window.fetch = original;
+        return { tickets: await db.offlineColdStartTickets.count(), snapshots: await db.offlineReadSnapshots.count(), mismatchedScopeRejected };
+      };
+    `,
+  },
+  bundle: true,
+  platform: "browser",
+  format: "esm",
+  target: "es2022",
+  define: { "import.meta.env": JSON.stringify({ VITE_OFFLINE_POS_CASH_ENABLED: "0" }) },
+  write: false,
+});
+const seedJs = seedBundle.outputFiles[0]?.text;
+if (!seedJs) throw new Error("OFFLINE_NORMAL_ROUTE_SEED_MISSING");
+
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg" };
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url || "/", "http://localhost");
+  if (url.pathname === "/seed.mjs") {
+    response.writeHead(200, { "Content-Type": "text/javascript", "Cache-Control": "no-store" });
+    return response.end(seedJs);
+  }
+  if (url.pathname === "/api/auth/me") {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    return response.end(JSON.stringify({ id: "synthetic-user", username: "synthetic", role: "Manager", active: true }));
+  }
+  if (url.pathname === "/api/auth/session-company") {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    return response.end(JSON.stringify({ companyId: 7 }));
+  }
+  if (url.pathname === "/api/user/companies") {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    return response.end(JSON.stringify([{ companyId: 7, companyName: "Synthetic Company", companyActive: true }]));
+  }
+  if (url.pathname.startsWith("/api/")) {
+    response.writeHead(404, { "Content-Type": "application/json" });
+    return response.end("{}");
+  }
+  let file = resolve(publicRoot, "." + url.pathname);
+  try {
+    if ((await stat(file)).isDirectory()) file = join(file, "index.html");
+  } catch {
+    file = join(publicRoot, "index.html");
+  }
+  try {
+    const body = await readFile(file);
+    response.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
+    response.end(body);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+await new Promise((resolveListen) => server.listen(0, "127.0.0.1", resolveListen));
+const address = server.address();
+if (!address || typeof address === "string") throw new Error("OFFLINE_NORMAL_ROUTE_SERVER_UNAVAILABLE");
+const origin = `http://127.0.0.1:${address.port}`;
+
+async function launch() {
+  return puppeteer.launch({ headless: true, executablePath: chrome, userDataDir: profile, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
+}
+
+let browser;
+let serverOpen = true;
+try {
+  browser = await launch();
+  let page = await browser.newPage();
+  await page.goto(`${origin}/containers`, { waitUntil: "networkidle0" });
+  const offlineReadsBuild = await page.evaluate(() => document.documentElement.dataset.offlinePageReads);
+  assert.equal(
+    offlineReadsBuild,
+    "enabled",
+    "OFFLINE_NORMAL_ROUTE_BUILD_FLAG_MISSING: rebuild with VITE_OFFLINE_PAGE_READS_ENABLED=1 npm run build"
+  );
+  await page.waitForFunction(async () => Boolean((await navigator.serviceWorker?.ready)?.active));
+  if (!await page.evaluate(() => Boolean(navigator.serviceWorker.controller))) {
+    await page.reload({ waitUntil: "networkidle0" });
+  }
+  await page.addScriptTag({ url: `${origin}/seed.mjs`, type: "module" });
+  await page.waitForFunction(() => typeof window.seedOfflineNormalRoute === "function");
+  const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
+  assert.deepEqual(seeded, { tickets: 1, snapshots: 20, mismatchedScopeRejected: true });
+  await page.evaluate(async (asset) => import(asset), workspaceAsset);
+  await page.evaluate(async (asset) => {
+    const response = await fetch(asset);
+    if (!response.ok) throw new Error("offline cache chunk fetch failed");
+  }, offlineCacheAsset);
+  await page.evaluate(async (offlineAssets) => {
+    const entry = [...document.querySelectorAll('script[type="module"][src]')]
+      .map((script) => new URL(script.src).pathname)
+      .find((path) => /^\/assets\/.*\.js$/.test(path));
+    const resources = performance
+      .getEntriesByType("resource")
+      .map((item) => item.name)
+      .filter((name) => /\/assets\/.*\.(?:js|css)$/.test(name));
+    await Promise.all(resources.map((name) => fetch(name)));
+    const preloads = [...document.querySelectorAll('link[rel="modulepreload"],link[rel="stylesheet"]')]
+      .map((link) => new URL(link.href).pathname);
+    const assets = [...new Set([...offlineAssets, ...preloads, ...resources.slice().reverse().map((name) => new URL(name).pathname)])].slice(0, 139);
+    if (!entry || !navigator.serviceWorker.controller) throw new Error("offline shell prerequisites missing");
+    await new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+      const timeout = setTimeout(() => reject(new Error("offline shell timeout")), 30000);
+      channel.port1.onmessage = (event) => {
+        clearTimeout(timeout);
+        event.data?.ready ? resolve() : reject(new Error("offline shell refused"));
+      };
+      navigator.serviceWorker.controller.postMessage({ type: "PREPARE_OFFLINE_SHELL", entry, assets }, [channel.port2]);
+    });
+  }, [workspaceAsset, offlineCacheAsset]);
+  await browser.close();
+  await new Promise((resolveClose) => server.close(resolveClose));
+  serverOpen = false;
+
+  browser = await launch();
+  page = await browser.newPage();
+  const offlineCdp = await page.createCDPSession();
+  await offlineCdp.send("Network.enable");
+  await offlineCdp.send("Network.emulateNetworkConditions", {
+    offline: true,
+    latency: 0,
+    downloadThroughput: 0,
+    uploadThroughput: 0,
+  });
+  const browserErrors = [];
+  page.on("pageerror", (error) => browserErrors.push(String(error)));
+  page.on("console", (message) => {
+    if (message.type() === "error") browserErrors.push(message.text());
+  });
+  page.on("requestfailed", (request) => browserErrors.push(`${request.failure()?.errorText}: ${request.url()}`));
+  page.on("response", (response) => {
+    if (response.status() >= 400) browserErrors.push(`${response.status()}: ${response.url()}`);
+  });
+  await page.goto(`${origin}/containers`, { waitUntil: "domcontentloaded" });
+  try {
+    await page.waitForSelector('input[type="password"]', { timeout: 30000 });
+  } catch (error) {
+    const state = await page.evaluate(async (browserErrors) => ({
+      online: navigator.onLine,
+      controlled: Boolean(navigator.serviceWorker?.controller),
+      databases: await indexedDB.databases(),
+      tickets: await new Promise((resolve) => {
+        const open = indexedDB.open("ERPDatabase");
+        open.onerror = () => resolve("open-error");
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction("offlineColdStartTickets", "readonly");
+          const count = tx.objectStore("offlineColdStartTickets").count();
+          count.onsuccess = () => resolve(count.result);
+          count.onerror = () => resolve("count-error");
+        };
+      }),
+      browserErrors,
+      text: document.body.innerText.slice(0, 1000),
+    }), browserErrors);
+    throw new Error(`Offline workspace did not open: ${JSON.stringify(state)}`, { cause: error });
+  }
+  await page.type('input[type="password"]', passphrase);
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-containers-heading"]', { timeout: 15000 });
+  const text = await page.evaluate(() => document.body.innerText);
+  assert.match(text, /Synthetic Company/);
+  assert.match(text, /MSCU-SYN-051/);
+  assert.match(text, /Synthetic cloth/);
+  assert.match(text, /Costs, suppliers, documents, tracking, sold containers, details, exports, and edits require a connection/);
+  await page.click('a[href="/stock?tab=items"]');
+  await page.waitForSelector('[aria-labelledby="offline-stock-items-heading"]', { timeout: 15000 });
+  const stockText = await page.evaluate(() => document.body.innerText);
+  assert.match(stockText, /SYN-041/);
+  await page.click('a[href="/stock?tab=offload"]');
+  await page.waitForSelector('[aria-labelledby="offline-offload-search-heading"]', { timeout: 15000 });
+  const offloadText = await page.evaluate(() => document.body.innerText);
+  assert.match(offloadText, /MSCU-OFFLOAD-1/); assert.match(offloadText, /Synthetic cloth/); assert.match(offloadText, /searches and snapshots are never combined/i); assert.doesNotMatch(offloadText, /SECRET-PO|SECRET-SUPPLIER/);
+  await page.click('a[href="/pos-customers"]');
+  await page.waitForSelector('[aria-labelledby="offline-pos-customers-heading"]', { timeout: 15000 });
+  const posCustomersText = await page.evaluate(() => document.body.innerText);
+  assert.match(posCustomersText, /Synthetic POS customer/); assert.match(posCustomersText, /25\.00/); assert.match(posCustomersText, /No customer pages, statements, or snapshots are combined/i); assert.doesNotMatch(posCustomersText, /SECRET-PHONE|SECRET-EMAIL|999/);
+  await page.click('a[href="/pos-daybook"]');
+  await page.waitForSelector('[aria-labelledby="offline-pos-daybook-heading"]', { timeout: 15000 });
+  const posDaybookText = await page.evaluate(() => document.body.innerText);
+  assert.match(posDaybookText, /Assigned till/); assert.match(posDaybookText, /25\.00 USD/); assert.match(posDaybookText, /locations, or snapshots are never combined/i); assert.doesNotMatch(posDaybookText, /SECRET-POS-RECEIPT|SECRET-POS-NARRATION|SECRET-POS-CUSTOMER|SECRET-CASHIER|16/);
+  await page.click('a[href="/pos-price-list"]');
+  await page.waitForSelector('[aria-labelledby="offline-pos-price-list-heading"]', { timeout: 15000 });
+  const priceListText = await page.evaluate(() => document.body.innerText);
+  assert.match(priceListText, /Location 61/); assert.match(priceListText, /Synthetic cloth/); assert.match(priceListText, /21/); assert.match(priceListText, /Captures are not combined/); assert.doesNotMatch(priceListText, /SECRET-COST|SECRET-OFFLOAD|SECRET-HIGH|SECRET-LOW|SECRET-SOLD/);
+  await page.click('a[href="/stock-in-sales-report"]');
+  await page.waitForSelector('[aria-labelledby="offline-stock-in-sales-heading"]', { timeout: 15000 });
+  const stockInSalesText = await page.evaluate(() => document.body.innerText);
+  assert.match(stockInSalesText, /2026-12/); assert.match(stockInSalesText, /locations 61/); assert.match(stockInSalesText, /110\.00/); assert.match(stockInSalesText, /Captures and periods are not combined/); assert.doesNotMatch(stockInSalesText, /SECRET-GENERATED|SECRET-RECONCILIATION|90\.00|40\.00/);
+  await page.click('a[href="/item-market-analysis"]'); await page.waitForSelector('[aria-labelledby="offline-item-market-heading"]', { timeout: 15000 });
+  const itemMarketText = await page.evaluate(() => document.body.innerText); assert.match(itemMarketText, /Synthetic cloth/); assert.match(itemMarketText, /Companies, filters, and captures are not combined/); assert.doesNotMatch(itemMarketText, /SECRET-PURCHASE|SECRET-COST|SECRET-GENERATED/);
+  await page.goto(`${origin}/pos-daybook?date=2026-12-10`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-pos-daybook-heading"]', { timeout: 15000 });
+  const stalePosDaybookText = await page.evaluate(() => document.body.innerText);
+  assert.match(stalePosDaybookText, /Requested date: 2026-12-10/); assert.match(stalePosDaybookText, /wasn.t saved for offline use/); assert.doesNotMatch(stalePosDaybookText, /Assigned till|25\.00 USD/);
+  await page.click('a[href="/opening-stock"]'); await page.waitForSelector('[aria-labelledby="offline-opening-stock-heading"]', { timeout: 15000 });
+  const openingText = await page.evaluate(() => document.body.innerText); assert.match(openingText, /Cloth \(CLOTH\)/); assert.match(openingText, /No groups, filters, or snapshots are combined/); assert.doesNotMatch(openingText, /SECRET-OPENING-NOTE|90|88/);
+  await page.goto(`${origin}/opening-stock/91?name=Cloth`, { waitUntil: "domcontentloaded" }); await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]'); await page.waitForSelector('[aria-labelledby="offline-opening-stock-detail-heading"]', { timeout: 15000 });
+  const openingDetailText = await page.evaluate(() => document.body.innerText); assert.match(openingDetailText, /Synthetic cloth \(SYN-041\)/); assert.match(openingDetailText, /Quantity-only/); assert.doesNotMatch(openingDetailText, /SECRET-GROUP|90|88/);
+  await page.click('a[href="/inventory?tab=by-location"]');
+  await page.waitForSelector('[aria-labelledby="offline-location-directory-heading"]', { timeout: 15000 });
+  const locationText = await page.evaluate(() => document.body.innerText);
+  assert.match(locationText, /LUS-WH/);
+  assert.match(locationText, /12\.500/);
+  assert.match(locationText, /No combined valuation or total is reported/);
+  assert.doesNotMatch(locationText, /112\.50/);
+  await page.click('a[href="/accounts"]');
+  await page.waitForSelector('[aria-labelledby="offline-accounts-heading"]', { timeout: 15000 });
+  assert.match(await page.evaluate(() => document.body.innerText), /LED-081/);
+  await page.click('a[href="/parties"]');
+  await page.waitForSelector('[aria-labelledby="offline-parties-heading"]', { timeout: 15000 });
+  const partiesText = await page.evaluate(() => document.body.innerText);
+  assert.match(partiesText, /SUP-082/); assert.match(partiesText, /CUS-083/); assert.doesNotMatch(partiesText, /private@example/);
+  await page.click('a[href="/vouchers"]');
+  assert.match(await page.evaluate(() => document.body.innerText), /Step 1 does not enable offline posting/);
+  await page.click('a[href="/analytics"]');
+  assert.match(await page.evaluate(() => document.body.innerText), /No saved picker, directory, or unrelated summary is presented as report parity/);
+  await page.click('a[href="/closing-stock-summary"]');
+  await page.waitForSelector('[aria-labelledby="offline-closing-stock-heading"]', { timeout: 15000 });
+  const closingText = await page.evaluate(() => document.body.innerText);
+  assert.match(closingText, /Cloth/); assert.match(closingText, /12\.5/); assert.match(closingText, /No other snapshot is combined/); assert.doesNotMatch(closingText, /112\.50/);
+  await page.goto(`${origin}/closing-stock/91?name=Cloth`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+  await page.type('input[type="password"]', passphrase);
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-closing-stock-detail-heading"]', { timeout: 15000 });
+  const closingDetailText = await page.evaluate(() => document.body.innerText);
+  assert.match(closingDetailText, /Cloth/); assert.match(closingDetailText, /SYN-041/); assert.match(closingDetailText, /12\.5/); assert.match(closingDetailText, /No other snapshot is combined/); assert.doesNotMatch(closingDetailText, /112\.50|9\.00/);
+  await page.goto(`${origin}/locations/61/stock-items/41/vouchers/2026/12`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+  await page.type('input[type="password"]', passphrase);
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-location-movements-heading"]', { timeout: 15000 });
+  const movementText = await page.evaluate(() => document.body.innerText);
+  assert.match(movementText, /December 2026/); assert.match(movementText, /Sale/); assert.match(movementText, /10\.5/); assert.doesNotMatch(movementText, /SECRET-REFERENCE|94\.5|991/);
+  await page.goto(`${origin}/ledger-monthly/12`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+  await page.type('input[type="password"]', passphrase);
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-ledger-monthly-heading"]', { timeout: 15000 });
+  const monthlyText = await page.evaluate(() => document.body.innerText);
+  assert.match(monthlyText, /Synthetic Cash/); assert.match(monthlyText, /January/); assert.match(monthlyText, /Grand Total/); assert.match(monthlyText, /22\.00 Dr/); assert.doesNotMatch(monthlyText, /SECRET-LEDGER-NOTE|999|900/);
+  await page.goto(`${origin}/ledger-vouchers/12/2026/12`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+  await page.type('input[type="password"]', passphrase);
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-ledger-period-heading"]', { timeout: 15000 });
+  const ledgerPeriodText = await page.evaluate(() => document.body.innerText);
+  assert.match(ledgerPeriodText, /December 2026/); assert.match(ledgerPeriodText, /20\.00/); assert.match(ledgerPeriodText, /15\.00 Dr/); assert.doesNotMatch(ledgerPeriodText, /SECRET-VOUCHER|SECRET-PARTY|999/);
+  await page.goto(`${origin}/sales-report`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+  await page.type('input[type="password"]', passphrase);
+  await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-sales-summary-heading"]', { timeout: 15000 });
+  const salesText = await page.evaluate(() => document.body.innerText);
+  assert.match(salesText, /2026-12-01 to 2026-12-31/); assert.match(salesText, /100\.00/); assert.match(salesText, /30\.00/); assert.doesNotMatch(salesText, /SECRET-CUSTOMER|SECRET-COMPANY|999/);
+  await page.click('a[href="/location-summary"]'); await page.waitForSelector('[aria-labelledby="offline-location-summary-heading"]',{timeout:15000}); const locationSummaryText=await page.evaluate(()=>document.body.innerText); assert.match(locationSummaryText,/Lusaka Warehouse/); assert.match(locationSummaryText,/12\.5/); assert.match(locationSummaryText,/No other snapshot is combined/); assert.doesNotMatch(locationSummaryText,/112\.50/);
+  console.log("Disconnected browser restart reopened scoped Offload Item Search, POS Customers, one exact POS Daybook period with stale-date and mismatched-scope rejection, one minimized exact-location POS Price List, one exact Stock and Sales summary, quantity-only Opening Stock summary/detail, Inventory, Accounts, Parties, Closing Stock summary/detail, one exact location movement month, one complete ledger year, one exact ledger period summary, one exact aggregate Sales Report, and Location Summary plus explicit unavailable states.");
+} finally {
+  await browser?.close();
+  if (serverOpen) await new Promise((resolveClose) => server.close(resolveClose));
+  await rm(profile, { recursive: true, force: true });
+}

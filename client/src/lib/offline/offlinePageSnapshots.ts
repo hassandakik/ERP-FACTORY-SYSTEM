@@ -14,6 +14,7 @@ import {
   wipeColdStartAccess,
 } from "./saveVerifiedOfflineReadBatch";
 import { OFFLINE_VAULT_SCHEME, openOfflineVaultBody, sealOfflineVaultBody } from "./secureSnapshotVault";
+import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
 
 const PREFIX = "page:v1:";
 const MAX_BODY = 2 * 1024 * 1024;
@@ -202,8 +203,9 @@ export async function savePageResponse(context: PageReadContext, response: Respo
       return false;
     const state = await matchingGrant(context);
     if (!state) return false;
-    const body = await readBoundedBody(response);
-    if (!body) return false;
+    const rawBody = await readBoundedBody(response);
+    if (!rawBody) return false;
+    const body = sanitizeOfflineSnapshotBody(context.url, rawBody, context.company.companyId ?? undefined);
     const parsed: unknown = JSON.parse(body);
     if (
       !parsed ||

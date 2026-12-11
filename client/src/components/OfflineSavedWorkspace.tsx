@@ -6,7 +6,36 @@ import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secure
 import { enterOfflineSavedWorkspace } from "@/lib/offline/coldStartState";
 import { Link, useLocation, useSearch } from "wouter";
 import { OfflineDaybook } from "@/pages/daybook/OfflineDaybook";
+import { OfflineContainers } from "@/pages/containers/OfflineContainers";
+import { isOfflineContainersRoute } from "@/pages/containers/savedContainers";
+import { OfflineLocationDirectory } from "@/pages/location-inventory/OfflineLocationDirectory";
+import { isOfflineLocationDirectoryRoute } from "@/pages/location-inventory/savedLocationDirectory";
+import { OfflineQualifiedUnavailable } from "@/components/OfflineQualifiedUnavailable";
+import { OfflineAccountsDirectory, OfflinePartiesDirectory } from "@/pages/accounts/OfflineBusinessDirectories";
+import { OfflineClosingStockSummary } from "@/pages/OfflineClosingStockSummary";
+import { OfflineClosingStockDetail, parseOfflineClosingStockDetailRoute } from "@/pages/OfflineClosingStockDetail";
+import { OfflineLocationStockSummary } from "@/pages/OfflineLocationStockSummary";
+import { OfflineLedgerMonthlySummary, parseOfflineLedgerMonthlyRoute } from "@/pages/OfflineLedgerMonthlySummary";
+import {
+  OfflineLocationStockMovements,
+  parseOfflineLocationStockMovementRoute,
+} from "@/pages/OfflineLocationStockMovements";
+import { OfflineStockItems } from "@/pages/stockitems/OfflineStockItems";
+import { isOfflineStockItemsRoute } from "@/pages/stockitems/savedStockItems";
 import { OfflineStockQuery } from "@/pages/stock-query/OfflineStockQuery";
+import { OfflineSalesSummary } from "@/pages/OfflineSalesSummary";
+import { OfflineLedgerPeriodSummary, parseOfflineLedgerPeriodRoute } from "@/pages/OfflineLedgerPeriodSummary";
+import { OfflineOffloadItemSearch } from "@/pages/OfflineOffloadItemSearch";
+import { OfflinePOSCustomers } from "@/pages/pos/OfflinePOSCustomers";
+import { OfflinePOSDaybook } from "@/pages/pos/OfflinePOSDaybook";
+import { OfflinePosPriceList } from "@/pages/OfflinePosPriceList";
+import { OfflineStockInSalesSummary } from "@/pages/OfflineStockInSalesSummary";
+import { OfflineItemMarketAnalysis } from "@/pages/OfflineItemMarketAnalysis";
+import {
+  OfflineOpeningStockDetail,
+  OfflineOpeningStockSummary,
+  parseOfflineOpeningStockDetailRoute,
+} from "@/pages/OfflineOpeningStock";
 import { isOfflineStockQueryRoute, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -218,8 +247,69 @@ export function OfflineSavedWorkspace() {
   const [path] = useLocation();
   const queryString = useSearch();
   const stockQuery = isOfflineStockQueryRoute(path, queryString);
+  const stockItems = isOfflineStockItemsRoute(path, queryString);
+  const offloadSearch =
+    path === "/offload-item-search" || (path === "/stock" && new URLSearchParams(queryString).get("tab") === "offload");
   const daybook = path === "/daybook" && !queryString;
-  const read = stockQuery || daybook ? undefined : workspace?.reads[index];
+  const containers = isOfflineContainersRoute(path, queryString);
+  const locationDirectory = isOfflineLocationDirectoryRoute(path, queryString);
+  const accountsUnavailable = path === "/accounts";
+  const partiesUnavailable = path === "/parties";
+  const vouchersUnavailable = path === "/vouchers";
+  const closingStock = path === "/closing-stock-summary";
+  const closingStockDetail = parseOfflineClosingStockDetailRoute(path, queryString);
+  const locationSummary = path === "/location-summary";
+  const locationMovements = parseOfflineLocationStockMovementRoute(path, queryString);
+  const ledgerMonthly = parseOfflineLedgerMonthlyRoute(path, queryString);
+  const salesSummary = path === "/sales-report" && !queryString;
+  const ledgerPeriod = parseOfflineLedgerPeriodRoute(path, queryString);
+  const posCustomers = path === "/pos-customers" && !queryString;
+  const posDaybook = path === "/pos-daybook";
+  const posPriceList = (path === "/pos-price-list" || path === "/price-list") && !queryString;
+  const stockInSalesParams = new URLSearchParams(queryString);
+  const stockInSales =
+    path === "/stock-in-sales-report" &&
+    [...stockInSalesParams.keys()].every((key) =>
+      ["startDate", "endDate", "grouping", "locationIds", "stockGroupIds", "search"].includes(key)
+    );
+  const itemMarket = path === "/item-market-analysis";
+  const posDaybookDate = posDaybook ? new URLSearchParams(queryString).get("date") : null;
+  const openingStock = path === "/opening-stock" && !queryString;
+  const openingStockDetail = parseOfflineOpeningStockDetailRoute(path, queryString);
+  const reportUnavailable = new Set([
+    "/analytics",
+    "/supplier-profit-reconciliation",
+    "/sales-report/detail",
+    "/sales-report/comparison",
+    "/net-profit-report",
+  ]).has(path);
+  const read =
+    stockQuery ||
+    stockItems ||
+    offloadSearch ||
+    daybook ||
+    containers ||
+    locationDirectory ||
+    accountsUnavailable ||
+    partiesUnavailable ||
+    vouchersUnavailable ||
+    closingStock ||
+    closingStockDetail ||
+    locationSummary ||
+    locationMovements ||
+    ledgerMonthly ||
+    salesSummary ||
+    ledgerPeriod ||
+    posCustomers ||
+    posDaybook ||
+    posPriceList ||
+    stockInSales ||
+    itemMarket ||
+    openingStock ||
+    openingStockDetail ||
+    reportUnavailable
+      ? undefined
+      : workspace?.reads[index];
   let rows: Record<string, unknown>[] = [];
   let raw = "";
   if (read && read.expiresAt > Math.max(now, Date.now())) {
@@ -289,13 +379,84 @@ export function OfflineSavedWorkspace() {
           >
             Lock / switch company
           </Button>
-          {(stockQuery || daybook) && (
+          {(stockQuery ||
+            stockItems ||
+            offloadSearch ||
+            daybook ||
+            containers ||
+            locationDirectory ||
+            accountsUnavailable ||
+            partiesUnavailable ||
+            vouchersUnavailable ||
+            closingStock ||
+            closingStockDetail ||
+            locationSummary ||
+            locationMovements ||
+            ledgerMonthly ||
+            salesSummary ||
+            ledgerPeriod ||
+            posCustomers ||
+            posDaybook ||
+            posPriceList ||
+            stockInSales ||
+            itemMarket ||
+            openingStock ||
+            openingStockDetail ||
+            reportUnavailable) && (
             <nav aria-label="Offline ERP pages" className="flex gap-4 text-sm">
               <Link href="/stock?tab=query" aria-current={stockQuery ? "page" : undefined}>
                 Stock Query
               </Link>
+              <Link href="/stock?tab=items" aria-current={stockItems ? "page" : undefined}>
+                Stock Items
+              </Link>
+              <Link href="/stock?tab=offload" aria-current={offloadSearch ? "page" : undefined}>
+                Offload Search
+              </Link>
               <Link href="/daybook" aria-current={daybook ? "page" : undefined}>
                 Daybook
+              </Link>
+              <Link href="/containers" aria-current={containers ? "page" : undefined}>
+                Containers
+              </Link>
+              <Link href="/inventory?tab=by-location" aria-current={locationDirectory ? "page" : undefined}>
+                Inventory by Location
+              </Link>
+              <Link href="/accounts" aria-current={accountsUnavailable ? "page" : undefined}>
+                Accounts
+              </Link>
+              <Link href="/parties" aria-current={partiesUnavailable ? "page" : undefined}>
+                Parties
+              </Link>
+              <Link href="/pos-customers" aria-current={posCustomers ? "page" : undefined}>
+                POS Customers
+              </Link>
+              <Link href="/pos-daybook" aria-current={posDaybook ? "page" : undefined}>
+                POS Daybook
+              </Link>
+              <Link href="/pos-price-list" aria-current={posPriceList ? "page" : undefined}>
+                Price List
+              </Link>
+              <Link href="/stock-in-sales-report" aria-current={stockInSales ? "page" : undefined}>
+                Stock &amp; Sales
+              </Link>
+              <Link href="/item-market-analysis" aria-current={itemMarket ? "page" : undefined}>
+                Item Market
+              </Link>
+              <Link href="/vouchers" aria-current={vouchersUnavailable ? "page" : undefined}>
+                Vouchers
+              </Link>
+              <Link href="/analytics" aria-current={reportUnavailable ? "page" : undefined}>
+                Reports
+              </Link>
+              <Link href="/closing-stock-summary" aria-current={closingStock ? "page" : undefined}>
+                Closing Stock
+              </Link>
+              <Link href="/location-summary" aria-current={locationSummary ? "page" : undefined}>
+                Location Summary
+              </Link>
+              <Link href="/opening-stock" aria-current={openingStock || !!openingStockDetail ? "page" : undefined}>
+                Opening Stock
               </Link>
             </nav>
           )}
@@ -307,6 +468,19 @@ export function OfflineSavedWorkspace() {
               now={Math.max(now, Date.now())}
               query={new URLSearchParams(queryString).get("q")?.trim() ?? ""}
             />
+          ) : stockItems ? (
+            <OfflineStockItems
+              key={workspace.ticket.key}
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : offloadSearch ? (
+            <OfflineOffloadItemSearch
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
           ) : daybook ? (
             <OfflineDaybook
               key={workspace.ticket.key}
@@ -314,6 +488,133 @@ export function OfflineSavedWorkspace() {
               reads={workspace.reads}
               now={Math.max(now, Date.now())}
             />
+          ) : containers ? (
+            <OfflineContainers
+              key={workspace.ticket.key}
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : locationDirectory ? (
+            <OfflineLocationDirectory
+              key={workspace.ticket.key}
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : accountsUnavailable ? (
+            <OfflineAccountsDirectory
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : partiesUnavailable ? (
+            <OfflinePartiesDirectory
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : vouchersUnavailable ? (
+            <OfflineQualifiedUnavailable heading="Vouchers">
+              Voucher entry, editing, finalization, account pickers, balances, imports, and transfer workflows require a
+              connection. Step 1 does not enable offline posting. Use saved Daybook for qualified read-only rows.
+            </OfflineQualifiedUnavailable>
+          ) : closingStock ? (
+            <OfflineClosingStockSummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : closingStockDetail ? (
+            <OfflineClosingStockDetail
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+              groupId={closingStockDetail.groupId}
+              requestedName={closingStockDetail.requestedName}
+            />
+          ) : locationSummary ? (
+            <OfflineLocationStockSummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : locationMovements ? (
+            <OfflineLocationStockMovements
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+              route={locationMovements}
+            />
+          ) : ledgerMonthly ? (
+            <OfflineLedgerMonthlySummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+              accountId={ledgerMonthly}
+            />
+          ) : salesSummary ? (
+            <OfflineSalesSummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : ledgerPeriod ? (
+            <OfflineLedgerPeriodSummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+              route={ledgerPeriod}
+            />
+          ) : posCustomers ? (
+            <OfflinePOSCustomers
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : posDaybook ? (
+            <OfflinePOSDaybook
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+              requestedDate={posDaybookDate}
+            />
+          ) : posPriceList ? (
+            <OfflinePosPriceList
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : stockInSales ? (
+            <OfflineStockInSalesSummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : itemMarket ? (
+            <OfflineItemMarketAnalysis
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : openingStock ? (
+            <OfflineOpeningStockSummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : openingStockDetail ? (
+            <OfflineOpeningStockDetail
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+              route={openingStockDetail}
+            />
+          ) : reportUnavailable ? (
+            <OfflineQualifiedUnavailable heading="Reports">
+              This report depends on filters and parameterized or generated responses outside the exact-URL snapshot
+              policy. No saved picker, directory, or unrelated summary is presented as report parity.
+            </OfflineQualifiedUnavailable>
           ) : (
             <>
               <select
@@ -340,7 +641,7 @@ export function OfflineSavedWorkspace() {
                   />
                   <p>{filtered.length} matching records · showing up to 200</p>
                   <div className="overflow-auto">
-                    <table className="text-sm border-collapse">
+                    <table className="text-sm border-collapse" data-mobile-matrix>
                       <thead>
                         <tr>
                           {columns.map((key) => (

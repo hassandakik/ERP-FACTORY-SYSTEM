@@ -26,6 +26,7 @@ import {
 import { normalizeOfflineReadUrl } from "./offlineReadPolicy";
 import { downloadCompleteOfflineDataset } from "./scopedOfflinePrep";
 import { buildPacks } from "../offlinePrepBuildPacks";
+import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
 
 const CORE_REFRESH_INTERVAL = 60 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -153,7 +154,7 @@ export async function refreshPreparedCore(
       // Download each existing authorized core dataset, including every page.
       for (const row of stored) {
         if (!current()) return "deferred";
-        const body = await downloadCompleteOfflineDataset(row.url, fetchCore);
+        const body = sanitizeOfflineSnapshotBody(row.url, await downloadCompleteOfflineDataset(row.url, fetchCore));
         // A changed page-permission set invalidates the old broad page cache.
         // Require new explicit preparation instead of preserving old access.
         if (row.url === "/api/my-erp-pages") {

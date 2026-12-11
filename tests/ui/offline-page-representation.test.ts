@@ -20,3 +20,9 @@ it("matches the same exact saved page when a new request gets a different tracin
   expect(key("retry", "/api/inventory?page=2")).not.toBe(key("first"));
   expect(key("retry", "/api/inventory?page=1", "2026-12-11")).not.toBe(key("first"));
 });
+
+it("refuses a POS customer capture context for another company", () => {
+  activateVerifiedOfflineReadScope({ companyId: 41, userId: "offline-reader" });
+  const otherCompany = { companyId: 42, transitioning: false } as CompanyReadSnapshot;
+  expect(pageReadContext("/api/pos/customers", undefined, otherCompany, "/pos-customers")).toBeNull();
+});

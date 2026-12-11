@@ -14,6 +14,7 @@ import { mergeOfflinePages, normalizeOfflineReadUrl, readPaginationPlan, offline
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../companyCacheScope";
 import { db } from "../db";
+import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
 
 const activePreparations = new Set<number>();
 
@@ -187,7 +188,7 @@ export async function runScopedOfflinePrep(
       const url = dataset.endpoint;
       emit("preparing", dataset.label);
       try {
-        const body = await downloadCompleteOfflineDataset(url, scopedTransport);
+        const body = sanitizeOfflineSnapshotBody(url, await downloadCompleteOfflineDataset(url, scopedTransport));
         // The response must have the expected business wrapper. The offline
         // GET path replays this exact response, not legacy CachedEntity tables.
         const parsed: unknown = JSON.parse(body);

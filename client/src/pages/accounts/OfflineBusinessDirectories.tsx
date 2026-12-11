@@ -1,0 +1,98 @@
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+import { parseSavedBusinessDirectory, type SafeDirectoryRow } from "./savedBusinessDirectories";
+function Directory({
+  companyId,
+  title,
+  saved,
+}: {
+  companyId: number;
+  title: string;
+  saved?: { rows: SafeDirectoryRow[]; cachedAt: number };
+}) {
+  return (
+    <section className="space-y-2">
+      <h3 className="text-lg font-semibold">{title}</h3>
+      {!saved ? (
+        <p role="status">This directory wasn’t saved for this company.</p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">Saved at {new Date(saved.cachedAt).toLocaleString()}</p>
+          <ErpListTable companyId={companyId} pageKey={`offline-${title}`} scrollLabel={`Saved ${title}`}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {saved.rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="font-mono">{r.code}</TableCell>
+                  <TableCell>{r.name}</TableCell>
+                  <TableCell>{r.active ? "Active" : "Inactive"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </ErpListTable>
+        </>
+      )}
+    </section>
+  );
+}
+export function OfflineAccountsDirectory({
+  companyId,
+  reads,
+  now,
+}: {
+  companyId: number;
+  reads: readonly SavedStockQueryRead[];
+  now: number;
+}) {
+  const saved = reads
+    .map((r) => parseSavedBusinessDirectory(r, now, "/api/ledger-accounts", "/accounts"))
+    .filter((r) => r !== null)
+    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  return (
+    <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-accounts-heading">
+      <h2 id="offline-accounts-heading" className="text-xl font-semibold">
+        Accounts
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Saved ledger directory · read only. Balances, groups, bank accounts, statements, vouchers, exports, and edits
+        require a connection.
+      </p>
+      <Directory companyId={companyId} title="Ledger accounts" saved={saved} />
+    </section>
+  );
+}
+export function OfflinePartiesDirectory({
+  companyId,
+  reads,
+  now,
+}: {
+  companyId: number;
+  reads: readonly SavedStockQueryRead[];
+  now: number;
+}) {
+  const latest = (label: "/api/suppliers" | "/api/customers") =>
+    reads
+      .map((r) => parseSavedBusinessDirectory(r, now, label, "/parties"))
+      .filter((r) => r !== null)
+      .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  return (
+    <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-parties-heading">
+      <h2 id="offline-parties-heading" className="text-xl font-semibold">
+        Parties
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Saved identity directories · read only. Contacts, tax IDs, payment terms, balances, statistics, statements,
+        orders, exports, and edits require a connection.
+      </p>
+      <Directory companyId={companyId} title="Suppliers" saved={latest("/api/suppliers")} />
+      <Directory companyId={companyId} title="Customers" saved={latest("/api/customers")} />
+    </section>
+  );
+}

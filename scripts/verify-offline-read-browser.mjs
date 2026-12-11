@@ -16,6 +16,7 @@ const bundled = await build({
   platform: "browser",
   format: "esm",
   target: "es2022",
+  define: { "import.meta.env": JSON.stringify({ VITE_OFFLINE_POS_CASH_ENABLED: "0" }) },
   write: false,
   logLevel: "warning",
 });

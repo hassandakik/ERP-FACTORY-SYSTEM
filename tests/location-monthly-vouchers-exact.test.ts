@@ -7,13 +7,17 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-const harness = vi.hoisted(() => ({ rows: {} as Record<string, unknown[]> }));
+const harness = vi.hoisted(() => ({
+  rows: {} as Record<string, unknown[]>,
+  stockCompanyId: 7,
+  locationCompanyId: 7,
+}));
 
 vi.mock("../server/auth", () => ({ requireAuth: (_q: unknown, _s: unknown, next: () => void) => next() }));
 vi.mock("../server/storage", () => ({
   storage: {
-    getStockItemById: async (id: number) => ({ id, name: "Sacks" }),
-    getLocationById: async (id: number) => ({ id, name: `Location ${id}` }),
+    getStockItemById: async (id: number) => ({ id, name: "Sacks", companyId: harness.stockCompanyId }),
+    getLocationById: async (id: number) => ({ id, name: `Location ${id}`, companyId: harness.locationCompanyId }),
   },
 }));
 vi.mock("../server/routes/helpers/inventoryHistoryHelpers", () => ({
@@ -58,6 +62,25 @@ async function ledger() {
   return body!.transactions;
 }
 
+async function requestStatus() {
+  let handler: ((req: unknown, res: unknown) => Promise<unknown>) | undefined;
+  registerLocationMonthlyVoucherRoutes({
+    get: (_path: string, ...handlers: never[]) => (handler = handlers.at(-1)),
+  } as never);
+  let status = 200;
+  await handler!(
+    { params: { locationId: "1", stockItemId: "2", year: "2026", month: "3" }, session: { currentCompanyId: 7 } },
+    {
+      status: (value: number) => {
+        status = value;
+        return { json: () => undefined };
+      },
+      json: () => undefined,
+    }
+  );
+  return status;
+}
+
 const transfer = (day: string, quantity: string, totalAmount: string, inward: boolean) => ({
   voucherDate: `2026-03-${day}`,
   voucherId: Number(day),
@@ -81,5 +104,14 @@ describe("location monthly voucher ledger", () => {
     expect(rows[2]).toMatchObject({ closingQty: 0, closingRate: 0 });
     expect(rows[2].closingValue).toBe(0.01);
     expect(rows[1].closingQty).toBe(0.3);
+  });
+
+  it("rejects stock items and locations owned by another company", async () => {
+    harness.stockCompanyId = 8;
+    expect(await requestStatus()).toBe(404);
+    harness.stockCompanyId = 7;
+    harness.locationCompanyId = 8;
+    expect(await requestStatus()).toBe(404);
+    harness.locationCompanyId = 7;
   });
 });

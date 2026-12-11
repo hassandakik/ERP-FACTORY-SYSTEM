@@ -1,0 +1,339 @@
+type Row = Record<string, unknown>;
+const pick = (row: Row, keys: string[]) =>
+  Object.fromEntries(keys.filter((key) => key in row).map((key) => [key, row[key]]));
+
+/** Minimize sensitive business data before it is encrypted and persisted. */
+export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCompanyId?: number): string {
+  const parsedUrl = new URL(url, "https://offline.invalid");
+  const path = parsedUrl.pathname;
+  const parsed: unknown = JSON.parse(body);
+  if (path === "/api/reports/item-market-analysis") {
+    const companyValues = parsedUrl.searchParams.getAll("companyIds");
+    if (
+      !Number.isSafeInteger(activeCompanyId) ||
+      companyValues.length !== 1 ||
+      companyValues[0] !== String(activeCompanyId)
+    )
+      throw new Error("OFFLINE_ITEM_MARKET_COMPANY_SCOPE");
+    const allowed = new Set(["startDate", "endDate", "search", "stockGroupNames", "companyIds"]);
+    if (
+      [...parsedUrl.searchParams.keys()].some((key) => !allowed.has(key)) ||
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    )
+      throw new Error("OFFLINE_ITEM_MARKET_SHAPE");
+    const record = parsed as Row;
+    if (
+      !Array.isArray(record.rows) ||
+      !Array.isArray(record.companySummaries) ||
+      !record.summary ||
+      typeof record.summary !== "object"
+    )
+      throw new Error("OFFLINE_ITEM_MARKET_ROWS");
+    const scoped = (value: unknown) =>
+      value && typeof value === "object" && (value as Row).companyId === activeCompanyId;
+    if (!record.rows.every(scoped) || !record.companySummaries.every(scoped))
+      throw new Error("OFFLINE_ITEM_MARKET_RESPONSE_SCOPE");
+    const metrics = ["itemCount", "importedQty", "soldQty", "revenue", "profit", "marginPct"];
+    return JSON.stringify({
+      rows: record.rows.map((value) =>
+        pick(value as Row, [
+          "companyId",
+          "companyCode",
+          "companyName",
+          "code",
+          "name",
+          "stockGroupName",
+          "importCount",
+          "importedQty",
+          "soldQty",
+          "revenue",
+          "profit",
+          "avgSellingPrice",
+          "profitPerUnit",
+          "marginPct",
+          "marketStatus",
+        ])
+      ),
+      companySummaries: record.companySummaries.map((value) =>
+        pick(value as Row, ["companyId", "companyCode", "companyName", ...metrics])
+      ),
+      summary: pick(record.summary as Row, metrics),
+    });
+  }
+  if (path === "/api/offload-item-search") {
+    if (!Array.isArray(parsed)) throw new Error("OFFLINE_OFFLOAD_SEARCH_SHAPE");
+    return JSON.stringify(
+      parsed.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, ["itemName", "quantity", "rate", "lineTotal", "containerNumber", "offloadDate"])
+          : value
+      )
+    );
+  }
+  if (path === "/api/pos/customers") {
+    if (!Array.isArray(parsed)) throw new Error("OFFLINE_POS_CUSTOMERS_SHAPE");
+    return JSON.stringify(
+      parsed.map((value) =>
+        value && typeof value === "object" ? pick(value as Row, ["id", "legalName", "balance", "balanceSide"]) : value
+      )
+    );
+  }
+  if (path === "/api/pos/price-list") {
+    if (!Array.isArray(parsed)) throw new Error("OFFLINE_POS_PRICE_LIST_SHAPE");
+    return JSON.stringify(
+      parsed.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, ["stockItemId", "code", "name", "stockGroupName", "sellingPrice", "quantity"])
+          : value
+      )
+    );
+  }
+  if (path === "/api/vouchers") {
+    if (!Array.isArray(parsed)) throw new Error("OFFLINE_POS_DAYBOOK_SHAPE");
+    return JSON.stringify(
+      parsed.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, [
+              "voucherType",
+              "voucherDate",
+              "optional",
+              "totalAmount",
+              "currency",
+              "nativeZmwTotal",
+              "locationId",
+              "locationName",
+              "createdAt",
+            ])
+          : value
+      )
+    );
+  }
+  if (path === "/api/reports/opening-stock-summary") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      throw new Error("OFFLINE_OPENING_STOCK_SUMMARY_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.stockGroups)) throw new Error("OFFLINE_OPENING_STOCK_GROUPS");
+    return JSON.stringify({
+      stockGroups: record.stockGroups.map((value) =>
+        value && typeof value === "object"
+          ? {
+              ...pick(value as Row, ["id", "code", "name", "itemCount"]),
+              opening:
+                (value as Row).opening && typeof (value as Row).opening === "object"
+                  ? pick((value as Row).opening as Row, ["quantity"])
+                  : null,
+              closing:
+                (value as Row).closing && typeof (value as Row).closing === "object"
+                  ? pick((value as Row).closing as Row, ["quantity"])
+                  : null,
+            }
+          : value
+      ),
+      filters:
+        record.filters && typeof record.filters === "object" ? pick(record.filters as Row, ["locationId"]) : null,
+    });
+  }
+  if (/^\/api\/reports\/opening-stock-summary\/\d+\/items$/.test(path)) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      throw new Error("OFFLINE_OPENING_STOCK_DETAIL_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.items)) throw new Error("OFFLINE_OPENING_STOCK_ITEMS");
+    return JSON.stringify({
+      stockGroup:
+        record.stockGroup && typeof record.stockGroup === "object"
+          ? pick(record.stockGroup as Row, ["id", "code", "name"])
+          : null,
+      items: record.items.map((value) =>
+        value && typeof value === "object"
+          ? {
+              ...pick(value as Row, ["id", "code", "name", "uom"]),
+              opening:
+                (value as Row).opening && typeof (value as Row).opening === "object"
+                  ? pick((value as Row).opening as Row, ["quantity"])
+                  : null,
+              closing:
+                (value as Row).closing && typeof (value as Row).closing === "object"
+                  ? pick((value as Row).closing as Row, ["quantity"])
+                  : null,
+            }
+          : value
+      ),
+    });
+  }
+  if (path === "/api/sales-report/summary") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_SALES_SUMMARY_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.groups)) throw new Error("OFFLINE_SALES_SUMMARY_GROUPS");
+    return JSON.stringify({
+      groups: record.groups.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, [
+              "date",
+              "dateKey",
+              "displayDate",
+              "totalSales",
+              "totalCost",
+              "totalConfiguredCost",
+              "costProfit",
+              "configuredProfit",
+              "itemCount",
+              "totalQty",
+              "isCreditSale",
+              "hasMixedSales",
+            ])
+          : value
+      ),
+      totals:
+        record.totals && typeof record.totals === "object"
+          ? pick(record.totals as Row, [
+              "itemCount",
+              "totalQty",
+              "totalSales",
+              "totalCost",
+              "totalConfiguredCost",
+              "costProfit",
+              "configuredProfit",
+            ])
+          : null,
+    });
+  }
+  if (path === "/api/reports/stock-in-sales") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_STOCK_IN_SALES_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.rows) || !record.summary || typeof record.summary !== "object")
+      throw new Error("OFFLINE_STOCK_IN_SALES_ROWS");
+    const keys = [
+      "openingStockQty",
+      "stockInQty",
+      "stockOutQty",
+      "closingStockQty",
+      "closingStockValue",
+      "totalSales",
+      "costProfit",
+    ];
+    return JSON.stringify({
+      rows: record.rows.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, ["periodKey", "periodStart", "periodEnd", ...keys])
+          : value
+      ),
+      summary: pick(record.summary as Row, keys),
+    });
+  }
+  if (/^\/api\/reports\/ledger-vouchers\/\d+\/\d{4}\/(?:[1-9]|1[0-2])$/.test(path)) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_LEDGER_PERIOD_SHAPE");
+    const record = parsed as Row;
+    return JSON.stringify({
+      ...pick(record, [
+        "companyId",
+        "startDate",
+        "endDate",
+        "month",
+        "monthName",
+        "year",
+        "openingBalance",
+        "closingBalance",
+      ]),
+      account:
+        record.account && typeof record.account === "object"
+          ? pick(record.account as Row, ["id", "code", "name"])
+          : null,
+      totals:
+        record.totals && typeof record.totals === "object" ? pick(record.totals as Row, ["debit", "credit"]) : null,
+    });
+  }
+  if (/^\/api\/reports\/ledger-monthly-summary\/\d+$/.test(path)) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_LEDGER_MONTHLY_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.months)) throw new Error("OFFLINE_LEDGER_MONTHLY_MONTHS");
+    return JSON.stringify({
+      account:
+        record.account && typeof record.account === "object"
+          ? pick(record.account as Row, ["id", "code", "name"])
+          : null,
+      ...pick(record, ["openingBalance"]),
+      months: record.months.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, ["month", "monthName", "debit", "credit", "closingBalance"])
+          : value
+      ),
+      grandTotal:
+        record.grandTotal && typeof record.grandTotal === "object"
+          ? pick(record.grandTotal as Row, ["debit", "credit", "closingBalance"])
+          : null,
+      dateRange:
+        record.dateRange && typeof record.dateRange === "object"
+          ? pick(record.dateRange as Row, ["startDate", "endDate"])
+          : null,
+    });
+  }
+  if (/^\/api\/locations\/\d+\/stock-items\/\d+\/vouchers\/\d{4}\/(?:[1-9]|1[0-2])$/.test(path)) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+      throw new Error("OFFLINE_LOCATION_MOVEMENT_SHAPE");
+    const record = parsed as Row;
+    if (!Array.isArray(record.transactions)) throw new Error("OFFLINE_LOCATION_MOVEMENT_TRANSACTIONS");
+    return JSON.stringify({
+      stockItem:
+        record.stockItem && typeof record.stockItem === "object"
+          ? pick(record.stockItem as Row, ["id", "code", "name", "uom"])
+          : null,
+      location:
+        record.location && typeof record.location === "object"
+          ? pick(record.location as Row, ["id", "code", "name"])
+          : null,
+      ...pick(record, ["year", "month", "monthName"]),
+      transactions: record.transactions.map((value) =>
+        value && typeof value === "object"
+          ? pick(value as Row, ["date", "vchType", "inwardQty", "outwardQty", "closingQty", "isOpeningBalance"])
+          : value
+      ),
+      totals:
+        record.totals && typeof record.totals === "object"
+          ? pick(record.totals as Row, ["inwardQty", "outwardQty", "closingQty"])
+          : null,
+    });
+  }
+  const source = Array.isArray(parsed)
+    ? parsed
+    : parsed && typeof parsed === "object" && Array.isArray((parsed as Row).data)
+      ? (parsed as Row).data
+      : null;
+  if (!source) return body;
+  const keys =
+    path === "/api/inventory"
+      ? [
+          "inventoryId",
+          "locationId",
+          "locationName",
+          "stockItemId",
+          "stockItemCode",
+          "stockItemName",
+          "stockItemUom",
+          "quantity",
+          "stockGroupId",
+          "stockGroupName",
+          "categoryName",
+        ]
+      : path === "/api/locations"
+        ? ["id", "code", "name", "city", "state", "country"]
+        : path === "/api/ledger-accounts"
+          ? ["id", "code", "name", "active"]
+          : path === "/api/suppliers" || path === "/api/customers"
+            ? ["id", "code", "legalName", "active"]
+            : path === "/api/containers/active"
+              ? ["id", "containerNumber", "status", "importDate", "eta", "itemName"]
+              : null;
+  if (!keys) return body;
+  const data = source.map((value) => (value && typeof value === "object" ? pick(value as Row, keys) : value));
+  if (Array.isArray(parsed)) return JSON.stringify(data);
+  return JSON.stringify({
+    ...(parsed as Row),
+    data,
+    total: data.length,
+    page: 1,
+    pageSize: data.length,
+    totalPages: 1,
+  });
+}

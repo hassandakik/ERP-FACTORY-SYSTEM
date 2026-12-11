@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ErpListPagination } from "@/erp-core/ErpListPagination";
+import { OfflineSavedPagePicker } from "@/components/OfflineSavedPagePicker";
 import { StockQueryResults } from "./StockQueryResults";
 import { parseSavedStockQuery, type SavedStockQueryRead } from "./savedStockQuery";
 
@@ -21,7 +21,6 @@ export function OfflineStockQuery({
     .filter((read) => read !== null && read.search === query && read.headerFilters === "" && read.pageSize === 100)
     .sort((a, b) => b.cachedAt - a.cachedAt);
   const current = pages.find((read) => read.page === page);
-  const metadata = current ?? pages[0];
 
   return (
     <section className="flex flex-col gap-4 sm:p-4 md:p-6" aria-labelledby="offline-stock-query-heading">
@@ -41,15 +40,7 @@ export function OfflineStockQuery({
           )}
         </>
       )}
-      {metadata && (
-        <ErpListPagination
-          page={page}
-          totalPages={metadata.totalPages}
-          totalItems={metadata.total}
-          pageSize={metadata.pageSize}
-          onPageChange={setPage}
-        />
-      )}
+      <OfflineSavedPagePicker page={page} pages={pages} onPageChange={setPage} />
     </section>
   );
 }

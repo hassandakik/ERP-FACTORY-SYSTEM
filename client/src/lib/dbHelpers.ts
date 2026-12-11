@@ -86,6 +86,18 @@ export interface BulkFxCacheEntry {
   cachedAt: number;
 }
 
+export const LEGACY_RAW_READ_CACHE_STORES = [
+  "offlineReadSnapshots",
+  "offlineReadGrants",
+  "offlineColdStartTickets",
+  "locations",
+  "ledgerAccounts",
+  "suppliers",
+  "customers",
+  "inventoryByLocation",
+  "factoryContainers",
+] as const;
+
 export class ERPDatabase extends Dexie {
   syncQueue!: Table<SyncQueueItem, number>;
   offlineOperations!: Table<OfflineOperation, string>;
@@ -229,6 +241,12 @@ export class ERPDatabase extends Dexie {
     this.version(11).stores({
       browserOperations: "&id, [companyId+userId], state, createdAt",
       browserDeviceKeys: "&id",
+    });
+    // v12 — raw business reads were previously minimized only at render time.
+    // Invalidate read caches/tickets so excluded cost/contact fields cannot
+    // remain encrypted indefinitely. Posting journals and recovery stores are untouched.
+    this.version(12).upgrade(async (tx) => {
+      for (const store of LEGACY_RAW_READ_CACHE_STORES) await tx.table(store).clear();
     });
   }
 }
