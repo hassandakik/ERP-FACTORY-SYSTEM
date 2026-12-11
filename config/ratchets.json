@@ -1530,10 +1530,6 @@
           "client/src/pages/supplier-proformas/SupplierProformaDetailCard.tsx": 1,
           "client/src/pages/suppliers/CentralizedSupplierHistoryPanel.tsx": 3,
           "client/src/pages/suppliers/SupplierDetailDialogTabsSection.tsx": 2,
-          "client/src/pages/transactionjournal/components/detail/PaymentReceiptPanel.tsx": 1,
-          "client/src/pages/transactionjournal/components/detail/PurchasePanel.tsx": 3,
-          "client/src/pages/transactionjournal/components/detail/SalesPanel.tsx": 2,
-          "client/src/pages/transactionjournal/components/detail/StockMovementPanel.tsx": 2,
           "client/src/pages/transactionjournal/components/JournalVoucherList.tsx": 1,
           "client/src/pages/transporterstatement/TransporterStatementTable.tsx": 1,
           "client/src/pages/batch-detail/useBatchDetailState.tsx": 1,
@@ -11173,14 +11169,6 @@
           "client/src/pages/transactionjournal/components/JournalVoucherList.tsx": {
             "count": 1,
             "max": 139
-          },
-          "client/src/pages/transactionjournal/components/detail/PurchasePanel.tsx": {
-            "count": 1,
-            "max": 178
-          },
-          "client/src/pages/transactionjournal/components/detail/SalesPanel.tsx": {
-            "count": 1,
-            "max": 138
           },
           "client/src/pages/transactionjournal/useTransactionJournalEntries.ts": {
             "count": 1,
