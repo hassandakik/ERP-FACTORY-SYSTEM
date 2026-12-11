@@ -2,6 +2,9 @@
 import { DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { formatNumber } from "@/lib/formatNumber";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { DaybookEntryAmount } from "./DaybookEntryAmount";
+import { groupBaleStockUsd } from "./groupBaleStockUsd";
 import type { DaybookEntry } from "./types";
 import type { BaleMeta } from "@/pages/factory/daybook/types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
@@ -11,20 +14,16 @@ export function ViewEntryBaleStockSection({
   badgeClass,
   formatDisplayDate,
   entry,
-  sortedGroups,
-  sym,
   bales,
-  totalAmt,
 }: {
   badgeVariant: "default" | "secondary" | "destructive" | "outline";
   badgeClass: string | undefined;
   formatDisplayDate: (d: string) => string;
   entry: DaybookEntry;
-  sortedGroups: [string, { count: number; totalAmount: number }][];
-  sym: string;
   bales: BaleMeta[];
-  totalAmt: number;
 }) {
+  const formatUsd = useDisplayUsdFormatter();
+  const sortedGroups = groupBaleStockUsd(bales, entry.amountUsd);
   return (
     <>
       <DialogHeader>
@@ -61,8 +60,7 @@ export function ViewEntryBaleStockSection({
                   <td className="px-3 py-2 font-medium">{name}</td>
                   <td className="px-3 py-2 text-end font-mono">{stats.count}</td>
                   <td className="px-3 py-2 text-end font-mono">
-                    {sym}
-                    {formatNumber(stats.totalAmount)}
+                    {formatUsd(stats.totalAmount)}
                   </td>
                 </tr>
               ))}
@@ -72,8 +70,7 @@ export function ViewEntryBaleStockSection({
                 <td className="px-3 py-2 text-xs">Total</td>
                 <td className="px-3 py-2 text-end font-mono">{bales.length}</td>
                 <td className="px-3 py-2 text-end font-mono">
-                  {sym}
-                  {formatNumber(totalAmt)}
+                  <DaybookEntryAmount entry={entry} />
                 </td>
               </tr>
             </tfoot>

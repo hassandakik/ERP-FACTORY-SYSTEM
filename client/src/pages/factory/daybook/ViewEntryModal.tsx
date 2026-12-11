@@ -48,8 +48,6 @@ export function ViewEntryModal({
     loadingOrder,
     isBaleStockEntry,
     bales,
-    amt,
-    sym,
     isOffloadRawStock,
     metaContainerDetail,
     metaContainerId,
@@ -123,27 +121,13 @@ export function ViewEntryModal({
 
   // ── BALE_STOCK_ENTRY enriched view ────────────────────────────────────────
   if (isBaleStockEntry && bales.length > 0) {
-    const totalAmt = amt;
-    const amtPerBale = bales.length > 0 ? totalAmt / bales.length : 0;
-    const groups = bales.reduce((acc: Record<string, { count: number; totalAmount: number }>, b) => {
-      const key = b.productName || b.ref || "Unknown";
-      if (!acc[key]) acc[key] = { count: 0, totalAmount: 0 };
-      acc[key].count += 1;
-      const price = b.productionPrice == null ? NaN : Number(b.productionPrice);
-      acc[key].totalAmount += Number.isFinite(price) ? price : amtPerBale;
-      return acc;
-    }, {});
-    const sortedGroups = Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
     return (
       <ViewEntryBaleStockSection
         badgeVariant={badgeVariant}
         badgeClass={badgeClass}
         formatDisplayDate={formatDisplayDate}
         entry={entry}
-        sortedGroups={sortedGroups}
-        sym={sym}
         bales={bales}
-        totalAmt={totalAmt}
       />
     );
   }
