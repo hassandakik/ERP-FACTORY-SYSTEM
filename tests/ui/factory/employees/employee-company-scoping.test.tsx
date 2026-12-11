@@ -257,15 +257,20 @@ describe("Employee list and detail are keyed to the company", () => {
 
   it("caches the employee list under the company", async () => {
     renderScreen(<FactoryEmployees />, COMPANY, { api: (api) => api.get("/api/factory/employees", [AMINA]) });
-    await expectKey("/api/factory/employees", companyQueryKey("/api/factory/employees", COMPANY, "directory", companyFor(COMPANY)?.role ?? null));
+    await expectKey(
+      "/api/factory/employees",
+      companyQueryKey("/api/factory/employees", COMPANY, "directory", companyFor(COMPANY)?.role ?? null)
+    );
     for (const key of cachedKeys("/api/factory/employees")) expect(key[1]).toBe(COMPANY);
   });
 
   it("filters the confirmed complete directory without changing employee KPI totals", async () => {
     const page = renderScreen(<FactoryEmployees />, COMPANY, {
-      api: (api) => api.get("/api/factory/employees", respond(
-        200, [AMINA, { ...KOFI, department: "Loading" }], { "X-Has-More": "false" }
-      )),
+      api: (api) =>
+        api.get(
+          "/api/factory/employees",
+          respond(200, [AMINA, { ...KOFI, department: "Loading" }], { "X-Has-More": "false" })
+        ),
     });
     await screen.findByTestId("row-employee-5");
     const summary = screen.getByTestId("employees-summary").textContent;
