@@ -24,7 +24,7 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
   ];
   const menus = useStockReportColumnMenus(
     orp.archivesLoading || orp.archivesError ? [] : orp.stockGroupArchives,
-    definitions, "stock-group-archives", "archived-stock-group"
+    definitions, JSON.stringify(["stock-group-archives", orp.archivesLoading, orp.archivesError]), "archived-stock-group"
   );
   const visible = orp.archivesError ? orp.stockGroupArchives : menus.filteredRows;
   const header = (field: string, label: string) =>

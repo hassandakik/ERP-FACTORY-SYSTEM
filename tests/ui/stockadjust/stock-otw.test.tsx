@@ -48,6 +48,24 @@ describe("Stock on the way", () => {
     expect(screen.getAllByTestId("row-container-1-0")[0]).toHaveTextContent("MSKU220Bolt$ 20$ 400");
   });
 
+  it("shares expanded container rules between the desktop and phone copies without changing the original totals", async () => {
+    const page = openStockOtw();
+    await page.user.click(await screen.findByRole("button", { name: "Expand containers for Cotton Bale" }));
+    const triggers = await screen.findAllByTestId("stock-otw-container-desktop-container");
+    expect(triggers).toHaveLength(2);
+    await page.user.click(triggers[0]);
+    const menu = await screen.findByRole("dialog", { name: "Container column filter" });
+    await page.user.click(within(menu).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(menu).getByRole("checkbox", { name: "MSKU2" }));
+    await page.user.click(within(menu).getByRole("button", { name: "Apply", exact: true }));
+    expect(screen.queryAllByTestId("row-container-0-0")).toHaveLength(0);
+    expect(screen.getAllByTestId("row-container-0-1")).toHaveLength(2);
+    expect(screen.getByTestId("text-summary-quantity")).toHaveTextContent("170");
+    const clears = screen.getAllByRole("button", { name: "Clear all column filters" });
+    await page.user.click(clears[clears.length - 1]);
+    expect(screen.getAllByTestId("row-container-0-0")).toHaveLength(2);
+  });
+
   it("searches and shows the filtered value instead of the container total", async () => {
     const page = openStockOtw();
     await page.user.type(await screen.findByTestId("input-search"), "denim");

@@ -1,7 +1,7 @@
 import { OtwContainerDetails } from "./OtwContainerDetails";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 // Extracted from ./StockOTWContent.tsx
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,21 @@ export function StockOTWContentContent({
   | "totalQuantity"
   | "uniqueItemCount"
 >) {
+  // The desktop table and phone cards are mounted together. Own their expanded
+  // container rules once here, scoped to the authorized dataset and cost grants.
+  const ruleScope = JSON.stringify([columnFilterScope, columnFiltersReady, columnCostFieldsAllowed]);
+  const [saved, setSaved] = useState(() => ({ scope: ruleScope, rules: new Map<string, string | null>() }));
+  if (saved.scope !== ruleScope) setSaved({ scope: ruleScope, rules: new Map() });
+  const containerRules = (itemName: string) => ({
+    encoded: saved.scope === ruleScope ? saved.rules.get(itemName) ?? null : null,
+    onChange: (encoded: string | null) => setSaved((previous) => {
+      if (previous.scope !== ruleScope) return previous;
+      const rules = new Map(previous.rules);
+      if (encoded === null) rules.delete(itemName);
+      else rules.set(itemName, encoded);
+      return { scope: ruleScope, rules };
+    }),
+  });
   const visible = filteredItems;
   const originalIndexes = new Map(filteredItems.map((r, index) => [r, index]));
   return (
@@ -119,7 +134,7 @@ export function StockOTWContentContent({
                     <TableRow className="bg-muted/30">
                       <TableCell colSpan={5}>
                         <OtwContainerDetails item={item} itemIndex={index} formatAmount={formatAmount} ready={columnFiltersReady}
-                          costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} />
+                          costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} controlledRules={containerRules(item.stockItemName)} />
                       </TableCell>
                     </TableRow>
                   )}
@@ -193,7 +208,7 @@ export function StockOTWContentContent({
               {isExpanded && (
                 <div className="ms-4 mt-1">
                   <OtwContainerDetails item={item} itemIndex={index} formatAmount={formatAmount} ready={columnFiltersReady}
-                    costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} />
+                    costFieldsAllowed={columnCostFieldsAllowed} scope={columnFilterScope} controlledRules={containerRules(item.stockItemName)} />
                 </div>
               )}
             </div>

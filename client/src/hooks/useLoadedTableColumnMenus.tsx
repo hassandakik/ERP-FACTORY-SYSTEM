@@ -19,13 +19,20 @@ export function defineLoadedTableColumns<Row, const Field extends string>(
   return { fields, labels, kinds, values, strictComparisons, contract: createColumnHeaderContract(fields, kinds, strictComparisons) };
 }
 
+/** A parent may own the encoded rules when multiple responsive renderers share one dataset. */
+export type ControlledLoadedColumnRules = {
+  encoded: string | null;
+  onChange: (encoded: string | null) => void;
+};
+
 /** Only accept a complete, already authorized list. The scope changes with the active dataset/company. */
 export function useLoadedTableColumnMenus<Row, Field extends string>(
   rows: readonly Row[],
   columns: ReturnType<typeof defineLoadedTableColumns<Row, Field>>,
   scope: string,
   testIdPrefix: string,
-  onChange?: () => void
+  onChange?: () => void,
+  controlled?: ControlledLoadedColumnRules
 ) {
   const { fields, labels, kinds, values, contract, strictComparisons } = columns;
   // Field eligibility can change even when the caller's dataset scope does not.
@@ -35,7 +42,9 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   const instance = useId();
   // Reset on scope change, even if the user switches back without applying another rule.
   if (saved.scope !== ruleScope) setSaved({ scope: ruleScope, query: contract.empty });
-  const query = saved.scope === ruleScope ? saved.query : contract.empty;
+  const query = controlled
+    ? (controlled.encoded === null ? contract.empty : contract.parse(controlled.encoded) ?? contract.empty)
+    : saved.scope === ruleScope ? saved.query : contract.empty;
   const filteredRows = useMemo(
     () => applyLoadedColumnHeaders(rows, query, values, kinds),
     [rows, query, values, kinds]
@@ -50,7 +59,8 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
 
   function save(next: typeof query) {
     if (!contract.fits(next)) return "Too many selected values.";
-    setSaved({ scope: ruleScope, query: next });
+    if (controlled) controlled.onChange(contract.encode(next));
+    else setSaved({ scope: ruleScope, query: next });
     onChange?.();
   }
 

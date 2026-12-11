@@ -51,7 +51,7 @@ export default function BarcodeManager() {
 
   return (
     <div className="container mx-auto space-y-4 p-0 sm:p-4 md:space-y-6 md:p-6">
-      <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileUpload} />
+      <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" aria-label="Import barcode file" className="hidden" onChange={handleFileUpload} />
       <PageHeader
         title="Barcode Manager"
         subtitle="Import, print, and manage barcode labels for bales"
@@ -143,6 +143,7 @@ export default function BarcodeManager() {
                         <Checkbox
                           checked={selectedIds.includes(barcode.id)}
                           onCheckedChange={(checked) => handleSelectOne(barcode.id, !!checked)}
+                          aria-label={`Select barcode ${barcode.barcode}`}
                         />
                       </TableCell>
                       <TableCell className="font-mono font-medium">{barcode.barcode}</TableCell>
@@ -181,6 +182,7 @@ export default function BarcodeManager() {
                 <Checkbox
                   checked={selectedIds.length === visibleUnusedBarcodes.length && visibleUnusedBarcodes.length > 0}
                   onCheckedChange={(checked) => handleSelectAll(checked === true)}
+                  aria-label="Select all matching barcodes"
                 />
                 <span className="text-sm text-muted-foreground">Select All Matching</span>
               </div>
@@ -190,6 +192,7 @@ export default function BarcodeManager() {
                     <Checkbox
                       checked={selectedIds.includes(barcode.id)}
                       onCheckedChange={(checked) => handleSelectOne(barcode.id, !!checked)}
+                      aria-label={`Select barcode ${barcode.barcode}`}
                       className="mt-1"
                     />
                     <div className="flex-1 min-w-0">
