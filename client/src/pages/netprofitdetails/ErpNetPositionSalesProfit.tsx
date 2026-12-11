@@ -22,6 +22,7 @@ type Props = {
     opening?: number;
     closing?: number;
     historicalStockDifference?: number;
+    mali?: { reportedFx: number; ledgerBasis?: number };
     zambiaAdjustments?: { accessCash: number; unrealizedFx: number; postedSales?: number };
     assets?: ReadonlyArray<{ name: string; value: number }>;
     liabilities?: ReadonlyArray<{ name: string; value: number }>;
@@ -92,14 +93,18 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
   const historicalStockDifference = reconciliation?.historicalStockDifference ?? 0;
   const auditedStockDifferences = reconciliation?.auditedStockDifferences ?? [];
   const beiraBasis = reconciliation?.beiraBasis;
-  const beiraStockTotal = (reconciliation?.assets ?? [])
+  const stockTotal = (reconciliation?.assets ?? [])
     .filter(({ name }) => name === "Inventory" || name === "Stock OTW")
     .reduce((sum, { value }) => differencePositionMoney(sum, -value), 0);
+  const mali = reconciliation?.mali;
+  const maliBasis = mali?.ledgerBasis === undefined ? undefined : differencePositionMoney(
+    mali.ledgerBasis + stockTotal + totals.totalCost + mixing, totals.totalSales,
+  );
   const beiraRows = beiraBasis ? [
     { label: "Net opening balances", value: beiraBasis.opening },
     { label: "Purchases reclassified to supplier clearing", value: beiraBasis.supplierReclassification },
     { label: "Stock and purchase-cost difference", value: differencePositionMoney(
-      differencePositionMoney(beiraStockTotal, -totals.totalCost), beiraBasis.purchaseAndDutyCost,
+      differencePositionMoney(stockTotal, -totals.totalCost), beiraBasis.purchaseAndDutyCost,
     ) },
   ] : [];
   const beiraSubtotal = beiraRows.reduce((sum, row) => differencePositionMoney(sum, -row.value), 0);
@@ -158,7 +163,11 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
               {([
                 ...(reconciliation.opening === undefined ? [] : [["Net Position at the start", reconciliation.opening] as const]),
                 ["Profit after indirect expenses", operatingProfit],
-                ...(zambiaAdjustments ? [
+                ...(mali ? [
+                  ["FX gain or loss in Net Position", mali.reportedFx] as const,
+                  ...(maliBasis === undefined ? [] : [[fromDate ? "Change in opening and historical balances" : "Opening Balance Net Position", maliBasis] as const]),
+                  ["Remaining difference", differencePositionMoney(differencePositionMoney(difference, mali.reportedFx), maliBasis ?? 0)] as const,
+                ] : zambiaAdjustments ? [
                   ...zambiaRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
                   ...(otherDifference ? [["Remaining difference", otherDifference] as const] : []),
                 ] : beiraBasis ? [
@@ -187,7 +196,9 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
               </p>
             )}
             <p className="text-xs text-muted-foreground">
-              {zambiaAdjustments
+              {mali
+                ? "The FX line uses the exchange-rate amount in What We Have and What We Owe. Posted FX is already in indirect expenses. Opening Balance Net Position groups opening accounts, purchase clearing, historical stock and voucher differences, sales returns and rounding."
+                : zambiaAdjustments
                 ? "Net Position is what we have minus what we owe. Access Cash and the exchange-rate change explain how profit moves toward that balance."
                 : beiraBasis
                 ? "The subtotal combines the original opening balances, purchases later moved to supplier clearing, and stock valuation. Expand below to see each amount."
@@ -199,9 +210,9 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                 {([
                   [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
                   [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
-                  ...(mixing === 0 || beiraBasis ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
-                  ...bridgeRows.filter(({ value }) => !zambiaAdjustments && value !== 0).map(({ label, value }) => [label, value] as const),
-                  ...(!otherDifference || zambiaAdjustments || beiraBasis ? [] : [["Other amounts still to break down", otherDifference] as const]),
+                  ...(mixing === 0 || mali || beiraBasis ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
+                  ...bridgeRows.filter(({ value }) => !mali && !zambiaAdjustments && value !== 0).map(({ label, value }) => [label, value] as const),
+                  ...(!otherDifference || mali || zambiaAdjustments || beiraBasis ? [] : [["Other amounts still to break down", otherDifference] as const]),
                 ] as const).map(([label, amount]) => (
                   <div key={label} className="flex justify-between gap-3">
                     <dt>{label}</dt>

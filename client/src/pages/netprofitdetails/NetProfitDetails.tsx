@@ -125,13 +125,14 @@ export default function NetProfitDetails() {
       accounts: [...data.onUs.accounts, ...rows],
     },
   };
+  const reportedFx = differencePositionMoney(
+    adjustedReport.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,
+    adjustedReport.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0,
+  );
   const zambiaAdjustments = selectedCompany?.id === 19 && selectedCompany.companyType === "erp" ? {
     accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
     postedSales: data.income.accounts.find(({ code }) => code === "SALES")?.value,
-    unrealizedFx: differencePositionMoney(
-      adjustedReport.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,
-      adjustedReport.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0,
-    ),
+    unrealizedFx: reportedFx,
   } : undefined;
   const grandTotal = forUsTotal + onUsTotal;
   const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
@@ -324,6 +325,7 @@ export default function NetProfitDetails() {
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
                   zambiaAdjustments,
+                  mali: selectedCompany.id === 9 ? { reportedFx, ledgerBasis: data.maliLedgerBasis } : undefined,
                   historicalStockDifference,
                   auditedStockDifferences: beiraAllTimeEvidence,
                   assets: adjustedReport.forUs.breakdown,

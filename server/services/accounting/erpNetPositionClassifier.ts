@@ -70,7 +70,7 @@ export async function classifyErpNetPosition(input: ErpNetPositionClassifyInput)
     accountBalances,
     {
       ...classifyOptionsFor(isSupplierPartner, ledgerStock),
-      includeSupplierMigrationClearing: companyId !== 7 && companyId !== 19 && showsErpPositionComparison({
+      includeSupplierMigrationClearing: companyId !== 7 && companyId !== 9 && companyId !== 19 && showsErpPositionComparison({
         id: companyId,
         name: input.companyName,
         companyType,

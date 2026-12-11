@@ -63,6 +63,8 @@ export function useNetProfitDetailsState(
       const diff = differencePositionMoney;
       return {
         ...closing,
+        maliLedgerBasis: closing.maliLedgerBasis !== undefined && opening.maliLedgerBasis !== undefined
+          ? closing.maliLedgerBasis - opening.maliLedgerBasis : undefined,
         beiraReconciliationBasis: closing.beiraReconciliationBasis && opening.beiraReconciliationBasis ? {
           opening: diff(closing.beiraReconciliationBasis.opening, opening.beiraReconciliationBasis.opening),
           purchaseAndDutyCost: diff(closing.beiraReconciliationBasis.purchaseAndDutyCost, opening.beiraReconciliationBasis.purchaseAndDutyCost),
