@@ -7,6 +7,7 @@ import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useToast } from "@/hooks/use-toast";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ImportCycleData, DiagnosticsData } from "./importCycleDiagnosticsTypes";
 
 export function useImportCycleDiagnosticsModel() {
@@ -37,7 +38,7 @@ export function useImportCycleDiagnosticsModel() {
   });
 
   // Keep the expensive, privileged audit separate from the regular diagnostics summary.
-  const canLoadDetailedAudit = selectedCompany?.role === "Admin";
+  const canLoadDetailedAudit = hasRolePermission(selectedCompany?.role, "company.admin");
   const audit = useQuery<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>({
     queryKey: ["/api/debug/import-cycle", selectedCompany?.id, selectedCompany?.role, appMode],
     enabled: false,

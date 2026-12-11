@@ -6783,27 +6783,6 @@
       "reason": "ALTER SEQUENCE options are catalog-rendered integers from the committed manifest and the sequence identity is %I-quoted; the live values are only compared. scripts/db/lib/schemaDdl.mjs is imported only by the operator CLI scripts/db/migrate.mjs (and isLosslessTypeChange by its test); no server route or request can supply manifest entries, and the live database's own catalog text never becomes DDL."
     },
     {
-      "id": "e0dfb4f4936d5ecc072f",
-      "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
-      "kind": "assembled-sql-text",
-      "context": "loadNativeMovements",
-      "classification": "placeholder-text",
-      "userControlled": "no",
-      "dynamicInputs": [
-        {
-          "expression": "customerLinksBody(\"$1\")",
-          "source": "customerLinksBody(\"$1\") called with literal at monetaryFxValuationService.ts:156",
-          "validation": "placeholderOrLiteral regex (partyLineRules.ts:53-58); $1/$2 converted to bound companyId/businessDate by readSql (lines 237-242)"
-        },
-        {
-          "expression": "noNonCustomerTarget(\"p\")",
-          "source": "noNonCustomerTarget(\"p\") (partyLineRules.ts:80-82) with literal alias \"p\" at monetaryFxValuationService.ts:208",
-          "validation": "Columns from NON_CUSTOMER_TARGET_COLUMNS const (partyLineRules.ts:31-38); alias is a literal"
-        }
-      ],
-      "reason": "Both helpers return code-owned SQL from constant column lists and literal aliases/placeholders; companyId and businessDate are bound via readSql, never spliced."
-    },
-    {
       "id": "84a682e41c419c84f97a",
       "path": "scripts/db/lib/schemaDdl.mjs",
       "kind": "assembled-sql-text",
@@ -11165,22 +11144,6 @@
       "userControlled": "no"
     },
     {
-      "id": "df6e68f0319224e41034",
-      "path": "server/routes/retailCatalogRoutes.ts",
-      "kind": "query-text",
-      "context": "registerRetailCatalogRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "receiptClause",
-          "source": "server/routes/retailCatalogRoutes.ts:261-266 receiptClause = \"AND \" + retailReceiptVariantPredicate(query, push-to-detailParams) with match_variant. rewritten to the literal alias v.",
-          "validation": "retailReceiptVariantPredicate (server/services/retail/retailReceiptFilters.ts:37-60) emits fixed SQL terms; receivedFrom/receivedTo are YYYY-MM-DD-validated by parseRetailReceiptFilters and sack is length-capped, and all three reach SQL only through the caller's add() as `$n` placeholders"
-        }
-      ],
-      "reason": "receiptClause is empty or the code-owned receipt EXISTS predicate; its filter values are pushed into detailParams and appear only as `$n` placeholders."
-    },
-    {
       "id": "df965eff1350109409d3",
       "path": "server/services/factory/productionBalanceOnTable.ts",
       "kind": "sql.raw",
@@ -13271,6 +13234,139 @@
         }
       ],
       "reason": "Splits one combined local-charge payment voucher into one voucher per charge by copying the source row's columns (main's migration 0061)."
+    },
+    {
+      "id": "987e811e6119e056a137",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "The exact variant EXISTS subquery joins the variant and company and uses a bound authorized-location integer array; the request cannot introduce SQL text."
+    },
+    {
+      "id": "b6fd1d02387a897fc585",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "Low-stock location restriction is an application-owned clause, with a bound authorized-location array and same-company variant join."
+    },
+    {
+      "id": "8cc6f01646d8318ca84f",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "In/out stock aggregation restricts stock rows to the authorized company and location array; comparison operators come from the fixed in/out branches."
+    },
+    {
+      "id": "458f34c766f2f25fca93",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "receiptClause",
+          "source": "server/routes/retailCatalogRoutes.ts:306–314 builds receiptClause via retailReceiptVariantPredicate with a detailParams binding callback; server/services/retail/retailReceiptFilters.ts:38–61",
+          "validation": "The predicate uses only fixed terms and generated parameter placeholders. All date/sack values enter detailParams; match_variant. to v. is a literal alias rewrite."
+        }
+      ],
+      "reason": "The receipt-only predicate is application-generated, preserving exact variant/company identity; the generated detail SQL uses its own bound parameters, and the alias replacement is fixed text."
+    },
+    {
+      "id": "f1a78393964cc707d3b5",
+      "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
+      "kind": "assembled-sql-text",
+      "context": "loadNativeMovements",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "customerLinksBody(\"$1\")",
+          "source": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts:98; server/services/accounting/balances/partyLineRules.ts:67–77",
+          "validation": "placeholderOrLiteral validates the literal placeholder; readSql at 205–210 converts $1/$2 into Drizzle parameters."
+        },
+        {
+          "expression": "noNonCustomerTarget(\"p\")",
+          "source": "server/services/accounting/balances/partyLineRules.ts:81–84; literal p supplied by loadNativeMovements",
+          "validation": "assertSqlAlias validates the alias; target columns come from the fixed NON_CUSTOMER_TARGET_COLUMNS constant."
+        }
+      ],
+      "reason": "The accounting attribution fragments are constructed by the shared ledger helpers with literal placeholder and alias; readSql binds company and business date on the transaction."
+    },
+    {
+      "id": "4b2199c12812858f8ad1",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "variants",
+          "source": "server/services/retail/retailCatalogHeaderQuery.ts:16 invokes buildCatalogVariantPredicate; server/routes/buildCatalogWhere.ts:126–185",
+          "validation": "Predicate composes fixed clauses and finite operator branches; all user and authorized location values use the supplied binding callbacks."
+        }
+      ],
+      "reason": "Header aggregates use the same application-owned variant predicate as catalog eligibility. Search, location, receipt, color and size operands are bound and the variant matches the parent company and product."
+    },
+    {
+      "id": "7d646f3228e987811701",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "Units facet sums only authorized-location inventory via a generated bound parameter, not interpolated user values."
+    },
+    {
+      "id": "553fdc720742e4778f5c",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "Location facet aggregation uses the same authorized-location array and exact tenant/variant join; values remain bound parameters."
     }
   ]
 }

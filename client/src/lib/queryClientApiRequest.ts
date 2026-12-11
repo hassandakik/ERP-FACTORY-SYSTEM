@@ -2,6 +2,7 @@
 import { offlineError } from "./offline/offlineError";
 import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
@@ -55,7 +56,7 @@ export async function apiRequest(
     isKnownOffline()
   ) {
     if (
-      queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role !== "POS" ||
+      !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
       !isOfflinePosCashInput(data, getAppDate())
     ) {
       throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
