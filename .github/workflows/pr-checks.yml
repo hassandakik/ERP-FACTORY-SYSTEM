@@ -492,6 +492,7 @@ jobs:
           app_pid=$!
           # SIGTERM must also stop the app: a shutdown that never finishes (for
           # example pool.end() waiting on a LISTEN client) fails this step.
+          # shellcheck disable=SC2317,SC2329  # reached through the EXIT trap below
           stop_app() {
             status=$?
             kill "$app_pid" 2>/dev/null || true
