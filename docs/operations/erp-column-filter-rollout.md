@@ -559,3 +559,10 @@ Focused checks: a Bales rule keeps only the zero-stock catalog product, and a fa
 - Excluded: the offload, adjust, deduct and add-to-batch dialogs and the fixed production planner (workflow). The Admin mix-integrity audit results are a diagnostic. `/factory/raw-stock/recalculate` is a repair tool (group 13 rules apply), and `/factory/raw-stock/opening-balance/:id/edit` is a form. The `/factory/stock`, `/factory/stock-history`, `/factory/opening-stock` and `/factory/closing-stock` routes do not exist.
 
 Focused checks: a Category rule before grouping, a Name rule on the mix batches with an unchanged Combined Total, and a Type rule on the history with unchanged In/Out totals.
+
+## Factory stock allocation (V5) and inventory repair
+
+- `/factory/stock-allocation-v5` (also the target of `/factory/stock-allocation` and `-v3`): the overview reads every allocation row of the Factory company in one request (`fullAction=1`, an object response that the pagination bridge does not cut). Product (displayed Standard/MHD name), Code, Stock Available, Expected to Load, Total Loaded and Available Balance rules run after the search, category, negative-only and garbage/wipers toolbar and feed both the desktop table and the phone list. The server Totals row and its product count, the KPI cards and the Excel export (a fresh server read with the toolbar filters) keep their existing scope. There are no money columns. The expanded proforma and container rows stay under their article. Container actions (add, link, cancel, restore, edit draft, close proforma) are workflow dialogs. The proforma builder and editor routes are forms.
+- `/factory/inventory-repair` (Admin/Owner/Developer): a repair tool. Group 13 rules apply; no column rules.
+
+Focused check: a Code rule hides an article while the Totals row and Total Products card are unchanged.
