@@ -35,7 +35,11 @@ export function recordedNativeSaleAmount(sale: PostedSaleDisplay): number | null
   const entry = sale.entries?.find(
     (e) => e.transactionCurrency === sale.currency && Number(e.transactionDebitAmount) > 0
   );
-  return finite(entry?.transactionDebitAmount ?? sale.nativeZmwTotal);
+  const native = finite(sale.nativeZmwTotal ?? entry?.transactionDebitAmount);
+  if (native === null) return null;
+  // Native debit entries are unsigned; preserve the signed voucher total.
+  const usd = finite(sale.totalAmount);
+  return usd === null || usd === 0 ? native : Math.sign(usd) * Math.abs(native);
 }
 
 export function lockedSaleRate(sale: PostedSaleDisplay): number | null {
@@ -57,7 +61,9 @@ export function resolveSaleDisplayAmount(sale: PostedSaleDisplay, context: SaleD
     if (rate !== null) return new Decimal(base(sale)).times(rate).toNumber();
   }
   if (context.exchangeRate === null) return null;
-  const translated = context.convertToDisplay(base(sale));
+  const translated = context.exchangeRate != null && Number.isFinite(context.exchangeRate) && context.exchangeRate > 0
+    ? new Decimal(base(sale)).times(context.exchangeRate).toNumber()
+    : context.convertToDisplay(base(sale));
   return Number.isFinite(translated) ? translated : null;
 }
 

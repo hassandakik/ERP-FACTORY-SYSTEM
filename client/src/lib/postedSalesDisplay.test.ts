@@ -21,6 +21,18 @@ describe("shared POS/Analytics display currency", () => {
     expect(formatPostedSaleDisplay(sale, view("USD", 600))).toBe("$66.12");
     expect(formatPostedSalesTotal([sale, { currency: "USD", totalAmount: 10 }], view("CFA", 600))).toContain("46,000");
   });
+  it("preserves the sign of local returns with unsigned debit evidence", () => {
+    const sale = { currency: "ZMW", totalAmount: -100, exchangeRate: "20.8", nativeZmwTotal: "2080.00",
+      entries: [{ transactionCurrency: "ZMW", transactionDebitAmount: "2080.00" }] };
+    expect(formatPostedSaleDisplay(sale, view("ZMW", 21.9))).toBe("K-2,080.00");
+    expect(formatPostedSalesTotal([sale, { currency: "ZMW", totalAmount: 100, nativeZmwTotal: "2080.00" }], view("ZMW", 21.9))).toBe("K0.00");
+    expect(formatPostedSaleDisplay({ ...sale, currency: "CFA", nativeZmwTotal: "60500" }, view("CFA", 600))).toBe("CFA -60,500");
+  });
+  it("rounds each USD sale to local precision before summing", () => {
+    const sales = [{ currency: "ZMW", totalAmount: 96.15, nativeZmwTotal: "2000.00" },
+      ...Array.from({ length: 3 }, () => ({ currency: "USD", totalAmount: 0.01 }))];
+    expect(formatPostedSalesTotal(sales, view("ZMW", 20.8))).toBe("K2,000.63");
+  });
   it("uses the historical rate when the native amount is not recorded", () => {
     expect(formatPostedSaleDisplay({ currency: "ZMW", totalAmount: 100, exchangeRate: "20.8" }, view("ZMW", 21.9))).toBe("K2,080.00");
   });
