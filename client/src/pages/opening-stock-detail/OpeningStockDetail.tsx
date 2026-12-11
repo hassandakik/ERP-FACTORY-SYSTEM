@@ -127,12 +127,10 @@ export default function OpeningStockDetail() {
             </div>
           ) : isError && !data ? (
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
-          ) : filteredOut ? (
-            noMatches
           ) : (
             <ErpMobileRecordList
-              isEmpty={!data?.items?.length}
-              empty={<EmptyState title="No items in this stock group." />}
+              isEmpty={!items.filteredRows.length}
+              empty={filteredOut ? noMatches : <EmptyState title="No items in this stock group." />}
             >
               {items.filteredRows.map((item) => (
                 <ErpMobileRecordCard
