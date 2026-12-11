@@ -4,6 +4,8 @@ import { getOfflineReadGrant } from "@/lib/offline/offlineReadCacheFindColdStart
 import { openColdStartTicket, parseVerifiedIdentityResponses } from "@/lib/offline/saveVerifiedOfflineReadBatchHelpers";
 import { openOfflineVaultBody, OFFLINE_VAULT_SCHEME } from "@/lib/offline/secureSnapshotVault";
 import { enterOfflineSavedWorkspace } from "@/lib/offline/coldStartState";
+import { Link, useLocation, useSearch } from "wouter";
+import { OfflineDaybook } from "@/pages/daybook/OfflineDaybook";
 import { OfflineStockQuery } from "@/pages/stock-query/OfflineStockQuery";
 import { isOfflineStockQueryRoute, type SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 import { Button } from "@/components/ui/button";
@@ -213,8 +215,11 @@ export function OfflineSavedWorkspace() {
       clearInterval(timer);
     };
   }, [workspace?.ticket]);
-  const stockQuery = isOfflineStockQueryRoute(window.location.pathname, window.location.search);
-  const read = stockQuery ? undefined : workspace?.reads[index];
+  const [path] = useLocation();
+  const queryString = useSearch();
+  const stockQuery = isOfflineStockQueryRoute(path, queryString);
+  const daybook = path === "/daybook" && !queryString;
+  const read = stockQuery || daybook ? undefined : workspace?.reads[index];
   let rows: Record<string, unknown>[] = [];
   let raw = "";
   if (read && read.expiresAt > Math.max(now, Date.now())) {
@@ -284,13 +289,30 @@ export function OfflineSavedWorkspace() {
           >
             Lock / switch company
           </Button>
+          {(stockQuery || daybook) && (
+            <nav aria-label="Offline ERP pages" className="flex gap-4 text-sm">
+              <Link href="/stock?tab=query" aria-current={stockQuery ? "page" : undefined}>
+                Stock Query
+              </Link>
+              <Link href="/daybook" aria-current={daybook ? "page" : undefined}>
+                Daybook
+              </Link>
+            </nav>
+          )}
           {stockQuery ? (
             <OfflineStockQuery
               key={workspace.ticket.key}
               companyId={workspace.ticket.companyId}
               reads={workspace.reads}
               now={Math.max(now, Date.now())}
-              query={new URLSearchParams(window.location.search).get("q")?.trim() ?? ""}
+              query={new URLSearchParams(queryString).get("q")?.trim() ?? ""}
+            />
+          ) : daybook ? (
+            <OfflineDaybook
+              key={workspace.ticket.key}
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
             />
           ) : (
             <>

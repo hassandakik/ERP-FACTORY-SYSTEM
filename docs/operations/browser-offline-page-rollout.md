@@ -61,3 +61,12 @@ search and page size, with no column filters. An unavailable page is labeled
 unsaved rather than replaced with another result. Other normal routes, new
 filter combinations, and loading data for all companies are not part of this
 increment. No offline write support or activation is added.
+
+### Offline route navigation: Stock Query and Daybook
+
+While the saved company is unlocked, use the offline navigation to switch
+between Stock Query and Daybook at their normal URLs. Daybook reopens only
+captured, unfiltered paginated ranges for that company. Its saved voucher and
+offload rows keep the original order, type, reference, date and narration.
+Amounts, totals, original document details and edits remain online in this
+increment. A missing or expired range is not substituted by a different date.
