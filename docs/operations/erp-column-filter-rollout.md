@@ -648,3 +648,11 @@ The order-detail endpoint loads all order lines and bale references after resolv
 ### Pressing history — group 9 continuation
 
 The pressing report returns a server cutoff, stable detailed IDs and distinct grouped identities. Single-page complete results can filter immediately; multi-page results load an explicit fixed-cutoff snapshot with validated total, mode, page, page size, cutoff and unique identities (5,000-row/group ceiling). Column filters apply before local pagination; oversized or inconsistent data retains the normal server pages without partial facets. The company-session revision and cancellation are checked across the chain. Original live summary and Excel export use their existing scope. The separate scan correction panel always receives original server rows, and controls are disabled when managing scans. Active scanner, pressing target and stock-entry edit grids are unchanged. No CI/runtime verification claimed.
+
+
+### Factory payroll directory and dispatch financial evidence follow-up (2026-12-11)
+
+- Employee payroll and withdrawals: use the existing company-scoped complete employee-directory reader, preserving active-only payroll selection and the original withdrawal roster. Company-session revision is checked across pages and after response decoding. Filtered payroll display is separate from calculation/preview/posting, and balance filters are suspended for either withdrawal dialog. Salary and balances are not facet values. Incomplete employee lists retain the existing read behavior but do not offer column filters.
+- Dispatch order financial report: scoped trip, charge and generated PO file evidence controls affect only displayed cards. Financial charge and PO controls require ready financial schema. Audit events require all cursor pages, no placeholder/error, last-page completeness and distinct source/event IDs. No amount, account, actor, or reason facets. Original summary, integrity checks, signed documents and export requests are unchanged.
+- Pressing history: a changed report scope clears the previous snapshot request rather than resurrecting it when returning to an earlier scope.
+- Source changes only: no CI/manual runtime tests run for these changes. Existing release qualification and outstanding route discovery remain open.
