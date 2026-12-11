@@ -22,6 +22,9 @@ type Props = {
     opening?: number;
     closing?: number;
     historicalStockDifference?: number;
+    assets?: ReadonlyArray<{ name: string; value: number }>;
+    liabilities?: ReadonlyArray<{ name: string; value: number }>;
+    beiraBasis?: { opening: number; purchaseAndDutyCost: number };
     auditedStockDifferences?: ReadonlyArray<{ label: string; value: number }>;
   };
 };
@@ -86,9 +89,23 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
   const mixing = indirect?.stockMixing?.netExpense ?? 0;
   const historicalStockDifference = reconciliation?.historicalStockDifference ?? 0;
   const auditedStockDifferences = reconciliation?.auditedStockDifferences ?? [];
-  const otherDifference = difference === undefined ? undefined : auditedStockDifferences.reduce(
+  const beiraBasis = reconciliation?.beiraBasis;
+  const beiraStockTotal = (reconciliation?.assets ?? [])
+    .filter(({ name }) => name === "Inventory" || name === "Stock OTW")
+    .reduce((sum, { value }) => differencePositionMoney(sum, -value), 0);
+  const beiraRows = beiraBasis ? [
+    { label: "Net opening balances", value: beiraBasis.opening },
+    { label: "Stock and purchase-cost difference", value: differencePositionMoney(
+      differencePositionMoney(beiraStockTotal, -totals.totalCost), beiraBasis.purchaseAndDutyCost,
+    ) },
+  ] : [];
+  const bridgeRows = beiraBasis ? beiraRows : [
+    { label: "Historical stock difference", value: historicalStockDifference },
+    ...auditedStockDifferences,
+  ];
+  const otherDifference = difference === undefined ? undefined : bridgeRows.reduce(
     (remaining, { value }) => differencePositionMoney(remaining, value),
-    differencePositionMoney(differencePositionMoney(difference, mixing), historicalStockDifference),
+    differencePositionMoney(difference, mixing),
   );
   const signedAmount = (amount: number) => amount > 0 ? `+${formatAmount(amount)}` : formatAmount(amount);
 
@@ -145,8 +162,7 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                   [fromDate ? "Change in what we have" : "What we have", reconciliation.whatWeHave],
                   [fromDate ? "Change in what we owe" : "What we owe", reconciliation.whatWeOwe],
                   ...(mixing === 0 ? [] : [["Stock mixing already reflected in inventory", mixing] as const]),
-                  ...(historicalStockDifference === 0 ? [] : [["Historical stock difference", historicalStockDifference] as const]),
-                  ...auditedStockDifferences.map(({ label, value }) => [label, value] as const),
+                  ...bridgeRows.filter(({ value }) => value !== 0).map(({ label, value }) => [label, value] as const),
                   ...(otherDifference === 0 || otherDifference === undefined ? [] : [["Other amounts still to break down", otherDifference] as const]),
                 ] as const).map(([label, amount]) => (
                   <div key={label} className="flex justify-between gap-3">
@@ -156,6 +172,22 @@ export function ErpNetPositionSalesProfit({ companyId, fromDate, toDate, reconci
                 ))}
               </dl>
             </details>
+            {!!(reconciliation.assets?.length || reconciliation.liabilities?.length) && (
+              <details className="space-y-2 text-sm">
+                <summary className="cursor-pointer font-medium">What we have and what we owe by category</summary>
+                <dl className="space-y-1">
+                  {[
+                    ...(reconciliation.assets ?? []).map(({ name, value }) => ["What we have", name, value] as const),
+                    ...(reconciliation.liabilities ?? []).map(({ name, value }) => ["What we owe", name, value] as const),
+                  ].map(([side, name, value]) => (
+                    <div key={`${side}:${name}`} className="flex justify-between gap-3">
+                      <dt>{side} · {name}</dt>
+                      <dd className="tabular-nums">{formatAmount(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            )}
           </section>
         ) : null}
       </CardContent>

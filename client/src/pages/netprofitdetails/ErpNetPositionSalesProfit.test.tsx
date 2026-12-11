@@ -76,3 +76,26 @@ it("enables a new ERP company by default and excludes the deferred workspaces", 
     expect(showsErpPositionComparison({ id: 100, name: "Other company", companyType })).toBe(false);
   }
 });
+
+it("uses the Beira opening and stock cost evidence once when bridging to Net Position", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ErpNetPositionSalesProfit
+        companyId={7}
+        reconciliation={{
+          whatWeHave: 150,
+          whatWeOwe: 40,
+          assets: [{ name: "Inventory", value: 40 }],
+          beiraBasis: { opening: 10, purchaseAndDutyCost: 50 },
+          historicalStockDifference: 9,
+          auditedStockDifferences: [{ label: "Already part of stock value", value: 2 }],
+        }}
+      />
+    </QueryClientProvider>
+  );
+
+  expect(await screen.findByText("Net opening balances")).toBeInTheDocument();
+  expect(screen.getByText("Stock and purchase-cost difference").nextElementSibling).toHaveTextContent("20.00");
+  expect(screen.queryByText("Other amounts still to break down")).not.toBeInTheDocument();
+  expect(screen.queryByText("Already part of stock value")).not.toBeInTheDocument();
+});

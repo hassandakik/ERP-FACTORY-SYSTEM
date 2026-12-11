@@ -131,6 +131,8 @@ export default function NetProfitDetails() {
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
   const beira = selectedCompany?.id === 7 && selectedCompany.companyType === "erp";
+  const showPositionComparison = showsErpPositionComparison(selectedCompany) ||
+    (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
   const historicalStockDate = "2026-09-14";
   // These rows document the completed Beira audit. They are not journal entries.
   const historicalStockDifference = beira &&
@@ -294,16 +296,16 @@ export default function NetProfitDetails() {
         isPositive={isPositive}
         netPos={netPos}
         assetPct={assetPct}
-        showBalanceCalculation={showsErpPositionComparison(selectedCompany)}
+        showBalanceCalculation={showPositionComparison}
       />
 
       {roleReady && selectedCompany?.companyType === "erp" && (
-        showsErpPositionComparison(selectedCompany) ? (
+        showPositionComparison ? (
           <details
             className="space-y-2"
             onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}
           >
-            <summary className="cursor-pointer text-sm font-medium">Sales and expense details</summary>
+            <summary className="cursor-pointer text-sm font-medium">Reconcile profit to Net Position</summary>
             {showProfitComparison && (
               <ErpNetPositionSalesProfit
                 companyId={selectedCompany.id}
@@ -314,6 +316,9 @@ export default function NetProfitDetails() {
                   whatWeOwe: onUsTotal,
                   historicalStockDifference,
                   auditedStockDifferences: beiraAllTimeEvidence,
+                  assets: adjustedReport.forUs.breakdown,
+                  liabilities: adjustedReport.onUs.breakdown,
+                  beiraBasis: data.beiraReconciliationBasis,
                   opening: data.periodOpeningNetPosition,
                   closing: data.periodClosingNetPosition,
                 }}
