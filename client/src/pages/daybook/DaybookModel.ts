@@ -1,3 +1,4 @@
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./Daybook.tsx: state, queries and handlers for Daybook.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useMemo, useState } from "react";
@@ -16,6 +17,7 @@ import { useDaybookRows } from "./useDaybookRows";
 import { API } from "@/lib/api/endpoints";
 
 export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }["user"] }) {
+  const projection = useUsdReportProjection();
   const daybookRows = useDaybookRows(user);
   const {
     f,
@@ -95,12 +97,14 @@ export function useDaybookModel({ user }: { user: { user?: DaybookUser | null }[
     await exportDaybookSummary(await loadAllVouchers(), {
       operationalFiltered: f.routineAccountingViewFiltered,
       formatDisplayDate: f.formatDisplayDate,
+      projection,
     });
   };
   const handleExportDetailedToExcel = async () => {
     const detailRows = await exportDaybookDetail(await loadAllVouchers(), {
       operationalFiltered: f.routineAccountingViewFiltered,
       formatDisplayDate: f.formatDisplayDate,
+      projection,
     });
     f.toast({ title: "Export complete", description: `${detailRows.length} detail rows exported.` });
   };

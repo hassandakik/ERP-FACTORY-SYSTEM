@@ -31,7 +31,7 @@ export {
 
 export function useStockInSalesReportDetailModel() {
   const { selectedCompany } = useCompany();
-  const { formatAmount, selectedCurrency, convertToDisplay, displayCurrency } = useCurrencyContext();
+  const { formatAmount, selectedCurrency, convertToDisplay } = useCurrencyContext();
   const { formatDisplayDate } = useDateFormat();
   const { toast } = useToast();
   const [isExporting, setIsExporting] = useState(false);
@@ -110,14 +110,14 @@ export function useStockInSalesReportDetailModel() {
 
   const summary = data?.summary ?? EMPTY_METRICS;
   const roundedMoney = (value: number) =>
-    value < 0 ? `-${formatAmount(Math.round(Math.abs(value)))}` : formatAmount(Math.round(value));
+    value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
   const rate = (value: number) => {
     const converted = convertToDisplay(value);
-    if (displayCurrency && selectedCurrency === displayCurrency && Number.isFinite(converted)) {
+    if (selectedCurrency !== "USD" && Number.isFinite(converted)) {
       // Preserve Mali's existing report-rate precision rather than changing
       // CFA presentation as a side effect of introducing ZMW.
-      if (displayCurrency === "CFA") return `CFA ${formatNumber(converted, 2)}`;
-      return formatMoneyDisplay(converted, { currency: displayCurrency });
+      if (selectedCurrency === "CFA") return `CFA ${formatNumber(converted, 2)}`;
+      return formatMoneyDisplay(converted, { currency: selectedCurrency });
     }
     return `$ ${formatNumber(value, 2)}`;
   };

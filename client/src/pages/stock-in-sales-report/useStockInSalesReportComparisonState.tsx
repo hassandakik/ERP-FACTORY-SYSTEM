@@ -110,7 +110,7 @@ function initialPeriodValue(params: URLSearchParams): PeriodFilterValue {
 export function useStockInSalesReportComparisonState() {
   const params = useMemo(initialParams, []);
   const { selectedCompany } = useCompany();
-  const { formatAmount, selectedCurrency, convertToDisplay, displayCurrency } = useCurrencyContext();
+  const { formatAmount, selectedCurrency, convertToDisplay } = useCurrencyContext();
   const { formatDisplayDate } = useDateFormat();
 
   const [period, setPeriod] = useState<PeriodFilterValue>(() => initialPeriodValue(params));
@@ -183,13 +183,13 @@ export function useStockInSalesReportComparisonState() {
   const formatMetric = (key: MetricKey, kind: "qty" | "money" | "rate", value: number): string => {
     if (kind === "qty") return formatNumber(value, 3);
     if (kind === "money") return value < 0 ? `-${formatAmount(Math.abs(value))}` : formatAmount(value);
-    if (displayCurrency && selectedCurrency === displayCurrency) {
+    if (selectedCurrency !== "USD") {
       const converted = convertToDisplay(value);
       if (Number.isFinite(converted)) {
         const label =
-          displayCurrency === "CFA"
+          selectedCurrency === "CFA"
             ? `CFA ${formatNumber(Math.abs(converted), 2)}`
-            : formatMoneyDisplay(Math.abs(converted), { currency: displayCurrency });
+            : formatMoneyDisplay(Math.abs(converted), { currency: selectedCurrency });
         return `${value < 0 ? "-" : ""}${label}`;
       }
     }

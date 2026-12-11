@@ -40,6 +40,16 @@ describe("ERP Daybook Excel native amounts", () => {
     expect(ws.getCell("E6").numFmt).toContain('"$"');
   });
 
+  it("exports selected local summary amounts as numeric values with matching currency", async () => {
+    await exportDaybookSummary([voucher], {
+      ...options,
+      projection: { currencyCode: "ZMW", amount: (value) => Number(value) * 20 },
+    });
+    const ws = await reopenedWorkbook();
+    expect(ws.getCell("E6").value).toBe(25005);
+    expect(ws.getCell("E6").numFmt).toContain("K");
+  });
+
   it("preserves native currency, historical USD and rate as separate numeric cells", async () => {
     const detailed = {
       ...voucher,
