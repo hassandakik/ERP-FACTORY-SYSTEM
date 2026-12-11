@@ -25,7 +25,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: security-maintenance-${{ github.event_name }}-${{ github.ref }}
+  group: security-maintenance-${{ github.event_name }}-${{ github.ref }}-${{ github.event.schedule || inputs.only || 'default' }}
   cancel-in-progress: false
 
 jobs:
@@ -59,6 +59,7 @@ jobs:
       || github.event.schedule == '17 7 * * 2'
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'scorecards'))
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       # Scorecard metadata reads must be explicit; do not use read-all.
       contents: read
@@ -131,6 +132,7 @@ jobs:
       github.event.schedule == '37 5 * * 1'
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'actions-quality'))
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       actions: read
       contents: read

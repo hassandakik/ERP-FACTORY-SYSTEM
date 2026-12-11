@@ -2,6 +2,7 @@ name: E2E
 
 on:
   pull_request:
+    branches: [main]
   # Cost control: no post-merge rerun on push to main; dispatch manually.
   workflow_dispatch:
     inputs:
@@ -21,7 +22,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: e2e-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
+  group: e2e-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}-${{ github.event.schedule || inputs.only || 'default' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

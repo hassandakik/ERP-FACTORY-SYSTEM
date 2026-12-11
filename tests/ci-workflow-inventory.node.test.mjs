@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import YAML from "yaml";
 
 // The approved GitHub Actions workflow set. New checks belong in a job of the
 // owning workflow (with a path filter and an `only` dispatch option), never in a
@@ -49,4 +50,38 @@ test("only approved workflow files exist", () => {
 test("no per-phase or one-time workflow names", () => {
   const phased = readdirSync(workflowDir).filter((name) => /(phase|wave|once|temp|program)[-_.]?\d*/i.test(name));
   assert.deepEqual(phased, []);
+});
+
+function loadWorkflow(name) {
+  return YAML.parse(readFileSync(new URL(name, workflowDir), "utf8"));
+}
+
+test("optional contract workflows run only for PRs targeting main", () => {
+  for (const name of ["domain-contracts.yml", "e2e.yml"]) {
+    const workflow = loadWorkflow(name);
+    assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
+    assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
+  }
+  assert.equal(loadWorkflow("domain-contracts.yml").jobs.paths.if, "github.event_name == 'pull_request'");
+});
+
+test("manual selectors and scheduled lanes cannot displace unrelated pending runs", () => {
+  for (const name of ["pr-checks.yml", "domain-contracts.yml", "e2e.yml", "security.yml", "security-maintenance.yml"]) {
+    const group = loadWorkflow(name).concurrency.group;
+    assert.ok(group.includes("github.event_name"), name);
+    assert.ok(group.includes("github.event.schedule"), name);
+    assert.ok(group.includes("inputs.only"), name);
+  }
+});
+
+test("runner diagnostic is isolated from normal PR and full manual checks", () => {
+  const workflow = loadWorkflow("pr-checks.yml");
+  const job = workflow.jobs["runner-smoke"];
+  assert.ok(workflow.on.workflow_dispatch.inputs.only.options.includes("runner-smoke"));
+  assert.equal(job.if, "github.event_name == 'workflow_dispatch' && inputs.only == 'runner-smoke'");
+  assert.deepEqual(job.strategy.matrix.runner, ["ubuntu-26.04", "ubuntu-latest", "ubuntu-24.04"]);
+  assert.equal(job.strategy["fail-fast"], false);
+  assert.equal(job["timeout-minutes"], 8);
+  assert.deepEqual(job.permissions, {});
+  assert.ok(!workflow.jobs["ci-gate"].needs.includes("runner-smoke"));
 });

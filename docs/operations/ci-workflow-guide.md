@@ -19,17 +19,17 @@ Required producer workflows must run on every PR targeting `main`. They cannot u
 
 | Workflow | Automatic events | Manual entry point and purpose |
 | --- | --- | --- |
-| `pr-checks.yml` | PR to main | `only: all`, `ci`, `ui-quality`, `actions-quality`, `protection-policy`, `code-file-line-policy`, or `database-migrations` |
+| `pr-checks.yml` | PR to main | `only: all`, `ci`, `ui-quality`, `actions-quality`, `protection-policy`, `code-file-line-policy`, `database-migrations`, or `runner-smoke` |
 | `security.yml` | PR, main CodeQL, existing security schedules | `all`, `security`, `codeql`, or `security-fuzz`; full Semgrep is in security maintenance |
-| `domain-contracts.yml` | Relevant PR changes | `only: all`, `offline`, `stock-transfer`, `intercompany`, `engineering`, or `posting-postgres` |
-| `e2e.yml` | Relevant PR changes; main business journeys and post-merge validation | `all`, `business-journeys`, `realtime-verification`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` also includes source-size and migrations |
+| `domain-contracts.yml` | Relevant PR changes targeting main | `only: all`, `offline`, `stock-transfer`, `intercompany`, `engineering`, or `posting-postgres` |
+| `e2e.yml` | Relevant PR changes targeting main | `all`, `business-journeys`, `realtime-verification`, `browser-e2e`, `query-safety`, or `factory-blue-theme-phase5`; `all` also includes source-size and migrations |
 | `native-builds.yml` | Relevant PR/main shell checks; weekly Gradle integrity; `desktop-v*` tags build the MSIX | `all`, `desktop-shell`, `mobile-shell`, `gradle-wrapper-integrity`, or `desktop-release` (with a `version` input; not part of `all`) |
 | `nightly-training-audit.yml` (workflow name `Nightly`) | 02:15 UTC audit; 02:17 UTC mutation testing; Sunday 03:17 UTC disposable backup/restore rehearsal; main push of training/audit files; every PR to main (only path-filtered mutation tests and the recorder smoke run) | `audit` (plan, record, publish, fake transactions, whole-system regression), `mutation-testing`, `resilience-rehearsal`, `record` (with `topic`), `publish` (one `topic` from `source_run_id`), or `system-regression` |
 | `bots.yml` | Dependabot PR events | No manual entry point |
-| `main-certification.yml` | Main push | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
+| `main-certification.yml` | Manual dispatch on current main | Certifies current main only; its exact-SHA guard and parallel job graph are unchanged |
 | `security-maintenance.yml` | Full Semgrep schedule; Scorecards main/rule/schedule events; weekly Actions audit | `all`, `semgrep`, `scorecards`, or `actions-quality` |
-| `repair-intake.yml` | Completed Security runs originating from a main push | Evidence intake with summary, HTTPS evidence URL, and validated main base |
-| `repo-maintenance.yml` | Main push, canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
+| `repair-intake.yml` | Completed Security runs originating from a main push or schedule (current Security workflow schedules only) | Evidence intake with summary, HTTPS evidence URL, and validated main base |
+| `repo-maintenance.yml` | Canary/janitor/drift/governance schedules | One former workflow per run, including `source-line-report` (informational full source line-count report) |
 
 `release.yml` keeps its existing contract. Existing disabled workflows and protected publication environments are not enabled or modified by this cleanup. The live-backup workflow remains separate from the disposable rehearsal.
 
@@ -101,3 +101,12 @@ Main Certification's successful [exact-baseline run](https://github.com/Hassan-M
 Local validation covers workflow syntax/security, executable classifier/gate/policy regression cases, domain selectors, focused offline and stock-transfer suites, formatting, type checking, production build, and repository audits. The PR checks provide the final hosted evidence for its head. Docker-backed integration and online security publication are verified in their hosted jobs, not inferred from a YAML parser.
 
 `render.yaml`, `build.mjs`, release scripts, production settings, and deployment credentials are unchanged. The repository records a difference between the intended `checksPass` Blueprint setting and the last observed live Render setting; see `docs/RUNBOOK.md`. This CI cleanup does not establish or change a live Render deployment gate. A release still requires the governed PR and successful certification of the resulting main SHA under the release policy.
+
+
+## Runner startup and queue triage
+
+Use **PR Checks → Run workflow → only: runner-smoke** to test the three Linux hosted-runner labels used by repository CI, Docker availability, and the pinned Node.js runtime independently of the application and database suites. It intentionally has no write permissions or required check context. Dispatch it on the branch being tested; do not treat its result as application certification.
+
+PR workflows cancel superseded runs for the same PR. Do not rerun outdated commits merely to clear cancellation history. Manual dispatch selectors and schedule expressions are separated in concurrency groups so different diagnostic selections and scheduled lanes cannot replace each other's pending runs. Scorecards still runs on main pushes and scheduled maintenance remains enabled. A queued run may not yet have a runner; inspect job start times before diagnosing an application failure.
+
+A startup_failure with no jobs cannot be diagnosed from application logs. Inspect the Actions run annotation and repository/owner Actions settings (permissions, billing/spending, hosted-runner availability, and workflow approval). The historical BuildFailed placeholder returned a deleted workflow record and zero jobs during the December 11, 2026 investigation; recent successful hosted-runner jobs show that execution has resumed, but the historical cause is not established. Do not disable required checks or grant broader tokens to work around a runner delay. If the diagnostic itself is queued, the owner must inspect the repository's Actions settings and runner capacity. If it passes but application jobs fail, fix those specific jobs.

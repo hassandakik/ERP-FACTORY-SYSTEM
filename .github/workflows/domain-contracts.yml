@@ -6,6 +6,7 @@
 name: Domain Contracts
 on:
   pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       only:
@@ -22,11 +23,12 @@ on:
           - posting-postgres
 permissions: {}
 concurrency:
-  group: domain-contracts-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: domain-contracts-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.schedule || inputs.only || 'default' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   paths:
     name: Detect contract changes
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:

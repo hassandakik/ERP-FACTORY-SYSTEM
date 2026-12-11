@@ -22,14 +22,43 @@ on:
           - protection-policy
           - code-file-line-policy
           - database-migrations
+          - runner-smoke
 
 permissions: {}
 
 concurrency:
-  group: pr-checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: pr-checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.schedule || inputs.only || 'default' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Explicit on-demand diagnostics, not another mandatory PR job.
+  runner-smoke:
+    name: Runner smoke (${{ matrix.runner }})
+    if: github.event_name == 'workflow_dispatch' && inputs.only == 'runner-smoke'
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-26.04, ubuntu-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - name: Report hosted runner image
+        run: |
+          printf 'Runner OS: %s\nRunner architecture: %s\nImage OS: %s\nImage version: %s\n' "$RUNNER_OS" "$RUNNER_ARCH" "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+          git --version
+          docker version
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Verify runtime
+        run: |
+          node --version
+          npm --version
+          node -e "if (process.version !== 'v24.22.2') process.exit(1)"
+
   changes:
     name: Detect Changes
     if: >-
@@ -1130,6 +1159,7 @@ jobs:
       ((github.event_name == 'pull_request' && (github.base_ref == 'main'))
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'actions-quality')))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     env:
@@ -1188,6 +1218,7 @@ jobs:
       || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'actions-quality')))
       && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       actions: read
       contents: read
