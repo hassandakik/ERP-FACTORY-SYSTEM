@@ -8,7 +8,7 @@ import { db } from "../../../db";
 import { logger } from "../../../lib/logger";
 import { resultRows } from "../../../lib/queryResult";
 import { authorizeFactoryPageAccess, sendFactoryAccessDenied } from "../../../lib/factoryAccessControl";
-import { monthlyBaleFacet, monthlyBaleFilteredRows, parseMonthlyBaleHeaderRequest } from "./monthly-production-bale-headers";
+import { monthlyBaleFacet, monthlyBaleFilteredRows, parseMonthlyBaleHeaderRequest } from "../../../services/factory/bale-exports/monthly-production-bale-headers";
 
 type Row = Record<string, unknown>;
 type Period = { productId: number; months: string[] };
