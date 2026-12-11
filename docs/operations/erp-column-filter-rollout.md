@@ -534,3 +534,11 @@ Focused checks cover a Customer rule with unchanged cards, a Type rule on the ER
 - The Record Charge and Record Payment dialogs are forms (workflow). No separate payments table exists.
 
 Focused check: a Type rule hides a payment on screen while the row stays in the print copy, the remaining rows keep their server balances, and the TOTALS row is unchanged.
+
+## Factory supplier report and supplier statement
+
+- `/factory/supplier-report` (redirects to `/factory/intelligence/supplier-hub?section=report`): the Supplier Usage Report only generates a PDF or Excel file on the server. It has no on-screen table; excluded as export-only.
+- `/factory/supplier-statement` (redirects to `?section=statement`): the per-currency container tables were qualified in the first batch (Factory supplier, broker and native EUR statements). The Commission Earned (as Broker) table now filters Container, Purchase Supplier, Date, Status and Currency over every broker container that `/api/factory/suppliers/:id/statement` returns (no row limit). Currency is a facet so one native currency can be shown at a time. Commission amounts are in mixed currencies and are never a facet. The Total Commission Earned line and the statement export keep the whole list. The estimated USD panel is an input form.
+- The company and supplier pickers on the statement had no accessible names; they are now labelled. Separately, with only one company the company picker is hidden and the supplier picker stays disabled. That bug was already there and is not changed here.
+
+Focused check: a Currency rule keeps only the EUR broker container and the server commission total is unchanged.

@@ -28,7 +28,7 @@ import {
   type RefSacStockReport,
 } from "@shared/factoryRefSacReports";
 import { installFakeApi } from "./fakeApi";
-import { renderWithProviders } from "./helpers";
+import { providersWrapper, renderWithProviders } from "./helpers";
 
 const company = vi.hoisted(() => ({
   selectedCompany: { id: 4, name: "Test Factory", role: "Developer", companyType: "factory" },
@@ -282,7 +282,7 @@ function refSacSalesReport(rows: RefSacSaleRow[], priceVisible: boolean): RefSac
 it("returns to the first 50 REF SAC sales after filtering from page two", async () => {
   const user = userEvent.setup();
   const report = refSacSalesReport(sales, true);
-  const { rerender } = render(<RefSacSalesReportTable report={report} />);
+  const { rerender } = render(<RefSacSalesReportTable report={report} />, { wrapper: providersWrapper() });
 
   expect(screen.getByRole("navigation")).toHaveTextContent("Showing 1–50 of 51 sales");
   await user.click(screen.getByRole("button", { name: "Next page" }));
@@ -311,7 +311,7 @@ it("returns to all REF SAC sales on page one when a refresh hides reconciliation
   const user = userEvent.setup();
   const reviewed = sales.map<RefSacSaleRow>((sale) => ({ ...sale, status: "COMPLETED", reconciliation: "review" }));
   const report = refSacSalesReport(reviewed, true);
-  const { rerender } = render(<RefSacSalesReportTable report={report} />);
+  const { rerender } = render(<RefSacSalesReportTable report={report} />, { wrapper: providersWrapper() });
 
   await selectOption(user, "Status", "Needs review");
   await user.click(screen.getByRole("button", { name: "Next page" }));

@@ -1,8 +1,9 @@
 import React from "react";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
 import { FactorySupplierCurrencyGroupCard } from "@/pages/factory/supplier-statement/FactorySupplierCurrencyGroupCard";
 import { FactoryBrokerContainersCard } from "@/pages/factory/broker-visual-statement/FactoryBrokerContainersCard";
+import FactorySupplierStatement from "@/pages/factory/supplier-statement/FactorySupplierStatement";
 
 async function keepOnly(page: ReturnType<typeof renderPage>, testId: string, dialog: string, value: string) {
   await page.user.click(screen.getByTestId(testId));
@@ -133,5 +134,58 @@ describe("Factory supplier and broker statement column rules", () => {
     expect(screen.getByTestId("row-container-12")).toBeInTheDocument();
     const totalRow = screen.getByText("TOTAL — 2 containers").closest("tr");
     expect(totalRow).toHaveTextContent("350");
+  });
+});
+
+describe("Factory supplier statement Commission Earned table", () => {
+  it("filters broker containers by currency and keeps the server commission total", async () => {
+    const page = renderPage(<FactorySupplierStatement />, {
+      company: { id: 1, companyType: "factory" },
+      appMode: "factory",
+      route: "/factory/intelligence/supplier-hub?section=statement",
+      api: (api) =>
+        api
+          .get("/api/user/companies", [
+            { id: 1, name: "Factory A", companyType: "factory" },
+            { id: 2, name: "Factory B", companyType: "factory" },
+          ])
+          .get("/api/factory/suppliers", [{ id: 9, name: "Broker Nine" }])
+          .get("/api/factory/suppliers/9/statement", {
+            currencyGroups: [],
+            summary: { totalBrokerCommission: "150" },
+            brokerContainers: [
+              {
+                id: 1,
+                containerNumber: "BRK-1",
+                supplierName: "Mill A",
+                arrivalDate: "2026-03-01",
+                status: "OFFLOADED",
+                commissionAmount: "100",
+                commissionCurrencyCode: "USD",
+              },
+              {
+                id: 2,
+                containerNumber: "BRK-2",
+                supplierName: "Mill B",
+                arrivalDate: "2026-04-01",
+                status: "OTW",
+                commissionAmount: "50",
+                commissionCurrencyCode: "EUR",
+              },
+            ],
+          }),
+    });
+    fireEvent.keyDown(await screen.findByTestId("select-company"), { key: "Enter" });
+    await page.user.click(await screen.findByRole("option", { name: "Factory A" }));
+    await waitFor(() => expect(screen.getByTestId("select-supplier")).toBeEnabled());
+    fireEvent.keyDown(screen.getByTestId("select-supplier"), { key: "Enter" });
+    await page.user.click(await screen.findByRole("option", { name: "Broker Nine" }));
+    await screen.findByTestId("row-broker-container-2");
+
+    await keepOnly(page, "factory-broker-commission-desktop-currency", "Currency column filter", "EUR");
+    expect(screen.queryByTestId("row-broker-container-1")).toBeNull();
+    expect(screen.getByTestId("row-broker-container-2")).toBeInTheDocument();
+    expect(screen.getByTestId("text-broker-commission-total")).toHaveTextContent("150");
+    expect(within(screen.getByTestId("factory-broker-commission-filters")).queryByText("Commission Earned")).toBeNull();
   });
 });

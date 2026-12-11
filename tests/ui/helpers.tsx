@@ -48,6 +48,18 @@ export function renderWithProviders(ui: React.ReactElement, options: RenderWithP
   );
 }
 
+/** The same providers as renderWithProviders, as a `wrapper` that rerender keeps. */
+export function providersWrapper(seedQueries: readonly SeededQuery[] = []) {
+  const client = makeTestClient(seedQueries);
+  return function Providers({ children }: { children: React.ReactNode }) {
+    return (
+      <QueryClientProvider client={client}>
+        <ApplicationLanguageProvider>{children}</ApplicationLanguageProvider>
+      </QueryClientProvider>
+    );
+  };
+}
+
 /**
  * Stub fetch so any useQuery that actually fires returns an empty payload.
  * Prefer installFakeApi() from ./fakeApi in new tests: it serves per-route data
