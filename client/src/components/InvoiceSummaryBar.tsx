@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { fmt, sum, sumBales, type OrderLike, type Bucket, type LoadingStats } from "./InvoiceSummaryBarHelpers";
 
 export function InvoiceSummaryBar({
@@ -15,6 +15,7 @@ export function InvoiceSummaryBar({
   getEstimatedKg?: (order: OrderLike, bales: number) => number;
   getEstimatedPrice?: (order: OrderLike, bales: number) => number;
 }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const buckets: Bucket[] = [
     {
       label: "Pending Verification",
@@ -129,7 +130,7 @@ export function InvoiceSummaryBar({
         </span>
         {!hideTotalsUsd && (
           <span>
-            <span className="font-medium text-foreground">{formatUsd(totalAmount, 0, 2)}</span>
+            <span className="font-medium text-foreground">{formatDisplayUsd(totalAmount, 0, 2)}</span>
           </span>
         )}
       </div>
@@ -160,7 +161,7 @@ export function InvoiceSummaryBar({
                   </span>
                   {!hideTotalsUsd && (
                     <span>
-                      <span className="font-medium text-foreground">{formatUsd(amount, 0, 2)}</span>
+                      <span className="font-medium text-foreground">{formatDisplayUsd(amount, 0, 2)}</span>
                     </span>
                   )}
                 </div>
@@ -196,7 +197,7 @@ export function InvoiceSummaryBar({
                       <span className="text-muted-foreground/70">
                         est.{" "}
                         <span className="font-medium text-foreground">
-                          {formatUsd(loadingStats.remainingPrice, 0, 2)}
+                          {formatDisplayUsd(loadingStats.remainingPrice, 0, 2)}
                         </span>
                       </span>
                     )}
@@ -224,7 +225,7 @@ export function InvoiceSummaryBar({
                       <span className="text-muted-foreground/70">
                         est.{" "}
                         <span className="font-medium text-foreground">
-                          {formatUsd(loadingStats.overloadedPrice, 0, 2)}
+                          {formatDisplayUsd(loadingStats.overloadedPrice, 0, 2)}
                         </span>
                       </span>
                     )}
@@ -251,7 +252,7 @@ export function InvoiceSummaryBar({
                     {!hideTotalsUsd && (
                       <span>
                         <span className="font-medium text-foreground">
-                          {formatUsd(loadingStats.underLoadedPrice, 0, 2)}
+                          {formatDisplayUsd(loadingStats.underLoadedPrice, 0, 2)}
                         </span>
                       </span>
                     )}
@@ -281,7 +282,7 @@ export function InvoiceSummaryBar({
                       <span className="text-muted-foreground/70">
                         est.{" "}
                         <span className="font-medium text-foreground">
-                          {formatUsd(loadingStats.notRequestedPrice, 0, 2)}
+                          {formatDisplayUsd(loadingStats.notRequestedPrice, 0, 2)}
                         </span>
                       </span>
                     )}

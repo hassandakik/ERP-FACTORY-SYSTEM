@@ -6,7 +6,7 @@ import { Trash2, RotateCcw, Package } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import { typeIcons, typeLabels, useDeletedItemsState } from "./useDeletedItemsState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 export function DeletedItemsSheet({
@@ -31,6 +31,7 @@ export function DeletedItemsSheet({
   | "setDetailItem"
   | "voucherEntries"
 >) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <Sheet open={!!detailItem} onOpenChange={(open) => !open && setDetailItem(null)}>
       <SheetContent className="w-[95vw] sm:w-[400px] md:w-[540px]">
@@ -81,7 +82,7 @@ export function DeletedItemsSheet({
             {detailItem.amount !== undefined && (
               <div>
                 <p className="text-sm text-muted-foreground">Amount</p>
-                <p className="font-medium">{formatUsd(detailItem.amount ?? 0, 0, 3)}</p>
+                <p className="font-medium">{formatDisplayUsd(detailItem.amount ?? 0, 0, 3)}</p>
               </div>
             )}
             {detailItem.date && (
@@ -130,12 +131,12 @@ export function DeletedItemsSheet({
                               </td>
                               <td className="px-3 py-2 text-end font-mono text-xs">
                                 {parseFloat(entry.debitAmount || "0") > 0
-                                  ? formatUsd(parseFloat(entry.debitAmount || "0"), 2)
+                                  ? formatDisplayUsd(parseFloat(entry.debitAmount || "0"), 2)
                                   : "—"}
                               </td>
                               <td className="px-3 py-2 text-end font-mono text-xs">
                                 {parseFloat(entry.creditAmount || "0") > 0
-                                  ? formatUsd(parseFloat(entry.creditAmount || "0"), 2)
+                                  ? formatDisplayUsd(parseFloat(entry.creditAmount || "0"), 2)
                                   : "—"}
                               </td>
                             </tr>
@@ -145,13 +146,13 @@ export function DeletedItemsSheet({
                           <tr className="bg-muted/50 font-semibold">
                             <td className="px-3 py-2 text-xs">Total</td>
                             <td className="px-3 py-2 text-end font-mono text-xs">
-                              {formatUsd(
+                              {formatDisplayUsd(
                                 voucherEntries.reduce((s: number, e) => s + parseFloat(e.debitAmount || "0"), 0),
                                 2
                               )}
                             </td>
                             <td className="px-3 py-2 text-end font-mono text-xs">
-                              {formatUsd(
+                              {formatDisplayUsd(
                                 voucherEntries.reduce((s: number, e) => s + parseFloat(e.creditAmount || "0"), 0),
                                 2
                               )}

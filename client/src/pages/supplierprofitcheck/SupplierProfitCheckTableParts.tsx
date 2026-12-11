@@ -1,6 +1,6 @@
 // Extracted from ./SupplierProfitCheckTable.tsx
 import { useEffect, useRef, useState } from "react";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { ProfitCell } from "./components/ProfitCell";
 import { StatusBadge } from "./components/StatusBadge";
@@ -73,6 +73,7 @@ function CommittedPriceInput({
 
 /** Selling price: the location-group price, or the average sell price with a manual override input. */
 export function AverageSellValue({ row, model }: { row: ComputedRow; model: ProfitModel }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   if (row.unresolved) {
     return <span className="text-[11px] text-warning-soft-foreground font-medium">Link item first</span>;
   }
@@ -80,7 +81,7 @@ export function AverageSellValue({ row, model }: { row: ComputedRow; model: Prof
     return (
       <div className="text-end">
         {row.groupSellingPrice != null ? (
-          <span className="font-mono text-sm">{formatUsd(row.groupSellingPrice, 2)}</span>
+          <span className="font-mono text-sm">{formatDisplayUsd(row.groupSellingPrice, 2)}</span>
         ) : (
           <span className="text-[11px] text-warning-soft-foreground font-medium">No Price</span>
         )}
@@ -98,9 +99,9 @@ export function AverageSellValue({ row, model }: { row: ComputedRow; model: Prof
         className="h-7 w-20 text-end text-xs px-1.5 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         testId={`input-manual-avg-price-${row.stockItemId}`}
       />
-      {model.manualAvgPrices[row.stockItemId] && row.avgSellingPrice != null && (
+      {(model.manualAvgPrices[row.stockItemId] || row.avgSellingPrice != null) && row.avgSellingPrice != null && (
         <span className="text-[11px] text-muted-foreground leading-tight">
-          auto {formatUsd(row.avgSellingPrice, 2)}
+          auto {formatDisplayUsd(row.avgSellingPrice, 2)}
         </span>
       )}
     </div>
@@ -109,10 +110,11 @@ export function AverageSellValue({ row, model }: { row: ComputedRow; model: Prof
 
 /** Dubai (PO) price with its manual override input; unresolved rows show the proforma price. */
 export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: ProfitModel }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   if (row.unresolved) {
     return row.poPrice != null ? (
       <div className="flex flex-col items-end gap-0.5">
-        <span className="font-mono text-sm text-warning-soft-foreground">{formatUsd(row.poPrice, 2)}</span>
+        <span className="font-mono text-sm text-warning-soft-foreground">{formatDisplayUsd(row.poPrice, 2)}</span>
         <span className="text-[11px] text-muted-foreground leading-tight">proforma price</span>
       </div>
     ) : (
@@ -133,8 +135,8 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
           testId={`input-manual-po-price-${row.stockItemId}`}
         />
       </div>
-      {model.manualPoPrices[row.stockItemId] && row.poPrice != null && (
-        <span className="text-[11px] text-muted-foreground leading-tight">auto {formatUsd(row.poPrice, 2)}</span>
+      {row.poPrice != null && (
+        <span className="text-[11px] text-muted-foreground leading-tight">auto {formatDisplayUsd(row.poPrice, 2)}</span>
       )}
       {!model.manualPoPrices[row.stockItemId] && row.poPriceSource === "any_po_fallback" && (
         <span className="text-[11px] text-amber-500/80 leading-tight">any supplier</span>
@@ -149,6 +151,7 @@ export function DubaiPriceValue({ row, model }: { row: ComputedRow; model: Profi
  * to order) behind "More details". Inputs are the same controlled fields as the table.
  */
 export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitModel }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const visibility = model.colVisibility;
   const isLosing = row.computedStatus === "losing";
   const fields: ErpMobileRecordField[] = [];
@@ -170,7 +173,7 @@ export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitMode
       label: "Landing Cost",
       value:
         row.landingCost != null ? (
-          <span className="text-blue-600 dark:text-blue-400 tabular-nums">{formatUsd(row.landingCost, 2)}</span>
+          <span className="text-blue-600 dark:text-blue-400 tabular-nums">{formatDisplayUsd(row.landingCost, 2)}</span>
         ) : (
           "—"
         ),
@@ -182,19 +185,19 @@ export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitMode
   if (visibility.extraPerBale)
     details.push({
       label: "Extra / Bale",
-      value: model.extraCostPerBale > 0 ? formatUsd(model.extraCostPerBale, 2) : "—",
+      value: model.extraCostPerBale > 0 ? formatDisplayUsd(model.extraCostPerBale, 2) : "—",
       numeric: true,
     });
   if (visibility.inventoryAvgCost)
     details.push({
       label: "Inv. Avg Cost",
-      value: formatUsd(row.inventoryAvgCost, 2),
+      value: formatDisplayUsd(row.inventoryAvgCost, 2),
       numeric: true,
     });
   if (visibility.hassanPrice)
     details.push({
       label: "Hassan Price",
-      value: row.configPrice > 0 ? formatUsd(row.configPrice, 2) : "—",
+      value: row.configPrice > 0 ? formatDisplayUsd(row.configPrice, 2) : "—",
       numeric: true,
     });
   if (visibility.hassanProfit)

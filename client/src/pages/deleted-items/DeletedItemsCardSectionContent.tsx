@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, Package, RotateCcw, Trash2 } from "lucide-react";
 import { typeIcons, typeLabels, useDeletedItemsState } from "./useDeletedItemsState";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { StopRowActivation } from "@/components/StopRowActivation";
 
 export function DeletedItemsCardSectionContent({
@@ -54,6 +54,7 @@ export function DeletedItemsCardSectionContent({
   | "toggleAll"
   | "toggleItem"
 >) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   return (
     <>
       <div className="hidden md:block phone-land:hidden">
@@ -105,12 +106,12 @@ export function DeletedItemsCardSectionContent({
                       {item.accountType && <span className="text-xs text-muted-foreground">{item.accountType}</span>}
                       {item.type === "orphanedPosSale" && (
                         <span className="text-xs text-muted-foreground">
-                          {item.locationName} | {formatUsd(item.amount ?? 0, 0, 3)}
+                          {item.locationName} | {formatDisplayUsd(item.amount ?? 0, 0, 3)}
                         </span>
                       )}
                       {item.type === "voucher" && (
                         <span className="text-xs text-muted-foreground">
-                          {item.voucherType} | {formatUsd(item.amount ?? 0, 0, 3)}
+                          {item.voucherType} | {formatDisplayUsd(item.amount ?? 0, 0, 3)}
                         </span>
                       )}
                     </div>

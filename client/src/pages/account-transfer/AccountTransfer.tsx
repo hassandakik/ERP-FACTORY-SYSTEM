@@ -2,12 +2,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeftRight, ArrowRight, Check } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { AccountCombobox } from "./AccountCombobox";
 import { useAccountTransferState } from "./useAccountTransferState";
 import { AccountTransferCard } from "./AccountTransferCard";
 
 export default function AccountTransfer() {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const {
     fromAccountId,
     setFromAccountId,
@@ -148,12 +149,12 @@ export default function AccountTransfer() {
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                   {totalDebit > 0 && (
                     <span>
-                      Debit: <span className="font-medium text-foreground">{formatUsd(totalDebit, 2, 3)}</span>
+                      Debit: <span className="font-medium text-foreground">{formatDisplayUsd(totalDebit, 2, 3)}</span>
                     </span>
                   )}
                   {totalCredit > 0 && (
                     <span>
-                      Credit: <span className="font-medium text-foreground">{formatUsd(totalCredit, 2, 3)}</span>
+                      Credit: <span className="font-medium text-foreground">{formatDisplayUsd(totalCredit, 2, 3)}</span>
                     </span>
                   )}
                 </div>

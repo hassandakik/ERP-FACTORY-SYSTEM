@@ -19,7 +19,9 @@ import { usePaginatedGITContainers } from "./usePaginatedGITContainers";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
 import { formatUsd } from "@/lib/moneyDisplay";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 export function useGITContainersState({ embedded = false }: { embedded?: boolean } = {}) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const { data: user, isLoading: userLoading } = useQuery(authenticatedUserQueryOptions());
   const { selectedCompany } = useCompany();
   const isProperties = selectedCompany?.companyType === "properties";
@@ -134,10 +136,10 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const arrived = data?.summary?.arrived ?? localSummary.arrived;
   const delayed = data?.summary?.delayed ?? localSummary.delayed;
   const offloadOverdue = data?.summary?.overdue ?? localSummary.offloadOverdue;
-  const totalCost = data?.summary ? formatUsd(data.summary.totalCost, 0) : localSummary.totalCost;
-  const totalTransportDuty = data?.summary
-    ? formatUsd(data.summary.totalTransportDuty, 0)
-    : localSummary.totalTransportDuty;
+  // A cross-company total stays in common USD; a single-company view follows the toggle.
+  const summaryFormat = allCompanies ? formatUsd : formatDisplayUsd;
+  const totalCost = summaryFormat(data?.summary?.totalCost ?? localSummary.totalCostUsd, 0);
+  const totalTransportDuty = summaryFormat(data?.summary?.totalTransportDuty ?? localSummary.totalTransportDutyUsd, 0);
 
   const companies = data?.facets?.companies ?? [...new Set(allContainers.map((c) => c.companyName))].sort();
   const containerNumbers =
