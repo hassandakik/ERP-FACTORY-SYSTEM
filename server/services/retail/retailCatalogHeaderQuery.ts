@@ -14,18 +14,22 @@ export function retailCatalogHeaderExpression(
 ): string {
   if (field === "product") return "NULLIF(BTRIM(COALESCE(b.name, 'Other / No Brand')), '')";
   const variants = buildCatalogVariantPredicate(query, bind);
+  if (field === "minSellingPrice" || field === "maxSellingPrice") {
+    const aggregate = field === "minSellingPrice" ? "MIN" : "MAX";
+    return `(SELECT ${aggregate}(COALESCE(match_variant.selling_price, 0)) FROM retail_product_variants match_variant WHERE ${variants})`;
+  }
   if (field === "variants") return `(SELECT COUNT(*) FROM retail_product_variants match_variant WHERE ${variants})`;
   if (field === "units") {
-    const location = query.locationId ? `AND header_inventory.location_id = ${bind(query.locationId)}` : "";
+    const location = query.locationId ? `AND header_inventory.location_id = ${bind(query.locationId)}` : query.allowedLocationIds != null ? `AND header_inventory.location_id = ANY(${bind(query.allowedLocationIds)}::int[])` : "";
     return `(SELECT COALESCE(SUM((SELECT COALESCE(SUM(header_inventory.quantity), 0) FROM retail_variant_inventory header_inventory WHERE header_inventory.company_id = match_variant.company_id AND header_inventory.variant_id = match_variant.id ${location})), 0) FROM retail_product_variants match_variant WHERE ${variants})`;
   }
-  const location = query.locationId ? `AND header_location_inventory.location_id = ${bind(query.locationId)}` : "";
+  const location = query.locationId ? `AND header_location_inventory.location_id = ${bind(query.locationId)}` : query.allowedLocationIds != null ? `AND header_location_inventory.location_id = ANY(${bind(query.allowedLocationIds)}::int[])` : "";
   return `(SELECT NULLIF(STRING_AGG(DISTINCT header_location.name, ' · ' ORDER BY header_location.name), '') FROM retail_product_variants match_variant JOIN retail_variant_inventory header_location_inventory ON header_location_inventory.company_id = match_variant.company_id AND header_location_inventory.variant_id = match_variant.id AND header_location_inventory.quantity > 0 ${location} JOIN locations header_location ON header_location.company_id = header_location_inventory.company_id AND header_location.id = header_location_inventory.location_id WHERE ${variants})`;
 }
 
 function selectionPredicate(expression: string, selection: HeaderSelection, bind: (value: unknown) => string): string {
   const strings = selection.values.filter((value): value is string => value !== null);
-  const exact = strings.length ? `(${expression})::text IN (${strings.map(bind).join(", ")})` : "FALSE";
+  const exact = strings.length ? `COALESCE((${expression})::text IN (${strings.map(bind).join(", ")}), FALSE)` : "FALSE";
   const selected = selection.values.includes(null) ? `(${exact} OR (${expression}) IS NULL)` : exact;
   return selection.mode === "exclude" ? `NOT (${selected})` : selected;
 }
