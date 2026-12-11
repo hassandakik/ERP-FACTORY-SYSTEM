@@ -23,7 +23,7 @@ export function useEditMixBatchFormState(
   const { toast } = useToast();
   // Read-only company roles always get the view-only form of this dialog.
   const recordChanges = useExistingRecordChangeAccess();
-  const readOnly = readOnlyProp || !recordChanges.allowed;
+  const initiallyReadOnly = readOnlyProp || !recordChanges.allowed || (batch && "costVisible" in batch && batch.costVisible === false);
   const [selectedSources, setSelectedSources] = useState<SourceSelection[]>([]);
   const [addSourceType, setAddSourceType] = useState<SourceType>("supplier");
   const [selectedSourceId, setSelectedSourceId] = useState<string>("");
@@ -38,12 +38,12 @@ export function useEditMixBatchFormState(
 
   const { data: supplierStock } = useQuery<SupplierRawStock[]>({
     queryKey: [API.factory.rawStock.path],
-    enabled: open && !readOnly,
+    enabled: open && !initiallyReadOnly,
   });
 
   const { data: existingBatches } = useQuery<FactoryMixBatch[]>({
     queryKey: [API.factory.mixBatches.path],
-    enabled: open && !readOnly,
+    enabled: open && !initiallyReadOnly,
   });
 
   // Fetch current sources for this batch
@@ -51,8 +51,11 @@ export function useEditMixBatchFormState(
     data: currentSources,
     isLoading: sourcesLoading,
     isError: sourcesError,
+    isFetching: sourcesFetching,
   } = useQuery<StoredMixBatchSource[]>({
-    queryKey: [API.factory.mixBatches.path, batch?.id, "sources"],
+    queryKey: [API.factory.mixBatches.path, batch?.id, "sources", batch?.companyId],
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const response = await fetch(`/api/factory/mix-batches/${batch!.id}/sources`, { credentials: "include" });
       if (!response.ok) throw new Error("Unable to load mix batch sources");
@@ -60,6 +63,9 @@ export function useEditMixBatchFormState(
     },
     enabled: open && !!batch,
   });
+
+  const readOnly = Boolean(initiallyReadOnly || sourcesError || currentSources?.some(source => source.costVisible === false));
+  const costsUnavailable = sourcesFetching || sourcesError || !currentSources || currentSources.some(source => source.costVisible === false);
 
   // Pre-load fields when batch + sources are ready
   useEffect(() => {
@@ -85,10 +91,10 @@ export function useEditMixBatchFormState(
         const weight = parseFloat(src.weightKg);
         const currentCost =
           batch.status === "COMPLETED" || batch.status === "CLOSED"
-            ? parseFloat(src.costPerKg)
+            ? parseFloat(src.costPerKg ?? "0")
             : srcBatch
               ? parseFloat(srcBatch.costPerKg || "0")
-              : parseFloat(src.costPerKg);
+              : parseFloat(src.costPerKg ?? "0");
         const existing = batchSourceList.find((item) => item.sourceId === src.sourceBatchId);
         if (existing) {
           existing.weightKg += weight;
@@ -199,5 +205,6 @@ export function useEditMixBatchFormState(
     currentSources,
     sourcesLoading,
     sourcesError,
+    costsUnavailable,
   };
 }

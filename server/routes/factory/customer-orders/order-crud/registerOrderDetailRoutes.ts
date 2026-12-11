@@ -1,3 +1,5 @@
+import { maskReportFields } from "../../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../../services/security/factoryReportReadAccess";
 // Extracted from ./orderCrudRoutes.ts to keep that module under the source-size cap.
 import { getErrorMessage } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
@@ -45,12 +47,15 @@ export function registerOrderDetailRoutes(app: Express) {
 
       if (id === null) return res.status(400).json({ message: "Invalid id" });
 
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { comparisonKind: "invoice" });
+      if (!reportAccess) return;
+
       // SELECT * so that schema drift (missing newer columns) never causes a
       // parse-time "column does not exist" 500.  JS-side defaults applied below.
       const rawOrderRes = await db.execute(
         sql`SELECT co.*, c.legal_name AS customer_name, c.code AS customer_code
             FROM customer_orders co
-            LEFT JOIN customers c ON c.id = co.customer_id
+            LEFT JOIN customers c ON c.id = co.customer_id AND c.company_id = co.company_id
             WHERE co.id = ${id} AND co.company_id = ${companyId}
             LIMIT 1`
       );
@@ -200,18 +205,18 @@ export function registerOrderDetailRoutes(app: Express) {
         voucherId: c.voucher_id ?? null,
       }));
 
-      const canViewPostedCharges = ["Admin", "Owner", "Developer"].includes(req.session.currentRole ?? "");
+      const canViewPostedCharges = reportAccess.visibility.totals && ["Admin", "Owner", "Developer"].includes(reportAccess.context.role);
       const postedDispatchCharges =
         order.status === "FINALIZED" && canViewPostedCharges
           ? await readFinalizedDispatchInvoiceCharges(db, companyId, id)
           : [];
       res.json({
-        ...order,
-        lines,
-        bales,
-        charges,
+        ...maskReportFields(order, reportAccess.visibility.totals, ["subtotalBales", "freightAmount", "otherChargesTotal", "grandTotal"]),
+        lines: lines.map(line => maskReportFields(line, reportAccess.visibility.documents && reportAccess.visibility.totals, ["pricePerBale", "pricePerKg", "totalPrice"])),
+        bales: bales.map(row => maskReportFields(row, reportAccess.visibility.documents && reportAccess.visibility.totals, ["priceUsed"])),
+        charges: charges.map(row => maskReportFields(row, reportAccess.visibility.totals, ["amount"])),
         ...(postedDispatchCharges.length ? { postedDispatchCharges } : {}),
-        ...(proformaRemainingLines ? { proformaRemainingLines } : {}),
+        ...(proformaRemainingLines ? { proformaRemainingLines: proformaRemainingLines.map(line => maskReportFields(line, reportAccess.visibility.documents, ["pricePerBale", "pricePerKg"])) } : {}),
       });
     } catch (error: unknown) {
       logger.error("Error fetching customer order:", { error: error });

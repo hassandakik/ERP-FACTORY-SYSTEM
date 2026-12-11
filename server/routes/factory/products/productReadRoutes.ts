@@ -1,3 +1,5 @@
+import { maskCatalogPrices } from "../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**
  * factoryProductsRoutes: FactoryProductRead endpoints.
  *
@@ -24,11 +26,14 @@ export function registerFactoryProductReadRoutes(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { comparisonKind: req.query.comparisonKind });
+      if (!reportAccess) return;
       const where = and(eq(factoryBaleProducts.companyId, companyId), isNull(factoryBaleProducts.deletedAt));
-      if (req.query.profile === "picker") {
+      if (req.query.profile === "picker" || req.query.profile === "price-comparison") {
         const results = await db
           .select({
             id: factoryBaleProducts.id,
+            companyId: factoryBaleProducts.companyId,
             code: factoryBaleProducts.code,
             articleCode: factoryBaleProducts.articleCode,
             labelDesignColor: factoryBaleProducts.labelDesignColor,
@@ -42,11 +47,11 @@ export function registerFactoryProductReadRoutes(app: Express) {
           .from(factoryBaleProducts)
           .where(where)
           .orderBy(factoryBaleProducts.id);
-        return res.json(results);
+        return res.json(results.map(row => maskCatalogPrices(row, reportAccess.visibility)));
       }
 
       const results = await db.select().from(factoryBaleProducts).where(where).orderBy(factoryBaleProducts.id);
-      res.json(results);
+      res.json(results.map(row => maskCatalogPrices(row, reportAccess.visibility)));
     } catch (error: unknown) {
       logger.error("Error fetching factory bale products:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
@@ -161,7 +166,9 @@ export function registerFactoryProductReadRoutes(app: Express) {
         .where(and(eq(factoryBaleProducts.id, id), eq(factoryBaleProducts.companyId, companyId)));
 
       if (!product) return res.status(404).json({ message: "Product not found" });
-      res.json(product);
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId);
+      if (!reportAccess) return;
+      res.json(maskCatalogPrices(product, reportAccess.visibility));
     } catch (error: unknown) {
       logger.error("Error fetching factory bale product:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });
