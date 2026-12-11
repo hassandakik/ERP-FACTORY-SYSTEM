@@ -7646,6 +7646,13 @@
       "status": "transaction-order-dependency",
       "rationale": "Properties freight handover evaluates public.properties_freight_handover_ok (a STABLE, read-only SQL function) once per original trade of the handed-over freight account to prove every trade now resolves to the successor account.",
       "orderingDependency": "The check reads the handover audit event inserted just above in the same transaction, so it must run after that insert and before commit; any unbound trade rolls back the whole handover. The statement-handover path performs the same proof in one set-based statement (server/services/intercompany/freightHandoverBinding.ts)."
+    },
+    {
+      "id": "P6D-52a7c9636cf6",
+      "reviewedAt": "2026-12-11",
+      "status": "transaction-order-dependency",
+      "rationale": "reverseStockTx in correctLinkedReceipt.ts reverses each received stock line inside one transaction: it reverses inventory by exact value, re-reads the same inventory row FOR UPDATE to verify the exact pre-receipt quantity and value, restores the cost memory through setInventoryValuationTx and posts the reversal stock movement. The scanner sees only the locked read because the writes go through service helpers, so it reports a read-only loop.",
+      "orderingDependency": "The FOR UPDATE read must follow this iteration's reverseInventoryByExactValue write and precede its setInventoryValuationTx and postStockMovementTx writes on the same row; preloading the rows before the loop would verify stale pre-reversal values and drop the row lock."
     }
   ]
 }
