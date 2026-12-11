@@ -150,7 +150,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
 
         <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm md:block phone-land:hidden">
           <Table mobileLayout="cards" stickyFirstColumn>
-            <TableHeader className=" bg-slate-100 dark:bg-slate-800  ">
+            <TableHeader className="bg-slate-100 dark:bg-slate-800  ">
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-[300px] py-3 text-[11px] font-bold uppercase tracking-wide">
                   Source / Supplier

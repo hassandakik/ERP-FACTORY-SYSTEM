@@ -118,7 +118,7 @@ export function SidePanel({
   return (
     <Card data-testid={`card-${id}`} className="flex flex-col overflow-hidden">
       <div
-        className={` ${headerGradient} px-5 py-4 cursor-pointer select-none`}
+        className={`${headerGradient} px-5 py-4 cursor-pointer select-none`}
         {...activationProps(() => setManual({ ...current, panelOpen: !open }))}
       >
         <div className="flex items-center justify-between gap-3 flex-wrap">
