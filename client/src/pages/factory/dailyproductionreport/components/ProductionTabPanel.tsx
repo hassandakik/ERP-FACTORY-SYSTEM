@@ -22,6 +22,7 @@ import { ExpandableCard } from "./ExpandableCard";
 import { CategoryProductBreakdown } from "./CategoryProductBreakdown";
 import { CategoryPieChart } from "./CategoryPieChart";
 import { MiniPieChart } from "./MiniPieChart";
+import { ProductionGradeCumulativeValue } from "./ProductionGradeCumulativeValue";
 import type { DailyProductionReportState } from "../useDailyProductionReport";
 import { SalaryOverviewSection } from "./SalaryOverviewSection";
 import { ProductionTabPanelSection, useProductionTabPanelState } from "./ProductionTabPanelSection";
@@ -208,6 +209,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                   order={GRADE_ORDER}
                   colors={GRADE_COLORS}
                   testId="card-grade-pie-no-wipers"
+                  belowPie={!costsHidden && !isOwner ? <ProductionGradeCumulativeValue data={data} /> : undefined}
                 />
               </div>
             );
