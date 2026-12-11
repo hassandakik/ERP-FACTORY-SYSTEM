@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
+import { monthlyProductionMatrixQueryKey } from "../monthly-production-matrix/monthlyProductionMatrixQueryKey";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import FactoryShippingContainers from "@/pages/factory/dailyproductionreport/FactoryShippingContainers";
 import FactoryStatusBuilder from "@/pages/factory/dailyproductionreport/FactoryStatusBuilder";
@@ -65,35 +66,26 @@ export default function DailyProductionReport() {
     return <FactoryHubAccessState query={accessQuery} companyId={companyId} />;
   }
 
-  return (
-    <DailyProductionOverview
-      companyId={companyId}
-      companyRole={selectedCompany?.role ?? null}
-      navigationAccess={navigationAccess}
-    />
-  );
+  return <DailyProductionOverview companyId={companyId} navigationAccess={navigationAccess} />;
 }
 
 function DailyProductionOverview({
   companyId,
-  companyRole,
   navigationAccess: { canOpen, access, isPrivileged },
 }: {
   companyId: number | undefined;
-  /** Part of the monthly matrix cache key, so the preload lands where the page reads. */
-  companyRole: string | null;
   navigationAccess: ReturnType<typeof useFactoryNavigationAccess>;
 }) {
   const queryClient = useQueryClient();
+  const { selectedCompany } = useCompany();
 
-  // Start downloading the component and its data before opening the tab.
-  // React Query deduplicates the pending fetch with the eventual page mount.
+  // Preload the tab's component and data; React Query dedupes the fetch with the page mount.
   const warmMonthlyProduction = () => {
     void loadMonthlyProduction().catch(() => undefined);
     if (!companyId || !canOpen("/factory/monthly-production-matrix")) return;
     void queryClient
       .prefetchQuery({
-        queryKey: companyQueryKey("/api/factory/monthly-production-matrix", companyId, companyRole),
+        queryKey: monthlyProductionMatrixQueryKey(selectedCompany),
         staleTime: 60_000,
         queryFn: async () => {
           const res = await fetch("/api/factory/monthly-production-matrix", { credentials: "include" });

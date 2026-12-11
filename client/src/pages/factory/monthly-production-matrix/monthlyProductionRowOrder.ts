@@ -2,13 +2,13 @@
  * Immutable shared-row ordering utilities. All positions are one-based.
  * A position refers to the final order, after the source is removed.
  */
-export function moveProductToPosition(
-  orderedIds: readonly number[],
-  sourceId: number,
-  position: number
-): number[] {
-  if (!orderedIds.includes(sourceId) || !Number.isSafeInteger(position) ||
-      position < 1 || position > orderedIds.length) {
+export function moveProductToPosition(orderedIds: readonly number[], sourceId: number, position: number): number[] {
+  if (
+    !orderedIds.includes(sourceId) ||
+    !Number.isSafeInteger(position) ||
+    position < 1 ||
+    position > orderedIds.length
+  ) {
     return [...orderedIds];
   }
   const next = orderedIds.filter((id) => id !== sourceId);

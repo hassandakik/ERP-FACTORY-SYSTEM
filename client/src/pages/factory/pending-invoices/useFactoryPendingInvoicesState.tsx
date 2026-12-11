@@ -17,9 +17,16 @@ import { API } from "@/lib/api/endpoints";
 import { readCompleteOrderSummary, type CompleteOrderList } from "@/lib/readCompleteOrderSummary";
 import { usePendingInvoiceColumnRules } from "./usePendingInvoiceColumnRules";
 
-/** One status's order summary directory; the URL is also its cache-key prefix. */
-const orderSummaryUrl = (status: string) =>
-  `${API.factory.customerOrders.path}?status=${status}&profile=summary&pageSize=250`;
+/** One status's complete order summary directory; the URL is also its cache-key prefix. */
+function orderSummaryQuery(status: string, companyId: number | undefined, role: string | null) {
+  const url = `${API.factory.customerOrders.path}?status=${status}&profile=summary&pageSize=250`;
+  return {
+    queryKey: companyQueryKey(url, companyId, "complete-directory", role),
+    queryFn: ({ signal }: { signal: AbortSignal }) => readCompleteOrderSummary<CustomerOrder>(url, signal),
+    enabled: Boolean(companyId),
+    placeholderData: () => undefined,
+  };
+}
 
 interface CustomerOrder {
   id: number;
@@ -68,56 +75,29 @@ export function useFactoryPendingInvoicesState() {
   const isAdmin =
     myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true && myAccess.fullAccess === true;
 
+  const companyRole = selectedCompany?.role ?? null;
   const {
     data: pendingList,
     isLoading: pendingLoading,
     isError: pendingError,
     refetch: refetchPending,
-  } = useQuery<CompleteOrderList<CustomerOrder>>({
-    queryKey: companyQueryKey(
-      orderSummaryUrl("PENDING_VERIFICATION"),
-      selectedCompany?.id,
-      "complete-directory",
-      selectedCompany?.role ?? null
-    ),
-    queryFn: ({ signal }) => readCompleteOrderSummary<CustomerOrder>(orderSummaryUrl("PENDING_VERIFICATION"), signal),
-    enabled: Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
-  });
+  } = useQuery<CompleteOrderList<CustomerOrder>>(
+    orderSummaryQuery("PENDING_VERIFICATION", selectedCompany?.id, companyRole)
+  );
 
   const {
     data: verifiedList,
     isLoading: verifiedLoading,
     isError: verifiedError,
     refetch: refetchVerified,
-  } = useQuery<CompleteOrderList<CustomerOrder>>({
-    queryKey: companyQueryKey(
-      orderSummaryUrl("VERIFIED"),
-      selectedCompany?.id,
-      "complete-directory",
-      selectedCompany?.role ?? null
-    ),
-    queryFn: ({ signal }) => readCompleteOrderSummary<CustomerOrder>(orderSummaryUrl("VERIFIED"), signal),
-    enabled: Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
-  });
+  } = useQuery<CompleteOrderList<CustomerOrder>>(orderSummaryQuery("VERIFIED", selectedCompany?.id, companyRole));
 
   const {
     data: finalizedList,
     isLoading: finalizedLoading,
     isError: finalizedError,
     refetch: refetchFinalized,
-  } = useQuery<CompleteOrderList<CustomerOrder>>({
-    queryKey: companyQueryKey(
-      orderSummaryUrl("FINALIZED"),
-      selectedCompany?.id,
-      "complete-directory",
-      selectedCompany?.role ?? null
-    ),
-    queryFn: ({ signal }) => readCompleteOrderSummary<CustomerOrder>(orderSummaryUrl("FINALIZED"), signal),
-    enabled: Boolean(selectedCompany?.id),
-    placeholderData: () => undefined,
-  });
+  } = useQuery<CompleteOrderList<CustomerOrder>>(orderSummaryQuery("FINALIZED", selectedCompany?.id, companyRole));
 
   const deleteMutation = useMutation({
     mutationFn: async (orderId: number) => {
