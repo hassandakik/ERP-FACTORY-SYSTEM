@@ -3,6 +3,7 @@ import { COMPANY_ROLE_NAMES, hasRolePermission } from "@shared/accessControlV2Ro
 import { PHASE9_POS_SALE_KIND } from "../../edge/posSaleEnvelope.mjs";
 import { PHASE9_JOURNAL_KIND } from "../../edge/journalEnvelope.mjs";
 import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
+import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
 import { assertBrowserJournalAccounts } from "./browserJournalAccess";
 import { PHASE9_STOCK_TRANSFER_KIND } from "../../edge/stockEnvelope.mjs";
 import { getCompanyBusinessDate } from "../../lib/dateUtils";
@@ -26,8 +27,9 @@ export interface BrowserRole {
  */
 export async function assertBrowserPostingAccess(client: PoolClient, access: BrowserRole, event: Event) {
   const { role } = access;
+  const factoryScan = event.kind === PHASE9_FACTORY_REQUEST_KIND;
   if (
-    access.company_type !== "erp" || !COMPANY_ROLE_NAMES.some((known) => known === role) ||
+    (factoryScan ? !["factory", "factory_v2"].includes(access.company_type) : access.company_type !== "erp") || !COMPANY_ROLE_NAMES.some((known) => known === role) ||
     access.pos_view_only ||
     hasRolePermission(role, "restricted.view_only") ||
     hasRolePermission(role, "restricted.create_only") ||
@@ -35,7 +37,7 @@ export async function assertBrowserPostingAccess(client: PoolClient, access: Bro
   ) {
     throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
   }
-  if (event.kind === PHASE9_RECEIVING_KIND) {
+  if (factoryScan || event.kind === PHASE9_RECEIVING_KIND) {
     if (!hasRolePermission(role, "system.admin")) throw new BrowserSyncRefusal("OFFLINE_BROWSER_ACCESS_REVOKED", 403);
     return;
   }

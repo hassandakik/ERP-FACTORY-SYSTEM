@@ -39,6 +39,7 @@ export function requireBrowserKindAccess(actor: BrowserActor, kind: string, inpu
   const write = supportedOfflineKind(kind);
   const role = assignment?.role ?? user.currentRole ?? user.role;
   const pos = kind === "pos.sale.v1";
+  const factoryScan = kind === "factory.request.v1";
   // Keep capture aligned with the role checks in the existing replay handlers.
   const restricted = (value: unknown) => hasRolePermission(value, "restricted.view_only") ||
     hasRolePermission(value, "restricted.create_only") || hasRolePermission(value, "restricted.erp_tester");
@@ -46,12 +47,14 @@ export function requireBrowserKindAccess(actor: BrowserActor, kind: string, inpu
       String(user.id ?? "") !== actor.userId || !COMPANY_ROLE_NAMES.some((name) => name === role) ||
       restricted(role) || restricted(user.currentRole ?? user.role) ||
       isCreateOnlyClientWriteBlocked(String(role), write.method, write.path) ||
-      assignment.companyType !== "erp" || user.posViewOnly === true || assignment.posViewOnly === true) {
+      (factoryScan ? !["factory", "factory_v2"].includes(String(assignment.companyType)) ||
+        Number(fields(input).companyId) !== actor.companyId : assignment.companyType !== "erp") ||
+      user.posViewOnly === true || assignment.posViewOnly === true) {
     throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
   }
   // Browser journals deliberately start with roles that have full business
   // permissions. Never infer posting authority from a cached account list.
-  if (["voucher.journal.v1", "receiving.container-offload.v1"].includes(kind) && (!hasRolePermission(role, "system.admin") ||
+  if (["voucher.journal.v1", "receiving.container-offload.v1", "factory.request.v1"].includes(kind) && (!hasRolePermission(role, "system.admin") ||
       !hasRolePermission(user.currentRole ?? user.role, "system.admin"))) {
     throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
   }

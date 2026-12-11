@@ -3,6 +3,7 @@
 export interface BatchDetail {
   batch: {
     id: number;
+    companyId?: number;
     batchNumber: string;
     batchDate: string;
     status: string;
@@ -11,6 +12,7 @@ export interface BatchDetail {
     destination: string | null;
     proformaId: number | null;
   };
+  offlineScanFingerprints?: Record<string, string>;
   customerName: string | null;
   proforma: { id: number; name: string } | null;
   proformaLines: {

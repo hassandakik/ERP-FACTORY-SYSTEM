@@ -63,6 +63,15 @@ export const SUPPORTED_OFFLINE_WRITES: readonly SupportedOfflineWrite[] = Object
     label: () => "Container offload",
   },
   {
+    kind: "factory.request.v1",
+    stream: "payments",
+    method: "POST",
+    // The dedicated typed browser handler accepts scans only.
+    path: "/api/offline/queue/factory-scan",
+    title: "Factory production / truck scan",
+    label: () => "Factory scan",
+  },
+  {
     kind: "stock.quick-adjust.v1",
     stream: "stock",
     method: "POST",

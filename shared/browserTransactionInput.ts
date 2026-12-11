@@ -84,6 +84,19 @@ const receiving = z.strictObject({
   (Number(value.duties) === 0 ? value.dutiesAccountId == null : value.dutiesAccountId != null) &&
   (Number(value.transportFees) === 0 ? value.transportAccountId == null : value.transportAccountId != null));
 
+const factoryReference = z.string().min(1).max(100).refine(value => value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value));
+const factoryScan = z.discriminatedUnion("scanType", [
+  z.strictObject({ scanType: z.literal("daily"), companyId: cloudId, businessDate: day,
+    baleId: cloudId, referenceNumber: factoryReference }),
+  z.strictObject({ scanType: z.literal("dispatch"), companyId: cloudId, businessDate: day,
+    batchId: cloudId, rideId: cloudId, referenceNumber: factoryReference,
+    dispatchFingerprint: z.string().regex(/^[a-f0-9]{64}$/) }),
+]);
+export type BrowserFactoryScanInput = z.infer<typeof factoryScan>;
+export function parseBrowserFactoryScan(input: unknown): BrowserFactoryScanInput {
+  return factoryScan.parse(input);
+}
+
 const adjustment = z.strictObject({
   type: z.enum(["add", "subtract"]), stockItemId: id, locationId: id, quantity: positiveQty,
 });
@@ -132,6 +145,7 @@ const schemas = new Map<string, z.ZodType>([
   ["voucher.payment-receipt.v1", payment],
   ["voucher.journal.v1", journal],
   ["receiving.container-offload.v1", receiving],
+  ["factory.request.v1", factoryScan],
   ["stock.quick-adjust.v1", adjustment],
   ["stock.transfer.v1", transfer],
   ["stock.item-create.v1", stockItem],

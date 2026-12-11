@@ -181,6 +181,12 @@ function Review({ actor, record, busy, act, close }: Props & { close: () => void
 
 function EntryFields({ data, edit }: { data: Fields; edit?: (next: Fields) => void }) {
   const labels: Record<string, string> = {
+    scanType: tr("Scan type", "Type de scan", "نوع المسح"),
+    referenceNumber: tr("Reference", "Référence", "المرجع"),
+    baleId: tr("Bale #", "Balle nº", "رقم البالة"),
+    batchId: tr("Dispatch batch #", "Lot nº", "رقم الشحنة"),
+    rideId: tr("Truck ride #", "Trajet nº", "رقم الرحلة"),
+    businessDate: tr("Date", "Date", "التاريخ"),
     containerId: tr("Container #", "Conteneur nº", "رقم الحاوية"),
     offloadDate: tr("Offload date", "Date de déchargement", "تاريخ التفريغ"),
     duties: tr("Duties", "Droits de douane", "الجمارك"),

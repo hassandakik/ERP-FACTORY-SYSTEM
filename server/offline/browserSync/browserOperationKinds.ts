@@ -10,6 +10,8 @@
  * figure (prices, costs, balances).
  */
 import { randomUUID } from "node:crypto";
+import { PHASE9_FACTORY_REQUEST_KIND, phase9FactoryRequestEnvelope } from "../../edge/factoryRequestEnvelope.mjs";
+import { parseBrowserFactoryScan } from "@shared/browserTransactionInput";
 import { PHASE9_RECEIVING_KIND, phase9ReceivingEnvelope } from "../../edge/receivingEnvelope.mjs";
 import { inventoryMoney, inventoryQuantity } from "../../lib/inventoryMath";
 import { toMoney } from "../../lib/money";
@@ -157,6 +159,26 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
             ledgerAccountId: positiveId(line.ledgerAccountId, "OFFLINE_BROWSER_ACCOUNT_INVALID"),
           })),
         },
+      });
+    },
+  },
+  // Raw browser input is only two explicitly supported scans. Desktop
+  // factory requests still use their own full captured-row envelopes.
+  [PHASE9_FACTORY_REQUEST_KIND]: {
+    stream: "payments",
+    route: { method: "POST", path: "/api/offline/queue/factory-scan" },
+    browserOnly: true,
+    build(raw, { actor, operationId, localRef }) {
+      const input = parseBrowserFactoryScan(raw);
+      if (input.companyId !== actor.companyId) throw new BrowserOperationRefusal("OFFLINE_SCOPE_MISMATCH");
+      const daily = input.scanType === "daily";
+      const route = daily ? "/api/factory/daily-bale-scans" : "/api/factory/dispatch-truck-rides/:id/scan-bale";
+      const path = daily ? route : `/api/factory/dispatch-truck-rides/${input.rideId}/scan-bale`;
+      return phase9FactoryRequestEnvelope({
+        requestId: operationId, companyId: actor.companyId, factoryCompanyId: actor.companyId,
+        actorUserId: actor.userId, actorUsername: actor.username, businessDate: input.businessDate,
+        method: "POST", route, path, query: "", headers: {}, bodyJson: JSON.stringify(input),
+        localRef, localRefs: [], writes: [],
       });
     },
   },

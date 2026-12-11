@@ -37,6 +37,8 @@ import { assertBrowserPostingAccess, verifyRecoveredSale } from "./browserPostin
 import { verifyBrowserJournal } from "./browserJournalAccess";
 import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
 import { verifyBrowserReceiving } from "./browserReceivingSnapshot";
+import { PHASE9_FACTORY_REQUEST_KIND } from "../../edge/factoryRequestEnvelope.mjs";
+import { browserFactoryScanHandler } from "./browserFactoryScanApply";
 import {
   bindBrowserReceipt,
   lockBrowserDelivery,
@@ -176,7 +178,7 @@ export async function applyBrowserOperation(
       const extras = pcRequestExtras(request, { pcRoute, deviceId, kind: prepared.event.kind, override });
       if (!extras) throw new BrowserSyncRefusal("OFFLINE_BROWSER_REQUEST_INVALID", 400);
       if (override) {
-        if (!pcRoute && prepared.event.kind === PHASE9_RECEIVING_KIND) {
+        if (!pcRoute && [PHASE9_RECEIVING_KIND, PHASE9_FACTORY_REQUEST_KIND].includes(prepared.event.kind as never)) {
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
         }
         const allowed = phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(override);
@@ -185,9 +187,9 @@ export async function applyBrowserOperation(
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_OVERRIDE_NOT_ALLOWED", 403);
         }
       }
-      const handler = (PHASE9_HANDLERS as Record<string, (typeof PHASE9_HANDLERS)[keyof typeof PHASE9_HANDLERS]>)[
-        prepared.event.kind
-      ];
+      const handler = !pcRoute && prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND
+        ? browserFactoryScanHandler
+        : (PHASE9_HANDLERS as Record<string, (typeof PHASE9_HANDLERS)[keyof typeof PHASE9_HANDLERS]>)[prepared.event.kind];
       if (!handler) throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 400);
       // Records the device made itself (stock items; a PC's customers and their
       // ledgers) are named by the cloud's ids before the handler sees them.
@@ -237,7 +239,7 @@ export async function applyBrowserOperation(
       return {
         status: "conflict",
         code: error.message,
-        overridable: !(options.allowEnvelope !== true && prepared.event.kind === PHASE9_RECEIVING_KIND) &&
+        overridable: !(options.allowEnvelope !== true && (prepared.event.kind === PHASE9_RECEIVING_KIND || prepared.event.kind === PHASE9_FACTORY_REQUEST_KIND)) &&
           phase9OverridableConflicts(prepared.stream, prepared.event.kind).includes(error.message),
         detail: ((error as unknown as { detail?: Record<string, unknown> }).detail ?? {}) as Record<string, unknown>,
       };
