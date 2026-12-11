@@ -46,6 +46,7 @@ export default function OpeningStockDetail() {
   );
   const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
   const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
+  const emptyItems = filteredOut ? noMatches : <EmptyState title="No items in this stock group." />;
 
   return (
     <div className="space-y-6 sm:p-6">
@@ -128,10 +129,7 @@ export default function OpeningStockDetail() {
           ) : isError && !data ? (
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
           ) : (
-            <ErpMobileRecordList
-              isEmpty={!items.filteredRows.length}
-              empty={filteredOut ? noMatches : <EmptyState title="No items in this stock group." />}
-            >
+            <ErpMobileRecordList isEmpty={!items.filteredRows.length} empty={emptyItems}>
               {items.filteredRows.map((item) => (
                 <ErpMobileRecordCard
                   key={item.id}
