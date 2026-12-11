@@ -136,6 +136,7 @@ export interface MonthlyStockMovement {
 export type StockMovementTotals = Omit<MonthlyStockMovement, "month" | "monthName">;
 
 export interface StockMovementSummaryData {
+  costVisible?: boolean;
   monthlyData?: MonthlyStockMovement[];
   grandTotal?: StockMovementTotals;
 }
@@ -152,6 +153,7 @@ export interface StockMovementTransaction {
 }
 
 export interface StockMovementDetailData {
+  costVisible?: boolean;
   inTransactions?: StockMovementTransaction[];
   outTransactions?: StockMovementTransaction[];
 }

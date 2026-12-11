@@ -1,4 +1,5 @@
 import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "@/pages/stock-ledger/stockReportColumnMenus";
+import { permittedStockHistoryFilterColumns } from "../../stocktransferorder/stockHistoryFilterScope";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { ExternalLink, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -72,7 +73,10 @@ export function StockMovementDialog({
     { id: "closingRate", label: "Closing Rate", kind: "number", value: (r) => r.closingRate },
     { id: "closingValue", label: "Closing Value", kind: "number", value: (r) => r.closingValue },
   ];
-  const menus = useStockReportColumnMenus(monthlyData, columns,
+  const allowedColumns = permittedStockHistoryFilterColumns(columns, typedHistoryData?.costVisible, [
+    "openingRate", "openingValue", "inwardRate", "inwardValue", "outwardRate", "outwardValue", "closingRate", "closingValue",
+  ]);
+  const menus = useStockReportColumnMenus(monthlyData, allowedColumns,
     JSON.stringify([historyItem?.id, historyLocation?.id, historyPeriod.fromDate, historyPeriod.toDate, historyDialogOpen]), "transfer-movement-monthly");
   const hasMovement = monthlyData.some(
     (month) => month.inwardQty > 0 || month.outwardQty > 0 || month.openingQty !== 0 || month.closingQty !== 0
