@@ -12,7 +12,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { fmt, useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
+import type { useFactoryEmployeePayrollTabState } from "./useFactoryEmployeePayrollTabState";
+import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 
 export function FactoryEmployeePayrollTabDialog({
   amounts,
@@ -62,6 +63,7 @@ export function FactoryEmployeePayrollTabDialog({
   | "startDate"
   | "totalNet"
 >) {
+  const fmt = useDisplayUsdFormatter();
   return (
     <Dialog open={payrollOpen} onOpenChange={setPayrollOpen}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -133,6 +135,7 @@ export function FactoryEmployeePayrollTabDialog({
             </div>
           </div>
 
+          <p className="text-xs text-muted-foreground">USD input</p>
           {/* Column headers */}
           <div className="grid grid-cols-[1fr_80px_80px_80px_24px_80px_80px] gap-x-2 items-center px-3 pb-1 text-xs text-muted-foreground font-medium border-b">
             <span>Employee</span>
