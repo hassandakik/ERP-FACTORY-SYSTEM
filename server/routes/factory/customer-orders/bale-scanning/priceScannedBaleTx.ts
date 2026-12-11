@@ -69,7 +69,7 @@ export async function priceScannedBaleTx(
       sellingPrice: bale.productSellingPrice,
     });
 
-    if (!ignoreProforma) {
+    {
       const capacity = await getProformaCapacitySnapshot(tx, {
         companyId,
         proformaId: order.proformaIdUsed,
@@ -82,10 +82,7 @@ export async function priceScannedBaleTx(
             ok: false,
             httpStatus: 400,
             body: {
-              confirmationRequired: true,
-              confirmationType: "not_in_proforma",
-              notInProforma: true,
-              message: "Linked proforma is unavailable. Scan again to bypass.",
+              message: "Linked proforma is unavailable. Refresh the loading before scanning.",
             },
           },
         };
@@ -103,7 +100,7 @@ export async function priceScannedBaleTx(
               confirmationType: "overload",
               overloaded: true,
               capacity: decision,
-              message: `Quantity exceeded (${decision.consumedQty}/${decision.requestedQty}). Scan again to bypass.`,
+              message: `Quantity exceeded (${decision.consumedQty}/${decision.requestedQty}). Confirm the override to add this bale.`,
             },
           },
         };
@@ -122,7 +119,7 @@ export async function priceScannedBaleTx(
               confirmationType: "not_in_proforma",
               notInProforma: true,
               capacity: decision,
-              message: "Item loaded not requested. Please scan again to bypass.",
+              message: "Item loaded not requested. Confirm the override to add this bale.",
             },
           },
         };
