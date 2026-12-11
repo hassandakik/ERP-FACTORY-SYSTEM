@@ -110,14 +110,53 @@ export async function runAdvanceDeductionsTx(
         .map((r) => r.amount)
     );
     if (linked.eq(withheld)) continue;
+    const month = run.date.slice(0, 7);
+    const pending = await executor.execute(sql`
+      SELECT d.id, d.salary_advance_id AS "salaryAdvanceId", d.deduction_amount::text AS amount
+      FROM salary_advance_deductions d JOIN salary_advances a ON a.id=d.salary_advance_id
+      WHERE a.company_id=${companyId} AND a.employee_id=${item.employeeId} AND d.payroll_month=${month}
+        AND NOT EXISTS (SELECT 1 FROM salary_advance_deduction_sources s WHERE s.deduction_id=d.id)
+      ORDER BY d.id ${options.lock ? sql`FOR UPDATE OF d` : sql``}`);
+    const unlinked = pending.rows as unknown as { id: number; salaryAdvanceId: number; amount: string }[];
+    // The same deterministic rule as migration 0078's backfill: the month's
+    // unattributed rows belong to this run only when it is the sole paid run
+    // of the month that withheld an advance deduction for the employee and
+    // they add up exactly to what it still lacks. Anything else is reviewed.
+    if (unlinked.length && options.lock && run.status === "PAID" && !linked.gt(withheld)) {
+      const others = await executor.execute(sql`
+        SELECT 1 FROM erp_payroll_runs r JOIN erp_payroll_run_items i ON i.run_id=r.id
+        WHERE r.company_id=${companyId} AND r.status='PAID' AND r.id<>${runId}
+          AND to_char(r.date::date,'YYYY-MM')=${month} AND i.employee_id=${item.employeeId} AND i.deduction>0 LIMIT 1`);
+      if (
+        !others.rows.length &&
+        sumMoney(unlinked.map((u) => u.amount))
+          .plus(linked)
+          .eq(withheld)
+      ) {
+        const tx = executor as DbTransaction;
+        for (const u of unlinked) {
+          await recordDeductionSourceTx(tx, {
+            companyId,
+            employeeId: item.employeeId,
+            deductionId: u.id,
+            kind: "payroll",
+            runId,
+            runItemId: item.id,
+            evidence: `Sole paid run of ${month} withholding ${withheld.toFixed(2)}; unattributed rows match exactly`,
+            linkedBy: "system:deterministic-link",
+          });
+          byEmployee.set(item.employeeId, [
+            ...(byEmployee.get(item.employeeId) ?? []),
+            { ...u, kind: "payroll", runItemId: item.id, employeeId: item.employeeId },
+          ]);
+        }
+        continue;
+      }
+    }
     // A legacy run could withhold more than the outstanding advances it found
     // (the old code dropped the excess silently). That is provable only when
     // no unattributed deduction of the employee exists in the run's month.
-    const pending = await executor.execute(sql`
-      SELECT 1 FROM salary_advance_deductions d JOIN salary_advances a ON a.id=d.salary_advance_id
-      WHERE a.company_id=${companyId} AND a.employee_id=${item.employeeId} AND d.payroll_month=${run.date.slice(0, 7)}
-        AND NOT EXISTS (SELECT 1 FROM salary_advance_deduction_sources s WHERE s.deduction_id=d.id) LIMIT 1`);
-    if (pending.rows.length || linked.gt(withheld)) {
+    if (unlinked.length || linked.gt(withheld)) {
       reviewRequired(
         `The advance deduction of ${item.employeeName} in payroll run #${runId} (${withheld.toFixed(2)}) is not fully linked to recorded deductions (${linked.toFixed(2)}). Resolve it in Payroll > Advance deduction review.`
       );

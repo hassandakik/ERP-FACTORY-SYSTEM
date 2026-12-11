@@ -226,11 +226,18 @@ describe("POST /api/payroll/runs/:id/undo", () => {
     // The advance was already fully repaid and then some was repaid manually,
     // so adding the deduction straight back would overshoot what was lent.
     const advanceId = await createAdvance("300.00", "300.00", true);
-    await addDeduction(advanceId, "250.00");
+    // The run's own deduction must match what it withheld (100): a different
+    // amount is ambiguous and goes to the advance deduction review instead.
+    await addDeduction(advanceId, "100.00");
 
-    expect((await agent.post(`/api/payroll/runs/${runId}/undo`).send({})).status).toBe(200);
-
+    // Restoring it would overshoot what was lent. Capping silently would drop
+    // the deduction evidence, so the undo is refused and nothing changes.
+    const undone = await agent.post(`/api/payroll/runs/${runId}/undo`).send({});
+    expect(undone.status, undone.text).toBe(409);
+    expect(undone.body.code).toBe("ADVANCE_DEDUCTION_REVIEW_REQUIRED");
     expect(Number((await advanceRow(advanceId)).remaining_balance)).toBeCloseTo(300, 2);
+    expect(await deductionCount(advanceId)).toBe(1);
+    expect((await runRow(runId))?.status).toBe("PAID");
   });
 
   it("only reverses deductions from this run's own month", async () => {
@@ -246,6 +253,20 @@ describe("POST /api/payroll/runs/:id/undo", () => {
     // credit the employee twice for one repayment.
     expect(Number((await advanceRow(advanceId)).remaining_balance)).toBeCloseTo(400, 2);
     expect(await deductionCount(advanceId)).toBe(1);
+  });
+
+  it("refuses to guess when the month's unattributed deductions do not match the run", async () => {
+    const runId = await createRun("PAID");
+    await addRunItem(runId, "100.00");
+    const advanceId = await createAdvance("500.00", "250.00");
+    await addDeduction(advanceId, "250.00");
+
+    const response = await agent.post(`/api/payroll/runs/${runId}/undo`).send({});
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("ADVANCE_DEDUCTION_REVIEW_REQUIRED");
+    expect(Number((await advanceRow(advanceId)).remaining_balance)).toBeCloseTo(250, 2);
+    expect(await deductionCount(advanceId)).toBe(1);
+    expect((await runRow(runId))?.status).toBe("PAID");
   });
 
   it("refuses to undo a run that was never paid", async () => {

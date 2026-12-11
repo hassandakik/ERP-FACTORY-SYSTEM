@@ -12,6 +12,7 @@ import { employees, salaryAdvanceDeductions, salaryAdvances } from "@shared/sche
 import { toMoney } from "../../lib/money";
 import { registerSalaryAdvanceWriteRoutes } from "./registerSalaryAdvanceWriteRoutes";
 import { isPaidOff, reconcileSalaryAdvanceBalances } from "./salaryAdvanceReconcile";
+import { sendVoucherCorrectionRefusal } from "../../services/accounting/voucherCorrection";
 import {
   deleteSalaryAdvanceInput,
   reconcileSalaryAdvancesInput,
@@ -147,6 +148,7 @@ export function registerSalaryAdvanceRoutes(app: Express): void {
         const fixed = await reconcileSalaryAdvanceBalances(companyId);
         res.json({ message: `Reconciliation complete. ${fixed} advance(s) corrected.`, fixed });
       } catch (error: unknown) {
+        if (sendVoucherCorrectionRefusal(res, error)) return;
         res.status(500).json({ message: getErrorMessage(error) });
       }
     }
