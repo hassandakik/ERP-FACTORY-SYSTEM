@@ -1,5 +1,6 @@
 // Extracted from ./SalesReportLegacy.tsx: state, queries and handlers for SalesReport.
 import { useMemo, useEffect } from "react";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { hasAnyOpenDialog } from "@/hooks/use-escape-back";
 import { useQuery } from "@tanstack/react-query";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
@@ -11,6 +12,7 @@ import { type SalesReportFilterControlsProps } from "../salesreportlegacy/SalesR
 import { useSalesReportLegacyData } from "./useSalesReportLegacyData";
 
 export function useSalesReportLegacyModel() {
+  const projection = useUsdReportProjection();
   const salesReportLegacyData = useSalesReportLegacyData();
   const {
     selectedCompany,
@@ -213,7 +215,7 @@ export function useSalesReportLegacyModel() {
   const handleExportExcel = async () => {
     try {
       const salesData = await fetchSalesReportRows(isMultiCompanyMode ? multiCompanyRawUrl : singleCompanyRawUrl);
-      await exportSalesReportExcel(salesData);
+      await exportSalesReportExcel(salesData, projection);
     } catch (error: unknown) {
       toast({
         title: "Export failed",

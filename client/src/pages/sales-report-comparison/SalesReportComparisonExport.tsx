@@ -1,4 +1,5 @@
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import { getAiResult, type Company, type ItemRow } from "./salesReportComparisonModel";
 
 /** Excel export of the company comparison table: per company qty sold, average price and profit. */
@@ -13,6 +14,7 @@ export function SalesReportComparisonExport({
   from: string;
   to: string;
 }) {
+  const projection = useUsdReportProjection();
   return (
     <RowsExportMenu
       title="Company Sales Comparison"
@@ -31,14 +33,16 @@ export function SalesReportComparisonExport({
             header: `${c.name} Av Price`,
             value: (row: ItemRow) => {
               const entry = row.byCompany[c.code];
-              return entry && entry.totalQty ? entry.totalSales / entry.totalQty : null;
+              return entry && entry.totalQty ? projection.amount(entry.totalSales / entry.totalQty) : null;
             },
-            type: "number" as const,
+            type: "unit-price" as const,
+            numberFormatOptions: { currencyCode: projection.currencyCode },
           },
           {
             header: `${c.name} Profit`,
-            value: (row: ItemRow) => row.byCompany[c.code]?.costProfit || null,
-            type: "number" as const,
+            value: (row: ItemRow) => projection.amount(row.byCompany[c.code]?.costProfit),
+            type: "money" as const,
+            numberFormatOptions: { currencyCode: projection.currencyCode },
           },
         ]),
         { header: "AI Result", value: (row) => getAiResult(row, companies) },

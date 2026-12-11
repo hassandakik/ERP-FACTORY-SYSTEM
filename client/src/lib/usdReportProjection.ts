@@ -20,6 +20,7 @@ function numeric(value: Amount): number | null {
 export function createUsdReportProjection(state: CurrencyDisplayState): UsdReportProjection {
   const resolvedState = {
     ...state,
+    selectedCurrency: state.selectedCurrency || "USD",
     exchangeRate: typeof state.exchangeRate === "number" && Number.isFinite(state.exchangeRate) && state.exchangeRate > 0
       ? state.exchangeRate : null,
   };

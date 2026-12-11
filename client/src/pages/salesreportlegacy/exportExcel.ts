@@ -1,5 +1,8 @@
 import type { UniversalExcelColumn } from "@shared/universal-excel/engine";
 import { format } from "date-fns";
+import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
+import type { UsdReportProjection } from "@/lib/usdReportProjection";
+import { projectSalesReportItemToZmw } from "../salesreportdetail/projectSalesReportItemToZmw";
 import type { SalesReportItem } from "./types";
 
 /**
@@ -7,12 +10,16 @@ import type { SalesReportItem } from "./types";
  * financial calculations, percentage representation and profit/loss colors
  * remain exactly controlled by this report.
  */
-export async function exportSalesReportExcel(salesData: SalesReportItem[]) {
+export async function exportSalesReportExcel(salesData: SalesReportItem[], projection?: UsdReportProjection) {
   const [{ writeFile }, { buildUniversalExcelWorkbook }] = await Promise.all([
     import("@/lib/excelHelper"),
     import("@shared/universal-excel/engine"),
   ]);
-  const money = '"$"#,##0.00';
+  const currencyCode = projection?.currencyCode ?? "USD";
+  const money = excelNumberFormat("money", { currencyCode });
+  const rate = projection?.amount(1);
+  const nativeZmw = currencyCode === "ZMW" && rate != null && rate > 0;
+  const project = (amount: number) => nativeZmw || !projection ? amount : projection.amount(amount);
   const columns: UniversalExcelColumn[] = [
     { key: "location", header: "Location", width: 15 },
     { key: "itemCode", header: "Item Code", width: 15 },
@@ -30,27 +37,30 @@ export async function exportSalesReportExcel(salesData: SalesReportItem[]) {
     { key: "hassansProfit", header: "Hassan's Profit", type: "money", numFmt: money, width: 14 },
     { key: "hassansPercent", header: "Hassan's %", type: "decimal", numFmt: '0.0"%"', width: 12 },
   ];
-  const rows = salesData.map((item) => ({
+  const rows = salesData.map((source) => {
+    const item = nativeZmw ? projectSalesReportItemToZmw(source, rate!) : source;
+    return {
     location: item.locationName || "N/A",
     itemCode: item.stockItemCode || "",
     itemName: item.stockItemName,
     quantity: Number(item.quantity || 0),
-    soldPrice: Number(item.actualSellingPrice || 0),
-    costPrice: Number(item.costPrice || 0),
-    hassansPrice: Number(item.configuredSellingPrice || 0),
-    unitProfit: Number(item.actualSellingPrice || 0) - Number(item.costPrice || 0),
-    totalSales: Number(item.totalSales || 0),
-    totalCost: Number(item.totalCost || 0),
-    costProfit: Number(item.costProfit || 0),
+    soldPrice: project(Number(item.actualSellingPrice || 0)),
+    costPrice: project(Number(item.costPrice || 0)),
+    hassansPrice: project(Number(item.configuredSellingPrice || 0)),
+    unitProfit: project(Number(item.actualSellingPrice || 0) - Number(item.costPrice || 0)),
+    totalSales: project(Number(item.totalSales || 0)),
+    totalCost: project(Number(item.totalCost || 0)),
+    costProfit: project(Number(item.costProfit || 0)),
     costPercent: item.costProfitPercentage,
-    hassansProfit: item.configuredProfit,
+    hassansProfit: project(item.configuredProfit),
     hassansPercent: item.configuredProfitPercentage,
-  }));
+    };
+  });
   const { workbook } = buildUniversalExcelWorkbook({
     schemaVersion: 1,
     mode: "report",
     title: "Detailed Sales Report",
-    currencyCode: "USD",
+    currencyCode,
     sheets: [
       {
         kind: "table",

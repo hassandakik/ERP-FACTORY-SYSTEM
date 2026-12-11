@@ -5,6 +5,7 @@ import type { ExcelJS } from "@/lib/excelHelper";
 import { exportFileName } from "@/lib/exportFile";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
+import type { UsdReportProjection } from "@/lib/usdReportProjection";
 
 export interface StockOtwExcelExportInput {
   filteredItems: GroupedStockItem[];
@@ -12,6 +13,7 @@ export interface StockOtwExcelExportInput {
   totalQuantity: number;
   displayTotal: number;
   canExportCosts: boolean;
+  projection?: UsdReportProjection;
   formatAmount: (amount: number) => string;
   searchTerm: string;
   selectedGrade: string;
@@ -25,6 +27,7 @@ export async function exportStockOtwExcel({
   totalQuantity,
   displayTotal,
   canExportCosts,
+  projection,
   formatAmount,
   searchTerm,
   selectedGrade,
@@ -50,11 +53,13 @@ export async function exportStockOtwExcel({
   const bold = (size = 11): Partial<ExcelJS.Font> => ({ bold: true, size });
   const right: Partial<ExcelJS.Alignment> = { horizontal: "right", vertical: "middle" };
   const mid: Partial<ExcelJS.Alignment> = { horizontal: "left", vertical: "middle" };
-  // OTW payload values are USD, not the currently selected screen display currency.
+  // Project the USD payload exactly once, without changing quantities or source records.
+  const currencyCode = projection?.currencyCode ?? "USD";
+  const project = (amount: number) => projection ? projection.amount(amount) : amount;
   ws.getColumn(6).numFmt = excelNumberFormat("decimal");
   if (canExportCosts) {
-    ws.getColumn(7).numFmt = excelNumberFormat("unit-price", { currencyCode: "USD" });
-    ws.getColumn(8).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+    ws.getColumn(7).numFmt = excelNumberFormat("unit-price", { currencyCode });
+    ws.getColumn(8).numFmt = excelNumberFormat("money", { currencyCode });
   }
 
   // ── Title ──────────────────────────────────────────────────────────────
@@ -138,7 +143,7 @@ export async function exportStockOtwExcel({
       `${item.containerCount} container${item.containerCount !== 1 ? "s" : ""}`,
       uniqueSuppliers.join(", "),
       item.totalQuantity,
-      ...(canExportCosts ? [null, item.totalCost] : []),
+      ...(canExportCosts ? [null, project(item.totalCost)] : []),
     ];
     sCells.forEach((v, i) => {
       const cell = sRow.getCell(i + 1);
@@ -159,7 +164,7 @@ export async function exportStockOtwExcel({
         con.containerNumber,
         con.supplierName,
         con.quantity,
-        ...(canExportCosts ? [con.rate, con.cost] : []),
+        ...(canExportCosts ? [project(con.rate), project(con.cost)] : []),
       ];
       cCells.forEach((v, i) => {
         const cell = cRow.getCell(i + 1);
@@ -185,7 +190,7 @@ export async function exportStockOtwExcel({
     "",
     "",
     totalQuantity,
-    ...(canExportCosts ? [null, displayTotal] : []),
+    ...(canExportCosts ? [null, project(displayTotal)] : []),
   ];
   totCells.forEach((v, i) => {
     const cell = totRow.getCell(i + 1);

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isAbortError } from "@/lib/abortError";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 import type { Container } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useErpCostFields } from "@/hooks/useErpCostFields";
@@ -33,6 +34,7 @@ export function useStockOTWContentState({
   onToggleCombined: () => void;
 }) {
   const { formatAmount } = useCurrencyContext();
+  const projection = useUsdReportProjection();
   const { selectedCompany } = useCompany();
   const costFields = useErpCostFields();
   const canExportCosts = !!costFields && !areErpExportCostsHidden(costFields, "stock_rates", "container_costs");
@@ -273,7 +275,8 @@ export function useStockOTWContentState({
         totalQuantity,
         displayTotal,
         canExportCosts,
-        formatAmount: (amount) => formatAmount(amount, "USD"),
+        projection,
+        formatAmount,
         searchTerm,
         selectedGrade,
         selectedCategory,
