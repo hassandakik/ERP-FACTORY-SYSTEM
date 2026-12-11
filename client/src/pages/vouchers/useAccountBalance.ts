@@ -9,6 +9,34 @@ interface BalanceTransaction {
   currency?: string | null;
 }
 
+// Account statements return a response object, not a bare transaction array.
+type AccountOpeningBalance = {
+  openingBalance?: string | number | null;
+  openingBalanceSide?: string | null;
+};
+
+async function readBalanceJson<T>(path: string): Promise<T> {
+  const response = await fetch(path, { credentials: "include" });
+  if (!response.ok) {
+    throw Object.assign(new Error("Could not load voucher account balance"), { status: response.status });
+  }
+  return response.json();
+}
+
+async function readBalanceTransactions(path: string): Promise<BalanceTransaction[]> {
+  const body = await readBalanceJson<unknown>(path);
+  const rows = Array.isArray(body)
+    ? body
+    : body && typeof body === "object" && "transactions" in body
+      ? body.transactions
+      : null;
+  // Never turn an error payload or malformed statement into a zero balance.
+  if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== "object" || Array.isArray(row))) {
+    throw new Error("Invalid voucher account statement response");
+  }
+  return rows;
+}
+
 interface CurrencyLedgerBalance {
   currencyCode: string;
   netBalance?: string | number | null;
@@ -50,44 +78,36 @@ export function useAccountBalance({
         const account = bankAccounts.find((b) => b.id === paymentAccountId);
         return account ? parseFloat(account.balance || "0") : 0;
       } else if (paymentAccountType === "ledger") {
-        const accountRes = await fetch(`/api/ledger-accounts/${paymentAccountId}`);
-        const account = await accountRes.json();
-        const transRes = await fetch(`/api/accounts/ledger/${paymentAccountId}/transactions`);
-        const transactions: BalanceTransaction[] = await transRes.json();
-        let openingBalance = parseFloat(account.openingBalance || "0");
+        const account = await readBalanceJson<AccountOpeningBalance>(`/api/ledger-accounts/${paymentAccountId}`);
+        const transactions = await readBalanceTransactions(`/api/accounts/ledger/${paymentAccountId}/transactions`);
+        let openingBalance = parseFloat(String(account.openingBalance || "0"));
         if (account.openingBalanceSide === "Cr") openingBalance = -openingBalance;
         return transactions.reduce((sum: number, t) => {
           return sum + parseFloat(String(t.debitAmount || "0")) - parseFloat(String(t.creditAmount || "0"));
         }, openingBalance);
       } else if (paymentAccountType === "supplier") {
-        const supplierRes = await fetch(`/api/suppliers/${paymentAccountId}`);
-        const supplier = await supplierRes.json();
-        const transRes = await fetch(`/api/accounts/supplier/${paymentAccountId}/transactions`);
-        const transactions: BalanceTransaction[] = await transRes.json();
-        const openingBalance = parseFloat(supplier.openingBalance || "0");
+        const supplier = await readBalanceJson<AccountOpeningBalance>(`/api/suppliers/${paymentAccountId}`);
+        const transactions = await readBalanceTransactions(`/api/accounts/supplier/${paymentAccountId}/transactions`);
+        const openingBalance = parseFloat(String(supplier.openingBalance || "0"));
         return transactions.reduce((sum: number, t) => {
           return sum + parseFloat(String(t.creditAmount || "0")) - parseFloat(String(t.debitAmount || "0"));
         }, openingBalance);
       } else if (paymentAccountType === "employee") {
         const openingBalance = parseFloat(selectedAccountOpeningBalance || "0");
-        const transRes = await fetch(`/api/accounts/employee/${paymentAccountId}/transactions`);
-        const transactions: BalanceTransaction[] = await transRes.json();
+        const transactions = await readBalanceTransactions(`/api/accounts/employee/${paymentAccountId}/transactions`);
         return transactions.reduce((sum: number, t) => {
           return sum + parseFloat(String(t.creditAmount || "0")) - parseFloat(String(t.debitAmount || "0"));
         }, openingBalance);
       } else if (paymentAccountType === "fixedAsset") {
         const openingBalance = parseFloat(selectedAccountOpeningBalance || "0");
-        const transRes = await fetch(`/api/accounts/fixed-asset/${paymentAccountId}/transactions`);
-        const transactions: BalanceTransaction[] = await transRes.json();
+        const transactions = await readBalanceTransactions(`/api/accounts/fixed-asset/${paymentAccountId}/transactions`);
         return transactions.reduce((sum: number, t) => {
           return sum + parseFloat(String(t.debitAmount || "0")) - parseFloat(String(t.creditAmount || "0"));
         }, openingBalance);
       } else if (paymentAccountType === "customer") {
-        const customerRes = await fetch(`/api/customers/${paymentAccountId}`);
-        const customer = await customerRes.json();
-        const transRes = await fetch(`/api/accounts/customer/${paymentAccountId}/transactions`);
-        const transactions: BalanceTransaction[] = await transRes.json();
-        const openingBalance = parseFloat(customer.openingBalance || "0");
+        const customer = await readBalanceJson<AccountOpeningBalance>(`/api/customers/${paymentAccountId}`);
+        const transactions = await readBalanceTransactions(`/api/accounts/customer/${paymentAccountId}/transactions`);
+        const openingBalance = parseFloat(String(customer.openingBalance || "0"));
         return transactions.reduce((sum: number, t) => {
           return sum + parseFloat(String(t.debitAmount || "0")) - parseFloat(String(t.creditAmount || "0"));
         }, openingBalance);
@@ -110,13 +130,11 @@ export function useAccountBalance({
     refetchOnWindowFocus: false,
     queryFn: async () => {
       if (paymentAccountType === "supplier") {
-        const [supplierRes, transRes] = await Promise.all([
-          fetch(`/api/suppliers/${paymentAccountId}`, { credentials: "include" }),
-          fetch(`/api/accounts/supplier/${paymentAccountId}/transactions`, { credentials: "include" }),
+        const [supplier, transactions] = await Promise.all([
+          readBalanceJson<AccountOpeningBalance>(`/api/suppliers/${paymentAccountId}`),
+          readBalanceTransactions(`/api/accounts/supplier/${paymentAccountId}/transactions`),
         ]);
-        const supplier = await supplierRes.json();
-        const transactions: BalanceTransaction[] = await transRes.json();
-        const openingBalance = parseFloat(supplier.openingBalance || "0");
+        const openingBalance = parseFloat(String(supplier.openingBalance || "0"));
         const currMap = new Map<string, number>();
         transactions.forEach((t) => {
           const curr = t.currency || "USD";
