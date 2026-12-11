@@ -161,15 +161,15 @@ export function useFactoryContainerLoadingScanMutations({
     },
     onError: (error: Error, variables: AddLoadingBaleInput) => {
       const handledGlobally = (error as { _handledGlobally?: boolean })?._handledGlobally === true;
-      // Overload and not-in-proforma are soft rejections: arm a bypass so the
-      // same code scanned a second time goes through.
+      // Rejections offer an explicit confirmation button. Repeated scanner
+      // reads must never confirm a bypass.
       if ((error as unknown as Error & { overloaded: unknown }).overloaded) {
         setPendingBypassOverloadRef(variables.scanCode);
         setPendingBypassBaleRef(null);
         setCameraScanFeedback({
           type: "warn",
           referenceNumber: variables.scanCode,
-          message: translateCameraScanMessage("overload", language),
+          message: translateCameraScanMessage("loadingOverloadConfirm", language),
         });
         setScanFlash("error");
         playScanBeep(SCAN_OVERLOAD_TONE.frequency, SCAN_OVERLOAD_TONE.durationMs);
@@ -183,7 +183,7 @@ export function useFactoryContainerLoadingScanMutations({
         setCameraScanFeedback({
           type: "warn",
           referenceNumber: variables.scanCode,
-          message: translateCameraScanMessage("notRequested", language),
+          message: translateCameraScanMessage("loadingNotRequestedConfirm", language),
         });
         setScanFlash("error");
         playScanBeep(SCAN_NOT_IN_PROFORMA_TONE.frequency, SCAN_NOT_IN_PROFORMA_TONE.durationMs);
@@ -191,6 +191,8 @@ export function useFactoryContainerLoadingScanMutations({
         setScanCode("");
         return;
       }
+      setPendingBypassBaleRef(null);
+      setPendingBypassOverloadRef(null);
       setScanFlash("error");
       setShowScanErrorPopup(true);
       setCameraScanFeedback({

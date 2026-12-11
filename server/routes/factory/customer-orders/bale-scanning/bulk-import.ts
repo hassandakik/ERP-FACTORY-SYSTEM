@@ -110,11 +110,21 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             }
 
             const [currentOrder] = await tx
-              .select({ status: customerOrders.status })
+              .select({
+                status: customerOrders.status,
+                deletedAt: customerOrders.deletedAt,
+                proformaIdUsed: customerOrders.proformaIdUsed,
+              })
               .from(customerOrders)
               .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
               .for("update");
-            if (!currentOrder || !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)) {
+            if (
+              !currentOrder ||
+              currentOrder.deletedAt ||
+              currentOrder.proformaIdUsed !== order.proformaIdUsed ||
+              (currentOrder.proformaIdUsed && currentOrder.status === "PENDING_VERIFICATION") ||
+              !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)
+            ) {
               return [] as number[];
             }
 
@@ -143,14 +153,14 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             );
 
             const capacity =
-              order.proformaIdUsed && !ignoreProforma
+              order.proformaIdUsed
                 ? await getProformaCapacitySnapshot(tx, {
                     companyId,
                     proformaId: order.proformaIdUsed,
                     currentOrderId: orderId,
                   })
                 : null;
-            if (order.proformaIdUsed && !ignoreProforma && !capacity) return [];
+            if (order.proformaIdUsed && !capacity) return [];
             const pendingByArticle = new Map<string, number>();
 
             const addedIds: number[] = [];
@@ -189,7 +199,7 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
                   proposedForThisArticle,
                   "per_loading"
                 );
-                if (!decision.allowed) continue;
+                if (!decision.allowed && !(ignoreProforma && decision.reason === "not_in_proforma")) continue;
                 pendingByArticle.set(normalized, proposedForThisArticle);
               }
 

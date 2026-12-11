@@ -27,9 +27,19 @@ const factoryContainerLoadingTranslations = {
     fr: "Ignorer la proforma est activé — les articles hors proforma passent immédiatement tout en restant signalés. Cliquez pour désactiver.",
   },
   ignoreProformaOffTitle: {
-    en: "Turn on to scan items not in the proforma without needing to scan twice.",
-    ar: "فعّله لمسح الأصناف غير الموجودة في البروفرما دون الحاجة للمسح مرتين.",
-    fr: "Activez-le pour scanner les articles hors proforma sans devoir scanner deux fois.",
+    en: "Turn on to allow unrequested items. Quantity limits still require confirmation.",
+    ar: "فعّله للسماح بالأصناف غير المطلوبة. تجاوز الكمية لا يزال يتطلب تأكيدًا.",
+    fr: "Activez-le pour autoriser les articles hors proforma. Tout dépassement de quantité exige une confirmation.",
+  },
+  confirmOverload: {
+    en: "Confirm overload",
+    ar: "تأكيد تجاوز الكمية",
+    fr: "Confirmer le dépassement",
+  },
+  confirmUnrequested: {
+    en: "Confirm unrequested item",
+    ar: "تأكيد الصنف غير المطلوب",
+    fr: "Confirmer l'article non demandé",
   },
   importExcel: { en: "Import Excel", ar: "استيراد Excel", fr: "Importer Excel" },
   downloadRefTemplate: {

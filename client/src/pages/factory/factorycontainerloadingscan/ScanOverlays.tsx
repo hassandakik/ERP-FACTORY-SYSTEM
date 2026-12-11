@@ -2,8 +2,8 @@
  * Full-bleed scan feedback overlays for the container loading scanner.
  *
  * Success and hard errors flash centre-screen. Proforma soft rejections stay
- * below the header so the scanner remains visible: overloads require the same
- * bale/code to be scanned again before it is added to the order.
+ * below the header so the scanner remains visible. A dedicated button is
+ * required to confirm a rejected bale; repeated scanner reads are not approval.
  */
 /**
  * Only the four scan-state flags are needed, so both loading scanners (factory
@@ -60,14 +60,14 @@ export function ScanOverlays({ model }: { model: ScanOverlayState }) {
         <BypassBanner
           className="bg-orange-500 text-white rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
           title="QUANTITY EXCEEDED"
-          subtitle="Scan again to add to order"
+          subtitle="Confirm the override in the scan controls"
         />
       )}
       {model.pendingBypassBaleRef !== null && (
         <BypassBanner
           className="bg-amber-400 text-warning-soft-foreground rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
           title="ITEM NOT REQUESTED"
-          subtitle="Scan again to bypass"
+          subtitle="Confirm the override in the scan controls"
         />
       )}
     </>

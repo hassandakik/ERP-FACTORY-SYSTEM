@@ -183,8 +183,11 @@ describe("order bale scan, locked step", () => {
         confirmationRequired: true,
         confirmationType: "overload",
         capacity: { consumedQty: 1, requestedQty: 1 },
-        message: "Quantity exceeded (1/1). Scan again to bypass.",
+        message: "Quantity exceeded (1/1). Confirm the override to add this bale.",
       });
+      const ignored = await scan(w, orderId, `${w.tag}-A2`, { allowBypassProforma: true });
+      expect(ignored.status).toBe(400);
+      expect(ignored.body).toMatchObject({ confirmationType: "overload", overloaded: true });
       expect((await scan(w, orderId, `${w.tag}-A2`, { allowBypassOverload: true })).status).toBe(200);
 
       const offProforma = await scan(w, orderId, `${w.tag}-X`);
@@ -226,7 +229,7 @@ describe("order bale scan, locked step", () => {
     });
   });
 
-  it("re-adds a bale removed from this order without the overload confirmation", async () => {
+  it("requires confirmation to re-add a removed bale when capacity is already full", async () => {
     await withFactoryWorld(async (w) => {
       const proformaId = await proforma(w, [{ code: "ART-A", qty: 1 }]);
       const orderId = await order(w, "LOADING", proformaId);
@@ -246,7 +249,10 @@ describe("order bale scan, locked step", () => {
       expect(overload.status).toBe(400);
       expect(overload.body).toMatchObject({ confirmationRequired: true, confirmationType: "overload" });
 
-      expect((await scan(w, orderId, `${w.tag}-R2`)).status).toBe(200);
+      const reinstated = await scan(w, orderId, `${w.tag}-R2`);
+      expect(reinstated.status).toBe(400);
+      expect(reinstated.body).toMatchObject({ confirmationType: "overload" });
+      expect((await scan(w, orderId, `${w.tag}-R2`, { allowBypassOverload: true })).status).toBe(200);
       const rows = await w.q(`SELECT bale_id FROM customer_order_bales WHERE order_id = $1 ORDER BY id`, [orderId]);
       expect(rows.map((r) => r.bale_id)).not.toContain(otherBale);
       expect(rows.map((r) => r.bale_id)).toContain(removedBale);
