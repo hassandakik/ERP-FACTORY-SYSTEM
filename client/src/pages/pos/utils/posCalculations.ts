@@ -30,6 +30,29 @@ export function sumPosDisplayAmounts(rows: readonly { amount: number }[]): numbe
   return rows.reduce((total, row) => total.plus(Number.isFinite(row.amount) ? row.amount : 0), new Decimal(0)).toNumber();
 }
 
+/** Profit is a USD cost-basis calculation; translate only the display value. */
+export function posProfitCurrency(currency: string, exchangeRate: number | null): string {
+  return currency === "USD" || (exchangeRate && Number.isFinite(exchangeRate) && exchangeRate > 0)
+    ? currency
+    : "USD";
+}
+
+export function posDisplayProfit(
+  rateUSD: number,
+  configuredPrice: number | undefined,
+  quantity: number,
+  currency: string,
+  exchangeRate: number | null
+): number | null {
+  if (configuredPrice == null || configuredPrice <= 0 || !Number.isFinite(configuredPrice) ||
+      !Number.isFinite(rateUSD) || !Number.isFinite(quantity)) return null;
+  const displayCurrency = posProfitCurrency(currency, exchangeRate);
+  const profit = new Decimal(rateUSD).minus(configuredPrice).times(quantity);
+  return profit.times(displayCurrency === "USD" ? 1 : exchangeRate!)
+    .toDecimalPlaces(displayCurrency === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP)
+    .toNumber();
+}
+
 export function formatDisplayAmount(activeCurrency: string, v: number): string {
   if (activeCurrency === "CFA") return `CFA ${Math.round(v).toLocaleString()}`;
   if (activeCurrency === "USD") return `$ ${v.toLocaleString()}`;

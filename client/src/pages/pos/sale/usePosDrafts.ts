@@ -31,8 +31,8 @@ export function usePosDrafts(input: {
   const legacyCurrencyChoices = Array.from(new Set(["USD", baseCurrency, displayCurrency]
     .filter((code): code is string => typeof code === "string")
     .map(normalizeAccountingCurrencyAlias).filter(isSupportedAccountingCurrency)));
-  const viewRef = useRef({ draftCurrency, legacyCurrencyChoices });
-  viewRef.current = { draftCurrency, legacyCurrencyChoices };
+  const viewRef = useRef({ draftCurrency, legacyCurrencyChoices, locationId: session.locations.active?.id });
+  viewRef.current = { draftCurrency, legacyCurrencyChoices, locationId: session.locations.active?.id };
   const { toast, writesDisabled, editVoucherId } = session;
   const activeLocation = session.locations.active;
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -104,9 +104,11 @@ export function usePosDrafts(input: {
       return;
     }
     autoSaveInProgressRef.current = true;
+    const requestedLocation = activeLocation?.id;
     try {
       const draft = await fetchPosDraft<PosDraftSummary>(draftId);
       const view = viewRef.current;
+      if (requestedLocation !== view.locationId) throw new Error("The location changed while loading this draft.");
       const source = draft.currencyCode ?? legacyCurrency ?? (view.legacyCurrencyChoices.length === 1 ? "USD" : null);
       if (!source || !view.legacyCurrencyChoices.some((code) => code === source)) {
         throw new Error("Select the original currency of this draft before opening it.");
@@ -142,7 +144,9 @@ export function usePosDrafts(input: {
     drafts,
     lastAutosaved,
     onOpenDialog: () => setDialogOpen(true),
-    onUpdateDraft: writesDisabled ? undefined : () => saveDraftMutation.mutate(undefined),
+    onUpdateDraft: writesDisabled ? undefined : () => {
+      if (!autoSaveInProgressRef.current && !saveDraftMutation.isPending) saveDraftMutation.mutate(undefined);
+    },
   };
   const dialogProps: PosDraftsDialogProps = {
     open: dialogOpen,

@@ -400,6 +400,22 @@ describe("drafts", () => {
     expect(titles(spies.toast)).toEqual(["Draft Saved"]);
   });
 
+  it("saves the original Kwacha denomination and ngwee-rounded line amounts", async () => {
+    harness.apiRequest.mockResolvedValue(json({ id: 62, currencyCode: "ZMW", exchangeRate: "20.8000000000" }));
+    const { result, lastSavedFingerprintRef } = renderPos({
+      draftCurrency: { activeCurrency: "ZMW", exchangeRate: 20.8 },
+      rows: [{ stockItemId: 5, quantity: 0.5, rate: 0.03, rateUSD: 0.03 / 20.8, amount: 0.02 }] as never[],
+    });
+    await act(async () => {
+      await result.current.saveDraftMutation.mutate(undefined as never);
+    });
+    expect(lastRequest()![2]).toMatchObject({
+      currencyCode: "ZMW", exchangeRate: "20.8000000000",
+      items: [{ stockItemId: 5, quantity: "0.5", rate: "0.030000", amount: "0.02" }],
+    });
+    expect(JSON.parse(lastSavedFingerprintRef.current).currencyCode).toBe("ZMW");
+  });
+
   it("updates the open draft, recording a credit sale against its customer", async () => {
     harness.apiRequest.mockResolvedValue(json({ id: 61 }));
     const { result } = renderPos({ currentDraftId: 61, isCreditSale: true, selectedCustomerId: "88" });

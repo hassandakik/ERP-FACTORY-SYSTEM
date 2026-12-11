@@ -120,7 +120,7 @@ function DraftListItem({
           <div className="flex flex-col gap-1">
             {legacyCurrencyChoices.map((code) => (
               <Button key={code} variant="outline" size="sm" onClick={() => onLoad(draft.id, code)}>
-                Open as {code}
+                {tNode("pos.pOSDialogs.openAsCurrency", { currency: code })}
               </Button>
             ))}
           </div>

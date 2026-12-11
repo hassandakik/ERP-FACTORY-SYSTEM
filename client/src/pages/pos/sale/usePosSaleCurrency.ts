@@ -28,7 +28,7 @@ export function resolvePosSaleCurrency(input: PosSaleCurrencyInput): PosSaleCurr
   const editingUsdSale = editedCurrency === "USD" && Boolean(displayCurrency);
   const exchangeRate = saleExchangeRate(input, editingLocalSale, editingUsdSale);
   const activeCurrency: Currency = editingLocalSale || editingUsdSale
-    ? editingUsdSale && selectedCurrency !== "USD" && !exchangeRate ? "USD" : selectedCurrency
+    ? selectedCurrency !== "USD" && !exchangeRate ? "USD" : selectedCurrency
     : displayCurrency
       ? (editedCurrency === displayCurrency || editedCurrency === "USD") &&
         typeof editedCurrency === "string" &&
@@ -57,7 +57,7 @@ function saleExchangeRate(input: PosSaleCurrencyInput, editingLocalSale: boolean
       : null;
   }
   // A CFA sale is edited at the rate it was sold at, never today's.
-  return editingLocalSale && lockedRate ? lockedRate : input.dailyExchangeRate;
+  return editingLocalSale ? lockedRate : input.dailyExchangeRate;
 }
 
 export function usePosSaleCurrency(input: {

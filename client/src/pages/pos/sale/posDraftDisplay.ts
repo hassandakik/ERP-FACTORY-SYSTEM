@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { draftCurrencyMetadata, projectDraftPrice } from "@shared/posDraftCurrency";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
+import { posText } from "@/i18n/catalog/pos";
 import type { PosDraftSummary, SaleRow } from "../pos-components/posTypes";
 
 export type DraftMoneyView = { activeCurrency: string; exchangeRate: number | null };
@@ -42,12 +43,12 @@ export function draftItemFingerprint(rows: SaleRow[], view?: DraftMoneyView) {
  * is an estimate until the draft is opened and its lines rounded separately. */
 export function draftTotalLabel(draft: PosDraftSummary, amount: number, view?: DraftMoneyView): string {
   const source = draft.currencyCode;
-  if (!source) return amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " (currency unrecorded)";
+  if (!source) return amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " (" + posText("pos.pOSDialogs.currencyUnrecorded") + ")";
   const original = formatMoneyDisplay(amount, { currency: source });
   if (!view || source === view.activeCurrency) return original;
   try {
     const { rate } = projectDraftPrice(amount, source, view.activeCurrency, view.exchangeRate);
-    return formatMoneyDisplay(rate, { currency: view.activeCurrency }) + " approx. · " + original;
+    return formatMoneyDisplay(rate, { currency: view.activeCurrency }) + " " + posText("pos.pOSDialogs.approximate") + " · " + original;
   } catch {
     return original;
   }

@@ -5,6 +5,7 @@ import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { getErrorDetails } from "@shared/errorUtils";
 import type { PosEditVoucher, PosToast, SaleRow } from "./pos-components/posTypes";
 import { posText } from "@/i18n/catalog/pos";
+import { posDisplayProfit, posProfitCurrency, sumPosDisplayAmounts } from "./utils/posCalculations";
 
 export async function exportPosTransaction({
   rows,
@@ -12,12 +13,14 @@ export async function exportPosTransaction({
   editVoucher,
   editVoucherId,
   currencyCode = "USD",
+  exchangeRate = null,
 }: {
   rows: SaleRow[];
   toast: PosToast;
   editVoucher?: PosEditVoucher | null;
   editVoucherId?: string;
   currencyCode?: string;
+  exchangeRate?: number | null;
 }) {
   const validRows = rows.filter((r) => r.stockItemId && r.quantity > 0);
   if (validRows.length === 0) {
@@ -32,9 +35,10 @@ export async function exportPosTransaction({
     const { default: ExcelJS } = await import("exceljs");
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Transaction");
+    const profitCurrency = posProfitCurrency(currencyCode, exchangeRate);
 
     // ── Header row ──────────────────────────────────────────────────────────
-    const headerRow = ws.addRow(["#", "Item", "Code", "Qty", `Rate (${currencyCode})`, `Amt (${currencyCode})`, "P/L (USD)", "T.P/L (USD)"]);
+    const headerRow = ws.addRow(["#", "Item", "Code", "Qty", `Rate (${currencyCode})`, `Amt (${currencyCode})`, `P/L (${profitCurrency})`, `T.P/L (${profitCurrency})`]);
     headerRow.font = { bold: true };
     headerRow.eachCell((cell) => {
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
@@ -55,15 +59,14 @@ export async function exportPosTransaction({
     ws.getColumn(8).width = 18; // T.P/L
     ws.getColumn(5).numFmt = excelNumberFormat("unit-price", { currencyCode });
     ws.getColumn(6).numFmt = excelNumberFormat("money", { currencyCode });
-    ws.getColumn(7).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
-    ws.getColumn(8).numFmt = excelNumberFormat("money", { currencyCode: "USD" });
+    ws.getColumn(7).numFmt = excelNumberFormat("money", { currencyCode: profitCurrency });
+    ws.getColumn(8).numFmt = excelNumberFormat("money", { currencyCode: profitCurrency });
 
     // ── Data rows ────────────────────────────────────────────────────────────
     validRows.forEach((row, i) => {
       const rateUSD = row.rateUSD ?? row.rate;
-      const cfgUSD = row.configuredPrice ?? 0;
-      const plBale = rateUSD - cfgUSD;
-      const totalPL = plBale * row.quantity;
+      const plBale = posDisplayProfit(rateUSD, row.configuredPrice, 1, currencyCode, exchangeRate);
+      const totalPL = posDisplayProfit(rateUSD, row.configuredPrice, row.quantity, currencyCode, exchangeRate);
       const dataRow = ws.addRow([
         i + 1,
         row.itemName,
@@ -75,7 +78,7 @@ export async function exportPosTransaction({
         totalPL,
       ]);
       // Colour negative P/L rows red
-      if (plBale < 0) {
+      if (plBale !== null && plBale < 0) {
         dataRow.getCell(7).font = { color: { argb: "FFDC2626" } };
         dataRow.getCell(8).font = { color: { argb: "FFDC2626" } };
       }
@@ -83,11 +86,11 @@ export async function exportPosTransaction({
 
     // ── Totals row ───────────────────────────────────────────────────────────
     const totalQty = validRows.reduce((s, r) => s + r.quantity, 0);
-    const totalAmt = validRows.reduce((s, r) => s + r.amount, 0);
-    const totalTPL = validRows.reduce((s, r) => {
-      const rateUSD = r.rateUSD ?? r.rate;
-      return s + (rateUSD - (r.configuredPrice ?? 0)) * r.quantity;
-    }, 0);
+    const totalAmt = sumPosDisplayAmounts(validRows);
+    const profitRows = validRows.map((row) =>
+      posDisplayProfit(row.rateUSD ?? row.rate, row.configuredPrice, row.quantity, currencyCode, exchangeRate));
+    const totalTPL = profitRows.some((amount) => amount === null) ? null
+      : sumPosDisplayAmounts(profitRows.map((amount) => ({ amount: amount ?? 0 })));
 
     const totRow = ws.addRow(["", "TOTAL", "", totalQty, "", totalAmt, "", totalTPL]);
     totRow.font = { bold: true };

@@ -44,7 +44,7 @@ export function usePosAutosave({
 
     const interval = setInterval(async () => {
       if (sessionLost) return;
-      const s = autoSaveStateRef.current;
+      const s = { ...autoSaveStateRef.current };
       if (!s.activeLocation) return;
       if (autoSaveInProgressRef.current || s.saveDraftIsPending) return;
       const validItems = s.rows.filter((r) => r.stockItemId && r.quantity > 0 && r.rate > 0);
