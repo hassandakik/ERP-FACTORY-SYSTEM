@@ -36,8 +36,8 @@ revision. A partial/capped request is never promoted.
 | 26 | Stock & Sales | exact selected variant | exact dates/grouping/location/group/search scope | mismatched filters and partial datasets |
 | 27 | Item Market | exact selected variant | active-company-only exact dates/groups/search | multi-company mode and unselected filters |
 | 28 | Transfer History | exact selected variant | exact date range under Stock Transfers permission | creation/editing and unsaved ranges |
-| 29 | Opening Stock Summary | native single complete capture | configured opening quantities | historical as-of balances and values |
-| 30 | Opening Stock Detail | native single complete capture | configured opening quantities for the selected group | historical as-of balances and absent groups |
+| 29 | Opening Stock Summary | coherent server capture required | configured opening quantities from one repeatable-read summary-and-details projection | historical as-of balances, values and the current independently fetched summary |
+| 30 | Opening Stock Detail | derived from coherent Opening Stock capture | configured opening quantities for a selected group from that same projection | historical as-of balances, absent groups and details fetched under a different revision |
 | 31 | Sales Comparison | exact multi-company variant | exact authorized canonical company set, dates and basis | changed company sets, silent company omission and partial totals |
 
 Current Phase 2 vertical slices are Inventory by Location, Daybook/Vouchers,
@@ -62,14 +62,16 @@ does not claim Phase 2 readiness.
 | Daybook, Vouchers | Prepared | one exact date/filter revision; atomic all pages; voucher view derived from it |
 | Inventory by Location | Prepared | selected permitted location; atomic quantity-only all pages |
 | Sales Detail | Prepared | exact bounded filters; one repeatable-read page-pair revision; disconnected later page |
-| Containers | Prepared | selected `/api/containers/active`; complete array only; minimized read-only fields |
-| Accounts | Prepared | selected complete ledger directory; balances and statements excluded |
-| Parties | Prepared | suppliers and customers publish together or not at all; contacts and balances excluded |
-| POS Customers | Prepared | existing endpoint permission/location scope; contact and ledger linkage excluded |
-| Price List | Prepared | exact selected authorized location; no implicit all-location capture |
+| Containers | Prepared — browser | selected `/api/containers/active`; complete array only; minimized read-only fields; disconnected normal URL |
+| Accounts | Prepared — browser | selected complete ledger directory; balances and statements excluded; disconnected normal URL and minimized payload |
+| Parties | Prepared — browser | suppliers and customers publish together or not at all; contacts and balances excluded; disconnected normal URL |
+| POS Customers | Prepared — browser | existing endpoint permission/location scope; contact and ledger linkage excluded; disconnected normal URL |
+| Price List | Prepared — browser | exact selected authorized location; no implicit all-location capture; disconnected normal URL and minimized payload |
+| Combined Inventory | Prepared — browser | existing Stock OTW permission; one native atomic in-hand/canonical-OTW response for all resolved permitted locations; disconnected normal URL |
+| Net Position | Prepared — browser | existing Analytics plus Dashboard guards; exact USD as-of date on canonical v2-3858 basis; disconnected normal URL and stale-basis rejection |
 | Closing Stock Summary, Closing Stock Detail, Location Summary | Derived | same complete prepared Inventory generation; no values or cross-generation totals |
-| Stock Query, Offload Search, Combined Inventory, Net Position, Net Profit Report, Analytics, Supplier Profit, Location Stock Movements, Account Monthly Summary, Sales Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History, Opening Stock Summary, Opening Stock Detail, Sales Comparison | Pending | add an explicit selected preparation contract (Opening Stock also needs summary-driven atomic group-detail acquisition) |
+| Stock Query, Offload Search, Net Profit Report, Analytics, Supplier Profit, Location Stock Movements, Account Monthly Summary, Sales Summary, Account Period Summary, POS Daybook, Stock & Sales, Item Market, Transfer History, Opening Stock Summary, Opening Stock Detail, Sales Comparison | Pending | add an explicit selected preparation contract; Opening Stock specifically needs one server-authoritative repeatable-read summary plus every derived group detail because its current separate GETs have no common revision |
 
-Phase 2 count at this checkpoint: **13 of 31 routes prepared or safely derived;
-18 pending**. A route is not counted merely because a Phase 1 snapshot reader
+Phase 2 count at this checkpoint: **15 of 31 routes prepared or safely derived;
+16 pending**. A route is not counted merely because a Phase 1 snapshot reader
 exists.

@@ -28,7 +28,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
   const [inventory, setInventory] = useState({ enabled: true, locationId: "", pageSize: 100 as 100 | 250 });
   const [stockItems, setStockItems] = useState({ enabled: false, search: "", active: "all" as "all" | "true" | "false", pageSize: 100 as 100 | 250 });
   const [salesDetail, setSalesDetail] = useState({ enabled: false, startDate: getAppDate(), endDate: getAppDate(), locationIds: "", stockGroupIds: "", search: "", pageSize: 100 as 25 | 50 | 100 });
-  const [singleCapture, setSingleCapture] = useState({ containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: "" });
+  const [singleCapture, setSingleCapture] = useState({ containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: "", combinedInventory: false, netPositionToDate: "" });
   const [saved, setSaved] = useState(false);
   const [inventoryReady, setInventoryReady] = useState<string | null>(null);
   const [daybookReady, setDaybookReady] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
       });
       setStockItems(existing.stockItems);
       setSalesDetail({ ...existing.salesDetail, locationIds: existing.salesDetail.locationIds.join(","), stockGroupIds: existing.salesDetail.stockGroupIds.join(",") });
-      setSingleCapture({ ...existing.singleCapture, priceListLocationId: existing.singleCapture.priceListLocationId === null ? "" : String(existing.singleCapture.priceListLocationId) });
+      setSingleCapture({ ...existing.singleCapture, priceListLocationId: existing.singleCapture.priceListLocationId === null ? "" : String(existing.singleCapture.priceListLocationId), netPositionToDate: existing.singleCapture.netPositionToDate ?? "" });
     }
     if (actor) void readPreparedInventorySelection(actor).then((value) => setInventoryReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedDaybookSelection(actor).then((value) => setDaybookReady(value ? `${value.pages} pages ready` : null));
@@ -76,7 +76,7 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         ...salesDetail,
         locationIds: parseIds(salesDetail.locationIds),
         stockGroupIds: parseIds(salesDetail.stockGroupIds),
-      }, { ...singleCapture, priceListLocationId: singleCapture.priceListLocationId ? Number(singleCapture.priceListLocationId) : null });
+      }, { ...singleCapture, priceListLocationId: singleCapture.priceListLocationId ? Number(singleCapture.priceListLocationId) : null, netPositionToDate: singleCapture.netPositionToDate || null });
       setSaved(true);
     } catch {
       setSaved(false);
@@ -196,6 +196,18 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
             onChange={(event) => { setSaved(false); setSingleCapture((value) => ({ ...value, priceListLocationId: event.target.value })); }} />
         </label>
         {singleCaptureReady.includes("priceList") ? <p className="text-xs text-muted-foreground">Price List ready</p> : null}
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={singleCapture.combinedInventory} disabled={disabled}
+            onChange={(event) => { setSaved(false); setSingleCapture((value) => ({ ...value, combinedInventory: event.target.checked })); }} />
+          Save complete Combined Inventory
+          {singleCaptureReady.includes("combinedInventory") ? <span className="text-xs text-muted-foreground">ready</span> : null}
+        </label>
+        <label className="block text-xs font-medium max-w-xs">
+          Net Position as-of date (blank means do not prepare)
+          <Input type="date" value={singleCapture.netPositionToDate} disabled={disabled}
+            onChange={(event) => { setSaved(false); setSingleCapture((value) => ({ ...value, netPositionToDate: event.target.value })); }} />
+        </label>
+        {singleCaptureReady.includes("netPosition") ? <p className="text-xs text-muted-foreground">Net Position ready</p> : null}
       </fieldset>
       {inventory.enabled && (
         <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>

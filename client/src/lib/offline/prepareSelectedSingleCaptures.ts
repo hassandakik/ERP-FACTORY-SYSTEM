@@ -4,7 +4,7 @@ import { discardPageResponse, pageReadContext, readPageResponse, savePageRespons
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
-type Spec = { key: string; page: string; url: string; maxRows: number };
+type Spec = { key: string; page: string; url: string; maxRows: number; shape?: "array" | "combined" | "netPosition" };
 
 function specs(actor: OfflineReadActor): Spec[][] {
   const selected = loadOfflinePreparationSelections(actor)?.singleCapture;
@@ -18,10 +18,47 @@ function specs(actor: OfflineReadActor): Spec[][] {
   ]);
   if (selected.posCustomers) result.push([{ key: "posCustomers", page: "/pos-customers", url: "/api/pos/customers", maxRows: 100_000 }]);
   if (selected.priceListLocationId) result.push([{ key: "priceList", page: "/pos-price-list", url: `/api/pos/price-list?locationId=${selected.priceListLocationId}`, maxRows: 100_000 }]);
+  if (selected.combinedInventory) result.push([{ key: "combinedInventory", page: "/inventory", url: "/api/offline-reports/combined-inventory", maxRows: 5_000, shape: "combined" }]);
+  if (selected.netPositionToDate) result.push([{ key: "netPosition", page: "/net-position-details", url: `/api/offline-reports/net-position-summary?currency=USD&toDate=${selected.netPositionToDate}`, maxRows: 1, shape: "netPosition" }]);
   return result;
 }
 
-function assertCompleteArray(value: unknown, spec: Spec, response: Response) {
+function assertCompleteCapture(value: unknown, spec: Spec, response: Response, companyId: number) {
+  if (spec.shape === "combined") {
+    const record = value as Record<string, unknown>;
+    if (
+      !record ||
+      record.basisVersion !== "combined-inventory-atomic-v1" ||
+      record.companyId !== companyId ||
+      record.complete !== true ||
+      typeof record.capturedAt !== "string" ||
+      !Number.isFinite(Date.parse(record.capturedAt)) ||
+      !Array.isArray(record.locationIds) ||
+      !record.locationIds.every((id) => Number.isSafeInteger(id) && Number(id) > 0) ||
+      !Array.isArray(record.rows) ||
+      record.rows.length > spec.maxRows
+    )
+      throw new Error("OFFLINE_COMBINED_INVENTORY_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "netPosition") {
+    const record = value as Record<string, unknown>;
+    if (
+      !record ||
+      record.basisVersion !== "net-position-canonical-v2-3858" ||
+      record.companyId !== companyId ||
+      record.currency !== "USD" ||
+      typeof record.asOf !== "string" ||
+      !spec.url.endsWith(`toDate=${record.asOf}`) ||
+      ![record.forUsTotal, record.onUsTotal, record.netPosition].every(
+        (total) => typeof total === "number" && Number.isFinite(total)
+      ) ||
+      typeof record.capturedAt !== "string" ||
+      !Number.isFinite(Date.parse(record.capturedAt))
+    )
+      throw new Error("OFFLINE_NET_POSITION_CAPTURE_INVALID");
+    return;
+  }
   if (!Array.isArray(value) || value.length > spec.maxRows) throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);
   const pages = Number(response.headers.get("X-Total-Pages") ?? "1");
   const total = Number(response.headers.get("X-Total-Count") ?? value.length);
@@ -48,7 +85,7 @@ export async function prepareSelectedSingleCaptures(actor: OfflineReadActor, sig
         throw new Error(`OFFLINE_${spec.key.toUpperCase()}_PREP_HTTP_${response.status}`);
       }
       const body = await response.clone().json();
-      assertCompleteArray(body, spec, response);
+      assertCompleteCapture(body, spec, response, actor.companyId);
       publication.push({ context, response });
       ready.push(spec.key);
     }

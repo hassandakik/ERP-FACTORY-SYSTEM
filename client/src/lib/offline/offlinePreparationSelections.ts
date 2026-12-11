@@ -35,6 +35,8 @@ export interface OfflinePreparationSelections {
     parties: boolean;
     posCustomers: boolean;
     priceListLocationId: number | null;
+    combinedInventory: boolean;
+    netPositionToDate: string | null;
   };
 }
 
@@ -63,6 +65,7 @@ export function validatePreparationSelections(
   };
   const singleCapture = input.singleCapture ?? {
     containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null,
+    combinedInventory: false, netPositionToDate: null,
   };
   if (
     input.basis !== BASIS ||
@@ -97,8 +100,10 @@ export function validatePreparationSelections(
     ![25, 50, 100].includes(salesDetail.pageSize) ||
     typeof singleCapture.containers !== "boolean" || typeof singleCapture.accounts !== "boolean" ||
     typeof singleCapture.parties !== "boolean" || typeof singleCapture.posCustomers !== "boolean" ||
+    typeof singleCapture.combinedInventory !== "boolean" ||
     (singleCapture.priceListLocationId !== null &&
-      (!Number.isSafeInteger(singleCapture.priceListLocationId) || singleCapture.priceListLocationId <= 0))
+      (!Number.isSafeInteger(singleCapture.priceListLocationId) || singleCapture.priceListLocationId <= 0)) ||
+    (singleCapture.netPositionToDate !== null && !validDate(singleCapture.netPositionToDate))
   )
     return null;
   const days = (Date.parse(scope.endDate) - Date.parse(scope.startDate)) / 86_400_000;
@@ -122,7 +127,7 @@ export function saveOfflinePreparationSelections(
   inventory = { enabled: false, locationId: null as number | null, pageSize: 100 as const },
   stockItems = { enabled: false, search: "", active: "all" as const, pageSize: 100 as const },
   salesDetail = { enabled: false, startDate: daybook.startDate, endDate: daybook.endDate, locationIds: [] as number[], stockGroupIds: [] as number[], search: "", pageSize: 100 as const },
-  singleCapture = { containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null as number | null }
+  singleCapture = { containers: false, accounts: false, parties: false, posCustomers: false, priceListLocationId: null as number | null, combinedInventory: false, netPositionToDate: null as string | null }
 ): OfflinePreparationSelections {
   const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory, stockItems, salesDetail, singleCapture });
   if (!value) throw new Error("OFFLINE_PREPARATION_SELECTION_INVALID");

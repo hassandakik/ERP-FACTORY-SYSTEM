@@ -24,7 +24,7 @@ describe("offline snapshot storage minimization", () => {
         },
       ],
     });
-    const saved = JSON.parse(sanitizeOfflineSnapshotBody("/api/offline-reports/combined-inventory", body));
+    const saved = JSON.parse(sanitizeOfflineSnapshotBody("/api/offline-reports/combined-inventory", body, 7));
     expect(saved.rows[0]).toEqual({
       stockItemId: 4,
       stockItemCode: "A",
@@ -36,9 +36,49 @@ describe("offline snapshot storage minimization", () => {
       totalQty: 12,
     });
     expect(JSON.stringify(saved)).not.toContain("private-user");
-    expect(() => sanitizeOfflineSnapshotBody("/api/offline-reports/combined-inventory?locationIds=61", body)).toThrow(
+    expect(() => sanitizeOfflineSnapshotBody("/api/offline-reports/combined-inventory?locationIds=61", body, 7)).toThrow(
       "SCOPE"
     );
+    expect(() => sanitizeOfflineSnapshotBody("/api/offline-reports/combined-inventory", body, 8)).toThrow(
+      "SHAPE"
+    );
+  });
+  it("rejects stale-basis and cross-company Net Position captures", () => {
+    const response = {
+      basisVersion: "net-position-canonical-v2-3858",
+      companyId: 7,
+      currency: "USD",
+      asOf: "2026-12-11",
+      forUsTotal: 100,
+      onUsTotal: 40,
+      netPosition: 60,
+      netPositionLabel: "We have more than we owe",
+      capturedAt: "2026-12-11T00:00:00Z",
+      rawLedgerRows: [{ secret: true }],
+    };
+    const saved = JSON.parse(
+      sanitizeOfflineSnapshotBody(
+        "/api/offline-reports/net-position-summary?currency=USD&toDate=2026-12-11",
+        JSON.stringify(response),
+        7
+      )
+    );
+    expect(saved.netPosition).toBe(60);
+    expect(saved).not.toHaveProperty("rawLedgerRows");
+    expect(() =>
+      sanitizeOfflineSnapshotBody(
+        "/api/offline-reports/net-position-summary?currency=USD&toDate=2026-12-11",
+        JSON.stringify(response),
+        8
+      )
+    ).toThrow("COMPANY_SCOPE");
+    expect(() =>
+      sanitizeOfflineSnapshotBody(
+        "/api/offline-reports/net-position-summary?currency=USD&toDate=2026-12-11",
+        JSON.stringify({ ...response, basisVersion: "net-position-canonical-v1" }),
+        7
+      )
+    ).toThrow("STALE_BASIS");
   });
   it("accepts only an exact active-company Item Market response", () => {
     const response = {

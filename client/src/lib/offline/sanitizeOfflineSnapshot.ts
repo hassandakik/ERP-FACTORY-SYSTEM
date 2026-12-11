@@ -71,6 +71,7 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_NET_POSITION_SHAPE");
     const record = parsed as Row;
     if (record.basisVersion !== "net-position-canonical-v2-3858") throw new Error("OFFLINE_NET_POSITION_STALE_BASIS");
+    if (record.companyId !== activeCompanyId) throw new Error("OFFLINE_NET_POSITION_COMPANY_SCOPE");
     return JSON.stringify(
       pick(record, [
         "basisVersion",
@@ -204,6 +205,7 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
     const record = parsed as Row;
     if (
       record.basisVersion !== "combined-inventory-atomic-v1" ||
+      record.companyId !== activeCompanyId ||
       record.complete !== true ||
       !Array.isArray(record.locationIds) ||
       !Array.isArray(record.rows) ||
