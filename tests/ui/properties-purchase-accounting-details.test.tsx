@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { describe, expect, it, vi } from "vitest";
 import { PurchaseVoucherEntries } from "@/pages/daybook/voucherdetailsdialog/PurchaseVoucherEntries";
 import type { ViewVoucherEntry } from "@/pages/daybook/types";

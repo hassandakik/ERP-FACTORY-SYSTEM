@@ -1,6 +1,7 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   findLinkedRetailSale,

@@ -5,7 +5,8 @@
  * drawdown marked as a decrease); with costs hidden only the weights remain.
  */
 import React from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ProductionTabPanelSection } from "@/pages/factory/dailyproductionreport/components/ProductionTabPanelSection";

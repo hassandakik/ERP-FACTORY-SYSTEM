@@ -2,6 +2,7 @@ import React from "react";
 import { render, type RenderResult } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApplicationLanguageProvider } from "@/contexts/ApplicationLanguageContext";
+import { TestUsdCurrencyProvider } from "./testCurrencyProvider";
 
 export type SeededQuery = readonly [queryKey: readonly unknown[], data: unknown];
 
@@ -43,7 +44,9 @@ export function renderWithProviders(ui: React.ReactElement, options: RenderWithP
   const client = makeTestClient(options.seedQueries);
   return render(
     <QueryClientProvider client={client}>
-      <ApplicationLanguageProvider>{ui}</ApplicationLanguageProvider>
+      <ApplicationLanguageProvider>
+        <TestUsdCurrencyProvider>{ui}</TestUsdCurrencyProvider>
+      </ApplicationLanguageProvider>
     </QueryClientProvider>
   );
 }
@@ -54,7 +57,9 @@ export function providersWrapper(seedQueries: readonly SeededQuery[] = []) {
   return function Providers({ children }: { children: React.ReactNode }) {
     return (
       <QueryClientProvider client={client}>
-        <ApplicationLanguageProvider>{children}</ApplicationLanguageProvider>
+        <ApplicationLanguageProvider>
+          <TestUsdCurrencyProvider>{children}</TestUsdCurrencyProvider>
+        </ApplicationLanguageProvider>
       </QueryClientProvider>
     );
   };

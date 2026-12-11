@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import { renderWithTestUsdCurrency as render } from "./testCurrencyProvider";
 import { describe, expect, it, vi } from "vitest";
 import { RetailInventoryOverview } from "@/pages/retail/RetailInventoryOverview";
 
