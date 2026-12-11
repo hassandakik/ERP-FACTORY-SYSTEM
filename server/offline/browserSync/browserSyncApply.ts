@@ -20,6 +20,7 @@
  * - every write runs in one transaction with its receipt.
  */
 import type { PoolClient } from "pg";
+import { isRecord } from "@shared/typeGuards";
 import { pool } from "../../db";
 import { phase9OverridableConflicts } from "../../edge/eventProtocol.mjs";
 import { Phase9EventConflict } from "../../edge/cloudEventStore.mjs";
@@ -155,7 +156,8 @@ export async function applyBrowserOperation(
       // An exact, device-bound receipt can be recovered after midnight. A
       // new posting still has to match the server-validated business date.
       if (options.posCashBusinessDate !== undefined) {
-        if (request.input.voucherDate !== options.posCashBusinessDate) {
+        const voucherDate = isRecord(request.input) ? request.input.voucherDate : undefined;
+        if (voucherDate !== options.posCashBusinessDate) {
           throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 422);
         }
         await checkPosCashReplayAccess(
