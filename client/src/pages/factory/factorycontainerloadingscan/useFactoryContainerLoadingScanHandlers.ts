@@ -92,7 +92,7 @@ export function useFactoryContainerLoadingScanHandlers({
   });
 
   const submitScannedCode = useCallback(
-    (code: string) => {
+    (code: string, confirmation?: "overload" | "not_in_proforma") => {
       if (!code.trim() || !orderId || !selectedLocationId || !recordChanges.allowed) return;
 
       // Hardware scanners can emit duplicate Enter events before React renders
@@ -115,17 +115,19 @@ export function useFactoryContainerLoadingScanHandlers({
       }
 
       const trimmed = code.trim();
-      const isBypassProforma = pendingBypassBaleRef !== null && pendingBypassBaleRef === trimmed;
-      const isBypassOverload = pendingBypassOverloadRef !== null && pendingBypassOverloadRef === trimmed;
-      if (pendingBypassBaleRef !== null && !isBypassProforma) setPendingBypassBaleRef(null);
-      if (pendingBypassOverloadRef !== null && !isBypassOverload) setPendingBypassOverloadRef(null);
+      // Camera frames and scanner retries must never count as consent.
+      // Only the dedicated confirmation button supplies the second argument.
+      const isBypassProforma = confirmation === "not_in_proforma" && pendingBypassBaleRef === trimmed;
+      const isBypassOverload = confirmation === "overload" && pendingBypassOverloadRef === trimmed;
+      if (confirmation && !isBypassProforma && !isBypassOverload) return;
+      setPendingBypassBaleRef(null);
+      setPendingBypassOverloadRef(null);
       scanSubmissionInFlightRef.current = true;
       addBaleMutation.mutate({
         scanCode: trimmed,
         locationId: parseInt(selectedLocationId),
-        // When ignoreProforma is ON, always bypass the proforma check so the
-        // first scan succeeds immediately (item still appears as "Not in Proforma"
-        // in the comparison table — only the double-scan requirement is skipped).
+        // Ignore Proforma permits unrequested articles only. Overload always
+        // requires a separate explicit confirmation.
         allowBypassProforma: ignoreProformaRef.current ? true : isBypassProforma || undefined,
         allowBypassOverload: isBypassOverload || undefined,
       });
@@ -150,6 +152,7 @@ export function useFactoryContainerLoadingScanHandlers({
     (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key !== "Enter") return;
       event.preventDefault();
+      if (event.repeat) return;
       submitScannedCode(scanCode);
     },
     [scanCode, submitScannedCode]
