@@ -54,7 +54,9 @@ export function CompanyCustomersContent({
           <TableRow className="bg-muted/40 hover:bg-muted/40">
             <TableHead className="text-xs h-9 font-semibold">Customer</TableHead>
             <TableHead className="text-xs h-9 font-semibold text-end">Balance</TableHead>
-            <TableHead className="text-xs h-9 font-semibold w-[60px]"></TableHead>
+            <TableHead className="text-xs h-9 font-semibold w-[60px]">
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

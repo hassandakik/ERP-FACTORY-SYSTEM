@@ -81,6 +81,24 @@ describe("Factory customer statement", () => {
     expect(screen.getByText("4 of 4 rows")).toBeInTheDocument();
   });
 
+  it("filters rows by the Type column and keeps each row's server balance", async () => {
+    const page = openStatement();
+    await screen.findByTestId("row-balance-1");
+    await page.user.click(screen.getByTestId("factory-customer-statement-desktop-type"));
+    const filter = await screen.findByRole("dialog", { name: "Type column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "INVOICE" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.queryByTestId("row-balance-2")).toBeNull();
+    expect(screen.queryByTestId("row-balance-ve-3")).toBeNull();
+    expect(cells(4).slice(6, 10)).toEqual(["$3,000", "-", "$1,000.50", "Dr"]);
+    expect(screen.getByTestId("factory-customer-statement-filtered")).toHaveTextContent(/2.*4/);
+    expect(screen.getByTestId("text-total-debit")).toHaveTextContent("$15,000.50");
+    expect(screen.getByTestId("text-total-credit")).toHaveTextContent("$0");
+    expect(within(screen.getByTestId("factory-customer-statement-filters")).queryByText("Debit")).toBeNull();
+  });
+
   it("opens an invoice row on its invoice page", async () => {
     const page = openStatement();
     await page.user.click(await screen.findByTestId("text-balance-type-4"));

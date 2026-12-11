@@ -27,8 +27,9 @@ export function FactoryCustomersSection({
   showActionsColumn,
   showBalanceColumn,
   visibleCustomers,
+  noRuleMatches,
   zeroBalanceCount,
-}: Pick<
+}: { noRuleMatches?: boolean } & Pick<
   ReturnType<typeof useFactoryCustomersState>,
   | "formatCashAmount"
   | "navigate"
@@ -71,11 +72,13 @@ export function FactoryCustomersSection({
                   colSpan={1 + Number(showBalanceColumn) + Number(showActionsColumn)}
                   className="text-center py-8 text-muted-foreground"
                 >
-                  {search
-                    ? "No customers match your search"
-                    : zeroBalanceCount > 0
-                      ? "All customers currently have a zero balance"
-                      : "No customers yet"}
+                  {noRuleMatches
+                    ? "No customers match the column filters"
+                    : search
+                      ? "No customers match your search"
+                      : zeroBalanceCount > 0
+                        ? "All customers currently have a zero balance"
+                        : "No customers yet"}
                 </TableCell>
               </TableRow>
             ) : (

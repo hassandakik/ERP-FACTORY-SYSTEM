@@ -109,5 +109,7 @@ export function useStockItemVouchersState() {
     formatDate,
     getTransactionEditUrl,
     handleParticularsClick,
+    year,
+    month,
   };
 }

@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryEmployeeAdvancesTab.tsx to keep that module under the source-size cap.
 import { Banknote, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fmtUsd, today } from "./FactoryEmployeeAdvancesTabTypes";
 import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvancesTabState";
 import { ErrorState } from "@/components/ui/page-state";
+
+type Row = ReturnType<typeof useFactoryEmployeeAdvancesTabState>["advances"][number];
+const columns = defineLoadedTableColumns(
+  ["employee", "date", "status"] as const, { employee: "Employee", date: "Date", status: "Status" },
+  { employee: "text", date: "date", status: "text" },
+  { employee: (r: Row) => [r.firstName, r.lastName].filter(Boolean).join(" ") || null,
+    date: (r: Row) => r.advanceDate?.slice(0, 10) || null, status: (r: Row) => r.fullyPaid ? "Paid" : "Open" }
+);
 
 export function FactoryEmployeeAdvancesTabSection({
   refetch,
@@ -34,8 +45,13 @@ export function FactoryEmployeeAdvancesTabSection({
   | "isError"
   | "refetch"
 >) {
+  const { selectedCompany } = useCompany();
+  const rules = useToolbarColumnRules(isLoading || isError ? [] : advances, columns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, empFilter, statusFilter]), "employee-advances", "Advance column filters");
+  const shown = isError ? advances : rules.filteredRows;
   return (
     <div className="border rounded-xl overflow-x-auto">
+      <div className="px-3 pt-2">{rules.controls}</div>
       <Table mobileLayout="cards">
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -79,14 +95,14 @@ export function FactoryEmployeeAdvancesTabSection({
                 <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="border-0" />
               </TableCell>
             </TableRow>
-          ) : advances.length === 0 ? (
+          ) : shown.length === 0 ? (
             <TableRow>
               <TableCell colSpan={7}>
                 <div className="flex flex-col items-center gap-2 py-10 text-center">
                   <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
                     <Banknote className="h-5 w-5 text-muted-foreground" />
                   </div>
-                  <p className="text-sm font-medium">No advances found</p>
+                  <p className="text-sm font-medium">{rules.active ? "No advances match the column filters" : "No advances found"}</p>
                   <p className="text-xs text-muted-foreground">
                     {statusFilter !== "all" || empFilter !== "all"
                       ? "Try adjusting your filters"
@@ -96,7 +112,7 @@ export function FactoryEmployeeAdvancesTabSection({
               </TableCell>
             </TableRow>
           ) : (
-            advances.map((adv) => (
+            shown.map((adv) => (
               <TableRow key={adv.id} className="hover:bg-muted/40" data-testid={`row-advance-${adv.id}`}>
                 <TableCell className="font-medium py-3">
                   {adv.firstName} {adv.lastName}

@@ -1,4 +1,3 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 // Extracted from ./BaleLedger.tsx to keep that module under the source-size cap.
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +7,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtMoney, fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
 import { formatNumber } from "@/lib/format/numbers";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
+import { baleLedgerColumns } from "./baleLedgerColumnHeaders";
 export { fmtMoney, fmtKg, type BucketRow, type SectionTotal, type SectionKey } from "./BaleLedgerSectionTableParts";
 
 export function fmtN(n: number) {
@@ -23,15 +26,6 @@ export function groupByCategory(rows: BucketRow[]): { category: string; items: B
   }
   return Array.from(map.entries()).map(([category, items]) => ({ category, items }));
 }
-
-const LEDGER_COLUMNS: StockReportColumn<BucketRow>[] = [
-  { id: "category", label: "Category", kind: "text", value: (row) => row.categoryName || null },
-  { id: "product", label: "Product", kind: "text", value: (row) => row.productName },
-  { id: "bales", label: "Bales", kind: "number", value: (row) => row.baleCount },
-  { id: "weight", label: "Weight (kg)", kind: "number", value: (row) => row.totalWeightKg },
-  { id: "average", label: "Avg Sell/Bale", kind: "number", value: (row) => row.baleCount > 0 && row.totalCost > 0 ? row.totalCost / row.baleCount : null },
-  { id: "value", label: "Total Sell Value", kind: "number", value: (row) => row.totalCost > 0 ? row.totalCost : null },
-];
 
 export function SectionTable({
   section,
@@ -56,10 +50,20 @@ export function SectionTable({
     });
   }
 
+  const { selectedCompany } = useCompany();
+  const rules = useLoadedTableColumnMenus(
+    rows,
+    baleLedgerColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, section]),
+    `bale-ledger-${section}`
+  );
+  const visible = new Set(rules.filteredRows);
+  // A header sort orders products within each category; categories keep their ledger order.
+  const order = new Map(rules.filteredRows.map((row, index) => [row, index]));
+  const ordered = (items: BucketRow[]) =>
+    rules.sorted ? [...items].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)) : items;
   const avgRate = total.baleCount > 0 && total.totalCost > 0 ? total.totalCost / total.baleCount : 0;
-  const menus = useStockReportColumnMenus(rows, LEDGER_COLUMNS, section, `bale-ledger-${section}`);
-  const groups = groupByCategory(menus.filteredRows);
-  const originalIndexes = new Map(rows.map((row, index) => [row, index]));
+  const groups = groupByCategory(rows);
   const colSpan = showSoldPrice ? 7 : 5;
 
   return (
@@ -67,6 +71,13 @@ export function SectionTable({
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger asChild>
           <CardHeader
+            role="button"
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              setOpen((current) => !current);
+            }}
             className="cursor-pointer hover-elevate select-none py-3 px-4"
             data-testid={`section-toggle-${title.replace(/\s+/g, "-").toLowerCase()}`}
           >
@@ -98,9 +109,27 @@ export function SectionTable({
         </CollapsibleTrigger>
         <CollapsibleContent>
           <CardContent className="p-0">
-            <StockReportColumnControls menus={menus} allSurfaces note="Category subtotals reflect visible products. Section totals and exports retain the report scope." />
-            {menus.filteredRows.length === 0 ? (
-              <p className="text-sm text-muted-foreground p-4 pt-0 text-center">{menus.active ? "No matching products." : "No records."}</p>
+            {rows.length > 0 && (
+              <div className="px-3 pt-1">
+                <ColumnFilterToolbar testId={`bale-ledger-${section}-filters`} label={`${title} column filters`}>
+                  {baleLedgerColumns.fields.map((field) => (
+                    <span key={field}>{rules.render(field, "desktop")}</span>
+                  ))}
+                </ColumnFilterToolbar>
+                {rules.active && (
+                  <FilteredNote
+                    shown={rules.filteredRows.length}
+                    total={rows.length}
+                    clear={rules.clear}
+                    testId={`bale-ledger-${section}-filtered`}
+                  />
+                )}
+              </div>
+            )}
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted-foreground p-4 pt-0 text-center">No records.</p>
+            ) : rules.active && rules.filteredRows.length === 0 ? (
+              <p className="text-sm text-muted-foreground p-4 pt-0 text-center">No rows match the column filters</p>
             ) : (
               <Table mobileLayout="cards">
                 <TableHeader>
@@ -120,6 +149,7 @@ export function SectionTable({
                 </TableHeader>
                 <TableBody>
                   {groups.map(({ category, items }) => {
+                    if (rules.active && !items.some((row) => visible.has(row))) return null;
                     const catBales = items.reduce((s, r) => s + r.baleCount, 0);
                     const catWeight = items.reduce((s, r) => s + r.totalWeightKg, 0);
                     const catCost = items.reduce((s, r) => s + r.totalCost, 0);
@@ -142,8 +172,9 @@ export function SectionTable({
                           </div>
                         </TableCell>
                       </TableRow>,
-                      ...items.flatMap((r, i) => {
-                        const rowKey = `${category}-${r.productId ?? "null"}-${originalIndexes.get(r) ?? i}`;
+                      ...ordered(items).flatMap((r, i) => {
+                        if (rules.active && !visible.has(r)) return [];
+                        const rowKey = `${category}-${r.productId ?? "null"}-${i}`;
                         const isOpen = expandedRows.has(rowKey);
                         const rowAvgRate = r.baleCount > 0 && r.totalCost > 0 ? r.totalCost / r.baleCount : 0;
 
@@ -200,7 +231,7 @@ export function SectionTable({
                     ];
                   })}
                   <TableRow className="bg-muted/30 font-semibold">
-                    <TableCell className="text-xs py-2 px-3">{menus.active ? "Section subtotal (all)" : "Subtotal"}</TableCell>
+                    <TableCell className="text-xs py-2 px-3">Subtotal</TableCell>
                     <TableCell className="text-end text-xs py-2 px-3">{fmtN(total.baleCount)}</TableCell>
                     <TableCell className="text-end text-xs py-2 px-3">{fmtKg(total.totalWeightKg)}</TableCell>
                     <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">

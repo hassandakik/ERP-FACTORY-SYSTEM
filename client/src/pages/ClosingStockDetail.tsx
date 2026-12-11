@@ -13,7 +13,10 @@ import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "
 import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { formatNumber as formatNumberInLanguage } from "@/lib/format/numbers";
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "./stock-ledger/stockReportColumnMenus";
+
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { closingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 
 interface StockItem {
   id: number;
@@ -25,14 +28,6 @@ interface StockItem {
     value: number;
   };
 }
-
-const STOCK_COLUMNS: StockReportColumn<StockItem>[] = [
-  { id: "code", label: "Code", kind: "text", value: (row) => row.code },
-  { id: "name", label: "Item Name", kind: "text", value: (row) => row.name },
-  { id: "quantity", label: "Quantity", kind: "number", value: (row) => row.closing.quantity },
-  { id: "rate", label: "Rate", kind: "number", value: (row) => row.closing.rate },
-  { id: "value", label: "Value", kind: "number", value: (row) => row.closing.value },
-];
 
 interface ClosingStockDetailData {
   items: StockItem[];
@@ -74,7 +69,15 @@ export default function ClosingStockDetail() {
     },
     enabled: !!selectedCompany?.id && !!groupId,
   });
-  const menus = useStockReportColumnMenus(data?.items ?? [], STOCK_COLUMNS, String(groupId), "closing-detail");
+  const allItems = data?.items ?? [];
+  const items = useLoadedTableColumnMenus(
+    allItems,
+    closingColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, groupId]),
+    "closing-stock-items"
+  );
+  const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
+  const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
 
   return (
     <div className="space-y-6 sm:p-6">
@@ -99,7 +102,22 @@ export default function ClosingStockDetail() {
           resource="erp.inventory"
         />
       </PageHeader>
-      <StockReportColumnControls menus={menus} allSurfaces />
+
+      {allItems.length > 0 && (
+        <ColumnFilterToolbar testId="closing-stock-items-filters" label="Closing stock item column filters">
+          {closingColumns.fields.map((field) => (
+            <span key={field}>{items.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {items.active && (
+        <FilteredNote
+          shown={items.filteredRows.length}
+          total={allItems.length}
+          clear={items.clear}
+          testId="closing-stock-items-filtered"
+        />
+      )}
 
       {isPhone ? (
         <div className="space-y-3" data-testid="closing-stock-detail-phone">
@@ -121,10 +139,11 @@ export default function ClosingStockDetail() {
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
           ) : (
             <ErpMobileRecordList
-              isEmpty={!menus.filteredRows.length}
-              empty={<EmptyState title={menus.active ? "No matching stock items." : "No items found in this stock group."} />}
+              isEmpty={!data?.items?.length}
+              empty={<EmptyState title="No items found in this stock group." />}
             >
-              {menus.filteredRows.map((item) => (
+              {filteredOut && noMatches}
+              {items.filteredRows.map((item) => (
                 <ErpMobileRecordCard
                   key={item.id}
                   data-testid={`card-stock-item-${item.id}`}
@@ -165,9 +184,11 @@ export default function ClosingStockDetail() {
                 </div>
               ) : isError && !data ? (
                 <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-              ) : menus.filteredRows.length > 0 ? (
+              ) : filteredOut ? (
+                noMatches
+              ) : allItems.length > 0 ? (
                 <>
-                  {menus.filteredRows.map((item) => (
+                  {items.filteredRows.map((item) => (
                     <div key={item.id} className="grid grid-cols-5 p-3" data-testid={`row-stock-item-${item.id}`}>
                       <div className="col-span-2 font-medium">
                         <span className="text-muted-foreground text-sm me-2">[{item.code}]</span>
@@ -180,7 +201,7 @@ export default function ClosingStockDetail() {
                   ))}
                 </>
               ) : (
-                <EmptyState title={menus.active ? "No matching stock items." : "No items found in this stock group."} className="m-4" />
+                <EmptyState title="No items found in this stock group." className="m-4" />
               )}
             </div>
 

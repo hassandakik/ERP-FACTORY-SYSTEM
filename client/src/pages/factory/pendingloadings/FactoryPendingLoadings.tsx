@@ -32,6 +32,9 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
   const {
     refetchLoads,
     loadsError,
+    listComplete,
+    columnRules,
+    exportGroups,
     canStartLoading,
     closeLinkDialog,
     collapsedCustomers,
@@ -153,10 +156,12 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
         setCustomerFilter={setCustomerFilter}
         customerNames={customerNames}
         queryClient={queryClient}
-        groups={groups}
+        groups={exportGroups}
         formatDate={formatDate}
       />
 
+      {!isLoading && !loadsError && !listComplete && <p role="status" className="text-sm text-warning-soft-foreground">The complete loading list could not be confirmed. Totals cover loaded orders only; column filters are disabled.</p>}
+      {!isLoading && !loadsError && columnRules.controls}
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
@@ -185,6 +190,7 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
             onClick={() => {
               setCustomerFilter("all");
               setSearchTerm("");
+              columnRules.clear();
             }}
           >
             Clear filters

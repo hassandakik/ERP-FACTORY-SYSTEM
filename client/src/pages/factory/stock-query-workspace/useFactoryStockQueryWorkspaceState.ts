@@ -17,7 +17,7 @@ interface Option {
   name: string;
 }
 
-interface LocationSummary {
+export interface LocationSummary {
   id: number | null;
   name: string;
   bales: number;
@@ -38,7 +38,7 @@ export interface Product {
   locations: LocationSummary[];
 }
 
-interface Sale {
+export interface Sale {
   productId: number;
   orderId: number;
   invoiceNumber: string;
@@ -125,7 +125,7 @@ export function useFactoryStockQueryWorkspaceState() {
   }, [from, to, location, customer, container]);
 
   const { data, isLoading, isFetching, error, refetch } = useQuery<Report>({
-    queryKey: ["/api/factory/stock-query-report", selectedCompany?.id, params],
+    queryKey: ["/api/factory/stock-query-report", selectedCompany?.id, params, selectedCompany?.role],
     queryFn: async () => {
       const response = await fetch(`/api/factory/stock-query-report${params ? "?" + params : ""}`, {
         credentials: "include",
@@ -196,7 +196,10 @@ export function useFactoryStockQueryWorkspaceState() {
     return [...grouped.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-10);
   }, [itemSales]);
   const maxTrend = Math.max(1, ...trend.map(([, value]) => value));
+  // Header rules reset when the company or the server-side report filters change.
+  const filterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, params]);
   return {
+    filterScope,
     category,
     clear,
     container,

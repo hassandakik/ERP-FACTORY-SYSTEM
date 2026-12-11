@@ -1,4 +1,3 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "./stock-ledger/stockReportColumnMenus";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
@@ -12,6 +11,9 @@ import { EmptyState, LoadingRows } from "@/components/ui/display-state";
 import { ErrorState } from "@/components/ui/page-state";
 import { financialNumberClassName } from "@/components/ui/page-shell";
 import { cn } from "@/lib/utils";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { openingClosingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 
 interface StockGroupSummary {
   id: number;
@@ -29,16 +31,6 @@ interface StockGroupSummary {
   };
   itemCount: number;
 }
-
-const openingColumns: StockReportColumn<StockGroupSummary>[] = [
-  { id: "name", label: "Particulars", kind: "text", value: (g) => g.name },
-  { id: "openingQty", label: "Opening quantity", kind: "number", value: (g) => g.opening.quantity },
-  { id: "openingRate", label: "Opening rate", kind: "number", value: (g) => g.opening.rate },
-  { id: "openingValue", label: "Opening value", kind: "number", value: (g) => g.opening.value },
-  { id: "closingQty", label: "Closing quantity", kind: "number", value: (g) => g.closing.quantity },
-  { id: "closingRate", label: "Closing rate", kind: "number", value: (g) => g.closing.rate },
-  { id: "closingValue", label: "Closing value", kind: "number", value: (g) => g.closing.value },
-];
 
 interface OpeningStockData {
   stockGroups: StockGroupSummary[];
@@ -63,7 +55,13 @@ export default function OpeningStockSummary() {
     enabled: !!selectedCompany?.id,
   });
 
-  const menus = useStockReportColumnMenus(data?.stockGroups ?? [], openingColumns, "opening-stock-summary", "opening-stock");
+  const allGroups = data?.stockGroups ?? [];
+  const groups = useLoadedTableColumnMenus(
+    allGroups,
+    openingClosingColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role]),
+    "opening-stock-groups"
+  );
 
   const handleGroupClick = (groupId: number, groupName: string) => {
     navigate(`/opening-stock/${groupId}?name=${encodeURIComponent(groupName)}`);
@@ -113,8 +111,22 @@ export default function OpeningStockSummary() {
         />
       }
     >
+      {allGroups.length > 0 && (
+        <ColumnFilterToolbar testId="opening-stock-groups-filters" label="Opening stock column filters">
+          {openingClosingColumns.fields.map((field) => (
+            <span key={field}>{groups.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {groups.active && (
+        <FilteredNote
+          shown={groups.filteredRows.length}
+          total={allGroups.length}
+          clear={groups.clear}
+          testId="opening-stock-groups-filtered"
+        />
+      )}
       <Card className="overflow-hidden">
-        <StockReportColumnControls menus={menus} allSurfaces />
         <div className="bg-primary text-primary-foreground">
           <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-7 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
             <div>Particulars</div>
@@ -139,8 +151,10 @@ export default function OpeningStockSummary() {
             <LoadingRows />
           ) : isError && !data ? (
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-          ) : menus.filteredRows.length ? (
-            menus.filteredRows.map((group) => (
+          ) : groups.active && allGroups.length > 0 && groups.filteredRows.length === 0 ? (
+            <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
+          ) : allGroups.length ? (
+            groups.filteredRows.map((group) => (
               <button
                 type="button"
                 key={group.id}
@@ -172,8 +186,8 @@ export default function OpeningStockSummary() {
             ))
           ) : (
             <EmptyState
-              title={menus.active ? "No stock groups match the column filters" : "No opening stock data"}
-              description={menus.active ? "Clear column filters to see the full report." : "Opening stock balances will appear here once inventory values are available."}
+              title="No opening stock data"
+              description="Opening stock balances will appear here once inventory values are available."
               icon={<Package className="h-5 w-5" />}
             />
           )}

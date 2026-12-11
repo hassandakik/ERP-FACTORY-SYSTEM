@@ -28,11 +28,14 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
   onChange?: () => void
 ) {
   const { fields, labels, kinds, values, contract, strictComparisons } = columns;
-  const [saved, setSaved] = useState({ scope, query: contract.empty });
+  // Field eligibility can change even when the caller's dataset scope does not.
+  // Never keep hidden-field rules or facets after a permission/column change.
+  const ruleScope = JSON.stringify([scope, fields.map((field) => [field, kinds[field]]), strictComparisons]);
+  const [saved, setSaved] = useState({ scope: ruleScope, query: contract.empty });
   const instance = useId();
   // Reset on scope change, even if the user switches back without applying another rule.
-  if (saved.scope !== scope) setSaved({ scope, query: contract.empty });
-  const query = saved.scope === scope ? saved.query : contract.empty;
+  if (saved.scope !== ruleScope) setSaved({ scope: ruleScope, query: contract.empty });
+  const query = saved.scope === ruleScope ? saved.query : contract.empty;
   const filteredRows = useMemo(
     () => applyLoadedColumnHeaders(rows, query, values, kinds),
     [rows, query, values, kinds]
@@ -47,14 +50,14 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
 
   function save(next: typeof query) {
     if (!contract.fits(next)) return "Too many selected values.";
-    setSaved({ scope, query: next });
+    setSaved({ scope: ruleScope, query: next });
     onChange?.();
   }
 
   function render(field: Field, surface: "desktop" | "mobile") {
     return (
       <ColumnFilterMenu
-        key={JSON.stringify([scope, field, surface])}
+        key={JSON.stringify([ruleScope, field, surface])}
         label={labels[field]}
         testId={`${testIdPrefix}-${surface}-${field}`}
         selection={query.filters[field]}
@@ -81,7 +84,7 @@ export function useLoadedTableColumnMenus<Row, Field extends string>(
           return save(next);
         }}
         onSort={(direction) => save({ ...query, sort: direction ? { field, direction } : undefined })}
-        queryKey={[testIdPrefix, instance, scope, field, facets[field]]}
+        queryKey={[testIdPrefix, instance, ruleScope, field, facets[field]]}
         loadOptions={async (search, offset) => searchLoadedColumnFacet(facets[field], search, offset)}
       />
     );

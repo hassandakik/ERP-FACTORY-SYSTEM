@@ -1,6 +1,4 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 import { completeStockFlowRows } from "./stockFlowColumnScope";
-import type { GroupedSalesRow } from "./StockInSalesReportDetailModel";
 // Extracted from ./StockInSalesReportDetail.tsx
 import { PackageMinus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,22 +6,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatNumber } from "@/lib/formatNumber";
 import { breakdownTitle, profitClassName } from "./StockInSalesReportDetailModel";
 import type { useStockInSalesReportDetailModel } from "./StockInSalesReportDetailModel";
-
-const COLUMNS: StockReportColumn<GroupedSalesRow>[] = [
-  { id: "date", label: "Date", kind: "date", value: (r) => r.activityDate?.slice(0, 10) || null },
-  { id: "location", label: "Location(s)", kind: "text", value: (r) => r.locations.map((c) => c.name).join(", ") || null },
-  { id: "item", label: "Item", kind: "text", value: (r) => r.stockItemName },
-  { id: "qty", label: "Qty", kind: "number", value: (r) => r.quantity },
-  { id: "rate", label: "Avg Rate", kind: "number", value: (r) => r.avgRate },
-  { id: "value", label: "Value", kind: "number", value: (r) => r.totalValue },
-  { id: "profitPerBale", label: "Profit / Bale", kind: "number", value: (r) => r.profitPerBale },
-  { id: "totalProfit", label: "Total Profit", kind: "number", value: (r) => r.totalProfit },
-];
+import { useCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { salesDetailColumns } from "./stockInSalesColumns";
 
 export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useStockInSalesReportDetailModel> }) {
+  const { selectedCompany } = useCompany();
   const complete = completeStockFlowRows(m.data?.stockOut) && !m.isLoading && !m.isFetching && !m.isError;
-  const menus = useStockReportColumnMenus(complete ? m.groupedSales : [], COLUMNS, JSON.stringify([m.filterScope, complete]), "stock-flow-sales");
-  const visible = complete ? menus.filteredRows : m.groupedSales;
+  const rules = useToolbarColumnRules(
+    complete ? m.groupedSales : [],
+    salesDetailColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, m.detailScopeKey, complete]),
+    "stock-out-detail",
+    "Sales column filters"
+  );
   return (
     <section className="space-y-2">
       <div className="flex items-center gap-2">
@@ -31,20 +28,21 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
         <h2 className="text-lg font-semibold">Sales</h2>
         <span className="text-xs text-muted-foreground">{formatNumber(m.groupedSales.length, 0)} item/day totals</span>
       </div>
-      {complete ? <StockReportColumnControls menus={menus} note="Grouped values use the original report scope; full report totals and exports are unchanged." /> : !m.isLoading && <p className="text-xs text-muted-foreground">Column filters are unavailable until all detail rows have loaded.</p>}
+      {rules.controls}
+      {!complete && !m.isLoading && <p className="text-xs text-muted-foreground">Column filters unavailable until the complete report is loaded.</p>}
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table className="min-w-[1100px]" mobileLayout="cards">
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead>{complete ? menus.render("date", "desktop") : "Date"}</TableHead>
-                <TableHead>{complete ? menus.render("location", "desktop") : "Location"}</TableHead>
-                <TableHead>{complete ? menus.render("item", "desktop") : "Item"}</TableHead>
-                <TableHead className="text-end">{complete ? menus.render("qty", "desktop") : "Qty"}</TableHead>
-                <TableHead className="text-end">{complete ? menus.render("rate", "desktop") : "Avg Rate"}</TableHead>
-                <TableHead className="text-end">{complete ? menus.render("value", "desktop") : "Value"}</TableHead>
-                <TableHead className="text-end">{complete ? menus.render("profitPerBale", "desktop") : "Profit / Bale"}</TableHead>
-                <TableHead className="text-end">{complete ? menus.render("totalProfit", "desktop") : "Total Profit"}</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Item</TableHead>
+                <TableHead className="text-end">Qty</TableHead>
+                <TableHead className="text-end">Avg Rate</TableHead>
+                <TableHead className="text-end">Value</TableHead>
+                <TableHead className="text-end">Profit / Bale</TableHead>
+                <TableHead className="text-end">Total Profit</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -64,7 +62,8 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                 </TableRow>
               ) : (
                 <>
-                  {visible.map((row) => (
+                  {rules.noMatches && <NoMatches colSpan={8} />}
+                  {(complete ? rules.filteredRows : m.groupedSales).map((row) => (
                     <TableRow key={row.key}>
                       <TableCell>{m.displayDate(row.activityDate)}</TableCell>
                       <TableCell
@@ -91,7 +90,6 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
                       </TableCell>
                     </TableRow>
                   ))}
-                  {visible.length === 0 && <TableRow><TableCell colSpan={8} className="py-6 text-center text-muted-foreground">No rows match the column filters.</TableCell></TableRow>}
                   <TableRow className="sticky bottom-0 z-10 border-t-2 bg-muted/95 font-semibold hover:bg-muted/95">
                     <TableCell colSpan={3} className="uppercase tracking-wide">
                       Total

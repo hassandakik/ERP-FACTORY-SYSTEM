@@ -112,10 +112,11 @@ export function pressingParams(filters: PressingReportFilters): URLSearchParams 
   }
   return params;
 }
-export async function fetchPressingReport(filters: PressingReportFilters): Promise<PressingReportResponse> {
+export async function fetchPressingReport(filters: PressingReportFilters, signal?: AbortSignal): Promise<PressingReportResponse> {
   const response = await fetch("/api/factory/pressing-machines/report?" + pressingParams(filters).toString(), {
     credentials: "include",
     cache: "no-store",
+    signal,
   });
   if (!response.ok) throw new Error("Could not load pressing history (" + response.status + ")");
   return response.json() as Promise<PressingReportResponse>;

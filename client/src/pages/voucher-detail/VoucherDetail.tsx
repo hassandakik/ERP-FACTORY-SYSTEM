@@ -2,10 +2,10 @@ import { useLocation, useRoute } from "wouter";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { useQuery } from "@tanstack/react-query";
-import { formatNumber } from "@/lib/formatNumber";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { FileText, Calendar, Hash, User, Building, Package, DollarSign } from "lucide-react";
+import { formatNumber } from "@/lib/formatNumber";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { VoucherCostCenters } from "@/components/financial/VoucherCostCenters";
 import { IntercompanyStatusPanel, type VoucherDetailData } from "./VoucherDetailParts";
+import { voucherItemColumns } from "./voucherItemColumns";
+import { useCompany } from "@/contexts/CompanyContext";
+import { NoMatches } from "@/pages/stock-ledger/columnFilterParts";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { voucherTypeSolidClass } from "@/lib/statusColors";
 
 export default function VoucherDetail() {
@@ -141,53 +145,7 @@ export default function VoucherDetail() {
 
             {/* Items Table (for Purchase/Sales vouchers) */}
             {Array.isArray(data.items) && data.items.length > 0 && (
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <Package className="h-4 w-4" />
-                    Name of Item
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="border rounded-lg overflow-x-auto">
-                    <Table mobileLayout="cards">
-                      <TableHeader className="sticky top-0 z-30 bg-background">
-                        <TableRow className="bg-muted/50">
-                          <TableHead>Name of Item</TableHead>
-                          <TableHead className="text-end w-24">Quantity</TableHead>
-                          <TableHead className="text-end w-24">Rate</TableHead>
-                          <TableHead className="text-center w-16">per</TableHead>
-                          <TableHead className="text-end w-28">Amount</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {data.items.map((item, index) => (
-                          <TableRow key={item.id || index} data-testid={`row-item-${index}`}>
-                            <TableCell className="font-medium">{item.stockItemName}</TableCell>
-                            <TableCell className="text-end font-mono">
-                              {formatNumber(item.quantity, 0)} {item.unit}
-                            </TableCell>
-                            <TableCell className="text-end font-mono">{formatAmount(item.rate)}</TableCell>
-                            <TableCell className="text-center text-sm text-muted-foreground">{item.unit}</TableCell>
-                            <TableCell className="text-end font-mono">{formatAmount(item.amount)}</TableCell>
-                          </TableRow>
-                        ))}
-
-                        {/* Totals */}
-                        <TableRow className="bg-primary/10 font-bold border-t-2">
-                          <TableCell></TableCell>
-                          <TableCell className="text-end font-mono">
-                            {formatNumber(data.totals.quantity)} {data.items[0]?.unit || ""}
-                          </TableCell>
-                          <TableCell></TableCell>
-                          <TableCell></TableCell>
-                          <TableCell className="text-end font-mono">{formatAmount(data.totals.amount)}</TableCell>
-                        </TableRow>
-                      </TableBody>
-                    </Table>
-                  </div>
-                </CardContent>
-              </Card>
+              <VoucherDetailItemsTable data={data} formatAmount={formatAmount} />
             )}
 
             {/* Ledger Entries Table (for Journal/Payment/Receipt vouchers) */}
@@ -261,5 +219,74 @@ export default function VoucherDetail() {
         )}
       </div>
     </div>
+  );
+}
+
+/** The Items table: Item and Quantity rules, with the document's own totals row. */
+function VoucherDetailItemsTable({
+  data,
+  formatAmount,
+}: {
+  data: VoucherDetailData;
+  formatAmount: (value: number) => string;
+}) {
+  const { selectedCompany } = useCompany();
+  const rules = useToolbarColumnRules(
+    data.items,
+    voucherItemColumns,
+    `voucher-items:${selectedCompany?.id ?? "none"}:${data.id}`,
+    "voucher-items",
+    "Voucher items"
+  );
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm flex items-center gap-2">
+          <Package className="h-4 w-4" />
+          Name of Item
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {rules.controls}
+        <div className="border rounded-lg overflow-x-auto">
+          <Table mobileLayout="cards">
+            <TableHeader className="sticky top-0 z-30 bg-background">
+              <TableRow className="bg-muted/50">
+                <TableHead>Name of Item</TableHead>
+                <TableHead className="text-end w-24">Quantity</TableHead>
+                <TableHead className="text-end w-24">Rate</TableHead>
+                <TableHead className="text-center w-16">per</TableHead>
+                <TableHead className="text-end w-28">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rules.noMatches && <NoMatches colSpan={5} />}
+              {rules.filteredRows.map((item, index) => (
+                <TableRow key={item.id || index} data-testid={`row-item-${index}`}>
+                  <TableCell className="font-medium">{item.stockItemName}</TableCell>
+                  <TableCell className="text-end font-mono">
+                    {formatNumber(item.quantity, 0)} {item.unit}
+                  </TableCell>
+                  <TableCell className="text-end font-mono">{formatAmount(item.rate)}</TableCell>
+                  <TableCell className="text-center text-sm text-muted-foreground">{item.unit}</TableCell>
+                  <TableCell className="text-end font-mono">{formatAmount(item.amount)}</TableCell>
+                </TableRow>
+              ))}
+
+              {/* Totals: the whole document, whatever the rules show */}
+              <TableRow className="bg-primary/10 font-bold border-t-2">
+                <TableCell></TableCell>
+                <TableCell className="text-end font-mono">
+                  {formatNumber(data.totals.quantity)} {data.items[0]?.unit || ""}
+                </TableCell>
+                <TableCell></TableCell>
+                <TableCell></TableCell>
+                <TableCell className="text-end font-mono">{formatAmount(data.totals.amount)}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

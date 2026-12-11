@@ -64,6 +64,27 @@ describe("Monthly production matrix", () => {
     expect(screen.getByText("No matching products")).toBeInTheDocument();
   });
 
+  it("filters complete month counts without changing totals or writing the shared order", async () => {
+    const page = openMatrix();
+    await page.user.click(await screen.findByTestId("monthly-production-matrix-desktop-2026-10"));
+    const picker = await screen.findByRole("dialog", { name: "Oct 2026 column filter" });
+    await page.user.click(within(picker).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(await within(picker).findByRole("checkbox", { name: "40" }));
+    await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
+    expect(matrixRows()).toEqual([
+      ["Summer Mix A", "40", "25", "65"],
+      ["Total produced (bales)", "1,240", "30", "1,270"],
+    ]);
+    expect(screen.queryByTestId("move-matrix-item-1")).not.toBeInTheDocument();
+    expect(document.querySelector("tbody tr")?.getAttribute("draggable")).toBe("false");
+    expect(page.writes()).toEqual([]);
+    await page.user.click(within(screen.getByTestId("monthly-production-matrix-filtered")).getByRole("button", { name: "Clear column filters" }));
+    expect(matrixRows().map((row) => row[0])).toEqual([
+      "Winter Coats", "Summer Mix A", "Cotton Wipers", "Total produced (bales)",
+    ]);
+    expect(screen.getByTestId("move-matrix-item-1")).toBeInTheDocument();
+  });
+
   it("adds and removes month columns", async () => {
     const page = openMatrix();
     await screen.findByTestId("move-matrix-item-2");

@@ -50,6 +50,8 @@ export function useSalesReportLegacyModel() {
     isLoadingMulti,
     isErrorMulti,
     refetchMulti,
+    singleSummaryUrl,
+    multiSummaryUrl,
   } = salesReportLegacyData;
 
   const activeSummary = isMultiCompanyMode ? allCompaniesSummary : singleCompanySummary;
@@ -228,6 +230,7 @@ export function useSalesReportLegacyModel() {
   };
 
   return {
+    reportScopeKey: isMultiCompanyMode ? multiSummaryUrl : singleSummaryUrl,
     selectedCompany,
     periodFilter,
     setPeriodFilter,

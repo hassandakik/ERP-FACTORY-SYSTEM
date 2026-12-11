@@ -12,10 +12,11 @@ import { StockOTWContentContent } from "./StockOTWContentContent";
 export function StockOTWContent(props: { showCombined: boolean; onToggleCombined: () => void }) {
   const {
     categoryOptions,
+    clearFilters,
     columnFiltersReady,
     columnCostFieldsAllowed,
     columnFilterScope,
-    clearFilters,
+    columnRules,
     containerGrandTotal,
     containersFailed,
     displayTotal,
@@ -78,7 +79,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
           size="sm"
           onClick={exportToExcel}
           busy={isExporting}
-          disabled={!hasLoadedSources || filteredItems.length === 0}
+          disabled={!columnFiltersReady || filteredItems.length === 0}
           data-testid="button-export-excel"
         />
         <Button
@@ -165,13 +166,21 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
         />
       )}
 
+      {columnRules.controls}
+
       {/* Content */}
       {filteredItems.length === 0
         ? hasLoadedSources &&
           !hasErrors && (
             <EmptyState
               icon={Ship}
-              title={stockItems.length === 0 ? "No stock on the way" : "No items match your search criteria"}
+              title={
+                stockItems.length === 0
+                  ? "No stock on the way"
+                  : columnRules.noMatches
+                    ? "No items match the column filters"
+                    : "No items match your search criteria"
+              }
             />
           )
         : hasLoadedSources && (

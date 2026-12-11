@@ -6,6 +6,7 @@ import { useFactoryMonthlyProductionMatrixState } from "./useFactoryMonthlyProdu
 export function FactoryMonthlyProductionMatrixSection({
   byId,
   canReorder,
+  columnRulesActive,
   draggingId,
   mhd,
   monthLabel,
@@ -44,7 +45,7 @@ export function FactoryMonthlyProductionMatrixSection({
   | "t"
   | "totals"
   | "visibleProducts"
->) {
+> & { columnRulesActive: boolean }) {
   return (
     <div
       className="hidden overflow-auto rounded-xl border bg-card md:block phone-land:hidden"
@@ -77,6 +78,7 @@ export function FactoryMonthlyProductionMatrixSection({
                 key={product.id}
                 draggable={canReorder}
                 onDragStart={(event) => {
+                  if (!canReorder) { event.preventDefault(); return; }
                   setDraggingId(product.id);
                   event.dataTransfer.effectAllowed = "move";
                 }}
@@ -109,7 +111,7 @@ export function FactoryMonthlyProductionMatrixSection({
                         #{rowPositionById.get(product.id)} · {product.articleCode} · {product.categoryName}
                       </div>
                     </div>
-                    {recordChanges.allowed && (
+                    {recordChanges.allowed && !columnRulesActive && (
                       <>
                         <Button
                           type="button"

@@ -1,3 +1,5 @@
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryDispatchOrderDashboard.tsx
 import { Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +9,13 @@ import { DispatchDashboardHistoryRows } from "./DispatchDashboardHistoryRows";
 import type { useFactoryDispatchOrderDashboardState } from "./useFactoryDispatchOrderDashboardState";
 
 type DashboardState = ReturnType<typeof useFactoryDispatchOrderDashboardState>;
+type EventRow = DashboardState["historyRows"][number];
+const eventColumns = defineLoadedTableColumns(
+  ["source", "trip", "event"] as const,
+  { source: "Source", trip: "Trip", event: "Event" },
+  { source: "text", trip: "text", event: "text" },
+  { source: (r: EventRow) => r.source, trip: (r: EventRow) => r.dispatchId ?? "Order", event: (r: EventRow) => r.eventType }
+);
 
 /** History tab: source and truck filters, paginated signed audit events. */
 export function DispatchDashboardHistoryPanel({
@@ -15,6 +24,8 @@ export function DispatchDashboardHistoryPanel({
   filterTrip,
   history,
   historyRows,
+  filterScope,
+  canFilter,
   label,
   setExpanded,
   setFilterTrip,
@@ -33,7 +44,11 @@ export function DispatchDashboardHistoryPanel({
   | "setFilterTrip"
   | "setSource"
   | "source"
-> & { value: NonNullable<DashboardState["value"]> }) {
+> & { value: NonNullable<DashboardState["value"]>; filterScope: string; canFilter: boolean }) {
+  const pages = history.data?.pages ?? [];
+  const complete = canFilter && history.isSuccess && !history.isError && !history.isPlaceholderData && !history.hasNextPage && pages[pages.length - 1]?.hasMore === false && new Set(historyRows.map((r) => r.source + ":" + r.id)).size === historyRows.length;
+  const rules = useToolbarColumnRules(complete ? historyRows : [], eventColumns, JSON.stringify([filterScope, source, filterTrip, complete]), "dispatch-overview-history", "Audit event column filters");
+  const shown = complete ? rules.filteredRows : historyRows;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -87,7 +102,9 @@ export function DispatchDashboardHistoryPanel({
           {history.error instanceof Error ? history.error.message : "Unable to read activity history"}
         </p>
       )}
-      {!history.isPending && !historyRows.length && (
+      {rules.controls}
+      {history.hasNextPage && <p className="text-xs text-muted-foreground">Load all older events before using column filters.</p>}
+      {!history.isPending && !shown.length && (
         <p className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
           No history events match this filter.
         </p>
@@ -95,7 +112,7 @@ export function DispatchDashboardHistoryPanel({
       <DispatchDashboardHistoryRows
         date={date}
         expanded={expanded}
-        historyRows={historyRows}
+        historyRows={shown}
         label={label}
         setExpanded={setExpanded}
       />

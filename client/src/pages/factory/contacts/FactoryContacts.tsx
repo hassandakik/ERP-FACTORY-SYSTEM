@@ -11,6 +11,7 @@ import { FactoryContactsSection } from "./FactoryContactsSection";
 
 export default function FactoryContacts() {
   const {
+    columnRules,
     addNumber,
     canCreateContact,
     contactFilter,
@@ -58,6 +59,7 @@ export default function FactoryContacts() {
       />
       <FactoryContactsSection
         canCreateContact={canCreateContact}
+        columnRules={columnRules}
         contactFilter={contactFilter}
         filtered={filtered}
         isLoading={isLoading}

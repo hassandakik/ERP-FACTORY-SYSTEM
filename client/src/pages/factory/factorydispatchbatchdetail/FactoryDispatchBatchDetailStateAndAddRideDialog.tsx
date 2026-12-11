@@ -92,13 +92,14 @@ export function useFactoryDispatchBatchDetailState() {
   });
 
   const { data: auditScans = NO_SCANS } = useQuery<AuditScan[]>({
-    queryKey: companyQueryKey(`/api/factory/dispatch-batches/${batchId}/audit`, selectedCompany?.id),
+    queryKey: companyQueryKey(`/api/factory/dispatch-batches/${batchId}/audit`, selectedCompany?.id, me?.role ?? null),
+    placeholderData: () => undefined,
     queryFn: async () => {
       const res = await fetch(`/api/factory/dispatch-batches/${batchId}/audit`, { credentials: "include" });
       if (!res.ok) return [];
       return res.json();
     },
-    enabled: Boolean(selectedCompany?.id) && !!batchId && showBales,
+    enabled: Boolean(selectedCompany?.id) && !!batchId && showBales && isDeveloper,
   });
 
   const addRideMutation = useMutation({

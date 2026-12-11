@@ -261,6 +261,7 @@ export function useStockInSalesReportDetailModel() {
   };
 
   return {
+    detailScopeKey: queryUrl,
     selectedCompany,
     filterScope: queryUrl,
     formatAmount,

@@ -1,4 +1,3 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "./stock-ledger/stockReportColumnMenus";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useState } from "react";
@@ -31,6 +30,10 @@ import { ErrorState } from "@/components/ui/page-state";
 import { PageActions, financialNumberClassName } from "@/components/ui/page-shell";
 import { cn } from "@/lib/utils";
 
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { closingGroupColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
+
 interface StockGroupSummary {
   id: number;
   code: string;
@@ -42,13 +45,6 @@ interface StockGroupSummary {
   };
   itemCount: number;
 }
-
-const closingColumns: StockReportColumn<StockGroupSummary>[] = [
-  { id: "name", label: "Particulars", kind: "text", value: (g) => g.name },
-  { id: "qty", label: "Quantity", kind: "number", value: (g) => g.closing.quantity },
-  { id: "rate", label: "Rate", kind: "number", value: (g) => g.closing.rate },
-  { id: "value", label: "Value", kind: "number", value: (g) => g.closing.value },
-];
 
 interface ClosingStockData {
   stockGroups: StockGroupSummary[];
@@ -91,7 +87,6 @@ export default function ClosingStockSummary() {
     enabled: selectedCompany?.id != null,
   });
 
-  const menus = useStockReportColumnMenus(data?.stockGroups ?? [], closingColumns, closingQueryUrl, "closing-stock");
   const { toast } = useToast();
   const [showCarryForwardDialog, setShowCarryForwardDialog] = useState(false);
   const [asOfDate, setAsOfDate] = useState<string>(format(new Date(), "yyyy-MM-dd"));
@@ -118,6 +113,14 @@ export default function ClosingStockSummary() {
       });
     },
   });
+
+  const allGroups = data?.stockGroups ?? [];
+  const groups = useLoadedTableColumnMenus(
+    allGroups,
+    closingGroupColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, periodFilter.fromDate, periodFilter.toDate]),
+    "closing-stock-groups"
+  );
 
   const handleGroupClick = (groupId: number, groupName: string) => {
     navigate(`/closing-stock/${groupId}?name=${encodeURIComponent(groupName)}`);
@@ -216,8 +219,22 @@ export default function ClosingStockSummary() {
         </DialogContent>
       </Dialog>
 
+      {allGroups.length > 0 && (
+        <ColumnFilterToolbar testId="closing-stock-groups-filters" label="Closing stock column filters">
+          {closingGroupColumns.fields.map((field) => (
+            <span key={field}>{groups.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {groups.active && (
+        <FilteredNote
+          shown={groups.filteredRows.length}
+          total={allGroups.length}
+          clear={groups.clear}
+          testId="closing-stock-groups-filtered"
+        />
+      )}
       <Card className="overflow-hidden">
-        <StockReportColumnControls menus={menus} allSurfaces />
         <div className="bg-primary text-primary-foreground">
           <div className="grid grid-cols-2 p-2 text-xs font-semibold sm:grid-cols-4 phone-land:grid-cols-2 sm:p-3 sm:text-sm">
             <div>Particulars</div>
@@ -240,8 +257,8 @@ export default function ClosingStockSummary() {
           isLoading={isLoading}
           isError={isError}
           onRetry={() => void refetch()}
-          groups={data ? menus.filteredRows : undefined}
-          hasColumnFilters={menus.active}
+          groups={data ? groups.filteredRows : undefined}
+          filteredOut={groups.active && allGroups.length > 0 && groups.filteredRows.length === 0}
           formatAmount={formatAmount}
           onOpenGroup={handleGroupClick}
         />
@@ -270,17 +287,17 @@ function ClosingStockGroupRows({
   isError,
   onRetry,
   groups,
-  hasColumnFilters,
   formatAmount,
   onOpenGroup,
+  filteredOut,
 }: {
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
   groups: StockGroupSummary[] | undefined;
-  hasColumnFilters: boolean;
   formatAmount: (amount: number) => string;
   onOpenGroup: (groupId: number, groupName: string) => void;
+  filteredOut: boolean;
 }) {
   return (
     <div className="divide-y">
@@ -288,6 +305,8 @@ function ClosingStockGroupRows({
         <LoadingRows />
       ) : isError && !groups ? (
         <ErrorState onAction={onRetry} actionLabel="Try again" className="m-4" />
+      ) : filteredOut ? (
+        <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>
       ) : groups?.length ? (
         groups.map((group) => (
           <button
@@ -312,8 +331,8 @@ function ClosingStockGroupRows({
         ))
       ) : (
         <EmptyState
-          title={hasColumnFilters ? "No stock groups match the column filters" : "No closing stock data"}
-          description={hasColumnFilters ? "Clear column filters to see the full report." : "Closing stock balances will appear here for the selected period once inventory values are available."}
+          title="No closing stock data"
+          description="Closing stock balances will appear here for the selected period once inventory values are available."
           icon={<Package className="h-5 w-5" />}
         />
       )}

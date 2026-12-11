@@ -1,3 +1,6 @@
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Banknote, Users, Loader2, ArrowDownCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +25,14 @@ import { fmt } from "./FactoryEmployeeWithdrawalsTabHelpers";
 import { useFactoryEmployeeWithdrawalsTabState } from "./useFactoryEmployeeWithdrawalsTabState";
 import { FactoryEmployeeWithdrawalsTabDialog } from "./FactoryEmployeeWithdrawalsTabDialog";
 
+type EmployeeRow = ReturnType<typeof useFactoryEmployeeWithdrawalsTabState>["employees"][number];
+const employeeColumns = defineLoadedTableColumns(
+  ["employee", "code"] as const,
+  { employee: "Employee", code: "Code" },
+  { employee: "text", code: "text" },
+  { employee: (r: EmployeeRow) => [r.firstName, r.lastName].filter(Boolean).join(" "), code: (r: EmployeeRow) => r.code }
+);
+
 export default function FactoryEmployeeWithdrawalsTab() {
   const {
     wrapAdminAction,
@@ -39,6 +50,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
     setBulkAmounts,
     isError,
     employeesData,
+    listComplete,
     refetch,
     employees,
     cashAccounts,
@@ -47,6 +59,11 @@ export default function FactoryEmployeeWithdrawalsTab() {
     bulkTotal,
     selectedEmp,
   } = useFactoryEmployeeWithdrawalsTabState();
+  const company = useOptionalCompany()?.selectedCompany;
+  const ready = listComplete && !singleOpen && !bulkOpen;
+  const rules = useToolbarColumnRules(ready ? employees : [], employeeColumns, JSON.stringify([company?.id, company?.role, ready]), "employee-balances", "Employee column filters");
+  const shown = ready ? rules.filteredRows : employees;
+
 
   return (
     <div className="space-y-4">
@@ -66,6 +83,8 @@ export default function FactoryEmployeeWithdrawalsTab() {
         )}
       </div>
 
+      {listComplete ? rules.controls : employeesData && <p className="text-xs text-muted-foreground">The complete employee directory is not confirmed. Column filters are unavailable.</p>}
+      {ready && rules.active && !shown.length && <p className="text-sm text-muted-foreground">No matching employees.</p>}
       {isError && !employeesData ? (
         <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
       ) : employees.length === 0 ? (
@@ -90,7 +109,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {employees.map((emp) => {
+                  {shown.map((emp) => {
                     const bal = parseFloat(emp.currentBalance || "0");
                     return (
                       <TableRow key={emp.id} data-testid={`row-employee-${emp.id}`}>
@@ -125,7 +144,7 @@ export default function FactoryEmployeeWithdrawalsTab() {
               </Table>
             </div>
             <div className="sm:hidden space-y-2 p-3">
-              {employees.map((emp) => {
+              {shown.map((emp) => {
                 const bal = parseFloat(emp.currentBalance || "0");
                 return (
                   <Card key={emp.id} data-testid={`card-employee-${emp.id}`}>

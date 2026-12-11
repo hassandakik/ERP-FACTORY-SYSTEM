@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
+import { readEmployeeDirectory } from "../employees/readEmployeeDirectory";
 interface Employee {
   id: number;
   code: string;
@@ -70,21 +71,19 @@ export function useFactoryEmployeePayrollTabState() {
   const [previewRows, setPreviewRows] = useState<Record<number, PayrollPreview>>({});
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   const {
-    data: employeesData,
+    data: directory,
     isLoading,
     isError,
     refetch,
-  } = useQuery<Employee[]>({
-    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+  } = useQuery({
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, "payroll-directory", selectedCompany?.role),
+    placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch(API.factory.employees.path, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed");
-      const all = await res.json();
-      return all.filter((e: Employee) => e.active);
-    },
+    queryFn: ({ signal }) => readEmployeeDirectory<Employee>(API.factory.employees.path, (url) => fetch(url, { credentials: "include", signal }), signal),
   });
-  const employees = useMemo(() => employeesData ?? [], [employeesData]);
+  const employeesData = useMemo(() => directory?.rows.filter((e) => e.active), [directory]);
+  const listComplete = directory?.complete === true && !isError;
+  const employees = employeesData ?? [];
   const { isLoading: previewLoading, refetch: refetchPreview } = useQuery<{ preview: PayrollPreview[] }>({
     queryKey: companyQueryKey("/api/factory/employee-payroll-preview", selectedCompany?.id, startDate, endDate),
     queryFn: async () => {
@@ -198,6 +197,7 @@ export function useFactoryEmployeePayrollTabState() {
     refetch,
     isError,
     employeesData,
+    listComplete,
     amounts,
     deductions,
     employees,

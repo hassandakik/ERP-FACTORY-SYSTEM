@@ -1,4 +1,3 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 import { OtwContainerDetails } from "./OtwContainerDetails";
 // Extracted from ./StockOTWContent.tsx
 import { Fragment } from "react";
@@ -7,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useStockOTWContentState } from "./useStockOTWContentState";
-import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
 import { activationProps } from "@/lib/keyboardActivation";
 
 export function StockOTWContentContent({
@@ -34,23 +32,10 @@ export function StockOTWContentContent({
   | "totalQuantity"
   | "uniqueItemCount"
 >) {
-  const columns: StockReportColumn<GroupedStockItem>[] = [
-    { id: "item", label: "Item Name", kind: "text", value: (r) => r.stockItemName },
-    { id: "grade", label: "Grade", kind: "text", value: (r) => r.gradeName },
-    { id: "category", label: "Category", kind: "text", value: (r) => r.categoryName },
-    { id: "containers", label: "Containers", kind: "number", value: (r) => r.containerCount },
-    { id: "qty", label: "Quantity", kind: "number", value: (r) => r.totalQuantity },
-    ...(columnCostFieldsAllowed ? [{ id: "cost", label: "Total Cost", kind: "number" as const, value: (r: GroupedStockItem) => r.totalCost }] : []),
-    { id: "supplier", label: "Supplier(s)", kind: "text", value: (r) => [...new Set(r.containers.map((c) => c.supplierName).filter(Boolean))].sort().join(", ") || null },
-  ];
-  const menus = useStockReportColumnMenus(columnFiltersReady ? filteredItems : [], columns,
-    JSON.stringify([columnFilterScope, columnFiltersReady]), "stock-otw-items");
-  const visible = columnFiltersReady ? menus.filteredRows : filteredItems;
+  const visible = filteredItems;
   const originalIndexes = new Map(filteredItems.map((r, index) => [r, index]));
   return (
     <>
-      {columnFiltersReady ? <StockReportColumnControls menus={menus} allSurfaces /> : <p className="text-xs text-muted-foreground">Column filters require all stock-on-the-way sources to be loaded.</p>}
-      {!visible.length && <p className="p-4 text-center text-muted-foreground">No items match the column filters.</p>}
       {/* Desktop table — borderless card, full-width */}
       <div className="hidden md:block phone-land:hidden">
         <Table mobileLayout="cards">
