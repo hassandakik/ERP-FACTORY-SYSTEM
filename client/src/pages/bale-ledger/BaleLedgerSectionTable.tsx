@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { formatNumber } from "@/lib/format/numbers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -39,7 +39,6 @@ export function SectionTable({
   defaultOpen = false,
   showSoldPrice = false,
 }: SectionProps) {
-  const fmtMoney = useDisplayUsdFormatter();
   const [open, setOpen] = useState(defaultOpen);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
@@ -103,8 +102,8 @@ export function SectionTable({
                   {fmtN(total.baleCount)} bales
                 </Badge>
                 <span className="text-muted-foreground">{fmtKg(total.totalWeightKg)} kg</span>
-                <span className="font-semibold">{fmtMoney(total.totalCost)}</span>
-                {avgRate > 0 && <span className="text-muted-foreground">avg {fmtMoney(avgRate)}/bale</span>}
+                <span className="font-semibold"><ViewUsd value={total.totalCost} /></span>
+                {avgRate > 0 && <span className="text-muted-foreground">avg <ViewUsd value={avgRate} />/bale</span>}
               </div>
             </div>
           </CardHeader>
@@ -168,8 +167,8 @@ export function SectionTable({
                             <div className="flex items-center gap-4 font-normal">
                               <span>{fmtN(catBales)} bales</span>
                               <span>{fmtKg(catWeight)} kg</span>
-                              {catAvg > 0 && <span>avg {fmtMoney(catAvg)}/bale</span>}
-                              {catCost > 0 && <span className="font-semibold">{fmtMoney(catCost)}</span>}
+                              {catAvg > 0 && <span>avg <ViewUsd value={catAvg} />/bale</span>}
+                              {catCost > 0 && <span className="font-semibold"><ViewUsd value={catCost} /></span>}
                             </div>
                           </div>
                         </TableCell>
@@ -204,10 +203,10 @@ export function SectionTable({
                             <TableCell className="py-2 px-3 text-end text-xs">{fmtN(r.baleCount)}</TableCell>
                             <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(r.totalWeightKg)}</TableCell>
                             <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
-                              {rowAvgRate > 0 ? fmtMoney(rowAvgRate) : "—"}
+                              {rowAvgRate > 0 ? <ViewUsd value={rowAvgRate} /> : "—"}
                             </TableCell>
                             <TableCell className="py-2 px-3 text-end text-xs font-medium">
-                              {r.totalCost > 0 ? fmtMoney(r.totalCost) : "—"}
+                              {r.totalCost > 0 ? <ViewUsd value={r.totalCost} /> : "—"}
                             </TableCell>
                             {showSoldPrice && (
                               <>
@@ -237,10 +236,10 @@ export function SectionTable({
                     <TableCell className="text-end text-xs py-2 px-3">{fmtN(total.baleCount)}</TableCell>
                     <TableCell className="text-end text-xs py-2 px-3">{fmtKg(total.totalWeightKg)}</TableCell>
                     <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">
-                      {avgRate > 0 ? fmtMoney(avgRate) : "—"}
+                      {avgRate > 0 ? <ViewUsd value={avgRate} /> : "—"}
                     </TableCell>
                     <TableCell className="text-end text-xs py-2 px-3">
-                      {total.totalCost > 0 ? fmtMoney(total.totalCost) : "—"}
+                      {total.totalCost > 0 ? <ViewUsd value={total.totalCost} /> : "—"}
                     </TableCell>
                     {showSoldPrice && (
                       <>

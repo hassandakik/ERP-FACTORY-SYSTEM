@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 // Extracted from ./BaleLedgerSectionTable.tsx
 import { useQuery } from "@tanstack/react-query";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -72,7 +72,6 @@ export function BaleDetailRows({
   baleCount: number;
   colSpan: number;
 }) {
-  const fmtMoney = useDisplayUsdFormatter();
   const { data, isLoading } = useQuery<{ baleDetails: BaleDetail[] }>({
     queryKey: ["/api/factory/bale-ledger/details", section, productId ?? "null"],
     queryFn: async () => {
@@ -131,9 +130,9 @@ export function BaleDetailRows({
                   <td className="py-1 pe-4 text-end text-muted-foreground">{fmtKg(d.weightKg)}</td>
                   <td className="py-1 pe-4 text-end text-muted-foreground">1</td>
                   <td className="py-1 pe-4 text-end text-muted-foreground">
-                    {d.totalCost > 0 ? fmtMoney(d.totalCost) : "—"}
+                    {d.totalCost > 0 ? <ViewUsd value={d.totalCost} /> : "—"}
                   </td>
-                  <td className="py-1 text-end font-medium">{d.totalCost > 0 ? fmtMoney(d.totalCost) : "—"}</td>
+                  <td className="py-1 text-end font-medium">{d.totalCost > 0 ? <ViewUsd value={d.totalCost} /> : "—"}</td>
                 </tr>
               ))}
               {baleDetails.length > 1 && (
@@ -141,8 +140,8 @@ export function BaleDetailRows({
                   <td className="py-1 pe-4 text-muted-foreground">Total</td>
                   <td className="py-1 pe-4 text-end">{fmtKg(totalWeightKg)}</td>
                   <td className="py-1 pe-4 text-end">{baleCount}</td>
-                  <td className="py-1 pe-4 text-end">{rowAvgRate > 0 ? fmtMoney(rowAvgRate) : "—"}</td>
-                  <td className="py-1 text-end">{totalCost > 0 ? fmtMoney(totalCost) : "—"}</td>
+                  <td className="py-1 pe-4 text-end">{rowAvgRate > 0 ? <ViewUsd value={rowAvgRate} /> : "—"}</td>
+                  <td className="py-1 text-end">{totalCost > 0 ? <ViewUsd value={totalCost} /> : "—"}</td>
                 </tr>
               )}
             </tbody>

@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 // Extracted from ./SpOffloadDialog.tsx
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,6 @@ export function SpOffloadLandedCharges({
   sp: ReturnType<typeof useSpOffloadDialogModel>;
   container: SpOffloadContainer;
 }) {
-  const fmt2 = useDisplayUsdFormatter();
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -60,7 +59,7 @@ export function SpOffloadLandedCharges({
           {costs.invoiceCharges.map((c) => (
             <div key={c.kind} className="flex items-center justify-between text-xs">
               <span>{c.description}</span>
-              <span className="tabular-nums font-medium">{fmt2(c.amountUsd)}</span>
+              <span className="tabular-nums font-medium"><ViewUsd value={c.amountUsd} /></span>
             </div>
           ))}
         </div>
@@ -134,7 +133,7 @@ export function SpOffloadLandedCharges({
                   <SelectContent>
                     {(container.prepaid || []).map((p) => (
                       <SelectItem key={p.id} value={String(p.id)}>
-                        {p.chargeType} — {fmt2(p.amountPaidUsd)}
+                        {p.chargeType} — <ViewUsd value={p.amountPaidUsd} />
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -5,7 +5,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useEditMixBatchDialogState } from "./useEditMixBatchDialogState";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 
 export function EditMixBatchDialogContent({
   handleRemoveSource,
@@ -21,7 +21,6 @@ export function EditMixBatchDialogContent({
   | "originalSupplierRates"
   | "selectedSources"
 >) {
-  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="border rounded-md">
       <Table mobileLayout="cards">
@@ -67,14 +66,14 @@ export function EditMixBatchDialogContent({
                           : "Current supplier rate, used only for an edit estimate"
                       }
                     >
-                      {formatUsd(sel.costPerKg, 4)}
+                      <ViewUsd value={sel.costPerKg} precision={4} />
                     </span>
                     {!historicalSourcesLocked && originalSupplierRates.has(sel.sourceId) && (
                       <div
                         className="text-[11px] text-muted-foreground"
                         title="Saved weighted-average supplier cost in this batch"
                       >
-                        Recorded: {formatUsd(originalSupplierRates.get(sel.sourceId)!, 4)}
+                        Recorded: <ViewUsd value={originalSupplierRates.get(sel.sourceId)!} precision={4} />
                       </div>
                     )}
                   </div>
@@ -84,11 +83,11 @@ export function EditMixBatchDialogContent({
                     title="Recorded cost of the upstream batch. Only its source/weight can be changed."
                     data-testid={`text-cost-per-kg-${sel.type}-${sel.sourceId}`}
                   >
-                    {formatUsd(sel.costPerKg, 4)}
+                    <ViewUsd value={sel.costPerKg} precision={4} />
                   </span>
                 )}
               </TableCell>
-              <TableCell className="text-end font-mono text-sm">{formatUsd(sel.totalCost, 0, 4)}</TableCell>
+              <TableCell className="text-end font-mono text-sm"><ViewUsd value={sel.totalCost} precision={[0, 4]} /></TableCell>
               <TableCell>
                 <Button
                   aria-label="Remove"

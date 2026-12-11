@@ -1,7 +1,7 @@
 // Extracted from ./SpOffloadDialog.tsx
 import { Badge } from "@/components/ui/badge";
 import { FileText, TrendingDown, TrendingUp, Building2 } from "lucide-react";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import type { SpOffloadDialogModel, SpOffloadDialogView } from "./SpOffloadDialogModel";
 
@@ -14,7 +14,6 @@ export function SpOffloadDialogPostingPreview({
   costs: SpOffloadDialogView;
   container: NonNullable<SpOffloadDialogProps["container"]>;
 }) {
-  const fmt2 = useDisplayUsdFormatter();
   return (
     <>
       {sp.freshStartOtw ? (
@@ -29,16 +28,16 @@ export function SpOffloadDialogPostingPreview({
           </p>
           <div className="flex justify-between text-sm">
             <span>Dr Stock on Floor</span>
-            <strong>{fmt2(costs.totalFinalCost)}</strong>
+            <strong><ViewUsd value={costs.totalFinalCost} /></strong>
           </div>
           <div className="flex justify-between text-sm">
             <span>Cr Goods OTW</span>
-            <strong>{fmt2(costs.invoiceTotal)}</strong>
+            <strong><ViewUsd value={costs.invoiceTotal} /></strong>
           </div>
           {costs.activeCharges.length > 0 && (
             <div className="flex justify-between text-sm">
               <span>Cr selected bank — additional charges only</span>
-              <strong>{fmt2(costs.activeCharges.reduce((sum, charge) => sum + Number(charge.amountUsd), 0))}</strong>
+              <strong><ViewUsd value={costs.activeCharges.reduce((sum, charge) => sum + Number(charge.amountUsd), 0)} /></strong>
             </div>
           )}
         </div>
@@ -76,11 +75,11 @@ export function SpOffloadDialogPostingPreview({
                     Dr
                   </Badge>
                 </span>
-                <span className="text-end tabular-nums font-semibold">{fmt2(costs.invoiceTotal)}</span>
+                <span className="text-end tabular-nums font-semibold"><ViewUsd value={costs.invoiceTotal} /></span>
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
                 <span className="min-w-0 wrap-anywhere ps-4">{costs.otwAcct?.name ?? "Goods OTW"} (Cr)</span>
-                <span className="text-end tabular-nums">{fmt2(costs.invoiceTotal)}</span>
+                <span className="text-end tabular-nums"><ViewUsd value={costs.invoiceTotal} /></span>
               </div>
             </div>
           </div>
@@ -105,13 +104,13 @@ export function SpOffloadDialogPostingPreview({
                     Dr
                   </Badge>
                 </span>
-                <span className="text-end tabular-nums font-semibold">{fmt2(costs.totalFinalCost)}</span>
+                <span className="text-end tabular-nums font-semibold"><ViewUsd value={costs.totalFinalCost} /></span>
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 text-xs py-0.5 text-muted-foreground">
                 <span className="min-w-0 wrap-anywhere ps-4">
                   {costs.costClrAcct?.name ?? "SP Cost Clearing"} — base supplier cost (Cr)
                 </span>
-                <span className="text-end tabular-nums">{fmt2(costs.totalBaseCost)}</span>
+                <span className="text-end tabular-nums"><ViewUsd value={costs.totalBaseCost} /></span>
               </div>
               {costs.invoiceCharges.map((c) => (
                 <div
@@ -121,7 +120,7 @@ export function SpOffloadDialogPostingPreview({
                   <span className="min-w-0 wrap-anywhere ps-4">
                     {costs.costClrAcct?.name ?? "Cost Clearing"} (Cr) — {c.description}
                   </span>
-                  <span className="text-end tabular-nums">{fmt2(c.amountUsd)}</span>
+                  <span className="text-end tabular-nums"><ViewUsd value={c.amountUsd} /></span>
                 </div>
               ))}
               {costs.activeCharges.map((c, idx) => {
@@ -152,7 +151,7 @@ export function SpOffloadDialogPostingPreview({
                     <span className="min-w-0 wrap-anywhere ps-4">
                       {creditLabel} (Cr){c.description ? ` — ${c.description}` : ""}
                     </span>
-                    <span className="text-end tabular-nums">{fmt2(amt)}</span>
+                    <span className="text-end tabular-nums"><ViewUsd value={amt} /></span>
                   </div>
                 );
               })}
@@ -191,7 +190,7 @@ export function SpOffloadDialogPostingPreview({
                         {c.description ? <span className="text-muted-foreground ms-1">— {c.description}</span> : null}
                       </span>
                       <span className="text-end tabular-nums font-semibold">
-                        {fmt2(parseFloat(c.amountUsd || "0"))}
+                        <ViewUsd value={parseFloat(c.amountUsd || "0")} />
                       </span>
                     </div>
                   );
@@ -203,7 +202,7 @@ export function SpOffloadDialogPostingPreview({
                       excluded from Net Position
                     </Badge>
                   </span>
-                  <span className="text-end tabular-nums">{fmt2(costs.totalAgentCharges)}</span>
+                  <span className="text-end tabular-nums"><ViewUsd value={costs.totalAgentCharges} /></span>
                 </div>
               </div>
             </div>

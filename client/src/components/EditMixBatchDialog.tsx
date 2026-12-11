@@ -13,11 +13,10 @@ import {
   EditMixBatchDialogMixSourceEditReview,
   EditMixBatchDialogSection,
 } from "./EditMixBatchDialogSection";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { EditMixBatchDialogContent } from "./EditMixBatchDialogContent";
 
 export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
-  const formatUsd = useDisplayUsdFormatter();
   const {
     addSourceType,
     availableBatchesForSource,
@@ -180,7 +179,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                 <p className="text-2xl font-bold font-mono">
                   {hasMissingCurrentRates
                     ? "Unavailable"
-                    : formatUsd(historicalSourcesLocked ? recordedBatchCost.totalCost : totalCost, 0, 4)}
+                    : <ViewUsd value={historicalSourcesLocked ? recordedBatchCost.totalCost : totalCost} precision={[0, 4]} />}
                 </p>
               </div>
               <div>
@@ -190,7 +189,7 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                 <p className="text-2xl font-bold font-mono" data-testid="text-edit-current-estimate">
                   {hasMissingCurrentRates
                     ? "Unavailable"
-                    : formatUsd(historicalSourcesLocked ? recordedBatchCost.costPerKg : blendedCostPerKg, 4)}
+                    : <ViewUsd value={historicalSourcesLocked ? recordedBatchCost.costPerKg : blendedCostPerKg} precision={4} />}
                 </p>
               </div>
             </div>

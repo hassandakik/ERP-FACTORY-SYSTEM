@@ -6,7 +6,7 @@ import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getSupplierRate } from "./CreateMixBatchDialogTypes";
 import { useCreateMixBatchDialogState } from "./useCreateMixBatchDialogState";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 
 export function CreateMixBatchDialogSection({
   addSourceType,
@@ -32,7 +32,6 @@ export function CreateMixBatchDialogSection({
   | "setWeightInput"
   | "weightInput"
 >) {
-  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="space-y-4">
       <h3 className="font-medium">Add Sources</h3>
@@ -78,7 +77,7 @@ export function CreateMixBatchDialogSection({
               {availableSuppliers?.map((stock) => (
                 <SelectItem key={stock.supplierId!} value={stock.supplierId!.toString()}>
                   {stock.supplierName} ({formatNumber(parseFloat(stock.remainingKg))} kg @{" "}
-                  {formatUsd(getSupplierRate(stock), 4)}
+                  <ViewUsd value={getSupplierRate(stock)} precision={4} />
                   /kg)
                 </SelectItem>
               ))}
@@ -100,7 +99,7 @@ export function CreateMixBatchDialogSection({
                 return (
                   <SelectItem key={batch.id} value={batch.id.toString()}>
                     {batch.name || batch.batchCode} ({formatNumber(remaining)} kg @{" "}
-                    {formatUsd(parseFloat(batch.costPerKg), 4)}
+                    <ViewUsd value={parseFloat(batch.costPerKg)} precision={4} />
                     /kg)
                   </SelectItem>
                 );

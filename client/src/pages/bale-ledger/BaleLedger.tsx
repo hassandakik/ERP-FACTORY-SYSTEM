@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -76,7 +76,6 @@ function ledgerExportSheets(data: LedgerData | undefined): RowsExportSheet<Bucke
 }
 
 export default function BaleLedger() {
-  const fmtMoney = useDisplayUsdFormatter();
   const { data, isLoading, isError, refetch, isFetching } = useQuery<LedgerData>({
     queryKey: ["/api/factory/bale-ledger"],
     staleTime: 5 * 60_000,
@@ -215,13 +214,13 @@ export default function BaleLedger() {
                       </div>
                       <div className="text-center">
                         <p className="text-xl font-bold" data-testid="grand-total-cost">
-                          {fmtMoney(grand.totalCost)}
+                          <ViewUsd value={grand.totalCost} />
                         </p>
                         <p className="text-xs text-muted-foreground">total sell value</p>
                       </div>
                       {grand.baleCount > 0 && grand.totalCost > 0 && (
                         <div className="text-center">
-                          <p className="text-xl font-bold">{fmtMoney(grand.totalCost / grand.baleCount)}</p>
+                          <p className="text-xl font-bold"><ViewUsd value={grand.totalCost / grand.baleCount} /></p>
                           <p className="text-xs text-muted-foreground">avg/bale</p>
                         </div>
                       )}
@@ -272,7 +271,7 @@ export default function BaleLedger() {
                           <p className="text-muted-foreground">
                             {fmtN(s.bales)} bales · {fmtKg(s.kg)} kg
                           </p>
-                          {s.cost > 0 && <p className="text-muted-foreground">{fmtMoney(s.cost)}</p>}
+                          {s.cost > 0 && <p className="text-muted-foreground"><ViewUsd value={s.cost} /></p>}
                         </div>
                       ))}
                     </div>
