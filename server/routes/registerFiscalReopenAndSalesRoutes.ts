@@ -211,12 +211,12 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
         const id = row.isCreditSale ? CREDIT_SALES_ID : row.locationId;
         if (!id) continue;
         const group = displayByLocation.get(id) ?? emptyLocationDisplaySales();
-        for (const amount of row.usdSaleAmounts ?? []) addLocationUsdSales(group, amount);
+        for (const amount of row.usdSaleAmounts ?? [row.totalSales]) addLocationUsdSales(group, amount);
         displayByLocation.set(id, group);
       }
       res.json(Array.from(salesByLocation.values()).map((row) => {
         const display = displayByLocation.get(row.locationId);
-        return display ? { ...row, nativeSales: display.nativeSales, usdSales: display.usdSales } : row;
+        return display ? { ...row, ...display } : row;
       }));
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });

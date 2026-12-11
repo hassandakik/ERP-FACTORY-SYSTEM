@@ -33,6 +33,7 @@ export interface LocationSales {
   nativeSales?: Partial<Record<"ZMW" | "CFA", { amount: string; usdCovered: string }>>;
   /** Frequency of uncovered USD transaction totals per target currency. */
   usdSales?: Record<"ZMW" | "CFA", Record<string, number>>;
+  unresolvedLocalSales?: Partial<Record<"ZMW" | "CFA", number>>;
 }
 
 export interface FactorySalesByCustomer {

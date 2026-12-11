@@ -59,6 +59,8 @@ export function resolveSaleDisplayAmount(sale: PostedSaleDisplay, context: SaleD
     if (native !== null) return native;
     const rate = lockedSaleRate(sale);
     if (rate !== null) return new Decimal(base(sale)).times(rate).toNumber();
+    // No native evidence or historical rate: do not invent an original price.
+    return null;
   }
   if (context.exchangeRate === null) return null;
   const translated = context.exchangeRate != null && Number.isFinite(context.exchangeRate) && context.exchangeRate > 0
@@ -72,7 +74,7 @@ export function formatPostedSaleDisplay(sale: PostedSaleDisplay | null | undefin
   if (!isPosLocalCurrency(context.selectedCurrency)) return context.formatAmount(base(row));
   const value = resolveSaleDisplayAmount(row, context);
   return value === null
-    ? context.formatAmount(base(row))
+    ? formatMoneyDisplay(base(row), { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : formatMoneyDisplay(value, { currency: context.selectedCurrency });
 }
 
@@ -85,7 +87,10 @@ export function formatPostedSalesTotal(
   const baseTotal = () => context.formatAmount(sales.reduce((sum, sale) => sum + base(sale), 0) / divisor);
   if (!isPosLocalCurrency(context.selectedCurrency) || sales.length === 0) return baseTotal();
   const amounts = sales.map((sale) => resolveSaleDisplayAmount(sale, context));
-  if (amounts.every((amount) => amount === null)) return baseTotal();
+  if (amounts.every((amount) => amount === null)) {
+    const usd = sales.reduce((sum, sale) => sum.plus(base(sale)), new Decimal(0));
+    return formatMoneyDisplay(usd.div(divisor).toFixed(2), { currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
   if (amounts.some((amount) => amount === null)) return "—";
   const places = context.selectedCurrency === "CFA" ? 0 : 2;
   const total = amounts.reduce<Decimal>(

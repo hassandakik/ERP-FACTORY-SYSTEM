@@ -46,10 +46,10 @@ export async function withPosZmwNativeTotals<T extends object>(
     const nativeZmwTotal = typeof row.id === "number" ? totals.get(row.id) : undefined;
     if (nativeZmwTotal == null) return voucher;
     // Debit and credit entries contain magnitudes, even on a reversed sale.
-    const magnitude = toMoney(nativeZmwTotal).abs();
     return {
       ...voucher,
-      nativeZmwTotal: (toMoney(row.totalAmount).lt(0) ? magnitude.negated() : magnitude).toFixed(2),
+      // Preserve the exact stored decimal string, including its scale.
+      nativeZmwTotal: toMoney(row.totalAmount).lt(0) ? "-" + nativeZmwTotal : nativeZmwTotal,
     };
   });
 }

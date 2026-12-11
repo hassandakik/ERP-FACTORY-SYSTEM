@@ -9,6 +9,7 @@ export type LocationNativeSales = Partial<Record<LocalCurrency, { amount: string
 export type LocationDisplaySales = {
   nativeSales: LocationNativeSales;
   usdSales: Record<LocalCurrency, Record<string, number>>;
+  unresolvedLocalSales: Partial<Record<LocalCurrency, number>>;
 };
 
 export function addLocationUsdSales(group: LocationDisplaySales, value: string, covered?: LocalCurrency) {
@@ -19,7 +20,7 @@ export function addLocationUsdSales(group: LocationDisplaySales, value: string, 
 }
 
 export function emptyLocationDisplaySales(): LocationDisplaySales {
-  return { nativeSales: {}, usdSales: { ZMW: {}, CFA: {} } };
+  return { nativeSales: {}, usdSales: { ZMW: {}, CFA: {} }, unresolvedLocalSales: {} };
 }
 
 /** Match the existing location summary's item and credit-sale scope. The
@@ -61,7 +62,8 @@ export async function loadFinancialSalesLocationNativeTotals(conditions: SQL[]) 
         ? toMoney(row.totalAmount).times(rate)
         : null;
     if (native == null) {
-      addLocationUsdSales(group, row.lineUsdTotal);
+      group.unresolvedLocalSales[row.currency] = (group.unresolvedLocalSales[row.currency] ?? 0) + 1;
+      addLocationUsdSales(group, row.lineUsdTotal, row.currency);
       continue;
     }
     addLocationUsdSales(group, row.lineUsdTotal, row.currency);

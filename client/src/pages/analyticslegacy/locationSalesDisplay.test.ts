@@ -26,6 +26,13 @@ describe("Analytics location currency totals", () => {
     expect(formatLocationSalesTotal([usdOnly], context("ZMW", 20.8))).toBe("K0.63");
     expect(formatLocationSalesTotal([mixed, usdOnly], context("ZMW", 20.8))).toBe("K2,001.26");
   });
+  it("refuses a local total when original amounts or complete transaction evidence are missing", () => {
+    const incomplete = { ...row, usdSales: { ZMW: {}, CFA: {} } };
+    expect(formatLocationSalesTotal([incomplete], context("ZMW", 20.8))).toBe("—");
+    const unresolved = { ...row, unresolvedLocalSales: { ZMW: 1 } };
+    expect(formatLocationSalesTotal([unresolved], context("ZMW", 20.8))).toBe("—");
+    expect(formatLocationSalesTotal([unresolved], context("USD", 20.8))).toBe("$106.15");
+  });
   it("uses original CFA from an older posting rather than the current rate", () => {
     const cfa = { ...row, totalSales: 66.12, nativeSales: { CFA: { amount: "40000", usdCovered: "66.12" } } };
     expect(formatLocationSalesTotal([cfa], context("CFA", 600))).toContain("40,000");

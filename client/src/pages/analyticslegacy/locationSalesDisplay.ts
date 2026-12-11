@@ -9,6 +9,7 @@ export function formatLocationSalesTotal(rows: readonly LocationSales[], currenc
   const base = rows.reduce((sum, row) => sum.plus(row.totalSales), new Decimal(0));
   if (!isPosLocalCurrency(currency.selectedCurrency)) return currency.formatAmount(base.toNumber());
   const target = currency.selectedCurrency;
+  if (rows.some((row) => (row.unresolvedLocalSales?.[target] ?? 0) > 0)) return "—";
   if (rows.length > 0 && rows.every((row) => row.usdSales?.[target] != null)) {
     const places = target === "CFA" ? 0 : 2;
     let total = new Decimal(0);
@@ -16,6 +17,11 @@ export function formatLocationSalesTotal(rows: readonly LocationSales[], currenc
       const local = row.nativeSales?.[target];
       if (local) total = total.plus(local.amount);
       const uncovered = row.usdSales![target];
+      const coveredUsd = Object.entries(uncovered).reduce(
+        (sum, [amount, count]) => sum.plus(new Decimal(amount).times(count)), new Decimal(local?.usdCovered ?? 0)
+      );
+      // The independently read rollup and its evidence must reconcile to the cent.
+      if (!coveredUsd.toDecimalPlaces(2).eq(new Decimal(row.totalSales).toDecimalPlaces(2))) return "—";
       for (const [amount, count] of Object.entries(uncovered)) {
         const projected = resolveSaleDisplayAmount({ currency: "USD", totalAmount: amount }, currency);
         if (projected == null) {

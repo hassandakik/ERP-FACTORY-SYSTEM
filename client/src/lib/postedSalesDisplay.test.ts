@@ -36,6 +36,11 @@ describe("shared POS/Analytics display currency", () => {
   it("uses the historical rate when the native amount is not recorded", () => {
     expect(formatPostedSaleDisplay({ currency: "ZMW", totalAmount: 100, exchangeRate: "20.8" }, view("ZMW", 21.9))).toBe("K2,080.00");
   });
+  it("does not invent historical Kwacha when both native evidence and the locked rate are absent", () => {
+    const sale = { currency: "ZMW", totalAmount: 96.15 };
+    expect(formatPostedSaleDisplay(sale, view("ZMW", 21.9))).toBe("$96.15");
+    expect(formatPostedSalesTotal([sale, { currency: "USD", totalAmount: 10 }], view("ZMW", 21.9))).toBe("—");
+  });
   it("does not mix known native amounts and unavailable conversion", () => {
     const sales = [{ currency: "CFA", totalAmount: 66.12, nativeZmwTotal: "40000" }, { totalAmount: 10 }];
     expect(formatPostedSalesTotal(sales, view("CFA", null))).toBe("—");
