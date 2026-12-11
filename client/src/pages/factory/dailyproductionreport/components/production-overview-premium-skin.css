@@ -105,15 +105,12 @@
   flex-direction: column;
 }
 .factory-production-premium .production-premium-chart-content {
-  grid-template-columns: minmax(0, 17rem) minmax(0, 9.5rem);
+  /* Reserve the donut column first; let the legend use the remaining space. */
+  grid-template-columns: minmax(0, 17rem) min(9rem, 42%);
   gap: 8px;
-  justify-content: center;
+  align-items: start;
+  justify-content: start;
   width: 100%;
-  flex: 1;
-}
-.factory-production-premium .production-premium-chart-content > [data-responsive-chart-viewport] {
-  border-inline-start: 1px solid var(--op-border);
-  padding-inline-start: 4px;
 }
 .factory-production-premium [data-responsive-chart-panel] {
   position: relative;
@@ -177,6 +174,10 @@
 }
 .factory-production-premium .production-donut-area {
   position: relative;
+  width: 100%;
+  max-width: 9rem;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
 }
 .factory-production-premium .production-donut-total {
   position: absolute;
