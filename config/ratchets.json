@@ -1496,7 +1496,6 @@
           "client/src/pages/pos/pospricelist/PriceListTable.tsx": 1,
           "client/src/pages/pos/postransferorders/components/ViewTransferDialog.tsx": 1,
           "client/src/pages/item-replacement/POSItemReplacementCardSection.tsx": 1,
-          "client/src/pages/professional-financial-statements/ProfessionalFinancialStatementsExportedCsv.tsx": 1,
           "client/src/pages/properties/PropertyRentalUnitsTable.tsx": 1,
           "client/src/pages/purchaseorderedit/PurchaseOrderEditSection.tsx": 1,
           "client/src/pages/salesreportdetail/components/SalesReportBySaleView.tsx": 1,

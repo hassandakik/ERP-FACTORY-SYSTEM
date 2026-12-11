@@ -131,6 +131,7 @@ export const API = {
     daybook: resource("/api/factory/daybook"),
     employees: list("/api/factory/employees"),
     mixBatches: resource("/api/factory/mix-batches"),
+    monthlyProductionMatrix: resource("/api/factory/monthly-production-matrix"),
     monthlyProductionMatrixBales: resource("/api/factory/monthly-production-matrix/bales"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
     posSales: resource("/api/factory/pos/sales"),

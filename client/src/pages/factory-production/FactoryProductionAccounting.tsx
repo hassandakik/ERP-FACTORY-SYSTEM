@@ -152,7 +152,7 @@ export default function FactoryProductionAccounting() {
             <CardHeader>
               <CardTitle>Accounting rules protected</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm text-muted-foreground">
+            <CardContent className="space-y-2 break-words text-sm text-muted-foreground">
               {Object.values(report.policy).map((rule, i) => (
                 <p key={i}>{rule}</p>
               ))}
