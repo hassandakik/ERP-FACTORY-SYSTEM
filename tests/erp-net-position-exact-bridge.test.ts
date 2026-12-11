@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { matchUnchangedPosEditLines } from "../server/services/pos/edit/unchangedPosEditLines";
 import { calculateErpOperatingBridge, differenceErpReconciliation, type ErpNetPositionReconciliation } from "../shared/erpNetPositionReconciliation";
 const opening: ErpNetPositionReconciliation = {
   periodicInventory: true, salesRevenue: 0, salesCost: 0, salesInventoryCost: 0,
@@ -26,5 +27,24 @@ describe("ERP signed inventory movement bridge", () => {
     expect(result.receiptValuationDifference).toBe(0);
     expect(result.inventoryExclusionEffect).toBe(0);
     expect(result.otherBalanceSheetMovements).toBe(0);
+  });
+});
+
+
+describe("ERP price-only edits retain the original booked issue", () => {
+  const a = { id: 1, stockItemId: 10, quantity: "2", valueMoved: "95.42" };
+  const b = { id: 2, stockItemId: 20, quantity: "1", valueMoved: "23.11" };
+  it("preserves unaffected lines when a different line changes", () => {
+    const priceOnly = { id: 1, stockItemId: 10, quantity: 2, sellingPrice: 80 };
+    const replaced = { id: 2, stockItemId: 30, quantity: 1, sellingPrice: 40 };
+    const matched = matchUnchangedPosEditLines([a,b], [priceOnly,replaced], false);
+    expect(matched.get(priceOnly)?.valueMoved).toBe("95.42");
+    expect(matched.has(replaced)).toBe(false);
+    expect(matchUnchangedPosEditLines([a,b], [priceOnly,replaced], true).size).toBe(0);
+  });
+  it("does not guess a historical cost for ambiguous or legacy issues", () => {
+    const priceOnly = { stockItemId: 10, quantity: 2, sellingPrice: 80 };
+    expect(matchUnchangedPosEditLines([a,{...a,id:3}], [priceOnly], false).size).toBe(0);
+    expect(matchUnchangedPosEditLines([a,{...b,valueMoved:null}], [priceOnly], false).size).toBe(0);
   });
 });
