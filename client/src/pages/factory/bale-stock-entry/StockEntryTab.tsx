@@ -1,3 +1,6 @@
+import { OfflineReviewDraftControls } from "@/components/OfflineReviewDraftControls";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
 import { generateCombinedLabelsHtml, generateA5LabelsHtml, prefetchBannersForPrint } from "@/lib/labelHtml";
 import {
@@ -20,21 +23,16 @@ export function StockEntryTab(props: StockEntryTabProps) {
     allCustomers,
     assignProductionPosition,
     assignWorker,
-    baleProducts,
     cart,
-    cartDraft,
-    cartDraftAge,
     confirmDialogOpen,
     designColors,
     designPickerOpen,
-    discardCartDraft,
     entryDate,
     filteredProducts,
     filteredWorkers,
     handleConfirmClick,
     handleScan,
     handleScanKeyDown,
-    hasCartDraft,
     logoPickerOpen,
     onOpenHistory,
     pendingCreateName,
@@ -42,6 +40,7 @@ export function StockEntryTab(props: StockEntryTabProps) {
     preOpenedWindowsRef,
     productionPositionByProduct,
     productionPositions,
+    reviewDraft,
     quickCreateCategoryId,
     quickCreateGrade,
     quickCreateMutation,
@@ -57,7 +56,6 @@ export function StockEntryTab(props: StockEntryTabProps) {
     selectedLocationId,
     selectedLogoId,
     setAdminAuthOpen,
-    setCart,
     setConfirmDialogOpen,
     setDesignPickerOpen,
     setEntryDate,
@@ -66,7 +64,6 @@ export function StockEntryTab(props: StockEntryTabProps) {
     setPendingAdminAuth,
     setPendingCreateName,
     setPendingPrintLabels,
-    setProductionPositionByProduct,
     setQty,
     setQuickCreateCategoryId,
     setQuickCreateGrade,
@@ -76,7 +73,6 @@ export function StockEntryTab(props: StockEntryTabProps) {
     setScanInput,
     setSelectedCustomerId,
     setSelectedLocationId,
-    setSelectedLogoId,
     setShowDropdown,
     setWorkerCategoryFilter,
     setWorkerCategoryFilterManual,
@@ -98,16 +94,11 @@ export function StockEntryTab(props: StockEntryTabProps) {
         allCustomers={allCustomers}
         assignProductionPosition={assignProductionPosition}
         assignWorker={assignWorker}
-        baleProducts={baleProducts}
         cart={cart}
-        cartDraft={cartDraft}
-        cartDraftAge={cartDraftAge}
-        discardCartDraft={discardCartDraft}
         filteredProducts={filteredProducts}
         filteredWorkers={filteredWorkers}
         handleScan={handleScan}
         handleScanKeyDown={handleScanKeyDown}
-        hasCartDraft={hasCartDraft}
         logoPickerOpen={logoPickerOpen}
         onOpenHistory={onOpenHistory}
         productionPositionByProduct={productionPositionByProduct}
@@ -118,17 +109,11 @@ export function StockEntryTab(props: StockEntryTabProps) {
         scanRef={scanRef}
         selectProduct={selectProduct}
         setAdminAuthOpen={setAdminAuthOpen}
-        setCart={setCart}
-        setEntryDate={setEntryDate}
         setLogoOverride={setLogoOverride}
         setLogoPickerOpen={setLogoPickerOpen}
         setPendingCreateName={setPendingCreateName}
-        setProductionPositionByProduct={setProductionPositionByProduct}
         setQty={setQty}
         setScanInput={setScanInput}
-        setSelectedCustomerId={setSelectedCustomerId}
-        setSelectedLocationId={setSelectedLocationId}
-        setSelectedLogoId={setSelectedLogoId}
         setShowDropdown={setShowDropdown}
         showDropdown={showDropdown}
         showHistory={showHistory}
@@ -156,9 +141,10 @@ export function StockEntryTab(props: StockEntryTabProps) {
           allCustomers={allCustomers}
           totalQty={totalQty}
           totalKg={totalKg}
-          isPending={stockEntryMutation.isPending}
+          isPending={stockEntryMutation.isPending || reviewDraft.busy}
           onConfirm={handleConfirmClick}
         />
+        <OfflineReviewDraftControls {...reviewDraft} disabled={stockEntryMutation.isPending || confirmDialogOpen} />
       </div>
 
       <ConfirmStockEntryDialog
@@ -171,6 +157,10 @@ export function StockEntryTab(props: StockEntryTabProps) {
         selectedLogoId={selectedLogoId}
         isPending={stockEntryMutation.isPending}
         onConfirm={() => {
+          if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+            stockEntryMutation.mutate();
+            return;
+          }
           preOpenedWindowsRef.current = {
             a4: window.open("", "_blank"),
             sticker: window.open("", "_blank"),

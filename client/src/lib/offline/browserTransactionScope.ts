@@ -93,22 +93,24 @@ export async function prepareBrowserWrite(
 }
 
 /** Manual review drafts cannot post or reach the replay transport. Start with
- * verified ERP Admin/Developer accounts; the normal online route remains
+ * verified ERP/Factory Admin/Developer accounts; the normal online route remains
  * responsible for the real operation's authorization. */
 export async function prepareBrowserReviewDraftScope(
-  actor: BrowserActor, kind: "container-offload" | "po-import", target: string
+  actor: BrowserActor, kind: "container-offload" | "po-import" | "factory-stock-entry", target: string
 ): Promise<() => void> {
-  if (kind !== "container-offload" && kind !== "po-import") throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");
-  const path = kind === "container-offload" ? `/api/containers/${target}/offload` : "/api/po-import/import";
+  if (kind !== "container-offload" && kind !== "po-import" && kind !== "factory-stock-entry") throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");
+  const factory = kind === "factory-stock-entry";
+  const path = kind === "container-offload" ? `/api/containers/${target}/offload` : factory ? "/api/factory/stock-entry" : "/api/po-import/import";
   if ((kind === "container-offload" && !/^[1-9]\d{0,9}$/.test(target)) ||
-      (kind === "po-import" && target !== "preview")) throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");
+      (kind === "po-import" && target !== "preview") ||
+      (factory && target !== "cart")) throw offlineError("OFFLINE_BROWSER_INPUT_INVALID");
   const authorize = () => {
     const identity = verifiedTransactionIdentity(actor);
     const me = fields(identity?.["/api/auth/me"]);
     const companies = identity?.["/api/user/companies"];
     const assignment = Array.isArray(companies) ? companies.map(fields)
       .find((item) => Number(item.companyId) === actor.companyId) : undefined;
-    if (!assignment || assignment.companyActive === false || assignment.companyType !== "erp" ||
+    if (!assignment || assignment.companyActive === false || (factory ? !["factory","factory_v2"].includes(String(assignment.companyType)) : assignment.companyType !== "erp") ||
         me.active === false || String(me.id ?? "") !== actor.userId ||
         !hasRolePermission(assignment.role ?? me.currentRole ?? me.role, "system.admin") ||
         !hasRolePermission(me.currentRole ?? me.role, "system.admin") ||

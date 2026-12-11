@@ -54,7 +54,7 @@ export interface BrowserReviewDraft {
   id: string;
   userId: string;
   companyId: number;
-  kind: "container-offload" | "po-import";
+  kind: "container-offload" | "po-import" | "factory-stock-entry";
   target: string;
   revision: string;
   updatedAt: number;
