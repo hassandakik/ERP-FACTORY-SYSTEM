@@ -205,9 +205,12 @@ describe("Employee advances, bonuses and withdrawals are company-scoped", () => 
     ["FactoryEmployeeWithdrawalsTab", FactoryEmployeeWithdrawalsTab],
   ];
 
-  it.each(TABS)("%s keys the employee list to the company and never to the bare URL", async (_name, Tab) => {
+  it.each(TABS)("%s keys the employee list to the company and never to the bare URL", async (name, Tab) => {
     renderScreen(<Tab />, COMPANY, { api: (api) => api.get("/api/factory/employees", [AMINA]) });
-    await expectKey("/api/factory/employees", companyQueryKey("/api/factory/employees", COMPANY));
+    const expected = name === "FactoryEmployeeWithdrawalsTab"
+      ? companyQueryKey("/api/factory/employees", COMPANY, "withdrawal-directory", companyFor(COMPANY)?.role)
+      : companyQueryKey("/api/factory/employees", COMPANY);
+    await expectKey("/api/factory/employees", expected);
     expect(cachedKeys("/api/factory/employees")).not.toContainEqual(["/api/factory/employees"]);
     for (const key of cachedKeys("/api/factory/employees")) expect(key[1]).toBe(COMPANY);
   });
