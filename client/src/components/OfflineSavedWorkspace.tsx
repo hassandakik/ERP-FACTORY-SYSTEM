@@ -15,6 +15,9 @@ import { OfflineAccountsDirectory, OfflinePartiesDirectory } from "@/pages/accou
 import { OfflineClosingStockSummary } from "@/pages/OfflineClosingStockSummary";
 import { OfflineClosingStockDetail, parseOfflineClosingStockDetailRoute } from "@/pages/OfflineClosingStockDetail";
 import { OfflineLocationStockSummary } from "@/pages/OfflineLocationStockSummary";
+import { OfflineNetPositionSummary } from "@/pages/OfflineNetPositionSummary";
+import { OfflineStockTransferHistory } from "@/pages/OfflineStockTransferHistory";
+import { OfflineVoucherList } from "@/pages/OfflineVoucherList";
 import { OfflineLedgerMonthlySummary, parseOfflineLedgerMonthlyRoute } from "@/pages/OfflineLedgerMonthlySummary";
 import {
   OfflineLocationStockMovements,
@@ -259,6 +262,7 @@ export function OfflineSavedWorkspace() {
   const closingStock = path === "/closing-stock-summary";
   const closingStockDetail = parseOfflineClosingStockDetailRoute(path, queryString);
   const locationSummary = path === "/location-summary";
+  const netPosition = path === "/net-position-details";
   const locationMovements = parseOfflineLocationStockMovementRoute(path, queryString);
   const ledgerMonthly = parseOfflineLedgerMonthlyRoute(path, queryString);
   const salesSummary = path === "/sales-report" && !queryString;
@@ -273,6 +277,7 @@ export function OfflineSavedWorkspace() {
       ["startDate", "endDate", "grouping", "locationIds", "stockGroupIds", "search"].includes(key)
     );
   const itemMarket = path === "/item-market-analysis";
+  const transferHistory = path === "/sales-tools" && new URLSearchParams(queryString).get("tab") === "transfers";
   const posDaybookDate = posDaybook ? new URLSearchParams(queryString).get("date") : null;
   const openingStock = path === "/opening-stock" && !queryString;
   const openingStockDetail = parseOfflineOpeningStockDetailRoute(path, queryString);
@@ -296,6 +301,7 @@ export function OfflineSavedWorkspace() {
     closingStock ||
     closingStockDetail ||
     locationSummary ||
+    netPosition ||
     locationMovements ||
     ledgerMonthly ||
     salesSummary ||
@@ -305,6 +311,7 @@ export function OfflineSavedWorkspace() {
     posPriceList ||
     stockInSales ||
     itemMarket ||
+    transferHistory ||
     openingStock ||
     openingStockDetail ||
     reportUnavailable
@@ -391,6 +398,7 @@ export function OfflineSavedWorkspace() {
             closingStock ||
             closingStockDetail ||
             locationSummary ||
+            netPosition ||
             locationMovements ||
             ledgerMonthly ||
             salesSummary ||
@@ -400,6 +408,7 @@ export function OfflineSavedWorkspace() {
             posPriceList ||
             stockInSales ||
             itemMarket ||
+            transferHistory ||
             openingStock ||
             openingStockDetail ||
             reportUnavailable) && (
@@ -443,6 +452,7 @@ export function OfflineSavedWorkspace() {
               <Link href="/item-market-analysis" aria-current={itemMarket ? "page" : undefined}>
                 Item Market
               </Link>
+              <Link href="/sales-tools?tab=transfers" aria-current={transferHistory ? "page" : undefined}>Transfer History</Link>
               <Link href="/vouchers" aria-current={vouchersUnavailable ? "page" : undefined}>
                 Vouchers
               </Link>
@@ -455,6 +465,7 @@ export function OfflineSavedWorkspace() {
               <Link href="/location-summary" aria-current={locationSummary ? "page" : undefined}>
                 Location Summary
               </Link>
+              <Link href="/net-position-details" aria-current={netPosition ? "page" : undefined}>Net Position</Link>
               <Link href="/opening-stock" aria-current={openingStock || !!openingStockDetail ? "page" : undefined}>
                 Opening Stock
               </Link>
@@ -515,10 +526,7 @@ export function OfflineSavedWorkspace() {
               now={Math.max(now, Date.now())}
             />
           ) : vouchersUnavailable ? (
-            <OfflineQualifiedUnavailable heading="Vouchers">
-              Voucher entry, editing, finalization, account pickers, balances, imports, and transfer workflows require a
-              connection. Step 1 does not enable offline posting. Use saved Daybook for qualified read-only rows.
-            </OfflineQualifiedUnavailable>
+            <OfflineVoucherList reads={workspace.reads} now={Math.max(now, Date.now())} />
           ) : closingStock ? (
             <OfflineClosingStockSummary
               companyId={workspace.ticket.companyId}
@@ -539,6 +547,8 @@ export function OfflineSavedWorkspace() {
               reads={workspace.reads}
               now={Math.max(now, Date.now())}
             />
+          ) : netPosition ? (
+            <OfflineNetPositionSummary companyId={workspace.ticket.companyId} reads={workspace.reads} now={Math.max(now, Date.now())} />
           ) : locationMovements ? (
             <OfflineLocationStockMovements
               companyId={workspace.ticket.companyId}
@@ -597,6 +607,8 @@ export function OfflineSavedWorkspace() {
               reads={workspace.reads}
               now={Math.max(now, Date.now())}
             />
+          ) : transferHistory ? (
+            <OfflineStockTransferHistory reads={workspace.reads} now={Math.max(now, Date.now())} />
           ) : openingStock ? (
             <OfflineOpeningStockSummary
               companyId={workspace.ticket.companyId}

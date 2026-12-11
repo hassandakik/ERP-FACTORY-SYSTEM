@@ -7,6 +7,32 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
   const parsedUrl = new URL(url, "https://offline.invalid");
   const path = parsedUrl.pathname;
   const parsed: unknown = JSON.parse(body);
+  if (path === "/api/offline-reports/net-position-summary") {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("OFFLINE_NET_POSITION_SHAPE");
+    const record = parsed as Row;
+    if (record.basisVersion !== "net-position-canonical-v2-3858") throw new Error("OFFLINE_NET_POSITION_STALE_BASIS");
+    return JSON.stringify(
+      pick(record, [
+        "basisVersion",
+        "companyId",
+        "currency",
+        "asOf",
+        "forUsTotal",
+        "onUsTotal",
+        "netPosition",
+        "netPositionLabel",
+        "capturedAt",
+      ])
+    );
+  }
+  if (path === "/api/stock-transfers/list") {
+    if ([...parsedUrl.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key)) || !Array.isArray(parsed))
+      throw new Error("OFFLINE_STOCK_TRANSFER_HISTORY_SCOPE");
+    return JSON.stringify(parsed.map((value) => value && typeof value === "object" ? pick(value as Row, [
+      "voucherNumber", "voucherDate", "inventoryApplied", "sourceLocationName", "destinationLocationName",
+      "itemCount", "stockItemNames", "createdAt"
+    ]) : value));
+  }
   if (path === "/api/reports/item-market-analysis") {
     const companyValues = parsedUrl.searchParams.getAll("companyIds");
     if (

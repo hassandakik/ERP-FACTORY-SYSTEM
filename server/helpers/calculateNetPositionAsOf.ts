@@ -7,6 +7,7 @@
  */
 
 import { storage } from "../storage";
+import { readCanonicalErpNetPosition } from "./readCanonicalErpNetPosition";
 import { round2 } from "../netPositionHelper";
 import { resolveErpNetPositionStock } from "../services/accounting/erpNetPositionStockSource";
 import { readErpNetPositionOtw } from "../services/accounting/erp-net-position-otw/erpNetPositionOtw";
@@ -37,8 +38,18 @@ export async function calculateNetPositionAsOf(
   companyId: number,
   toDate: string // YYYY-MM-DD
 ): Promise<NetPositionSnapshot> {
-  const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
   const companyRow = await storage.getCompanyById(companyId);
+  if (companyRow?.companyType === "erp") {
+    const report = await readCanonicalErpNetPosition(companyId, toDate);
+    return {
+      forUsTotal: report.forUs.total, onUsTotal: report.onUs.total,
+      netPosition: report.netPosition, netPositionLabel: report.netPositionLabel,
+      forUsLines: report.forUs.accounts.map(row => ({ label: row.name, value: row.value, category: row.category, side: "forUs" })),
+      onUsLines: report.onUs.accounts.map(row => ({ label: row.name, value: row.value, category: row.category, side: "onUs" })),
+      notInLedger: report.notInLedger,
+    };
+  }
+  const companyAccounts = await storage.getAllLedgerAccounts(companyId, true);
   const isSupplierPartner = isSupplierPartnerCompany(companyRow?.companyType);
 
   // Ledger accounts from the balance engine as of toDate; customers, suppliers

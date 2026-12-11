@@ -55,6 +55,7 @@ const BUSINESS_ROOTS = new Set([
   "mix-batches",
   "offloads",
   "offload-item-search",
+  "offline-reports",
   "payroll",
   "pending-barcodes",
   "pos",

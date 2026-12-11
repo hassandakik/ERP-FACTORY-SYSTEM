@@ -32,6 +32,8 @@ export interface RebuildSaleItemsResult {
   totalQtySoldEdit: number;
   /** The exact value the rebuilt sale took out of inventory (its COGS). */
   relieved: Decimal;
+  /** Relief from only the stock lines newly issued by this edit. */
+  newlyRelieved: Decimal;
 }
 
 export async function rebuildSaleItems(
@@ -44,9 +46,11 @@ export async function rebuildSaleItems(
     canSellNegativeStock: boolean;
     companyId: number;
     canonicalRevision?: number;
+    useExactErpCost?: boolean;
+    preservedItems?: ReadonlyMap<PosEditSaleItemInput, SalesItemRow>;
   }
 ): Promise<RebuildSaleItemsResult> {
-  const { voucherId, targetLocationId, items, oldItemsMap, canSellNegativeStock, companyId, canonicalRevision } =
+  const { voucherId, targetLocationId, items, oldItemsMap, canSellNegativeStock, companyId, canonicalRevision, useExactErpCost = false, preservedItems } =
     params;
 
   const sortedNewItems = [...items].sort(
@@ -55,29 +59,13 @@ export async function rebuildSaleItems(
   let grandTotal = toInventoryDecimal(0);
   let totalSupplierCostEdit = toInventoryDecimal(0);
   let relieved: Decimal = new MoneyDecimal(0);
+  let newlyRelieved: Decimal = new MoneyDecimal(0);
   let totalQtySoldEdit = toInventoryDecimal(0);
   const issueOrdinalByStockItem = new Map<number, number>();
 
   for (const item of sortedNewItems) {
     const { id, stockItemId, quantity, sellingPrice } = item;
-
-    const [inventoryRecord] = await tx
-      .select()
-      .from(inventory)
-      .where(and(eq(inventory.locationId, targetLocationId), eq(inventory.stockItemId, stockItemId)))
-      .limit(1);
-
-    const currentQty = toInventoryDecimal(inventoryRecord?.quantity);
     const sellQty = toInventoryDecimal(quantity);
-
-    if (currentQty.lessThan(sellQty) && !canSellNegativeStock) {
-      throw new Error(
-        `Insufficient stock for item ${stockItemId}. Available: ${currentQty.toString()}, Requested: ${sellQty.toString()}`
-      );
-    }
-
-    const oldItem = id !== undefined && id > 0 ? oldItemsMap.get(id) : null;
-    const costPrice = toInventoryDecimal(oldItem?.costPrice ?? inventoryRecord?.averageRate);
     const effectiveSellingPrice = toInventoryDecimal(sellingPrice);
 
     // Only trusted in-process callers can preserve an exact historical rounded
@@ -87,9 +75,41 @@ export async function rebuildSaleItems(
       item[POS_INTERNAL_TOTAL_SALES_OVERRIDE] === true && item.totalSales !== undefined && item.totalSales !== null
         ? toInventoryDecimal(item.totalSales)
         : multiplyInventoryValues(sellQty, effectiveSellingPrice);
-    const totalCost = multiplyInventoryValues(sellQty, costPrice);
-    const profit = subtractInventoryValues(totalSales, totalCost);
 
+    const preserved = preservedItems?.get(item);
+    if (preserved) {
+      const exactRelief = toInventoryDecimal(preserved.valueMoved);
+      const costPrice = sellQty.isZero() ? toInventoryDecimal(preserved.costPrice) : exactRelief.dividedBy(sellQty);
+      await tx.update(salesItems).set({
+        sellingPrice: inventoryUnitCost(effectiveSellingPrice),
+        totalSales: inventoryMoney(totalSales),
+        costPrice: inventoryUnitCost(costPrice),
+        totalCost: inventoryMoney(exactRelief),
+        profit: inventoryMoney(subtractInventoryValues(totalSales, exactRelief)),
+      }).where(and(eq(salesItems.id, preserved.id), eq(salesItems.voucherId, voucherId)));
+      relieved = relieved.plus(exactRelief);
+      grandTotal = addInventoryValues(grandTotal, totalSales);
+      totalSupplierCostEdit = addInventoryValues(totalSupplierCostEdit, exactRelief);
+      totalQtySoldEdit = addInventoryValues(totalQtySoldEdit, sellQty);
+      continue;
+    }
+
+    const [inventoryRecord] = await tx
+      .select()
+      .from(inventory)
+      .where(and(eq(inventory.locationId, targetLocationId), eq(inventory.stockItemId, stockItemId)))
+      .limit(1);
+
+    const currentQty = toInventoryDecimal(inventoryRecord?.quantity);
+
+    if (currentQty.lessThan(sellQty) && !canSellNegativeStock) {
+      throw new Error(
+        `Insufficient stock for item ${stockItemId}. Available: ${currentQty.toString()}, Requested: ${sellQty.toString()}`
+      );
+    }
+
+    const oldItem = id !== undefined && id > 0 ? oldItemsMap.get(id) : null;
+    const costPrice = toInventoryDecimal((oldItem && (!useExactErpCost || oldItem.stockItemId === stockItemId) ? oldItem.costPrice : null) ?? inventoryRecord?.averageRate);
     const [editLocPrice] = await tx
       .select()
       .from(stockItemLocationPrices)
@@ -112,21 +132,28 @@ export async function rebuildSaleItems(
       "pos-sale",
       voucherId
     );
+    const exactRelief = relievedValue(issued);
+    // For ERP, use the same exact cost for the sale's profit, inventory
+    // evidence and COGS. Supplier-partner commercial costing is unchanged.
+    const totalCost = useExactErpCost ? exactRelief : multiplyInventoryValues(sellQty, costPrice);
+    const bookedCostPrice = useExactErpCost && !sellQty.isZero() ? exactRelief.abs().dividedBy(sellQty) : costPrice;
+    const profit = subtractInventoryValues(totalSales, totalCost);
     await tx.insert(salesItems).values({
       voucherId,
       stockItemId,
       quantity: inventoryQuantity(sellQty),
       sellingPrice: inventoryUnitCost(effectiveSellingPrice),
-      costPrice: inventoryUnitCost(costPrice),
+      costPrice: inventoryUnitCost(bookedCostPrice),
       totalSales: inventoryMoney(totalSales),
       totalCost: inventoryMoney(totalCost),
       profit: inventoryMoney(profit),
       configuredPrice: configuredPrice.isPositive() ? inventoryUnitCost(configuredPrice) : null,
       // Wave 11: the exact value the issue relieved, what a reversal restores.
-      valueMoved: inventoryMoney(relievedValue(issued)),
+      valueMoved: inventoryMoney(exactRelief),
     });
 
-    relieved = relieved.plus(relievedValue(issued));
+    relieved = relieved.plus(exactRelief);
+    newlyRelieved = newlyRelieved.plus(exactRelief);
 
     if (canonicalRevision !== undefined && !sellQty.isZero()) {
       const issueOrdinal = (issueOrdinalByStockItem.get(stockItemId) ?? 0) + 1;
@@ -138,7 +165,7 @@ export async function rebuildSaleItems(
           stockItemId,
           kind: "issue",
           quantity: inventoryQuantity(sellQty),
-          unitCost: inventoryUnitCost(costPrice),
+          unitCost: inventoryUnitCost(bookedCostPrice),
           fromLocationId: targetLocationId,
           occurredAt: new Date().toISOString(),
           source: {
@@ -162,5 +189,6 @@ export async function rebuildSaleItems(
     totalSupplierCostEdit: totalSupplierCostEdit.toNumber(),
     totalQtySoldEdit: totalQtySoldEdit.toNumber(),
     relieved,
+    newlyRelieved,
   };
 }
