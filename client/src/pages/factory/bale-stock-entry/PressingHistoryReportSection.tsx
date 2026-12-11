@@ -1,5 +1,6 @@
 // Extracted from ./PressingHistoryReport.tsx to keep that module under the source-size cap.
 import { LayoutList, List, ShieldCheck } from "lucide-react";
+import { usePressingHistoryColumnRules } from "./usePressingHistoryColumnRules";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { pressingCell, pressingDisplayDateTime } from "../pressing-scanner/pressingReportClient";
@@ -42,6 +43,11 @@ export function PressingHistoryReportSection({
   | "update"
   | "userId"
 >) {
+  const history = usePressingHistoryColumnRules({ companyId, userId, filters,
+    live: report.data, liveReady: !report.isLoading && !report.isError && !report.isPlaceholderData, corrections: showCorrections });
+  const useComplete = !!history.complete;
+  const displayedPage = useComplete ? history.page : filters.page;
+  const displayedPages = useComplete ? history.pages : pageCount;
   return (
     <div id="pressing-history-content" className="space-y-3 border-t p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -77,6 +83,21 @@ export function PressingHistoryReportSection({
           {formatError(report.error)}
         </p>
       )}
+      {!showCorrections && (
+        <div className="space-y-2 print:hidden">
+          {!useComplete && !history.requested && !report.isLoading && !report.isError && !!report.data?.total && (
+            <Button type="button" variant="outline" size="sm" onClick={history.request}>Enable column filters across all matching pages</Button>
+          )}
+          {history.requested && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {history.loading ? "Loading complete history…" : useComplete ? "Column filters apply to the complete saved cutoff; live totals and exports are unchanged." : "Complete history unavailable."}
+              <Button type="button" variant="ghost" size="sm" onClick={history.clear}>Return to live pages</Button>
+            </div>
+          )}
+          {history.error && <p role="alert" className="text-sm text-destructive">{formatError(history.error)}</p>}
+          {history.controls}
+        </div>
+      )}
       {filters.mode === "detailed" ? (
         <DataTable
           minimumWidth="680px"
@@ -99,7 +120,7 @@ export function PressingHistoryReportSection({
               cell: (row) => pressingCell(row, "confirmedAt"),
             },
           ]}
-          rows={detail}
+          rows={useComplete ? history.details : detail}
           rowKey={(row) => row.id}
         />
       ) : (
@@ -136,7 +157,7 @@ export function PressingHistoryReportSection({
               cell: (row) => pressingDisplayDateTime(row.lastScanAt, row.timezoneName),
             },
           ]}
-          rows={condensed}
+          rows={useComplete ? history.condensed : condensed}
           rowKey={(row, index) =>
             [
               row.productionDate,
@@ -152,23 +173,23 @@ export function PressingHistoryReportSection({
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
-          {countText(report.data?.total)} {filters.mode === "condensed" ? "groups" : "scans"} · Page {filters.page} /{" "}
-          {pageCount}
+          {countText(useComplete ? history.count : report.data?.total)} {filters.mode === "condensed" ? "groups" : "scans"} · Page {displayedPage} /{" "}
+          {displayedPages}
         </span>
         <div className="flex gap-2">
           <Button
             size="sm"
             variant="outline"
-            disabled={filters.page <= 1}
-            onClick={() => setFilters((current) => ({ ...current, page: current.page - 1 }))}
+            disabled={displayedPage <= 1}
+            onClick={() => useComplete ? history.setPage(displayedPage - 1) : setFilters((current) => ({ ...current, page: current.page - 1 }))}
           >
             Previous
           </Button>
           <Button
             size="sm"
             variant="outline"
-            disabled={filters.page >= pageCount}
-            onClick={() => setFilters((current) => ({ ...current, page: current.page + 1 }))}
+            disabled={displayedPage >= displayedPages}
+            onClick={() => useComplete ? history.setPage(displayedPage + 1) : setFilters((current) => ({ ...current, page: current.page + 1 }))}
           >
             Next
           </Button>
@@ -176,7 +197,7 @@ export function PressingHistoryReportSection({
       </div>
       {canCorrect && !simpleMode && (
         <div className="border-t pt-2">
-          <Button size="sm" variant="ghost" onClick={() => setShowCorrections((value) => !value)}>
+          <Button size="sm" variant="ghost" onClick={() => { history.clear(); setShowCorrections((value) => !value); }}>
             <ShieldCheck className="me-2 h-4 w-4" />
             {showCorrections ? "Hide scan actions" : "Manage scans"}
           </Button>
