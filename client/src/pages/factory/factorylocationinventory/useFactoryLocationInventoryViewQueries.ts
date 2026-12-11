@@ -16,7 +16,7 @@ export function useFactoryLocationInventoryViewQueries({
   showZeroStock: boolean;
 }) {
   const { myAccess, hideSellingPrice, hideAvgCost } = useFactoryLocationCostVisibility(companyId);
-  const { inventoryData, inventoryLoading, bookInventoryData, bookInventoryLoading, bookInventoryError, refetchBookInventory, availableInventoryData, availableLoading, catalogBaleProducts } =
+  const { inventoryData, inventoryLoading, bookInventoryData, bookInventoryLoading, bookInventoryError, refetchBookInventory, availableInventoryData, availableLoading, catalogBaleProducts, catalogReady } =
     useFactoryLocationStockQueries({ companyId, selectedLocation, proformaMode, showZeroStock });
   return {
     myAccess,
@@ -31,5 +31,6 @@ export function useFactoryLocationInventoryViewQueries({
     availableInventoryData,
     availableLoading,
     catalogBaleProducts,
+    catalogReady,
   };
 }

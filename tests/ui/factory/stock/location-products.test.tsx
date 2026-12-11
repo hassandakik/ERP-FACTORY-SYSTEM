@@ -5,6 +5,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
+import { respond } from "../../pageHarness";
 import { INV_URL, openLocations, openMain, productRow } from "./locationFixtures";
 
 const downloadFromUrl = vi.hoisted(() => vi.fn<(url: string, options: { fileName: string }) => Promise<string>>());
@@ -90,6 +91,27 @@ describe("Location inventory products", () => {
     expect(productRow(9)).toEqual(["JacketsJK-1", "Tops", "0", "0", "$ 20", "$ 0", "$ 11", "$ 0", "0", ""]);
     await page.user.click(screen.getByTestId("button-show-zero-stock"));
     expect(screen.queryByTestId("row-product-9")).not.toBeInTheDocument();
+  });
+
+  it("filters the zero-stock view once the whole catalog has loaded", async () => {
+    const page = await openMain();
+    await page.user.click(screen.getByTestId("button-show-zero-stock"));
+    await screen.findByTestId("row-product-9");
+    await page.user.click(screen.getByTestId("factory-owned-regular-desktop-bales"));
+    const filter = await screen.findByRole("dialog", { name: "Bales column filter" });
+    await page.user.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await page.user.click(within(filter).getByRole("checkbox", { name: "0" }));
+    await page.user.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+    expect(regularRows()).toEqual(["JacketsJK-1"]);
+  });
+
+  it("offers no column rules on the zero-stock view when the catalog fails", async () => {
+    const page = await openMain({
+      api: (api) => api.get("/api/factory/bale-products", respond(500, { message: "catalog down" })),
+    });
+    expect(screen.getByTestId("factory-owned-regular-desktop-bales")).toBeInTheDocument();
+    await page.user.click(screen.getByTestId("button-show-zero-stock"));
+    await waitFor(() => expect(screen.queryByTestId("factory-owned-regular-desktop-bales")).toBeNull());
   });
 
   it("hides the columns the user turns off", async () => {

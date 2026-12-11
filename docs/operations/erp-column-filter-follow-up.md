@@ -67,7 +67,7 @@ Already qualified: Factory Transporters directory; shared ERP/Properties custome
 
 ## 6. Factory raw stock and location inventory
 
-- [ ] `/factory/location-inventory` and mockup route: Book Stock, Available Stock, regular and special product tables are distinct. Prove full source or add server paging; preserve proforma/book scope and cost-role export fields.
+- [x] `/factory/location-inventory` and mockup route: Book Stock, Available Stock, regular and special product tables are distinct. Prove full source or add server paging; preserve proforma/book scope and cost-role export fields. Book stock was qualified in the first batch; the zero-stock view now keeps its rules once the uncapped catalog has loaded; Available Stock (proforma selection) is a workflow exclusion. See the [register](erp-column-filter-rollout.md#factory-location-inventory-zero-stock-view-available-stock-and-the-rest-of-the-page).
 - [ ] `/factory/raw-stock`, `/factory/stock`, `/factory/stock-history`, `/factory/opening-stock`, `/factory/closing-stock` routes found in source: enumerate receipts/openings/history/reconciliation tables and their signed quantities.
 - [x] Factory Stock Query current-stock/pressed/sales/loaded detail tables (done with `/factory/stock-query` in group 1): use a Factory-specific contract and company/location authorization; do not expose rate/value facets to denied roles.
 - [ ] Allocation/reconciliation tables under Factory inventory hubs: unknown discovery; separate read-only results from repair or posting actions.

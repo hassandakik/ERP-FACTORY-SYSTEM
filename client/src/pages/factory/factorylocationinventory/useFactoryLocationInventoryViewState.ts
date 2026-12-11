@@ -138,6 +138,7 @@ export function useFactoryLocationInventoryViewState() {
     availableInventoryData,
     availableLoading,
     catalogBaleProducts,
+    catalogReady,
   } = useFactoryLocationInventoryViewQueries({
     companyId: selectedCompany?.id,
     selectedLocation,
@@ -255,5 +256,6 @@ export function useFactoryLocationInventoryViewState() {
     availableInventoryData,
     availableLoading,
     catalogBaleProducts,
+    catalogReady,
   };
 }

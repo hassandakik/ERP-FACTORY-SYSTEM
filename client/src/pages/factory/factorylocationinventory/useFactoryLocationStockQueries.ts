@@ -68,7 +68,7 @@ export function useFactoryLocationStockQueries({
     enabled: !!selectedLocation && proformaMode && Boolean(companyId),
   });
 
-  const { data: catalogBaleProducts = [] } = useQuery<CatalogBaleProduct[]>({
+  const { data: catalogBaleProducts = [], isSuccess: catalogReady } = useQuery<CatalogBaleProduct[]>({
     queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
     queryFn: async () => {
       const res = await fetch(API.factory.baleProducts.path, { credentials: "include" });
@@ -77,5 +77,5 @@ export function useFactoryLocationStockQueries({
     },
     enabled: Boolean(companyId) && (proformaMode || showZeroStock),
   });
-  return { inventoryData, inventoryLoading, bookInventoryData, bookInventoryLoading, bookInventoryError, refetchBookInventory, availableInventoryData, availableLoading, catalogBaleProducts };
+  return { inventoryData, inventoryLoading, bookInventoryData, bookInventoryLoading, bookInventoryError, refetchBookInventory, availableInventoryData, availableLoading, catalogBaleProducts, catalogReady };
 }

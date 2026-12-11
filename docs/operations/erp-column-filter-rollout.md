@@ -542,3 +542,11 @@ Focused check: a Type rule hides a payment on screen while the row stays in the 
 - The company and supplier pickers on the statement had no accessible names; they are now labelled. Separately, with only one company the company picker is hidden and the supplier picker stays disabled. That bug was already there and is not changed here.
 
 Focused check: a Currency rule keeps only the EUR broker container and the server commission total is unchanged.
+
+## Factory Location Inventory: zero-stock view, available stock and the rest of the page
+
+- `/factory/location-inventory` and `/factory/location-inventory-mockup` (same page). The owned (book) stock tables were qualified in the first batch. The zero-stock view adds every catalog product with no stock at the location. Its catalog read (`/api/factory/bale-products`) has no row limit, and the view now keeps the same Product, Category, Bales and Total KG rules, but only once the catalog has loaded. If the catalog read fails, the zero-stock view shows no rules.
+- Available Stock (Proforma mode) is the proforma selection workflow: "select all visible", quantity and price entry, and finalize. Rules could hide selection candidates during an active proforma, so it is excluded.
+- The location list is a card grid (excluded). The finalize, print barcodes, remove bales and rename dialogs are workflow. Cost and selling columns and Avg KG/Bale stay outside the rules (money and a derived ratio). The server Excel keeps the full location.
+
+Focused checks: a Bales rule keeps only the zero-stock catalog product, and a failed catalog read removes the rules from the zero-stock view.

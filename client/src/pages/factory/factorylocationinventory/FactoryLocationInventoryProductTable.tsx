@@ -37,7 +37,8 @@ function useOwnedInventoryView(inventory: FactoryLocationInventoryModel, baseMet
     !!companyId &&
     !!inventory.selectedLocation &&
     !inventory.proformaMode &&
-    !inventory.showZeroStock &&
+    // The zero-stock view adds the catalog's zero-quantity products; rules wait for the whole catalog.
+    (!inventory.showZeroStock || inventory.catalogReady) &&
     !inventory.inventoryLoading &&
     !inventory.bookInventoryError;
   // Sorted once per data/view change rather than per layout and per render.
