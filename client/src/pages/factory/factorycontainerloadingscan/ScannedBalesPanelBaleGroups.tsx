@@ -125,6 +125,42 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
           className="h-14 w-14 shrink-0"
         />
       </div>
+      {model.canChangeExistingRecords && (model.pendingBypassOverloadRef || model.pendingBypassBaleRef) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-warning p-3">
+          <span className="font-mono text-sm font-semibold">
+            {model.pendingBypassOverloadRef || model.pendingBypassBaleRef}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={model.addBaleMutation.isPending}
+            data-testid="button-confirm-loading-bypass"
+            onClick={() => {
+              if (model.pendingBypassOverloadRef) {
+                model.submitScannedCode(model.pendingBypassOverloadRef, "overload");
+              } else if (model.pendingBypassBaleRef) {
+                model.submitScannedCode(model.pendingBypassBaleRef, "not_in_proforma");
+              }
+            }}
+          >
+            {model.tr(model.pendingBypassOverloadRef ? "confirmOverload" : "confirmUnrequested")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            data-testid="button-cancel-loading-bypass"
+            onClick={() => {
+              model.setPendingBypassBaleRef(null);
+              model.setPendingBypassOverloadRef(null);
+              model.scannerRef.current?.focus();
+            }}
+          >
+            {model.tr("cancel")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

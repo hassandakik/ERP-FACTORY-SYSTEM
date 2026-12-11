@@ -57,13 +57,19 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
         }
 
         const [currentOrder] = await tx
-          .select({ status: customerOrders.status, deletedAt: customerOrders.deletedAt })
+          .select({
+            status: customerOrders.status,
+            deletedAt: customerOrders.deletedAt,
+            proformaIdUsed: customerOrders.proformaIdUsed,
+          })
           .from(customerOrders)
           .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
           .for("update");
         if (
           !currentOrder ||
           currentOrder.deletedAt ||
+          currentOrder.proformaIdUsed !== order.proformaIdUsed ||
+          (currentOrder.proformaIdUsed && currentOrder.status === "PENDING_VERIFICATION") ||
           !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)
         ) {
           return { kind: "notFound" as const };
@@ -103,13 +109,15 @@ export async function bulkImportOrderBales(req: Request, res: Response) {
 
         const baleProductForCapacity = bale.productId ? allProducts.find((p) => p.id === bale.productId) : null;
         const effectiveArticleCode = String(bale.articleCode || baleProductForCapacity?.articleCode || "").trim();
-        if (order.proformaIdUsed && !ignoreProforma) {
+        if (order.proformaIdUsed) {
           const capacity = await getProformaCapacitySnapshot(tx, {
             companyId,
             proformaId: order.proformaIdUsed,
             currentOrderId: orderId,
           });
-          if (!capacity || !evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading").allowed) {
+          if (!capacity) return { kind: "notFound" as const };
+          const decision = evaluateProformaArticleCapacity(capacity, effectiveArticleCode, 1, "per_loading");
+          if (!decision.allowed && !(ignoreProforma && decision.reason === "not_in_proforma")) {
             return { kind: "notFound" as const };
           }
         }

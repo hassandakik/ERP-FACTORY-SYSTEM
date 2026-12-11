@@ -51,6 +51,16 @@ const cameraScanMessages = {
     ar: "الصنف غير مطلوب في البروفرما. امسحه مجددًا لتأكيد التجاوز.",
     fr: "Article non demandé sur la proforma. Scannez à nouveau pour confirmer.",
   },
+  loadingOverloadConfirm: {
+    en: "Quantity exceeded. Close the camera and confirm the override in the loading controls.",
+    ar: "تم تجاوز الكمية. أغلق الكاميرا وأكّد التجاوز في شاشة التحميل.",
+    fr: "Quantité dépassée. Fermez la caméra et confirmez dans les commandes de chargement.",
+  },
+  loadingNotRequestedConfirm: {
+    en: "Item not requested. Close the camera and confirm the override in the loading controls.",
+    ar: "الصنف غير مطلوب. أغلق الكاميرا وأكّد التجاوز في شاشة التحميل.",
+    fr: "Article non demandé. Fermez la caméra et confirmez dans les commandes de chargement.",
+  },
   unableToAdd: {
     en: "Unable to add this bale.",
     ar: "تعذرت إضافة هذه البالة.",

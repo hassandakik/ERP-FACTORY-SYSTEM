@@ -202,6 +202,7 @@ export function useFactoryContainerLoadingScanModel() {
     pendingBypassBaleRef,
     setPendingBypassBaleRef,
     pendingBypassOverloadRef,
+    setPendingBypassOverloadRef,
     ignoreProforma,
     toggleIgnoreProforma,
     addBaleMutation,
