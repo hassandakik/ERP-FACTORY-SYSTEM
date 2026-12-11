@@ -1,7 +1,7 @@
 /**
  * Stock & Sales Report: period rows filter on the period and quantity columns
  * while the Total row keeps the report summary. In the detail view a section
- * gets rules only when the server sent all of its lines, and money columns
+ * gets rules only when the entire same-company snapshot is verified, and money columns
  * never get a picker.
  */
 import React from "react";
@@ -62,36 +62,43 @@ it("hides period rows by Stock In while the Total row keeps the summary", async 
   expect(total).toHaveTextContent("12");
 });
 
-it("filters complete detail sections and gives a truncated section no rules", async () => {
-  const sale = (id: number, activityDate: string, stockItemName: string, quantity: number) => ({
+const detailRoute = "/stock-in-sales-report?view=detail&startDate=2026-11-01&endDate=2026-11-30";
+const detailMetadata = {
+  generatedAt: "2026-12-10T00:00:00Z",
+  period: { startDate: "2026-11-01", endDate: "2026-11-30" },
+  summary: metrics(0, 70),
+  counts: { stockIn: 0, stockOut: 2, adjustments: 0 },
+};
+const sale = (id: number, activityDate: string, stockItemName: string, quantity: number) => ({
+  section: "stockOut",
+  row: {
     id,
+    sourceType: "Sale",
+    isCreditSale: false,
     activityDate,
     stockItemId: id,
     stockItemName,
     locationName: "Main",
     quantity,
     totalSales: quantity * 10,
+    totalCost: quantity * 9,
     costProfit: quantity,
-  });
-  const paged = <T,>(rows: T[], truncated = false) => ({
-    rows,
-    total: rows.length,
-    page: 1,
-    limit: rows.length,
-    totalPages: 1,
-    truncated,
-  });
-  const page = open("/stock-in-sales-report?view=detail&startDate=2026-11-01&endDate=2026-11-30", (api) =>
-    api.get("/api/reports/stock-in-sales/detail", {
-      generatedAt: "2026-12-10T00:00:00Z",
-      period: { startDate: "2026-11-01", endDate: "2026-11-30" },
-      summary: metrics(0, 70),
-      stockIn: paged([], true),
-      stockOut: paged([sale(1, "2026-11-02", "Shirt", 3), sale(2, "2026-11-03", "Jeans", 4)]),
-    })
-  );
+    avgProfitPerBale: 1,
+  },
+});
+const completeDetail = {
+  companyId: 1,
+  snapshotToken: "stock-flow-ui-test",
+  offset: 0,
+  total: 2,
+  items: [sale(1, "2026-11-02", "Shirt", 3), sale(2, "2026-11-03", "Jeans", 4)],
+  nextOffset: null,
+  metadata: detailMetadata,
+};
+
+it("filters complete detail rows without offering money-column pickers", async () => {
+  const page = open(detailRoute, (api) => api.get("/api/reports/stock-in-sales/detail", completeDetail));
   await page.user.click(await screen.findByTestId("stock-out-detail-desktop-date"));
-  expect(screen.queryByTestId("stock-in-detail-filters")).toBeNull();
   expect(screen.queryByTestId("stock-out-detail-desktop-value")).toBeNull();
 
   const filter = await screen.findByRole("dialog", { name: "Date column filter" });
@@ -101,6 +108,25 @@ it("filters complete detail sections and gives a truncated section no rules", as
 
   expect(screen.getByText("Jeans")).toBeInTheDocument();
   expect(screen.queryByText("Shirt")).toBeNull();
+});
+
+it.each([
+  ["incomplete snapshot", { ...completeDetail, total: 3 }],
+  ["wrong company", { ...completeDetail, companyId: 2 }],
+  ["legacy truncated response", {
+    generatedAt: detailMetadata.generatedAt,
+    period: detailMetadata.period,
+    summary: detailMetadata.summary,
+    stockIn: { rows: [], total: 3, page: 1, limit: 1, totalPages: 3, truncated: true },
+    stockOut: { rows: completeDetail.items.map((item) => item.row), total: 2, page: 1, limit: 2, totalPages: 1, truncated: false },
+  }],
+])("rejects %s instead of publishing partial details or column filters", async (_description, response) => {
+  open(detailRoute, (api) => api.get("/api/reports/stock-in-sales/detail", response));
+  expect(await screen.findByText("Unable to load details")).toBeInTheDocument();
+  expect(screen.queryByTestId("stock-in-detail-filters")).toBeNull();
+  expect(screen.queryByTestId("stock-out-detail-desktop-date")).toBeNull();
+  expect(screen.queryByText("Shirt")).toBeNull();
+  expect(screen.queryByText("Jeans")).toBeNull();
 });
 
 it("filters every comparison item row by group before the item pages", async () => {
