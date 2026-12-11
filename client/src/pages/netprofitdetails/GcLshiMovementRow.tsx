@@ -42,7 +42,7 @@ export function GcLshiMovementRow({ result, isPending, fromDate }: { result?: Gc
           />
           GC–LSHI: Movement Since {start === GC_LSHI_MOVEMENT_START ? "Dec 9, 2026" : start}
           <span className="text-xs font-normal text-muted-foreground">
-            {included ? "Included in Net Position totals" : isPending ? "Calculating…" : "Unavailable — total incomplete"}
+            {included ? "Included in Net Position totals" : isPending ? "Calculating…" : "Voucher details unavailable"}
           </span>
         </span>
         <span className="ms-auto font-mono font-bold tabular-nums text-destructive-soft-foreground">
