@@ -24,6 +24,7 @@ import { API } from "@/lib/api/endpoints";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
 import { useGcLshiMovement } from "../netprofitdetails/GcLshiMovementRow";
 import { getErpNetPositionAdjustments } from "../netprofitdetails/erpNetPositionAdjustments";
+import { getDashboardFinancialStatus } from "./dashboardFinancialStatus";
 
 type GlobalErrorMarker = {
   _handledGlobally?: unknown;
@@ -104,8 +105,16 @@ export function useDashboardData() {
       accounts: [...rawProfitData.onUs.accounts, ...adjustment.rows],
     },
   } : rawProfitData;
-  const isLoading = profitLoading || (gcMovement.visible && gcMovement.isPending);
-  const isError = profitError || (gcMovement.visible && !gcMovement.isPending && !adjustment?.gcAvailable);
+  const { incomeStatus, netPositionStatus } = getDashboardFinancialStatus({
+    profitLoading,
+    profitError,
+    hasProfitData: !!rawProfitData,
+    gcRequired: gcMovement.visible,
+    gcPending: gcMovement.isPending,
+    gcAmount: gcMovement.result?.netPayableUsd,
+  });
+  const isLoading = netPositionStatus === "loading";
+  const isError = netPositionStatus === "unavailable";
   const refetchProfit = () => {
     void gcMovement.refetch();
     return refetchBaseProfit();
@@ -270,6 +279,7 @@ export function useDashboardData() {
     importCycleExpanded,
     setImportCycleExpanded,
     profitData,
+    incomeStatus,
     isLoading,
     isError,
     refetchProfit,
