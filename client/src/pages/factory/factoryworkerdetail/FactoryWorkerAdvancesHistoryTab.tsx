@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./FactoryWorkerDetailTabs.tsx
 import { Banknote } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +10,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fmtNum } from "./utils";
 import type { useFactoryWorkerDetailViewTabs } from "./useFactoryWorkerDetailViewTabs";
 import type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDetailView";
+
+type AdvanceRow = NonNullable<FactoryWorkerDetailModelProps["model"]["workerAdvances"]>[number];
+const day = (v: unknown) => v ? (v instanceof Date ? v.toISOString() : String(v)).slice(0, 10) : null;
+const advanceColumns = defineLoadedTableColumns(
+  ["date", "type", "status"] as const,
+  { date: "Date", type: "Type", status: "Status" },
+  { date: "date", type: "text", status: "text" },
+  { date: (r: AdvanceRow) => day(r.advanceDate), type: (r: AdvanceRow) => r.repaymentType === "manual_repayment" ? "Loan" : "Salary Deduction",
+    status: (r: AdvanceRow) => r.fullyPaid ? "Repaid" : "Outstanding" }
+);
 
 export function FactoryWorkerAdvancesHistoryTab({
   model,
@@ -18,6 +31,9 @@ export function FactoryWorkerAdvancesHistoryTab({
     worker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>;
   }["model"];
 }) {
+  const { selectedCompany } = useCompany();
+  const rules = useToolbarColumnRules(model.advancesLoading ? [] : model.workerAdvances ?? [], advanceColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, model.workerId, model.advancesLoading]), "worker-advance-history", "Advance history filters");
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -39,6 +55,8 @@ export function FactoryWorkerAdvancesHistoryTab({
           </div>
         ) : (
           <div className="table-responsive">
+            <div className="p-3">{rules.controls}</div>
+            {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No advances match the column filters.</p>}
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
@@ -51,7 +69,7 @@ export function FactoryWorkerAdvancesHistoryTab({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {model.workerAdvances.map((adv) => (
+                {rules.filteredRows.map((adv) => (
                   <TableRow key={adv.id} data-testid={`row-statement-advance-${adv.id}`}>
                     <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                       {model.formatDate(adv.advanceDate)}
