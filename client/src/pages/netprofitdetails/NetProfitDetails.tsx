@@ -6,7 +6,7 @@ import { getErpNetPositionAdjustments } from "./erpNetPositionAdjustments";
 import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
 import { ErpOperatingReconciliation } from "./ErpOperatingReconciliation";
@@ -65,7 +65,15 @@ export default function NetProfitDetails() {
     toDate,
     fromDate
   );
+  const queryClient = useQueryClient();
   const refreshReport = () => {
+    const comparisonQueries = {
+      predicate: ({ queryKey: [url, company] }: { queryKey: readonly unknown[] }) =>
+        company === selectedCompany?.id && typeof url === "string" &&
+        (url.startsWith("/api/reports/net-profit-statement/indirect-expenses?") || url.startsWith("/api/sales-report/summary?")),
+    };
+    queryClient.removeQueries({ ...comparisonQueries, type: "inactive" });
+    void queryClient.invalidateQueries(comparisonQueries);
     void gcMovement.refetch();
     return refetch();
   };
