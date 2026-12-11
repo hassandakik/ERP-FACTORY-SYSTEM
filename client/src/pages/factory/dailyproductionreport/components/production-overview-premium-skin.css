@@ -176,17 +176,29 @@
   position: relative;
   width: 100%;
   max-width: 9rem;
-  aspect-ratio: 1 / 1;
   min-width: 0;
 }
+.factory-production-premium .production-pie-3d {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.factory-production-premium .production-pie-3d-slice {
+  cursor: default;
+}
+.factory-production-premium .production-pie-3d-slice:hover,
+.factory-production-premium .production-pie-3d-slice:focus-visible {
+  filter: brightness(1.14);
+  stroke: var(--op-text);
+  stroke-width: 1;
+  outline: none;
+}
 .factory-production-premium .production-donut-total {
-  position: absolute;
-  inset: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: baseline;
   justify-content: center;
-  pointer-events: none;
+  flex-wrap: wrap;
+  gap: 0 4px;
   font-size: 0.8rem;
   font-weight: 800;
   color: var(--op-text);
