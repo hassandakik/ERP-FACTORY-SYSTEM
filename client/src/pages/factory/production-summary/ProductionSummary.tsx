@@ -37,9 +37,9 @@ const batchColumns = defineLoadedTableColumns(
 );
 const rawColumns = defineLoadedTableColumns(
   ["container", "received", "used", "remaining"] as const,
-  { container: "Container", received: "Received (kg)", used: "Used (kg)", remaining: "Remaining (kg)" },
+  { container: "Supplier / Container", received: "Received (kg)", used: "Used (kg)", remaining: "Remaining (kg)" },
   { container: "text", received: "number", used: "number", remaining: "number" },
-  { container: (r: RawStockRow) => r.containerNumber || null, received: (r: RawStockRow) => String(Number(r.receivedKg || 0)),
+  { container: (r: RawStockRow) => r.containerNumber || r.supplierName || null, received: (r: RawStockRow) => String(Number(r.receivedKg || 0)),
     used: (r: RawStockRow) => String(Number(r.usedKg || 0)), remaining: (r: RawStockRow) => String(Number(r.remainingKg || 0)) }
 );
 
@@ -172,7 +172,7 @@ export default function ProductionSummary() {
                 name: "Raw Stock Status",
                 rows: allRawStock,
                 columns: [
-                  { header: "Container", value: (row: RawStockRow) => row.containerNumber },
+                  { header: "Container", value: (row: RawStockRow) => row.containerNumber || row.supplierName || "" },
                   {
                     header: "Received (kg)",
                     value: (row: RawStockRow) => parseFloat(row.receivedKg || "0"),
@@ -282,7 +282,7 @@ export default function ProductionSummary() {
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
-                    <TableHead>Container</TableHead>
+                    <TableHead>Supplier / Container</TableHead>
                     <TableHead className="text-end">Received (kg)</TableHead>
                     <TableHead className="text-end">Used (kg)</TableHead>
                     <TableHead className="text-end">Remaining (kg)</TableHead>
@@ -293,9 +293,9 @@ export default function ProductionSummary() {
                   {(rawStockError ? allRawStock : rawRules.filteredRows).map((row) => {
                     const remaining = parseFloat(row.remainingKg || "0");
                     return (
-                      <TableRow key={row.id} data-testid={`row-raw-stock-${row.id}`}>
+                      <TableRow key={row.id ?? JSON.stringify([row.supplierId, row.supplierName, row.sourceType, row.categoryId])} data-testid={`row-raw-stock-${row.id ?? row.supplierId}`}>
                         <TableCell className="font-medium" data-testid={`text-container-${row.id}`}>
-                          {row.containerNumber}
+                          {row.containerNumber || row.supplierName || "—"}
                         </TableCell>
                         <TableCell className="text-end font-mono">
                           {formatNumber(parseFloat(row.receivedKg || "0"))}

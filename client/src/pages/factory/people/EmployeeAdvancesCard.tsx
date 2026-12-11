@@ -1,3 +1,5 @@
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 /**
  * Advances tab of the employee detail page: the employee's advances from the
  * existing list endpoint (filtered by employee), laid out like the worker
@@ -37,6 +39,11 @@ export function toEmployeeAdvanceRow(row: RawAdvanceRow): EmployeeAdvanceRow {
   };
 }
 
+const columns = defineLoadedTableColumns(
+  ["date", "status"] as const, { date: "Date", status: "Status" }, { date: "date", status: "text" },
+  { date: (r: EmployeeAdvanceRow) => r.advanceDate?.slice(0, 10) || null, status: (r: EmployeeAdvanceRow) => r.fullyPaid ? "Repaid" : "Outstanding" }
+);
+
 export function EmployeeAdvancesCard({
   employeeId,
   formatDate,
@@ -53,7 +60,8 @@ export function EmployeeAdvancesCard({
     isError,
     refetch,
   } = useQuery<EmployeeAdvanceRow[]>({
-    queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id, "employee", employeeId),
+    queryKey: companyQueryKey("/api/factory/employee-advances", selectedCompany?.id, "employee", employeeId, selectedCompany?.role),
+    placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const res = await fetch(`/api/factory/employee-advances?employeeId=${employeeId}`, { credentials: "include" });
@@ -62,6 +70,8 @@ export function EmployeeAdvancesCard({
       return rows.map(toEmployeeAdvanceRow);
     },
   });
+  const rules = useToolbarColumnRules(isLoading || isError ? [] : advances ?? [], columns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, employeeId]), "employee-advance-history", "Advance column filters");
 
   return (
     <Card>
@@ -72,6 +82,8 @@ export function EmployeeAdvancesCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
+        <div className="px-3">{rules.controls}</div>
+        {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No advances match the column filters.</p>}
         {isLoading ? (
           <LoadingState className="border-0" />
         ) : isError ? (
@@ -90,7 +102,7 @@ export function EmployeeAdvancesCard({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {advances.map((adv) => (
+              {rules.filteredRows.map((adv) => (
                 <TableRow key={adv.id} data-testid={`row-employee-advance-${adv.id}`}>
                   <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                     {formatDate(adv.advanceDate)}

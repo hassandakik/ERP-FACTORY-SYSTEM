@@ -286,6 +286,7 @@ export function ProductionTabPanel(props: { report: DailyProductionReportState }
                   totalBales={mergedTotalBales}
                   totalWeightKg={mergedTotalWeightKg}
                   totalValue={mergedTotalValue}
+                  periodScope={JSON.stringify([data.from, data.to])}
                   hideCosts={costsHidden}
                   valuationMode={valuationMode}
                 />
