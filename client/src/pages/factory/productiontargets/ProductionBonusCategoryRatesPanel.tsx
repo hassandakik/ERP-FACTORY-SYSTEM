@@ -78,7 +78,7 @@ export function ProductionBonusCategoryRatesPanel({ initialDate }: { initialDate
 
   const { data, isLoading, error } = useQuery<CategoryResponse>({
     queryKey: [endpoint, asOf, companyId],
-    enabled: isBonusCategoryDate(asOf),
+    enabled: !!companyId && isBonusCategoryDate(asOf),
     queryFn: () => api("GET", endpoint + "?" + new URLSearchParams({ asOf })),
   });
   const history = useQuery({

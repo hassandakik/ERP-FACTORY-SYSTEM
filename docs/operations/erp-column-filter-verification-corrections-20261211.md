@@ -20,7 +20,7 @@ Corrections are isolated on feature/filter-verification-corrections-20261211. No
 - Import-cycle detailed views use the existing Admin-only audit endpoint. Net-profit statement JSON reuses the existing workbook valuation/calculation under active-company authorization.
 - Stock-flow partial results are labeled, not certified as complete. Agents reject known partial/unrecognized response shapes. Dashboard largest-account lists are explicitly samples. Return history is explicitly limited. Pressing remains server-paged. Bonus current-rate lookup is independent of capped history. Worker deductions load bounded, checked pages before computing totals.
 - Priority 1: source corrections for all eight remaining authorization audit items have been committed. See the dedicated verification record below. Runtime certification remains open.
-- Open: all-history pagination/filtering for oversized stock-flow, agent statements, sale returns, pressing history and bonus histories; complete deduction paging above the explicit safety limit; verify concurrent page consistency, response scopes and exports. No whole-system completion claim.
+- Priority 4: complete-history source implementation for six report areas and shared concurrent paging validation is committed. Capacity, integration, and deployment qualifications are recorded below.
 
 ## Priority 1 authorization verification — source implementation
 
@@ -39,4 +39,22 @@ ERP authorization commit: 0eadba73f1739ce595b5f4af9435e3b59caf911a. Factory auth
 
 Validation performed: strict isolated TypeScript compilation of both pure policy modules, verified against Git blob IDs 88596e6a23bd80274aefa19343da9431a188eb43 and 48ce5b828f9f2b6c042bca0321ac6732a5d342fe; 38/38 local Node assertions passed. Vitest policy tests and comparison-page regressions are committed, but the repository-level suites have not been executed here. No full repository checkout/dependencies or running test database were available. No production data changes, branch merges or deployment performed.
 
-Release requirements: run all existing authorization, HTTP route, role/location, company-switch/cache, restricted export and Factory workflow tests on the integrated branch; verify denied users cannot obtain cost-derived facets or aggregates, permitted users retain exact totals and edit/posting workflows are unchanged. Verify performance after excluding sensitive reads from the server microcache. Reconcile the existing OTW tracking financial-field discrepancy (20 fields in the main-derived contract versus 16 in the older filtering branch) during integration; require a dedicated permission decision before financial facets are enabled. Priority 1 is source-addressed, not runtime-certified. Priority 4 remains open.
+Release requirements: run all existing authorization, HTTP route, role/location, company-switch/cache, restricted export and Factory workflow tests on the integrated branch; verify denied users cannot obtain cost-derived facets or aggregates, permitted users retain exact totals and edit/posting workflows are unchanged. Verify performance after excluding sensitive reads from the server microcache. Reconcile the existing OTW tracking financial-field discrepancy (20 fields in the main-derived contract versus 16 in the older filtering branch) during integration; require a dedicated permission decision before financial facets are enabled. Priority 1 is source-addressed, not runtime-certified. Priority 4 status is recorded below.
+
+## Priority 4 — complete historical dataset coverage (source implementation)
+
+| Outstanding area | Source disposition | Implementation commit |
+| --- | --- | --- |
+| Stock Flow | Complete authorized sections and totals; export uses loaded snapshot | d5ce755 |
+| Agent Ledger | Opening balance, posted transactions and historical references from one read snapshot | 3d003aa |
+| Finalized returns | Complete grouped history, search, page controls and matching export | d5ce755 |
+| Pressing | Mode-specific Excel-style headers, server filtering/sorting before page transfer, same-result export | 58a0de3 |
+| Bonus rate history | Separate complete searchable history without changing current settings or paid claims | d31f57b |
+| Worker deductions | Complete same-company history replaces the former 10,000-row client ceiling | d5ce755 |
+| Concurrent paging | Signed scope-bound immutable snapshots, strict count, offset, token, duplicate and company validation | d5ce755 |
+
+The shared reader uses a repeatable-read read-only transaction while materializing each authorized snapshot. No database transaction is retained between HTTP page requests. All six readers retain authorization checks for each request. Affected report exports use the corresponding complete data rather than silently exporting a capped prefix.
+
+Validation executed locally: 27/27 isolated Node assertions passed against the exact committed snapshot/cursor/validator blobs (3ea47bfdc2653e2e39e7e17dd395d8572e519915, 1e48477f42ef53f69fd1f44a5a9163adc4d57de6, 72a955c48c6faf016d5d6561ae958d4bd29c907a). Includes a 25,017-row transfer, source changes after snapshot creation, malformed and cross-scope tokens, changed count, missing or duplicate rows, empty results and capacity refusal. Strict isolated TypeScript compilation of the client page validator passed. The repository regression test is supplied for the integration suite; it has not been executed using the full repository test runner here.
+
+Capacity is explicit: at most 250,000 rows and 64 MiB serialized data per snapshot, 128 MiB serialized retained data across at most 24 snapshots per process, two-minute idle expiry. These are not unlimited history or a measurement of actual heap usage. Out-of-capacity requests must fail visibly; expiry or instance loss requires a fresh snapshot. Multi-instance affinity or shared snapshot storage, oversized server-paged/streamed reports, query cost, heap usage, export resource limits, restricted-user access, concurrent database changes and existing payment/stock workflows must be verified before production. No application build, PostgreSQL integration suite, browser suite, deployment or production mutation was performed in this pass. Priority 4 is source-addressed within these safeguards, not production-certified.

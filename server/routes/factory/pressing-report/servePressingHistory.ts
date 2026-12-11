@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { pressingReportFiltersSchema } from "@shared/pressingReportContracts";
-import { pressingHistoryContract, pressingHistoryKinds, pressingHistoryValues } from "@shared/pressingHistoryColumnFilters";
+import { pressingHistoryContract, pressingHistoryKinds, pressingHistoryValues, type PressingHistoryField } from "@shared/pressingHistoryColumnFilters";
 import { applyLoadedColumnHeaders, loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
 import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
 import { serveCompleteHistory } from "../../../lib/completeHistorySnapshot";
@@ -8,6 +8,11 @@ import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
 import { toMoney } from "../../../lib/money";
 import { context, invalidDateTimeRange } from "./factoryPressingReportRoutesConditions";
 import { report } from "./factoryPressingReportRoutesReport";
+
+type PressingSnapshotRow = Partial<Record<PressingHistoryField, unknown>> & {
+  operatorUserId: string; operatorName: string | null; weightKg: string | number;
+  voided?: boolean; voidedAt?: unknown; bales?: number;
+};
 
 export async function servePressingHistory(req: Request, res: Response) {
   const ctx = await context(req);
@@ -29,11 +34,13 @@ export async function servePressingHistory(req: Request, res: Response) {
   const identity = { filters, headers, supervisor: ctx.supervisor, canCorrect: ctx.canCorrect };
   return await serveCompleteHistory(req, res, access, identity, () => withHistoryReadSnapshot(async () => {
     const data = await report(ctx, filters, true);
-    const rows = applyLoadedColumnHeaders(data.rows, headers, pressingHistoryValues, pressingHistoryKinds);
+    const rows = applyLoadedColumnHeaders<PressingSnapshotRow, PressingHistoryField>(data.rows as PressingSnapshotRow[], headers, pressingHistoryValues, pressingHistoryKinds);
     let totalBales = 0, voidedBales = 0, totalKg = toMoney(0);
     const workers = new Map<string, { userId: string; name: string | null; totalBales: number; totalKg: ReturnType<typeof toMoney> }>();
     for (const row of rows) {
       const count = filters.mode === "detailed" ? 1 : Number(row.bales);
+      if (!Number.isSafeInteger(count) || count <= 0 || typeof row.operatorUserId !== "string" || !Number.isFinite(Number(row.weightKg)))
+        throw new Error("Invalid pressing history row");
       if (row.voided || row.voidedAt) { voidedBales += count; continue; }
       totalBales += count;
       totalKg = totalKg.plus(toMoney(row.weightKg));

@@ -14,7 +14,7 @@ import {
   type ProductionBonusCategoryRateVersion,
 } from "@shared/productionTargetBonusCategoryRates";
 import { apiError } from "@shared/i18n/serverMessages";
-import { getActiveCompanyPermissionContext } from "../../../services/security/activeCompanyPermissionContext";
+import { getActiveCompanyPermissionContext, ActiveCompanyPermissionContextError } from "../../../services/security/activeCompanyPermissionContext";
 import { completeHistoryRequested, serveCompleteHistory, COMPLETE_HISTORY_ROW_LIMIT, sendHistoryCapacityError } from "../../../lib/completeHistorySnapshot";
 import { withHistoryReadSnapshot } from "../../../lib/withHistoryReadSnapshot";
 
@@ -156,6 +156,7 @@ export function registerProductionTargetBonusCategoryRateRoutes(app: Express): v
         });
       } catch (error) {
         if (sendHistoryCapacityError(res, error)) return;
+        if (error instanceof ActiveCompanyPermissionContextError) return res.status(error.status).json({ message: error.message, code: error.code });
         logger.error("Cannot load Production Targets category rates", { error });
         return res.status(500).json({ message: "Cannot load category bonus rate settings" });
       }

@@ -188,7 +188,18 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
     }
 
     try {
-      const locationIds = await resolveRequestLocationIds(req, parsed.data.locationIds);
+      const complete = completeHistoryRequested(req);
+      const context = complete ? await requireErpFinancialReportAccess(req, res, "sales") : null;
+      if (complete && !context) return;
+      if (context && !(await requireErpFinancialReportAccess(req, res, "stock"))) return;
+      const requested = parsed.data.locationIds;
+      if (context && context.assignedLocationId !== null && requested.some(id => id !== context.assignedLocationId))
+        return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
+      const locationIds = context ? await resolveStockInSalesLocationIds({
+        companyId: context.companyId, userId: context.userId, role: context.role,
+        currentLocationId: context.assignedLocationId,
+        requestedLocationIds: context.assignedLocationId === null ? requested : [context.assignedLocationId],
+      }) : await resolveRequestLocationIds(req, requested);
       const detailFilters = {
         companyId,
         startDate: parsed.data.startDate,
@@ -197,7 +208,6 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
         stockGroupIds: parsed.data.stockGroupIds,
         search: parsed.data.search || undefined,
       };
-      const complete = completeHistoryRequested(req);
       const read = async () => {
       const [result, outboundBreakdown] = await Promise.all([
         getStockInSalesDetail({
@@ -230,9 +240,7 @@ export function registerStockInSalesSummaryRoutes(app: Express) {
       };
       return enrichedResult;
       };
-      if (complete) {
-        const context = await requireErpFinancialReportAccess(req, res, "sales");
-        if (!context) return;
+      if (context) {
         if (context.assignedLocationId !== null && (locationIds.length !== 1 || locationIds[0] !== context.assignedLocationId))
           return res.status(403).json({ message: "Stock-flow location is outside your assigned scope" });
         return await serveCompleteHistory(req, res, context, detailFilters, async () => {
