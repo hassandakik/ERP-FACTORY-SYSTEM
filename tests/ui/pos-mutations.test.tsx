@@ -79,6 +79,7 @@ const SALE = {
 function setters() {
   return {
     onSaved: vi.fn(),
+    onQueued: vi.fn(),
     setCurrentDraftId: vi.fn(),
     setLastAutosaved: vi.fn(),
     toast: vi.fn(),
@@ -213,6 +214,14 @@ describe("saving a sale", () => {
 
     expect(spies.toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Save failed", description: "Failed to update sale", variant: "destructive" })
+    );
+
+    const created = renderPos();
+    await act(async () => {
+      await created.result.current.saveMutation.mutate(SALE as never);
+    });
+    expect(created.spies.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Save failed", description: "Failed to save sale" })
     );
   });
 });
@@ -352,6 +361,19 @@ describe("Supplier Partner and Golden Coast sales", () => {
 
     expect(harness.apiRequest).not.toHaveBeenCalled();
     expect(spies.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Save failed", description: message }));
+  });
+
+  it("clears the accepted cart when the sale is queued offline, without a failure toast", async () => {
+    harness.apiRequest.mockRejectedValue(Object.assign(new Error("queued"), { name: "OfflineQueued" }));
+    const { result, spies, clientSaleIdRef } = renderPos();
+    await act(async () => {
+      await result.current.saveMutation.mutate(SALE as never);
+    });
+
+    expect(clientSaleIdRef.current).toBe("fresh-uuid");
+    expect(spies.onQueued).toHaveBeenCalledTimes(1);
+    expect(spies.onSaved).not.toHaveBeenCalled();
+    expect(spies.toast).not.toHaveBeenCalled();
   });
 
   it("renews the sale request when Golden Coast reports a changed request, and asks to save again", async () => {
