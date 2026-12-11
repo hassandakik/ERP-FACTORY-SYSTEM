@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { formatPostedSalesTotal, isPosLocalCurrency, resolveSaleDisplayAmount, type PostedSaleDisplay, type SaleDisplayCurrency } from "@/lib/postedSalesDisplay";
+import { isPosLocalCurrency, resolveSaleDisplayAmount, type SaleDisplayCurrency } from "@/lib/postedSalesDisplay";
 import type { LocationSales } from "./types";
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 
@@ -34,16 +34,28 @@ export function formatLocationSalesTotal(rows: readonly LocationSales[], currenc
   }
   // Older cached responses lack transaction-level rounding evidence.
   if (!rows.some((row) => row.nativeSales?.[target])) return currency.formatAmount(base.toNumber());
-  const sales: PostedSaleDisplay[] = [];
+  return formatLegacyLocationTotal(rows, currency, target);
+}
+
+function legacyLocationAmount(row: LocationSales, currency: SaleDisplayCurrency, target: "ZMW" | "CFA"): Decimal | null {
+  const local = row.nativeSales?.[target];
+  const places = target === "CFA" ? 0 : 2;
+  const residual = new Decimal(row.totalSales).minus(local?.usdCovered ?? 0);
+  const native = new Decimal(local?.amount ?? 0).toDecimalPlaces(places, Decimal.ROUND_HALF_UP);
+  if (!native.isFinite()) return null;
+  if (local && residual.isZero()) return native;
+  const projected = resolveSaleDisplayAmount({ currency: "USD", totalAmount: residual.toString() }, currency);
+  return projected === null ? null : native.plus(new Decimal(projected).toDecimalPlaces(places, Decimal.ROUND_HALF_UP));
+}
+
+/** Cached rollups contain a signed native net, not an individual voucher's debit magnitude.
+ * USD and local net signs can legitimately differ when sales and returns used different locked rates. */
+function formatLegacyLocationTotal(rows: readonly LocationSales[], currency: SaleDisplayCurrency, target: "ZMW" | "CFA"): string {
+  let total = new Decimal(0);
   for (const row of rows) {
-    const local = row.nativeSales?.[target];
-    if (!local) {
-      sales.push({ totalAmount: row.totalSales, currency: "USD" });
-      continue;
-    }
-    sales.push({ currency: target, totalAmount: local.usdCovered, nativeZmwTotal: local.amount });
-    const residual = new Decimal(row.totalSales).minus(local.usdCovered);
-    if (!residual.isZero()) sales.push({ currency: "USD", totalAmount: residual.toString() });
+    const amount = legacyLocationAmount(row, currency, target);
+    if (amount === null) return "—";
+    total = total.plus(amount);
   }
-  return formatPostedSalesTotal(sales, currency);
+  return formatMoneyDisplay(total.toFixed(target === "CFA" ? 0 : 2), { currency: target });
 }

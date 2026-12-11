@@ -37,6 +37,21 @@ describe("Analytics location currency totals", () => {
     const cfa = { ...row, totalSales: 66.12, nativeSales: { CFA: { amount: "40000", usdCovered: "66.12" } } };
     expect(formatLocationSalesTotal([cfa], context("CFA", 600))).toContain("40,000");
   });
+  it("preserves a signed native net even when the USD net has the opposite sign", () => {
+    // USD 100 at 20 and a USD -95 return at 25: USD +5, ZMW -375.
+    const cached = { ...row, totalSales: 5, nativeSales: { ZMW: { amount: "-375", usdCovered: "5" } } };
+    expect(formatLocationSalesTotal([cached], context("ZMW", 21.9))).toBe("K-375.00");
+    expect(formatLocationSalesTotal([cached], context("USD", 21.9))).toBe("$5.00");
+    const detailed = { ...cached, usdSales: { ZMW: {}, CFA: { "100": 1, "-95": 1 } } };
+    expect(formatLocationSalesTotal([detailed], context("ZMW", 21.9))).toBe("K-375.00");
+    expect(formatLocationSalesTotal([{ ...cached, totalSales: 15 }], context("ZMW", 21.9))).toBe("K-156.00");
+  });
+  it("preserves the opposite-sign CFA net on cached and detailed rollups", () => {
+    const cached = { ...row, totalSales: 5, nativeSales: { CFA: { amount: "-1750", usdCovered: "5" } } };
+    expect(formatLocationSalesTotal([cached], context("CFA", 600))).toBe("CFA -1,750");
+    const detailed = { ...cached, usdSales: { ZMW: { "100": 1, "-95": 1 }, CFA: {} } };
+    expect(formatLocationSalesTotal([detailed], context("CFA", 600))).toBe("CFA -1,750");
+  });
   it("does not combine unlike currencies when a conversion rate is unavailable", () => {
     expect(formatLocationSalesTotal([row], context("ZMW", null))).toBe("—");
   });
