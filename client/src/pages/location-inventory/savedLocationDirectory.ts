@@ -157,9 +157,49 @@ export function parseSavedInventoryRows(read: SavedStockQueryRead, now: number, 
       cachedAt: read.cachedAt,
       page: paged ? (record.page as number) : 1,
       totalPages: paged ? (record.totalPages as number) : 1,
+      total: paged ? (record.total as number) : rows.length,
+      pageSize: paged ? (record.pageSize as number) : rows.length,
+      revision: paged && typeof record.revision === "string" ? record.revision : null,
       label: read.label,
     };
   } catch {
     return null;
   }
+}
+
+/** Derivations may use a legacy unpaged capture or every page of one atomic
+ * prepared generation. A single page, mixed revision, or missing page is never
+ * presented as a complete inventory source. */
+export function parseCompleteSavedInventoryGeneration(reads: readonly SavedStockQueryRead[], now: number) {
+  const legacy = reads
+    .map((read) => parseSavedInventoryRows(read, now))
+    .filter((value) => value !== null)
+    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  const groups = new Map<string, Array<NonNullable<ReturnType<typeof parseSavedInventoryRows>>>>();
+  for (const read of reads) {
+    const page = parseSavedInventoryRows(read, now, true);
+    if (!page || page.revision === null) continue;
+    const url = new URL(page.label, "https://offline.invalid");
+    if (!url.searchParams.has("page") || !url.searchParams.has("pageSize")) continue;
+    url.searchParams.delete("page");
+    url.searchParams.sort();
+    const key = `${url.pathname}?${url.searchParams}`;
+    const values = groups.get(key) ?? [];
+    values.push(page);
+    groups.set(key, values);
+  }
+  const complete = [...groups.values()].flatMap((pages) => {
+    const ordered = [...pages].sort((a, b) => a.page - b.page);
+    const first = ordered[0];
+    if (!first || first.totalPages < 1 || ordered.length !== first.totalPages ||
+      ordered.some((page, index) => page.page !== index + 1 || page.total !== first.total ||
+        page.totalPages !== first.totalPages || page.pageSize !== first.pageSize || page.revision !== first.revision))
+      return [];
+    const rows = ordered.flatMap((page) => page.rows);
+    if (rows.length !== first.total || new Set(rows.map((row) => row.inventoryId)).size !== rows.length) return [];
+    return [{ ...first, rows, cachedAt: Math.max(...ordered.map((page) => page.cachedAt)) }];
+  }).sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  if (!legacy) return complete ?? null;
+  if (!complete) return legacy;
+  return complete.cachedAt >= legacy.cachedAt ? complete : legacy;
 }

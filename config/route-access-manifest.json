@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "description": "Access rule for every registered Express route, in registration order. The access boundary (server/security/access/manifestAccessBoundary.ts) enforces these rules; tests/route-access-manifest.test.ts fails when a route has no rule or a rule no longer matches its route. See docs/security/manifest-driven-access-consolidation.md before editing.",
-  "routeCount": 2625,
+  "routeCount": 2628,
   "routes": [
     {"id":"POST /api/stock-transfer-order/wa-approval/webhook#1","guards":"validateRequest > stockTransferOrderWaWebhookHandler","auth":"service-token","companyScope":"none","roles":"any","permission":"none"},
     {"id":"GET /api/admin/operational-monitoring#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"allow":["Developer","Admin","Owner"]}},"permission":"none"},
@@ -2066,6 +2066,9 @@
     {"id":"GET /api/dashboard-account-selections/:type#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":"none"},
     {"id":"PUT /api/dashboard-account-selections/:type#1","guards":"requireAuth > requireNonPOS > validateRequest > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":"none"},
     {"id":"GET /api/dashboard/container-tracking#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_analytics"]},
+    {"id":"GET /api/offline-reports/ledger-monthly-summary/:accountId#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_accounting","page_accounts"],"policies":["company-resource"]},
+    {"id":"GET /api/offline-reports/ledger-period-summary/:accountId/:year/:month#1","guards":"requireAuth > requireNonPOS > <anonymous> > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":{"session":{"deny":["POS"]}},"permission":["mod_accounting","page_accounts"],"policies":["company-resource"]},
+    {"id":"GET /api/offline-reports/pos-daybook#1","guards":"requireAuth > <anonymous> > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_pos"],"policies":["company-resource"]},
     {"id":"GET /api/reports/ledger-monthly-summary/:accountId#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_analytics"]},
     {"id":"GET /api/reports/ledger-vouchers/:accountId/:year/:month#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_analytics"]},
     {"id":"GET /api/voucher-detail/:voucherId#1","guards":"requireAuth > <anonymous>","auth":"session","companyScope":"active-company","roles":"any","permission":["mod_accounting"],"policies":["shared-factory-access","company-resource"]},

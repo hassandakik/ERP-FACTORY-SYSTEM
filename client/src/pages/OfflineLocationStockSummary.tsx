@@ -1,6 +1,6 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
-import { parseSavedInventoryRows } from "@/pages/location-inventory/savedLocationDirectory";
+import { parseCompleteSavedInventoryGeneration } from "@/pages/location-inventory/savedLocationDirectory";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 export function OfflineLocationStockSummary({
   companyId,
@@ -11,10 +11,7 @@ export function OfflineLocationStockSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
-  const saved = reads
-    .map((r) => parseSavedInventoryRows(r, now))
-    .filter((r) => r !== null)
-    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  const saved = parseCompleteSavedInventoryGeneration(reads, now);
   const locations = new Map<number, { name: string; quantity: number; items: Set<number>; units: Set<string> }>();
   for (const row of saved?.rows ?? []) {
     const v = locations.get(row.locationId) ?? {

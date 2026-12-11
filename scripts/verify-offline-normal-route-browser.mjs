@@ -60,9 +60,9 @@ const seedBundle = await build({
         const inventoryContext = pageReadContext("/api/inventory", undefined, captureCompanyReadSnapshot(), "/inventory");
         if (!inventoryContext) throw new Error("inventory context failed");
         const inventoryBody = JSON.stringify({ total: 1, data: [{ inventoryId: 71, companyId: 7, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.500", averageRate: "9.00", totalValue: "112.50", stockGroupId: 91, stockGroupName: "Cloth", categoryName: null }] });
-        const inventorySaved = await savePageResponse(inventoryContext, new Response(inventoryBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }));
-        if (!inventorySaved) throw new Error("inventory snapshot failed");
-        for (const [page, inventoryId, code] of [[1, 711, "SYN-PAGE-1"], [2, 712, "SYN-PAGE-2"]]) {
+        const inventorySaved = !${JSON.stringify(verifyPrepareUi)} && await savePageResponse(inventoryContext, new Response(inventoryBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }));
+        if (!${JSON.stringify(verifyPrepareUi)} && !inventorySaved) throw new Error("inventory snapshot failed");
+        for (const [page, inventoryId, code] of (${JSON.stringify(verifyPrepareUi)} ? [] : [[1, 711, "SYN-PAGE-1"], [2, 712, "SYN-PAGE-2"]])) {
           const url = "/api/inventory?locationId=61&page=" + page + "&pageSize=1";
           const context = pageReadContext(url, undefined, captureCompanyReadSnapshot(), "/inventory");
           const body = JSON.stringify({ page, pageSize: 1, total: 2, totalPages: 2, revision: "inventory-r7", data: [{ inventoryId, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 40 + page, stockItemCode: code, stockItemName: "Prepared page " + page, stockItemUom: "kg", quantity: page + ".000", averageRate: "SECRET-COST", totalValue: "SECRET-VALUE", stockGroupId: 91, stockGroupName: "Cloth", categoryName: null }] });
@@ -81,11 +81,11 @@ const seedBundle = await build({
         const monthlyContext = pageReadContext("/api/reports/ledger-monthly-summary/12?startDate=2026-01-01&endDate=2026-12-31", undefined, captureCompanyReadSnapshot(), monthlyPage);
         const months = Array.from({ length: 12 }, (_, index) => ({ month: index + 1, monthName: new Date(2026, index, 1).toLocaleString("en", { month: "long" }), debit: index + 1, credit: index, closingBalance: -10 - index, voucherIds: [900 + index] }));
         const monthlyBody = JSON.stringify({ account: { id: 12, code: "SYN-CASH", name: "Synthetic Cash", privateNote: "SECRET-LEDGER-NOTE" }, openingBalance: -10, months, grandTotal: { debit: 78, credit: 66, closingBalance: -22, internalDifference: 12 }, dateRange: { startDate: "2026-01-01", endDate: "2026-12-31", generatedBy: "private" }, rentServiceMonthPreview: { kind: "non-posting-rental-subledger", total: 999 } });
-        if (!monthlyContext || !(await savePageResponse(monthlyContext, new Response(monthlyBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("ledger monthly snapshot failed");
+        if (!${JSON.stringify(verifyPrepareUi)} && (!monthlyContext || !(await savePageResponse(monthlyContext, new Response(monthlyBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }))))) throw new Error("ledger monthly snapshot failed");
         const ledgerPeriodPage = "/ledger-vouchers/12/2026/12";
         const ledgerPeriodContext = pageReadContext("/api/reports/ledger-vouchers/12/2026/12?startDate=2026-12-01&endDate=2026-12-31", undefined, captureCompanyReadSnapshot(), ledgerPeriodPage);
         const ledgerPeriodBody = JSON.stringify({ companyId: 7, account: { id: 12, code: "SYN-CASH", name: "Synthetic Cash", openingBalance: "private" }, startDate: "2026-12-01", endDate: "2026-12-31", year: 2026, month: 12, monthName: "December", openingBalance: -10, totals: { debit: 20, credit: 15 }, closingBalance: -15, vouchers: [{ voucherId: 999, voucherNumber: "SECRET-VOUCHER", particulars: "SECRET-PARTY", debit: 20 }] });
-        if (!ledgerPeriodContext || !(await savePageResponse(ledgerPeriodContext, new Response(ledgerPeriodBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("ledger period snapshot failed");
+        if (!${JSON.stringify(verifyPrepareUi)} && (!ledgerPeriodContext || !(await savePageResponse(ledgerPeriodContext, new Response(ledgerPeriodBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }))))) throw new Error("ledger period snapshot failed");
         const salesPage = "/sales-report";
         const salesContext = pageReadContext("/api/sales-report/summary?startDate=2026-12-01&endDate=2026-12-31&grouping=daily&mergeView=false&profitFilter=all", undefined, captureCompanyReadSnapshot(), salesPage);
         const salesBody = JSON.stringify({ groups: [{ date: "2026-12-11", dateKey: "2026-12-11", displayDate: "2026-12-11", totalSales: 100, totalCost: 70, totalConfiguredCost: 75, costProfit: 30, configuredProfit: 25, itemCount: 2, totalQty: 3, isCreditSale: false, hasMixedSales: false, items: [{ voucherId: 999, customerName: "SECRET-CUSTOMER" }] }], totals: { itemCount: 2, totalQty: 3, totalSales: 100, totalCost: 70, totalConfiguredCost: 75, costProfit: 30, configuredProfit: 25, customerName: "SECRET-CUSTOMER" }, companies: [{ code: "SECRET-COMPANY", name: "Other" }] });
@@ -96,9 +96,9 @@ const seedBundle = await build({
         const posCustomersContext = pageReadContext("/api/pos/customers", undefined, captureCompanyReadSnapshot(), "/pos-customers");
         const posCustomersBody = JSON.stringify([{ id: 101, legalName: "Synthetic POS customer", phone: "+260-SECRET-PHONE", email: "SECRET-EMAIL", ledgerAccountId: 999, balance: 25, balanceSide: "Dr" }]);
         if (!posCustomersContext || !(await savePageResponse(posCustomersContext, new Response(posCustomersBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("POS customer directory snapshot failed");
-        const posDaybookContext = pageReadContext("/api/vouchers?startDate=2026-12-11&endDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/pos-daybook");
+        const posDaybookContext = pageReadContext("/api/vouchers?startDate=2026-12-11&endDate=2026-12-11&locationId=61", undefined, captureCompanyReadSnapshot(), "/pos-daybook");
         const posDaybookBody = JSON.stringify([{ id: 201, voucherNumber: "SECRET-POS-RECEIPT", voucherType: "Sales", voucherDate: "2026-12-11", description: "SECRET-POS-NARRATION", customerName: "SECRET-POS-CUSTOMER", optional: false, totalAmount: "25", currency: "USD", nativeZmwTotal: null, locationId: 61, locationName: "Assigned till", createdAt: "2026-12-11T08:00:00.000Z", userId: "SECRET-CASHIER", salesItems: [{ costPrice: "9", profit: "16" }] }]);
-        if (!posDaybookContext || !(await savePageResponse(posDaybookContext, new Response(posDaybookBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("POS Daybook snapshot failed");
+        if (!${JSON.stringify(verifyPrepareUi)} && (!posDaybookContext || !(await savePageResponse(posDaybookContext, new Response(posDaybookBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }))))) throw new Error("POS Daybook snapshot failed");
         const transferContext = pageReadContext("/api/stock-transfers/list?startDate=2026-12-01&endDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/sales-tools?tab=transfers");
         const transferBody = JSON.stringify([{ transferId: 301, voucherId: 302, voucherNumber: "ST-SYN-1", voucherDate: "2026-12-10", notes: "SECRET-TRANSFER-NOTE", inventoryApplied: true, sourceLocationName: "Warehouse A", destinationLocationName: "Warehouse B", itemCount: 1, totalAmount: 900, stockItemNames: ["Synthetic cloth"], createdAt: "2026-12-10T10:00:00.000Z" }]);
         if (!${JSON.stringify(verifyPrepareUi)} && (!transferContext || !(await savePageResponse(transferContext, new Response(transferBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } }))))) throw new Error("Transfer History snapshot failed");
@@ -159,6 +159,7 @@ if (!seedJs) throw new Error("OFFLINE_NORMAL_ROUTE_SEED_MISSING");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg" };
 let prepareGeneration = 0;
 let daybookPrepareRequests = 0;
+let inventoryPrepareRequests = 0;
 let stockItemsPrepareRequests = 0;
 let salesDetailPrepareRequests = 0;
 let singleCapturePrepareRequests = 0;
@@ -211,6 +212,33 @@ const server = createServer(async (request, response) => {
           { page: 1, limit: 100, total: 101, totalPages: 2, summary: null, revision, items: items.slice(0, 100) },
           { page: 2, limit: 100, total: 101, totalPages: 2, summary: null, revision, items: items.slice(100) },
         ] }));
+    }
+    if (url.pathname === "/api/offline-reports/inventory-pages") {
+      inventoryPrepareRequests++;
+      const suffix = prepareGeneration >= 3 ? "B" : "A";
+      const revision = `inventory-prepared-${suffix}`;
+      const data = Array.from({ length: 101 }, (_, index) => ({
+        inventoryId: 3000 + index,
+        locationId: 61,
+        locationName: "Prepared Warehouse",
+        stockItemId: 4000 + index,
+        stockItemCode: index === 100 ? `PREPARED-INVENTORY-PAGE-2-${suffix}` : `PREPARED-INVENTORY-${suffix}-${index + 1}`,
+        stockItemName: index === 100 ? `Prepared inventory later page ${suffix}` : `Prepared inventory ${suffix} ${index + 1}`,
+        stockItemUom: "EA",
+        quantity: String(index + 1),
+        stockGroupId: 91,
+        stockGroupName: `Prepared inventory group ${suffix}`,
+        categoryName: null,
+      }));
+      response.writeHead(200, { "Content-Type": "application/json" });
+      return response.end(JSON.stringify({
+        basisVersion: "offline-inventory-pages-v1", companyId: 7, capturedAt: "2026-12-11T12:00:00.000Z",
+        revision, complete: true, filters: { locationId: null, stockGroupId: null, search: null, pageSize: 100 }, total: 101,
+        pages: [
+          { page: 1, pageSize: 100, total: 101, totalPages: 2, revision, data: data.slice(0, 100) },
+          { page: 2, pageSize: 100, total: 101, totalPages: 2, revision, data: data.slice(100) },
+        ],
+      }));
     }
     if (url.pathname === "/api/stock-items" && url.searchParams.get("profile") === "offline-pages") {
       stockItemsPrepareRequests++;
@@ -378,6 +406,33 @@ const server = createServer(async (request, response) => {
         data: { stockItem: { id: 41, code: "SYN-041", name: `Prepared movement ${suffix}`, uom: "kg" }, location: { id: 61, code: "LUS", name: "Prepared Warehouse" }, year: 2026, month: 12, monthName: "December", transactions: [{ date: "2026-12-05", vchType: "Stock Transfer", inwardQty: 2, outwardQty: 0, closingQty: suffix === "B" ? 12 : 10, isOpeningBalance: false, closingRate: "SECRET-MOVEMENT-RATE" }], totals: { inwardQty: 2, outwardQty: 0, closingQty: suffix === "B" ? 12 : 10 } },
       }));
     }
+    if (url.pathname === "/api/offline-reports/ledger-monthly-summary/12") {
+      singleCapturePrepareRequests++;
+      const suffix = prepareGeneration >= 3 ? "B" : "A";
+      const months = Array.from({ length: 12 }, (_, index) => ({ month: index + 1, monthName: new Date(2026, index, 1).toLocaleString("en", { month: "long" }), debit: index + 1, credit: index, closingBalance: -10 - index }));
+      response.writeHead(200, scope);
+      return response.end(JSON.stringify({ basisVersion: "offline-ledger-monthly-v1", companyId: 7, capturedAt: "2026-12-11T12:00:00.000Z", complete: true,
+        scope: { accountId: 12, startDate: "2026-01-01", endDate: "2026-12-31" },
+        data: { account: { id: 12, code: "PREP-CASH", name: `Prepared Cash ${suffix}` }, openingBalance: -10, months,
+          grandTotal: { debit: 78, credit: 66, closingBalance: -22 }, dateRange: { startDate: "2026-01-01", endDate: "2026-12-31" } } }));
+    }
+    if (url.pathname === "/api/offline-reports/ledger-period-summary/12/2026/12") {
+      singleCapturePrepareRequests++;
+      const suffix = prepareGeneration >= 3 ? "B" : "A";
+      response.writeHead(200, scope);
+      return response.end(JSON.stringify({ basisVersion: "offline-ledger-period-v1", companyId: 7, capturedAt: "2026-12-11T12:00:00.000Z", complete: true,
+        scope: { accountId: 12, year: 2026, month: 12, startDate: "2026-12-01", endDate: "2026-12-31" },
+        data: { companyId: 7, account: { id: 12, code: "PREP-CASH", name: `Prepared Cash ${suffix}` }, startDate: "2026-12-01", endDate: "2026-12-31", year: 2026, month: 12, monthName: "December", openingBalance: -10, totals: { debit: suffix === "B" ? 25 : 20, credit: 15 }, closingBalance: suffix === "B" ? -20 : -15 } }));
+    }
+    if (url.pathname === "/api/offline-reports/pos-daybook") {
+      singleCapturePrepareRequests++;
+      const suffix = prepareGeneration >= 3 ? "B" : "A";
+      response.writeHead(200, scope);
+      return response.end(JSON.stringify({ basisVersion: "offline-pos-daybook-v1", companyId: 7, capturedAt: "2026-12-11T12:00:00.000Z", complete: true,
+        scope: { date: "2026-12-11", locationId: 61 }, rows: [{ voucherType: "Sales", voucherDate: "2026-12-11", optional: false,
+          totalAmount: suffix === "B" ? "35" : "25", currency: "USD", nativeZmwTotal: null, locationId: 61,
+          locationName: `Prepared till ${suffix}`, createdAt: "2026-12-11T08:00:00.000Z" }] }));
+    }
     const objects = new Set(["/api/company-settings", "/api/my-erp-pages"]);
     const paged = url.pathname === "/api/inventory"
       ? { data: [{ inventoryId: 71, locationId: 61, locationName: "Lusaka Warehouse", stockItemId: 41, stockItemCode: "SYN-041", stockItemName: "Synthetic cloth", stockItemUom: "kg", quantity: "12.5" }], total: 1, page: 1, pageSize: 1, totalPages: 1 }
@@ -477,15 +532,15 @@ try {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(openingLocations, "61");
       openingLocations.dispatchEvent(new Event("input", { bubbles: true }));
       openingLocations.dispatchEvent(new Event("change", { bubbles: true }));
-      for (const labelText of ["Save exact Supplier Profit", "Save exact Sales Comparison", "Save exact Sales Summary", "Save exact Stock Transfer History", "Save exact Stock & Sales summary", "Save exact active-company Item Market", "Save exact Stock Query page", "Save exact Offload Search", "Save exact Location Stock Movements month"]) {
+      for (const labelText of ["Save exact Supplier Profit", "Save exact Sales Comparison", "Save exact Sales Summary", "Save exact Stock Transfer History", "Save exact Stock & Sales summary", "Save exact active-company Item Market", "Save exact Stock Query page", "Save exact Offload Search", "Save exact Location Stock Movements month", "Save exact Account Monthly Summary", "Save exact Account Period Summary", "Save exact POS Daybook day"]) {
         const checkbox = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes(labelText))?.querySelector('input[type="checkbox"]');
         if (!(checkbox instanceof HTMLInputElement)) throw new Error(`OFFLINE_REPORT_CHECKBOX_MISSING:${labelText}`);
         if (!checkbox.checked) checkbox.click();
       }
     });
-    await page.waitForFunction(() => document.body.innerText.includes("Supplier ID") && document.body.innerText.includes("Company codes (comma-separated)") && document.body.innerText.includes("Sales Summary search") && document.body.innerText.includes("Transfer History start date") && document.body.innerText.includes("Stock & Sales search") && document.body.innerText.includes("Item Market search") && document.body.innerText.includes("Stock Query page") && document.body.innerText.includes("Offload search") && document.body.innerText.includes("Movement location ID"));
+    await page.waitForFunction(() => document.body.innerText.includes("Supplier ID") && document.body.innerText.includes("Company codes (comma-separated)") && document.body.innerText.includes("Sales Summary search") && document.body.innerText.includes("Transfer History start date") && document.body.innerText.includes("Stock & Sales search") && document.body.innerText.includes("Item Market search") && document.body.innerText.includes("Stock Query page") && document.body.innerText.includes("Offload search") && document.body.innerText.includes("Movement location ID") && document.body.innerText.includes("Monthly summary account ID") && document.body.innerText.includes("Period summary account ID") && document.body.innerText.includes("Permitted POS location ID"));
     await page.evaluate(() => {
-      const values = [["Supplier ID", "2"], ["Supplier Profit start date", "2026-12-01"], ["Supplier Profit end date", "2026-12-11"], ["Company codes (comma-separated)", "SYN,TWO"], ["Comparison start date", "2026-12-01"], ["Comparison end date", "2026-12-11"], ["Sales Summary start date", "2026-12-01"], ["Sales Summary end date", "2026-12-11"], ["Sales Summary search", "fabric"], ["Sales Summary location IDs", "61"], ["Sales Summary stock group IDs", "91"], ["Transfer History start date", "2026-12-01"], ["Transfer History end date", "2026-12-11"], ["Stock & Sales start date", "2026-12-01"], ["Stock & Sales end date", "2026-12-11"], ["Stock & Sales location IDs", "61"], ["Stock & Sales stock group IDs", "91"], ["Stock & Sales search", "fabric"], ["Item Market start date", "2026-12-01"], ["Item Market end date", "2026-12-11"], ["Item Market stock group names", "Cloth"], ["Item Market search", "fabric"], ["Stock Query page", "1"], ["Stock Query search", "fabric"], ["Offload search", "fabric"], ["Movement location ID", "61"], ["Movement stock item ID", "41"], ["Movement year", "2026"], ["Movement month", "12"]];
+      const values = [["Supplier ID", "2"], ["Supplier Profit start date", "2026-12-01"], ["Supplier Profit end date", "2026-12-11"], ["Company codes (comma-separated)", "SYN,TWO"], ["Comparison start date", "2026-12-01"], ["Comparison end date", "2026-12-11"], ["Sales Summary start date", "2026-12-01"], ["Sales Summary end date", "2026-12-11"], ["Sales Summary search", "fabric"], ["Sales Summary location IDs", "61"], ["Sales Summary stock group IDs", "91"], ["Transfer History start date", "2026-12-01"], ["Transfer History end date", "2026-12-11"], ["Stock & Sales start date", "2026-12-01"], ["Stock & Sales end date", "2026-12-11"], ["Stock & Sales location IDs", "61"], ["Stock & Sales stock group IDs", "91"], ["Stock & Sales search", "fabric"], ["Item Market start date", "2026-12-01"], ["Item Market end date", "2026-12-11"], ["Item Market stock group names", "Cloth"], ["Item Market search", "fabric"], ["Stock Query page", "1"], ["Stock Query search", "fabric"], ["Offload search", "fabric"], ["Movement location ID", "61"], ["Movement stock item ID", "41"], ["Movement year", "2026"], ["Movement month", "12"], ["Monthly summary account ID", "12"], ["Calendar year", "2026"], ["Period summary account ID", "12"], ["Permitted POS location ID", "61"], ["POS Daybook date", "2026-12-11"]];
       for (const [text, value] of values) {
         const input = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes(text))?.querySelector("input");
         if (!(input instanceof HTMLInputElement)) throw new Error(`OFFLINE_REPORT_INPUT_MISSING:${text}`);
@@ -516,7 +571,8 @@ try {
     await page.evaluate(() => {
       const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save complete Inventory pages"));
       const checkbox = label?.querySelector('input[type="checkbox"]');
-      if (checkbox instanceof HTMLInputElement && checkbox.checked) checkbox.click();
+      if (!(checkbox instanceof HTMLInputElement)) throw new Error("OFFLINE_INVENTORY_SCOPE_CHECKBOX_MISSING");
+      if (!checkbox.checked) checkbox.click();
     });
     await page.evaluate(() => {
       const label = [...document.querySelectorAll("label")].find((item) => item.textContent?.includes("Save complete Stock Items pages"));
@@ -539,8 +595,8 @@ try {
       const key = localStorage.key(index); return key?.startsWith("erp:offline-preparation-selections:") ? localStorage.getItem(key) : null;
     }).find(Boolean));
     assert.deepEqual(
-      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled, JSON.parse(selectedPreparation || "null")?.singleCapture?.priceListLocationId, JSON.parse(selectedPreparation || "null")?.singleCapture?.combinedInventory, JSON.parse(selectedPreparation || "null")?.singleCapture?.netPositionToDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitStartDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitEndDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.salesSummary, JSON.parse(selectedPreparation || "null")?.singleCapture?.openingStockLocationIds, JSON.parse(selectedPreparation || "null")?.singleCapture?.transferHistory, JSON.parse(selectedPreparation || "null")?.singleCapture?.stockInSales, JSON.parse(selectedPreparation || "null")?.singleCapture?.itemMarket, JSON.parse(selectedPreparation || "null")?.singleCapture?.stockQueryPage, JSON.parse(selectedPreparation || "null")?.singleCapture?.offloadSearch, JSON.parse(selectedPreparation || "null")?.singleCapture?.locationStockMovements],
-      [true, false, true, 61, true, "2026-12-11", "2026-12-01", "2026-12-11", { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: true, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [91] }, [61], { startDate: "2026-12-01", endDate: "2026-12-11" }, { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", locationIds: [61], stockGroupIds: [91], search: "fabric" }, { startDate: "2026-12-01", endDate: "2026-12-11", stockGroupNames: ["Cloth"], search: "fabric" }, { page: 1, pageSize: 100, search: "fabric" }, "fabric", { locationId: 61, stockItemId: 41, year: 2026, month: 12 }],
+      [JSON.parse(selectedPreparation || "null")?.stockItems?.enabled, JSON.parse(selectedPreparation || "null")?.inventory?.enabled, JSON.parse(selectedPreparation || "null")?.salesDetail?.enabled, JSON.parse(selectedPreparation || "null")?.singleCapture?.priceListLocationId, JSON.parse(selectedPreparation || "null")?.singleCapture?.combinedInventory, JSON.parse(selectedPreparation || "null")?.singleCapture?.netPositionToDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitStartDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.netProfitEndDate, JSON.parse(selectedPreparation || "null")?.singleCapture?.salesSummary, JSON.parse(selectedPreparation || "null")?.singleCapture?.openingStockLocationIds, JSON.parse(selectedPreparation || "null")?.singleCapture?.transferHistory, JSON.parse(selectedPreparation || "null")?.singleCapture?.stockInSales, JSON.parse(selectedPreparation || "null")?.singleCapture?.itemMarket, JSON.parse(selectedPreparation || "null")?.singleCapture?.stockQueryPage, JSON.parse(selectedPreparation || "null")?.singleCapture?.offloadSearch, JSON.parse(selectedPreparation || "null")?.singleCapture?.locationStockMovements, JSON.parse(selectedPreparation || "null")?.singleCapture?.ledgerMonthly, JSON.parse(selectedPreparation || "null")?.singleCapture?.ledgerPeriod, JSON.parse(selectedPreparation || "null")?.singleCapture?.posDaybook],
+      [true, true, true, 61, true, "2026-12-11", "2026-12-01", "2026-12-11", { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", mergeView: true, profitFilter: "positive", search: "fabric", locationIds: [61], stockGroupIds: [91] }, [61], { startDate: "2026-12-01", endDate: "2026-12-11" }, { startDate: "2026-12-01", endDate: "2026-12-11", grouping: "monthly", locationIds: [61], stockGroupIds: [91], search: "fabric" }, { startDate: "2026-12-01", endDate: "2026-12-11", stockGroupNames: ["Cloth"], search: "fabric" }, { page: 1, pageSize: 100, search: "fabric" }, "fabric", { locationId: 61, stockItemId: 41, year: 2026, month: 12 }, { accountId: 12, year: 2026 }, { accountId: 12, year: 2026, month: 12 }, { locationId: 61, date: "2026-12-11" }],
       `OFFLINE_PAGE_SELECTION_NOT_SAVED:${selectedPreparation}`
     );
     await page.type('#offline-vault-passphrase', passphrase);
@@ -549,13 +605,15 @@ try {
     const firstLedger = await page.evaluate(() => document.body.innerText.includes("Inventory levels") && document.body.innerText.includes("complete"));
     assert.equal(firstLedger, true, "OFFLINE_PREP_UI_LEDGER_MISSING");
     const stockDeadline = Date.now() + 15000;
+    while (inventoryPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     while (stockItemsPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     while (salesDetailPrepareRequests < 1 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
-    while (singleCapturePrepareRequests < 19 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    while (singleCapturePrepareRequests < 22 && Date.now() < stockDeadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(daybookPrepareRequests, 1, "OFFLINE_DAYBOOK_PREP_REQUEST_MISSING");
+    assert.equal(inventoryPrepareRequests, 1, "OFFLINE_INVENTORY_PREP_REQUEST_MISSING");
     assert.equal(stockItemsPrepareRequests, 1, `OFFLINE_STOCK_ITEMS_PREP_REQUEST_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1200))}`);
     assert.equal(salesDetailPrepareRequests, 1, "OFFLINE_SALES_DETAIL_PREP_REQUEST_MISSING");
-    assert.ok(singleCapturePrepareRequests >= 19, `OFFLINE_SINGLE_CAPTURE_PREP_REQUESTS_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1800))}`);
+    assert.ok(singleCapturePrepareRequests >= 22, `OFFLINE_SINGLE_CAPTURE_PREP_REQUESTS_MISSING:${await page.evaluate(() => document.body.innerText.slice(-1800))}`);
     const firstLedgerText = await page.$eval('[aria-label="Prepared offline scopes"]', (element) => element.textContent);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
@@ -593,7 +651,7 @@ try {
   assert.equal(seeded.mismatchedScopeRejected, true);
   assert.equal(seeded.staleBasisRejected, true);
   assert.equal(seeded.salesDetailBulkRejected, true);
-  if (verifyPrepareUi) assert.ok(seeded.snapshots >= 49 && seeded.snapshots <= 50, `OFFLINE_PREP_SNAPSHOT_COUNT:${seeded.snapshots}`);
+  if (verifyPrepareUi) assert.equal(seeded.snapshots, 48, `OFFLINE_PREP_SNAPSHOT_COUNT:${seeded.snapshots}`);
   else assert.equal(seeded.snapshots, 29);
   if (verifyPrepareUi) {
     await page.type('#offline-vault-passphrase', passphrase);
@@ -602,12 +660,14 @@ try {
     const deadline = Date.now() + 30000;
     while (daybookPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(daybookPrepareRequests, 2, "OFFLINE_DAYBOOK_FINAL_PREP_REQUEST_MISSING");
+    while (inventoryPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    assert.equal(inventoryPrepareRequests, 2, "OFFLINE_INVENTORY_FINAL_PREP_REQUEST_MISSING");
     while (stockItemsPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(stockItemsPrepareRequests, 2, "OFFLINE_STOCK_ITEMS_FINAL_PREP_REQUEST_MISSING");
     while (salesDetailPrepareRequests < 2 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
     assert.equal(salesDetailPrepareRequests, 2, "OFFLINE_SALES_DETAIL_FINAL_PREP_REQUEST_MISSING");
-    while (singleCapturePrepareRequests < 38 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
-    assert.ok(singleCapturePrepareRequests >= 38, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
+    while (singleCapturePrepareRequests < 44 && Date.now() < deadline) await new Promise((resolveDelay) => setTimeout(resolveDelay, 25));
+    assert.ok(singleCapturePrepareRequests >= 44, `OFFLINE_SINGLE_CAPTURE_FINAL_PREP_REQUESTS_MISSING:${singleCapturePrepareRequests}`);
     await page.waitForFunction(() => {
       const prepare = document.querySelector('[data-testid="button-prepare-offline"]');
       return prepare instanceof HTMLButtonElement && !prepare.disabled && prepare.textContent?.includes("Update offline data");
@@ -834,7 +894,33 @@ try {
     await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
     await page.waitForFunction(() => document.body.innerText.includes("Prepared movement B"), { timeout: 15000 });
     assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /SECRET-MOVEMENT-RATE|Prepared movement A/);
-    console.log("Normal Prepare saved the exact Stock Query page, Offload Search, and Location Stock Movements month and reopened all three after a genuinely disconnected browser restart; cancellation preserved the prior generation and final replacement switched all stock projections to B.");
+    await page.goto(`${origin}/ledger-monthly/12`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared Cash B"), { timeout: 15000 });
+    const preparedMonthlyText = await page.evaluate(() => document.body.innerText);
+    assert.match(preparedMonthlyText, /January/); assert.match(preparedMonthlyText, /Grand Total/); assert.doesNotMatch(preparedMonthlyText, /Prepared Cash A|SECRET/);
+    await page.goto(`${origin}/ledger-vouchers/12/2026/12`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared Cash B"), { timeout: 15000 });
+    const preparedPeriodText = await page.evaluate(() => document.body.innerText);
+    assert.match(preparedPeriodText, /25\.00/); assert.match(preparedPeriodText, /20\.00 Dr/); assert.doesNotMatch(preparedPeriodText, /Prepared Cash A|SECRET/);
+    await page.goto(`${origin}/pos-daybook?date=2026-12-11`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared till B"), { timeout: 15000 });
+    const preparedPosText = await page.evaluate(() => document.body.innerText);
+    assert.match(preparedPosText, /35\.00 USD/); assert.doesNotMatch(preparedPosText, /Prepared till A|SECRET/);
+    await page.goto(`${origin}/closing-stock-summary`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared inventory group B"), { timeout: 15000 });
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /Prepared inventory group A|SECRET/);
+    await page.goto(`${origin}/closing-stock/91?name=Prepared%20inventory%20group%20B`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("PREPARED-INVENTORY-PAGE-2-B"), { timeout: 15000 });
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /PREPARED-INVENTORY-PAGE-2-A|SECRET/);
+    await page.goto(`${origin}/location-summary`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes("Prepared Warehouse"), { timeout: 15000 });
+    console.log("Normal Prepare published the exact Account Monthly Summary, Account Period Summary, POS Daybook day, and complete paged Inventory generation; all six normal/derived URLs reopened after a genuinely disconnected browser restart. Cancellation preserved A and the final atomic replacement exposed only B.");
     break verification;
   }
   assert.match(text, /MSCU-SYN-051/);

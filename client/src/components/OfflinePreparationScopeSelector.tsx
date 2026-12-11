@@ -39,6 +39,9 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
   const [stockQueryPage, setStockQueryPage] = useState({ enabled: false, page: "1", search: "" });
   const [offloadSearch, setOffloadSearch] = useState({ enabled: false, query: "" });
   const [locationMovements, setLocationMovements] = useState({ enabled: false, locationId: "", stockItemId: "", year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1) });
+  const [ledgerMonthly, setLedgerMonthly] = useState({ enabled: false, accountId: "", year: String(new Date().getFullYear()) });
+  const [ledgerPeriod, setLedgerPeriod] = useState({ enabled: false, accountId: "", year: String(new Date().getFullYear()), month: String(new Date().getMonth() + 1) });
+  const [posDaybook, setPosDaybook] = useState({ enabled: false, locationId: "", date: getAppDate() });
   const [saved, setSaved] = useState(false);
   const [inventoryReady, setInventoryReady] = useState<string | null>(null);
   const [daybookReady, setDaybookReady] = useState<string | null>(null);
@@ -69,6 +72,9 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
       if (existing.singleCapture.stockQueryPage) setStockQueryPage({ enabled: true, page: String(existing.singleCapture.stockQueryPage.page), search: existing.singleCapture.stockQueryPage.search });
       if (existing.singleCapture.offloadSearch) setOffloadSearch({ enabled: true, query: existing.singleCapture.offloadSearch });
       if (existing.singleCapture.locationStockMovements) setLocationMovements({ enabled: true, locationId: String(existing.singleCapture.locationStockMovements.locationId), stockItemId: String(existing.singleCapture.locationStockMovements.stockItemId), year: String(existing.singleCapture.locationStockMovements.year), month: String(existing.singleCapture.locationStockMovements.month) });
+      if (existing.singleCapture.ledgerMonthly) setLedgerMonthly({ enabled: true, accountId: String(existing.singleCapture.ledgerMonthly.accountId), year: String(existing.singleCapture.ledgerMonthly.year) });
+      if (existing.singleCapture.ledgerPeriod) setLedgerPeriod({ enabled: true, accountId: String(existing.singleCapture.ledgerPeriod.accountId), year: String(existing.singleCapture.ledgerPeriod.year), month: String(existing.singleCapture.ledgerPeriod.month) });
+      if (existing.singleCapture.posDaybook) setPosDaybook({ enabled: true, locationId: String(existing.singleCapture.posDaybook.locationId), date: existing.singleCapture.posDaybook.date });
     }
     if (actor) void readPreparedInventorySelection(actor).then((value) => setInventoryReady(value ? `${value.pages} pages ready` : null));
     if (actor) void readPreparedDaybookSelection(actor).then((value) => setDaybookReady(value ? `${value.pages} pages ready` : null));
@@ -106,7 +112,10 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
         itemMarket: itemMarket.enabled ? { startDate: itemMarket.startDate, endDate: itemMarket.endDate, stockGroupNames: itemMarket.stockGroupNames.split(",").map((name) => name.trim()).filter(Boolean), search: itemMarket.search } : null,
         stockQueryPage: stockQueryPage.enabled ? { page: Number(stockQueryPage.page), pageSize: 100 as const, search: stockQueryPage.search } : null,
         offloadSearch: offloadSearch.enabled ? offloadSearch.query.trim() : null,
-        locationStockMovements: locationMovements.enabled ? { locationId: Number(locationMovements.locationId), stockItemId: Number(locationMovements.stockItemId), year: Number(locationMovements.year), month: Number(locationMovements.month) } : null });
+        locationStockMovements: locationMovements.enabled ? { locationId: Number(locationMovements.locationId), stockItemId: Number(locationMovements.stockItemId), year: Number(locationMovements.year), month: Number(locationMovements.month) } : null,
+        ledgerMonthly: ledgerMonthly.enabled ? { accountId: Number(ledgerMonthly.accountId), year: Number(ledgerMonthly.year) } : null,
+        ledgerPeriod: ledgerPeriod.enabled ? { accountId: Number(ledgerPeriod.accountId), year: Number(ledgerPeriod.year), month: Number(ledgerPeriod.month) } : null,
+        posDaybook: posDaybook.enabled ? { locationId: Number(posDaybook.locationId), date: posDaybook.date } : null });
       setSaved(true);
     } catch {
       setSaved(false);
@@ -321,6 +330,25 @@ export function OfflinePreparationScopeSelector({ disabled }: { disabled: boolea
           <label className="text-xs">Movement month<Input inputMode="numeric" value={locationMovements.month} disabled={disabled} onChange={(event) => { setSaved(false); setLocationMovements((value) => ({ ...value, month: event.target.value })); }} /></label>
         </div>}
         {singleCaptureReady.includes("locationStockMovements") ? <p className="text-xs text-muted-foreground">Location Stock Movements ready</p> : null}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ledgerMonthly.enabled} disabled={disabled} onChange={(event) => { setSaved(false); setLedgerMonthly((value) => ({ ...value, enabled: event.target.checked })); }} />Save exact Account Monthly Summary</label>
+        {ledgerMonthly.enabled && <div className="grid gap-2 sm:grid-cols-2">
+          <label className="text-xs">Monthly summary account ID<Input inputMode="numeric" value={ledgerMonthly.accountId} disabled={disabled} onChange={(event) => { setSaved(false); setLedgerMonthly((value) => ({ ...value, accountId: event.target.value })); }} /></label>
+          <label className="text-xs">Calendar year<Input inputMode="numeric" value={ledgerMonthly.year} disabled={disabled} onChange={(event) => { setSaved(false); setLedgerMonthly((value) => ({ ...value, year: event.target.value })); }} /></label>
+        </div>}
+        {singleCaptureReady.includes("ledgerMonthly") ? <p className="text-xs text-muted-foreground">Account Monthly Summary ready</p> : null}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ledgerPeriod.enabled} disabled={disabled} onChange={(event) => { setSaved(false); setLedgerPeriod((value) => ({ ...value, enabled: event.target.checked })); }} />Save exact Account Period Summary</label>
+        {ledgerPeriod.enabled && <div className="grid gap-2 sm:grid-cols-3">
+          <label className="text-xs">Period summary account ID<Input inputMode="numeric" value={ledgerPeriod.accountId} disabled={disabled} onChange={(event) => { setSaved(false); setLedgerPeriod((value) => ({ ...value, accountId: event.target.value })); }} /></label>
+          <label className="text-xs">Year<Input inputMode="numeric" value={ledgerPeriod.year} disabled={disabled} onChange={(event) => { setSaved(false); setLedgerPeriod((value) => ({ ...value, year: event.target.value })); }} /></label>
+          <label className="text-xs">Month<Input inputMode="numeric" value={ledgerPeriod.month} disabled={disabled} onChange={(event) => { setSaved(false); setLedgerPeriod((value) => ({ ...value, month: event.target.value })); }} /></label>
+        </div>}
+        {singleCaptureReady.includes("ledgerPeriod") ? <p className="text-xs text-muted-foreground">Account Period Summary ready</p> : null}
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={posDaybook.enabled} disabled={disabled} onChange={(event) => { setSaved(false); setPosDaybook((value) => ({ ...value, enabled: event.target.checked })); }} />Save exact POS Daybook day</label>
+        {posDaybook.enabled && <div className="grid gap-2 sm:grid-cols-2">
+          <label className="text-xs">Permitted POS location ID<Input inputMode="numeric" value={posDaybook.locationId} disabled={disabled} onChange={(event) => { setSaved(false); setPosDaybook((value) => ({ ...value, locationId: event.target.value })); }} /></label>
+          <label className="text-xs">POS Daybook date<Input type="date" value={posDaybook.date} disabled={disabled} onChange={(event) => { setSaved(false); setPosDaybook((value) => ({ ...value, date: event.target.value })); }} /></label>
+        </div>}
+        {singleCaptureReady.includes("posDaybook") ? <p className="text-xs text-muted-foreground">POS Daybook ready</p> : null}
       </fieldset>
       {inventory.enabled && (
         <p className="text-xs text-muted-foreground">{inventoryReady ?? "Inventory scope not prepared yet."}</p>

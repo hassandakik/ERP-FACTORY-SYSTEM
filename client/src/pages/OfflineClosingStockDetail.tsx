@@ -1,6 +1,6 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
-import { parseSavedInventoryRows } from "@/pages/location-inventory/savedLocationDirectory";
+import { parseCompleteSavedInventoryGeneration } from "@/pages/location-inventory/savedLocationDirectory";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
 
 export function parseOfflineClosingStockDetailRoute(path: string, search: string) {
@@ -27,10 +27,7 @@ export function OfflineClosingStockDetail({
   groupId: number;
   requestedName: string;
 }) {
-  const saved = reads
-    .map((read) => parseSavedInventoryRows(read, now))
-    .filter((read) => read !== null)
-    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  const saved = parseCompleteSavedInventoryGeneration(reads, now);
   const groupRows = saved?.rows.filter((row) => row.stockGroupId === groupId) ?? [];
   const groupNames = new Set(groupRows.map((row) => row.stockGroupName).filter((name): name is string => !!name));
   const groupName = groupNames.size === 1 ? [...groupNames][0] : "";

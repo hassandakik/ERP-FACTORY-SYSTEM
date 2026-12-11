@@ -4,7 +4,7 @@ import { discardPageResponse, pageReadContext, readPageResponse, savePageRespons
 import { loadOfflinePreparationSelections } from "./offlinePreparationSelections";
 import type { OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
 
-type Spec = { key: string; page: string; url: string; sourceUrl?: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" | "supplierProfit" | "salesComparison" | "salesSummary" | "transferHistory" | "stockInSales" | "itemMarket" | "stockQueryPage" | "offloadSearch" | "locationStockMovements" };
+type Spec = { key: string; page: string; url: string; sourceUrl?: string; maxRows: number; shape?: "array" | "combined" | "netPosition" | "netProfit" | "supplierProfit" | "salesComparison" | "salesSummary" | "transferHistory" | "stockInSales" | "itemMarket" | "stockQueryPage" | "offloadSearch" | "locationStockMovements" | "ledgerMonthly" | "ledgerPeriod" | "posDaybook" };
 type OpeningStockQuantity = { quantity: number };
 type OpeningStockItem = { id: number; code: string; name: string; uom: string; opening: OpeningStockQuantity; closing: OpeningStockQuantity };
 type OpeningStockGroup = { id: number; code: string; name: string; itemCount: number; opening: OpeningStockQuantity; closing: OpeningStockQuantity; items: OpeningStockItem[] };
@@ -88,6 +88,25 @@ function specs(actor: OfflineReadActor): Spec[][] {
     const normalQuery = new URLSearchParams({ startDate, endDate });
     const path = `${value.locationId}/stock-items/${value.stockItemId}/vouchers/${value.year}/${value.month}`;
     result.push([{ key: "locationStockMovements", page: `/locations/${path}`, url: `/api/locations/${path}?${normalQuery}`, sourceUrl: `/api/offline-reports/location-stock-movements/${path}`, maxRows: 20_000, shape: "locationStockMovements" }]);
+  }
+  if (selected.ledgerMonthly) {
+    const { accountId, year } = selected.ledgerMonthly;
+    const query = new URLSearchParams({ startDate: `${year}-01-01`, endDate: `${year}-12-31` });
+    result.push([{ key: "ledgerMonthly", page: `/ledger-monthly/${accountId}`, url: `/api/reports/ledger-monthly-summary/${accountId}?${query}`, sourceUrl: `/api/offline-reports/ledger-monthly-summary/${accountId}?${query}`, maxRows: 12, shape: "ledgerMonthly" }]);
+  }
+  if (selected.ledgerPeriod) {
+    const { accountId, year, month } = selected.ledgerPeriod;
+    const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+    const endDate = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+    const query = new URLSearchParams({ startDate, endDate });
+    const path = `${accountId}/${year}/${month}`;
+    result.push([{ key: "ledgerPeriod", page: `/ledger-vouchers/${path}`, url: `/api/reports/ledger-vouchers/${path}?${query}`, sourceUrl: `/api/offline-reports/ledger-period-summary/${path}?${query}`, maxRows: 1, shape: "ledgerPeriod" }]);
+  }
+  if (selected.posDaybook) {
+    const { locationId, date } = selected.posDaybook;
+    const normalQuery = new URLSearchParams({ startDate: date, endDate: date, locationId: String(locationId) });
+    const sourceQuery = new URLSearchParams({ date, locationId: String(locationId) });
+    result.push([{ key: "posDaybook", page: "/pos-daybook", url: `/api/vouchers?${normalQuery}`, sourceUrl: `/api/offline-reports/pos-daybook?${sourceQuery}`, maxRows: 20_000, shape: "posDaybook" }]);
   }
   return result;
 }
@@ -238,6 +257,32 @@ function assertCompleteCapture(value: unknown, spec: Spec, response: Response, c
     if (!record || record.basisVersion !== "offline-location-stock-movements-v1" || record.companyId !== companyId || record.complete !== true || !match || !scope || scope.locationId !== Number(match[1]) || scope.stockItemId !== Number(match[2]) || scope.year !== Number(match[3]) || scope.month !== Number(match[4]) || !data || stockItem?.id !== scope.stockItemId || location?.id !== scope.locationId || data.year !== scope.year || data.month !== scope.month || !Array.isArray(data.transactions) || data.transactions.length > spec.maxRows) throw new Error("OFFLINE_LOCATION_STOCK_MOVEMENTS_CAPTURE_INVALID");
     return;
   }
+  if (spec.shape === "ledgerMonthly") {
+    const record = value as Record<string, unknown>;
+    const scope = record.scope as Record<string, unknown> | null;
+    const data = record.data as Record<string, unknown> | null;
+    const url = new URL(spec.url, "https://offline.invalid");
+    if (!record || record.basisVersion !== "offline-ledger-monthly-v1" || record.companyId !== companyId || record.complete !== true || typeof record.capturedAt !== "string" || !Number.isFinite(Date.parse(record.capturedAt)) || !scope || !data || scope.accountId !== Number(url.pathname.split("/").at(-1)) || scope.startDate !== url.searchParams.get("startDate") || scope.endDate !== url.searchParams.get("endDate") || !Array.isArray(data.months) || data.months.length !== 12)
+      throw new Error("OFFLINE_LEDGER_MONTHLY_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "ledgerPeriod") {
+    const record = value as Record<string, unknown>;
+    const scope = record.scope as Record<string, unknown> | null;
+    const data = record.data as Record<string, unknown> | null;
+    const url = new URL(spec.url, "https://offline.invalid");
+    if (!record || record.basisVersion !== "offline-ledger-period-v1" || record.companyId !== companyId || record.complete !== true || typeof record.capturedAt !== "string" || !Number.isFinite(Date.parse(record.capturedAt)) || !scope || !data || scope.startDate !== url.searchParams.get("startDate") || scope.endDate !== url.searchParams.get("endDate") || data.companyId !== companyId || Array.isArray((data as Record<string, unknown>).vouchers))
+      throw new Error("OFFLINE_LEDGER_PERIOD_CAPTURE_INVALID");
+    return;
+  }
+  if (spec.shape === "posDaybook") {
+    const record = value as Record<string, unknown>;
+    const scope = record.scope as Record<string, unknown> | null;
+    const url = new URL(spec.sourceUrl ?? spec.url, "https://offline.invalid");
+    if (!record || record.basisVersion !== "offline-pos-daybook-v1" || record.companyId !== companyId || record.complete !== true || typeof record.capturedAt !== "string" || !Number.isFinite(Date.parse(record.capturedAt)) || !scope || scope.date !== url.searchParams.get("date") || scope.locationId !== Number(url.searchParams.get("locationId")) || !Array.isArray(record.rows) || record.rows.length > spec.maxRows || record.rows.some((value) => !value || typeof value !== "object" || (value as Record<string, unknown>).locationId !== scope.locationId || (value as Record<string, unknown>).voucherDate !== scope.date))
+      throw new Error("OFFLINE_POS_DAYBOOK_CAPTURE_INVALID");
+    return;
+  }
   if (!Array.isArray(value) || value.length > spec.maxRows) throw new Error(`OFFLINE_${spec.key.toUpperCase()}_CAPTURE_INVALID`);
   const pages = Number(response.headers.get("X-Total-Pages") ?? "1");
   const total = Number(response.headers.get("X-Total-Count") ?? value.length);
@@ -304,6 +349,8 @@ function publishedBody(value: unknown, spec: Spec): unknown {
   if (spec.shape === "stockQueryPage") return { data: record.data, page: record.page, pageSize: record.pageSize, total: record.total, totalPages: record.totalPages };
   if (spec.shape === "offloadSearch") return record.rows;
   if (spec.shape === "locationStockMovements") return record.data;
+  if (spec.shape === "ledgerMonthly" || spec.shape === "ledgerPeriod") return record.data;
+  if (spec.shape === "posDaybook") return record.rows;
   return value;
 }
 

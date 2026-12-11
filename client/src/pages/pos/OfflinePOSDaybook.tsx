@@ -13,7 +13,7 @@ type Row = {
   locationName: string | null;
   createdAt: string;
 };
-type Saved = { key: string; startDate: string; endDate: string; rows: Row[]; cachedAt: number };
+type Saved = { key: string; startDate: string; endDate: string; locationId: number; rows: Row[]; cachedAt: number };
 const day = /^\d{4}-\d{2}-\d{2}$/;
 const finiteText = (value: unknown) =>
   typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value));
@@ -33,14 +33,16 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
       url.origin !== "https://offline.invalid" ||
       url.pathname !== "/api/vouchers" ||
       url.hash ||
-      [...url.searchParams.keys()].some((key) => key !== "startDate" && key !== "endDate") ||
+      [...url.searchParams.keys()].some((key) => !["startDate", "endDate", "locationId"].includes(key)) ||
       url.searchParams.getAll("startDate").length !== 1 ||
-      url.searchParams.getAll("endDate").length !== 1
+      url.searchParams.getAll("endDate").length !== 1 ||
+      url.searchParams.getAll("locationId").length !== 1
     )
       return null;
     const startDate = url.searchParams.get("startDate") ?? "";
     const endDate = url.searchParams.get("endDate") ?? "";
-    if (!day.test(startDate) || !day.test(endDate) || startDate > endDate) return null;
+    const locationId = Number(url.searchParams.get("locationId"));
+    if (!day.test(startDate) || !day.test(endDate) || startDate > endDate || !Number.isSafeInteger(locationId) || locationId <= 0) return null;
     const body = JSON.parse(read.body) as unknown;
     if (
       !Array.isArray(body) ||
@@ -58,8 +60,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
           finiteText(row.totalAmount) &&
           (row.currency === null || typeof row.currency === "string") &&
           (row.nativeZmwTotal === null || row.nativeZmwTotal === undefined || finiteText(row.nativeZmwTotal)) &&
-          Number.isSafeInteger(row.locationId) &&
-          Number(row.locationId) > 0 &&
+          row.locationId === locationId &&
           (row.locationName === null || row.locationName === undefined || typeof row.locationName === "string") &&
           typeof row.createdAt === "string" &&
           Number.isFinite(new Date(row.createdAt).getTime())
@@ -67,7 +68,7 @@ function parseSaved(read: SavedStockQueryRead, now: number): Saved | null {
       })
     )
       return null;
-    return { key: `${startDate}:${endDate}`, startDate, endDate, rows: body as Row[], cachedAt: read.cachedAt };
+    return { key: `${startDate}:${endDate}:${locationId}`, startDate, endDate, locationId, rows: body as Row[], cachedAt: read.cachedAt };
   } catch {
     return null;
   }
@@ -116,7 +117,7 @@ export function OfflinePOSDaybook({
           >
             {[...unique.values()].map((item) => (
               <option value={item.key} key={item.key}>
-                {item.startDate} to {item.endDate} · {new Date(item.cachedAt).toLocaleString()}
+                {item.startDate} to {item.endDate} · Location {item.locationId} · {new Date(item.cachedAt).toLocaleString()}
               </option>
             ))}
           </select>

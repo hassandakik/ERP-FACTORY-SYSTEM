@@ -4,7 +4,7 @@ import { OfflinePOSDaybook } from "@/pages/pos/OfflinePOSDaybook";
 
 const read = {
   page: "/pos-daybook",
-  label: "/api/vouchers?startDate=2026-12-11&endDate=2026-12-11",
+  label: "/api/vouchers?startDate=2026-12-11&endDate=2026-12-11&locationId=61",
   variants: [],
   body: JSON.stringify([
     {

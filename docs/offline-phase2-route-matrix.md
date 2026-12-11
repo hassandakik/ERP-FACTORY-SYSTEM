@@ -17,19 +17,19 @@ revision. A partial/capped request is never promoted.
 | 7 | Accounts | native single complete capture | minimized authorized directory | statements not explicitly selected/prepared |
 | 8 | Parties | native single complete capture | minimized customer/supplier directory | contact details and unsaved statements |
 | 9 | Vouchers | derived from coherent Daybook | read-only voucher rows from the exact prepared Daybook revision | opening, editing, importing, finalizing or posting |
-| 10 | Closing Stock Summary | native single complete capture | one complete sanitized inventory generation | value/cost totals and partial inventory generations |
-| 11 | Closing Stock Detail | native single complete capture | detail derived from the same complete inventory generation | groups absent from that generation |
-| 12 | Location Summary | native single complete capture | quantity-only complete authorized inventory generation | value/cost totals and unauthorized locations |
+| 10 | Closing Stock Summary | derived from coherent paginated capture | one complete sanitized inventory generation | value/cost totals and partial inventory generations |
+| 11 | Closing Stock Detail | derived from coherent paginated capture | detail derived from the same complete inventory generation | groups absent from that generation |
+| 12 | Location Summary | derived from coherent paginated capture | quantity-only complete authorized inventory generation | value/cost totals and unauthorized locations |
 | 13 | Combined Inventory | native single atomic capture | complete in-hand and deduplicated OTW under one server snapshot | independently combined or truncated inputs |
 | 14 | Net Position | native single atomic capture | canonical basis, company, currency and as-of date | old accounting basis and raw ledger details |
 | 15 | Net Profit Report | exact selected variant | canonical company/currency/date statement | differently dated statements and raw ledger rows |
 | 16 | Analytics | exact selected variant | same canonical Net Profit statement | live-only analytics panels not in the saved statement |
 | 17 | Supplier Profit | exact selected variant | complete supplier/group/date/grouping result | truncated detail and unselected suppliers/groups |
 | 18 | Location Stock Movements | exact selected variant | exact item, location and month | other months/items/locations |
-| 19 | Account Monthly Summary | exact selected variant | exact account and month | other accounts/months and voucher drilldown not captured |
+| 19 | Account Monthly Summary | exact selected variant | exact active-company account and full calendar year | other accounts/years and voucher drilldown not captured |
 | 20 | Sales Summary | exact selected variant | complete authorized summary response | unsaved periods/filters |
 | 21 | Sales Detail | paginated/coherent required | exact bounded filter and complete authoritative pages | bulk export and partial pages |
-| 22 | Account Period Summary | exact selected variant | exact account and date range | other accounts/ranges and raw voucher detail |
+| 22 | Account Period Summary | exact selected variant | exact active-company account and calendar month | other accounts/months and raw voucher detail |
 | 23 | POS Customers | native single complete capture | location-scoped minimized balances | personal contact data and other locations |
 | 24 | POS Daybook | exact selected variant | exact permitted location and date | other dates/locations and posting actions |
 | 25 | Price List | native single complete capture | authorized read-only price list | editing and unsaved price groups |
@@ -40,8 +40,8 @@ revision. A partial/capped request is never promoted.
 | 30 | Opening Stock Detail | derived from coherent Opening Stock capture | selected group from the same prepared location set and revision as the summary | historical as-of balances, absent groups, values and details fetched under a different revision |
 | 31 | Sales Comparison | exact multi-company variant | exact authorized canonical company set, dates and basis | changed company sets, silent company omission and partial totals |
 
-Current Phase 2 vertical slices include Inventory by Location, Daybook/Vouchers,
-Stock Items, Sales Detail, Opening Stock and the exact stock operational batch (published or locally verified). Sales Detail
+Current Phase 2 vertical slices cover all 31 qualified normal read-only routes.
+Sales Detail
 prepares the exact date/location/group/search selection as a bounded Cartesian
 set of its stock-in and stock-out pages from one repeatable-read server revision,
 then publishes every normal page-pair key in one browser transaction. Routes in the table keep
@@ -73,7 +73,7 @@ does not claim Phase 2 readiness.
 | Supplier Profit | Prepared — browser | exact supplier, optional group, date range and grouping; rejects truncated datasets; disconnected normal URL |
 | Sales Comparison | Prepared — browser | exact ordered authorized company set and date range on `sales-comparison-exact-v1`; missing/partial companies fail closed; disconnected normal URL |
 | Sales Summary | Prepared — browser | active company; exact dates, grouping, merge mode, profit filter, search, permitted locations and stock groups; minimized canonical response; disconnected normal URL |
-| Closing Stock Summary, Closing Stock Detail, Location Summary | Derived | same complete prepared Inventory generation; no values or cross-generation totals |
+| Closing Stock Summary, Closing Stock Detail, Location Summary | Derived — browser | same complete prepared paginated Inventory generation; every page must share revision, page shape and total, with no missing/duplicate row; normal Prepare plus disconnected normal URLs proved the full source generation is actually available; no values or cross-generation totals |
 | Opening Stock Summary, Opening Stock Detail | Prepared — browser | exact permitted location selection; one quantity-only repeatable-read revision atomically publishes the normal summary plus every grouped detail; cancelled replacement preserves the prior complete generation; both normal URLs reopen after a disconnected restart |
 | Transfer History | Prepared — browser | exact selected start/end date under the existing `erp.stock_transfers:view` screen permission; minimized read-only transfer rows; cancelled replacement preserves the prior generation and a successful replacement switches all saved data to the new generation; disconnected `/sales-tools?tab=transfers` normal URL |
 | Stock & Sales | Prepared — browser | exact dates, grouping, permitted location IDs, stock group IDs and search; one complete server-authorized summary response; cancelled replacement preserves the prior generation and disconnected `/stock-in-sales-report` reopens only the final selected capture |
@@ -81,9 +81,11 @@ does not claim Phase 2 readiness.
 | Stock Query | Prepared — browser | dedicated offline-only `page_stock_query` projection captures one exact normalized page/search; it never claims whole-dataset readiness or cross-page totals; disconnected normal Stock Query URL reopens the final saved generation |
 | Offload Search | Prepared — browser | dedicated offline-only `page_stock_items` projection captures one complete bounded search with only rendered item/quantity/rate/line/container/date fields; supplier, PO and contact data never enter the encrypted payload; disconnected normal Offload Search URL reopens the final generation |
 | Location Stock Movements | Prepared — browser | dedicated offline-only `page_location_inventory` projection requires the exact permitted location and item/month, persists quantity-only movement rows, rejects extra date/filter scope, and reopens the normal monthly URL after a disconnected restart |
-| Account Monthly Summary, Account Period Summary | Pending — authorization gate | both normal routes require `page_accounts`; their report readers currently declare only `mod_analytics`, so preparation needs a dedicated minimized offline projection or the exact Accounts screen guard without exposing voucher rows |
-| POS Daybook | Pending — authorization gate | normal ERP screen requires `page_pos_daybook`, while `/api/vouchers` is a broader accounting reader; a dedicated minimized offline projection must retain POS terminal/assigned-location scoping and require the exact ERP screen permission for non-POS users |
+| Account Monthly Summary, Account Period Summary | Prepared — browser | dedicated read-only repeatable-read projections require runtime auth, non-POS, `mod_accounting`, `page_accounts`, and active-company ownership of the selected account; only displayed base-currency aggregates for the exact full year or calendar month are encrypted, with no voucher rows; both normal URLs reopened after a disconnected restart and a cancelled replacement preserved the prior generation |
+| POS Daybook | Prepared — browser | dedicated minimized projection preserves `mod_pos`, terminal/assigned-location limits, and `page_pos_daybook` for non-POS users; only posted sales/transfers for one exact permitted location/day are encrypted; the normal date URL reopened after a disconnected restart and a cancelled replacement preserved the prior generation |
 
-Phase 2 count at this checkpoint: **28 of 31 routes prepared or safely derived;
-3 pending**. A route is not counted merely because a Phase 1 snapshot reader
-exists.
+Phase 2 count at this checkpoint: **31 of 31 routes prepared or safely derived**.
+This count means each listed normal route has a bounded exact preparation
+contract and browser evidence. It does not turn unsaved, expired, unauthorized,
+oversized, or unsupported filter variants into ready data; those continue to
+fail closed and require reconnecting.

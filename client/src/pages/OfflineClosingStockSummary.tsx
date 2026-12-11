@@ -1,7 +1,7 @@
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErpListTable } from "@/erp-core/ErpListTable";
 import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
-import { parseSavedInventoryRows } from "@/pages/location-inventory/savedLocationDirectory";
+import { parseCompleteSavedInventoryGeneration } from "@/pages/location-inventory/savedLocationDirectory";
 export function OfflineClosingStockSummary({
   companyId,
   reads,
@@ -11,10 +11,7 @@ export function OfflineClosingStockSummary({
   reads: readonly SavedStockQueryRead[];
   now: number;
 }) {
-  const saved = reads
-    .map((r) => parseSavedInventoryRows(r, now))
-    .filter((r) => r !== null)
-    .sort((a, b) => b.cachedAt - a.cachedAt)[0];
+  const saved = parseCompleteSavedInventoryGeneration(reads, now);
   const groups = new Map<string, { quantity: number; units: Set<string>; items: Set<number> }>();
   for (const row of saved?.rows ?? []) {
     const name = row.stockGroupName ?? "Ungrouped";
