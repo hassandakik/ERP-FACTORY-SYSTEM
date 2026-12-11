@@ -14,8 +14,11 @@ export async function getAllStockGroups(companyId: number): Promise<schema.Stock
     .orderBy(asc(schema.stockGroups.name));
 }
 
-export async function getStockGroupById(id: number): Promise<schema.StockGroup | undefined> {
-  const [group] = await db.select().from(schema.stockGroups).where(eq(schema.stockGroups.id, id));
+export async function getStockGroupById(id: number, companyId: number): Promise<schema.StockGroup | undefined> {
+  const [group] = await db
+    .select()
+    .from(schema.stockGroups)
+    .where(and(eq(schema.stockGroups.id, id), eq(schema.stockGroups.companyId, companyId)));
   return group;
 }
 

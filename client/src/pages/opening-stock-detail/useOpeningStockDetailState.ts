@@ -12,22 +12,34 @@ export function useOpeningStockDetailState() {
   const params = useParams<{ groupId: string }>();
   useEscapeToParent();
   const searchString = useSearch();
-  const { selectedCompany } = useCompany();
+  const { selectedCompany, isLoading: companyLoading, isSyncingCompany, isCheckingCompanySession, error: companyError } = useCompany();
+  const scopeReady = !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
   const { formatAmount } = useCurrencyContext();
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
 
   const searchParams = new URLSearchParams(searchString);
   const groupName = searchParams.get("name") || "Stock Group";
 
-  const { data, isLoading, isError, refetch } = useQuery<StockGroupItemsData>({
-    queryKey: [`/api/reports/opening-stock-summary/${params.groupId}/items`, selectedCompany?.id],
-    enabled: !!selectedCompany?.id && !!params.groupId,
+  const groupQuery = useQuery<StockGroupItemsData>({
+    queryKey: [`/api/reports/opening-stock-summary/${params.groupId}/items`, selectedCompany?.id, selectedCompany?.role],
+    enabled: scopeReady && !!params.groupId,
   });
+  const data = scopeReady && !groupQuery.isFetching && !groupQuery.isError ? groupQuery.data : undefined;
+  const isLoading = groupQuery.isLoading || groupQuery.isFetching || companyLoading || !!isSyncingCompany || isCheckingCompanySession;
+  const isError = groupQuery.isError;
+  const refetch = groupQuery.refetch;
+  const selectedItem = data?.items.find((i) => i.id === selectedItemId);
 
-  const { data: debugData, isLoading: debugLoading } = useQuery<DebugData>({
-    queryKey: [`/api/debug/inventory/${selectedItemId}`, selectedCompany?.id],
-    enabled: !!selectedCompany?.id && !!selectedItemId,
+  const debugQuery = useQuery<DebugData>({
+    queryKey: [`/api/debug/inventory/${selectedItemId}`, selectedCompany?.id, selectedCompany?.role],
+    enabled: scopeReady && !!selectedItem,
   });
+  const debugLoading = !!selectedItem && (debugQuery.isLoading || debugQuery.isFetching);
+  const debugData =
+    scopeReady && !!selectedItem && !debugQuery.isFetching && !debugQuery.isError &&
+    debugQuery.data?.stockItem?.id === selectedItem.id
+      ? debugQuery.data
+      : undefined;
 
   // Calculate grand total rates
   const openingRate =
@@ -43,7 +55,6 @@ export function useOpeningStockDetailState() {
     setSelectedItemId(itemId);
   };
 
-  const selectedItem = data?.items.find((i) => i.id === selectedItemId);
   return {
     navigate,
     selectedCompany,

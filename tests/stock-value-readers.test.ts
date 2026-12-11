@@ -18,6 +18,7 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db, pool } from "../server/db";
+import { getStockGroupById } from "../server/storage/inventory/stockGroupStorage";
 import { calculateNetPositionAsOf } from "../server/helpers/calculateNetPositionAsOf";
 import { adjustInventory } from "../server/inventoryHelper";
 import { computeRawBalance } from "../server/routes/admin/userManagementRoutes";
@@ -76,6 +77,17 @@ afterAll(async () => {
 }, 60_000);
 
 describe("stock value readers", () => {
+  it("does not return a stock group's metadata outside its company scope", async () => {
+    const { rows } = await pool.query<{ id: number }>(
+      "SELECT id FROM stock_groups WHERE company_id = $1 ORDER BY id LIMIT 1",
+      [ctx.companyId]
+    );
+    expect(rows.length).toBe(1);
+    const groupId = rows[0].id;
+    expect(await getStockGroupById(groupId, ctx.companyId)).toMatchObject({ id: groupId, companyId: ctx.companyId });
+    expect(await getStockGroupById(groupId, ctx.companyId + 1)).toBeUndefined();
+  });
+
   it("equal stockValuation (total_value, the one location policy, negatives not subtracting)", async () => {
     await pool.query(`DELETE FROM inventory WHERE company_id = $1`, [ctx.companyId]);
     const [itemA, itemB, itemC] = ctx.stockItemIds;
