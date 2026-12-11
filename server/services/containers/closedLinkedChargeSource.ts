@@ -81,11 +81,9 @@ async function readCharges(executor: DatabaseOrTransaction, companyId: number, r
 export async function readLinkedChargeSource(
   executor: DatabaseOrTransaction,
   companyId: number,
-  receiptId: number,
-  voucherId: number,
-  through: string,
-  lock: boolean
+  source: { receiptId: number; voucherId: number; through: string; lock: boolean }
 ) {
+  const { receiptId, voucherId, through, lock } = source;
   const r = await readReceipt(executor, companyId, receiptId, lock);
   if (!eligible(r, through))
     sourceRefuse("Only a single active closed periodic linked receipt with unchanged lifecycle is supported.");
