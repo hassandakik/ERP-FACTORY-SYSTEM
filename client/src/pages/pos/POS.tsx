@@ -158,6 +158,7 @@ function usePosEditHydration(
   usePosEditVoucherHydration({
     editVoucherId: session.editVoucherId,
     activeCurrency: currency.activeCurrency,
+    displayExchangeRate: currency.exchangeRate,
     editVoucher: session.editVoucher,
     editVoucherViewEntries: session.editVoucherViewEntries,
     allLocations: location.all,

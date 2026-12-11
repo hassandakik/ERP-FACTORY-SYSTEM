@@ -14,6 +14,7 @@ import type {
   SaleRow,
 } from "./pos-components/posTypes";
 import type { AuthMe } from "@shared/apiTypes";
+import Decimal from "decimal.js";
 import { resolvePostedZmwUnitPrices } from "@shared/posZmwMoney";
 import { resolvePostedCfaUnitPrices } from "@shared/posCfaMoney";
 
@@ -36,6 +37,8 @@ export interface UsePosEditVoucherHydrationArgs {
   editVoucherId?: string;
   /** Currency the grid shows; a Kwacha sale can be viewed in USD. Defaults to the sale's own. */
   activeCurrency?: string;
+  /** Current display quote for USD-origin sales only. */
+  displayExchangeRate?: number | null;
   posUser?: AuthMe | null;
   posSelectedLocation: Location | null;
   setPosSelectedLocation: (location: Location) => void;
@@ -44,6 +47,7 @@ export interface UsePosEditVoucherHydrationArgs {
 export function usePosEditVoucherHydration({
   editVoucherId,
   activeCurrency,
+  displayExchangeRate,
   editVoucher,
   editVoucherViewEntries,
   allLocations,
@@ -65,6 +69,8 @@ export function usePosEditVoucherHydration({
   // Read at hydration time only; later USD/ZMW switches convert the rows.
   const activeCurrencyRef = useRef(activeCurrency);
   activeCurrencyRef.current = activeCurrency;
+  const displayRateRef = useRef(displayExchangeRate);
+  displayRateRef.current = displayExchangeRate;
   // Select the ORIGINAL sale location. POS users only receive their assigned
   // locations, so allLocations is intentionally empty for those users.
   useEffect(() => {
@@ -151,8 +157,13 @@ export function usePosEditVoucherHydration({
       const storedUsd = Number(item.sellingPrice ?? 0);
       const local = localPrices?.[index] ?? null;
       const usdRate = local === null ? storedUsd : local.div(lockedRate).toNumber();
-      const rate =
-        local === null ? usdRate : activeCurrencyRef.current === "USD" ? Number(usdRate.toFixed(2)) : local.toNumber();
+      const display = activeCurrencyRef.current;
+      const quote = displayRateRef.current;
+      const usdLocalView = editVoucher.currency === "USD" && (display === "ZMW" || display === "CFA") &&
+        quote != null && Number.isFinite(quote) && quote > 0;
+      const rate = usdLocalView
+        ? new Decimal(usdRate).times(quote!).toDecimalPlaces(display === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP).toNumber()
+        : local === null ? usdRate : display === "USD" ? Number(usdRate.toFixed(2)) : local.toNumber();
       return {
         id: String(index + 1),
         itemName: item.stockItemName || "",
