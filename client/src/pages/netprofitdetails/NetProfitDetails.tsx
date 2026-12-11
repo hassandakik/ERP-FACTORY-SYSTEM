@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { GC_LSHI_MOVEMENT_COMPANY_ID } from "@shared/gcLshiMovement";
-import { GcLshiMovementRow } from "./GcLshiMovementRow";
+import { GcLshiMovementRow, useGcLshiMovement } from "./GcLshiMovementRow";
+import Decimal from "decimal.js";
 import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -56,6 +57,17 @@ export default function NetProfitDetails() {
     toDate,
   } = useNetProfitDetailsState(selectedCompany?.id, isDeveloperMode, roleReady);
 
+  const gcMovement = useGcLshiMovement(
+    selectedCompany?.id,
+    selectedCompany?.companyType === "erp" && selectedCompany.id === GC_LSHI_MOVEMENT_COMPANY_ID && roleReady,
+    toDate,
+    fromDate
+  );
+  const refreshReport = () => {
+    void gcMovement.refetch();
+    return refetch();
+  };
+
   const [bulkGroups, setBulkGroups] = useState<{ companyId: number | undefined; open: boolean }>();
   const expansion = bulkGroups?.companyId === selectedCompany?.id ? bulkGroups : undefined;
 
@@ -64,7 +76,7 @@ export default function NetProfitDetails() {
       title="Could not load net position details"
       description={data ? "Showing the last loaded net position for this period." : error.message}
       actionLabel="Retry"
-      onAction={() => void refetch()}
+      onAction={() => void refreshReport()}
       actionPending={isFetching}
     />
   );
@@ -73,7 +85,7 @@ export default function NetProfitDetails() {
       <NetProfitDetailsPageHeaderSection
         downloadExcel={downloadExcel}
         fromDate={fromDate}
-        refetch={refetch}
+        refetch={refreshReport}
         sendWhatsApp={sendWhatsApp}
         toDate={toDate}
       />
@@ -95,15 +107,41 @@ export default function NetProfitDetails() {
     );
   }
 
-  const { forUsTotal, onUsTotal, netPosition: netPos } = data;
+  // Owner-requested management-report adjustment: the loss is already in stock value.
+  // Do not post another voucher or alter the canonical accounting balances.
+  const adjustment = data.stockAdjustmentNet ?? 0;
+  const stockLoss = adjustment < 0 ? -adjustment : 0;
+  const gcAmount = gcMovement.result?.netPayableUsd;
+  const gcAvailable = gcAmount != null && Number.isFinite(gcAmount);
+  const gcPayable = gcAvailable ? gcAmount : 0;
+  const extraLiabilities = new Decimal(stockLoss).plus(gcPayable);
+  const { forUsTotal } = data;
+  const onUsTotal = new Decimal(data.onUsTotal).plus(extraLiabilities).toDecimalPlaces(2).toNumber();
+  const netPos = new Decimal(data.netPosition).minus(extraLiabilities).toDecimalPlaces(2).toNumber();
   const isPositive = netPos >= 0;
+  const adjustedReport = {
+    ...data,
+    onUsTotal,
+    netPosition: netPos,
+    netPositionLabel: extraLiabilities.isZero() ? data.netPositionLabel : fromDate
+      ? "Adjusted Net Position Change (selected period)"
+      : "Adjusted Net Position",
+    onUs: {
+      ...data.onUs,
+      total: onUsTotal,
+      accounts: [
+        ...data.onUs.accounts,
+        ...(gcAvailable && gcPayable !== 0 ? [{ name: "GC–LSHI Movement", code: "REPORT_GC_LSHI", category: "Reporting Adjustments", value: gcPayable }] : []),
+        ...(stockLoss > 0 ? [{ name: "Stock Adjustment (Loss)", code: "REPORT_STOCK_LOSS", category: "Reporting Adjustments", value: stockLoss }] : []),
+      ],
+    },
+  };
   const grandTotal = forUsTotal + onUsTotal;
   const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
   const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
   const hasSpPosProfitBaseline = Boolean(data.spPosProfitBaselineDate);
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
-  const adjustment = data.stockAdjustmentNet ?? 0;
   const adjustmentMemo = (
     <div className="rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
       <div className="flex items-center justify-between gap-2">
@@ -111,12 +149,12 @@ export default function NetProfitDetails() {
         <span
           className={`font-mono tabular-nums font-medium ${adjustment < 0 ? "text-destructive" : "text-success-soft-foreground"}`}
         >
-          {formatAmount(adjustment)}
+          {formatAmount(Math.abs(adjustment))}
         </span>
       </div>
       <p className="text-xs text-muted-foreground">
         {fromDate ? "Selected-period movement on or after Dec 10, 2026" : "Net movement from Dec 10, 2026"}, already
-        reflected in stock value. Not a separate asset or liability.
+        reflected in stock value. {adjustment < 0 ? "Also included in What We Owe as a reporting adjustment." : "Not added separately to assets."}
       </p>
     </div>
   );
@@ -146,8 +184,7 @@ export default function NetProfitDetails() {
       }
     />
   );
-  const showGcMovement =
-    selectedCompany?.companyType === "erp" && selectedCompany.id === GC_LSHI_MOVEMENT_COMPANY_ID && roleReady;
+  const showGcMovement = gcMovement.visible;
   const liabilitiesPanel = (informationalGroup?: ReactNode) => (
     <SidePanel
       id="liabilities"
@@ -164,7 +201,7 @@ export default function NetProfitDetails() {
       informationalGroup={
         showGcMovement || adjustment < 0 ? (
           <>
-            {showGcMovement && <GcLshiMovementRow companyId={selectedCompany.id} asOf={toDate} />}
+            {showGcMovement && <GcLshiMovementRow result={gcMovement.result} isPending={gcMovement.isPending} fromDate={fromDate} />}
             {adjustment < 0 && adjustmentMemo}
             {informationalGroup}
           </>
@@ -219,11 +256,16 @@ export default function NetProfitDetails() {
         </Card>
       )}
 
+      {showGcMovement && !gcAvailable && (
+        <p role="status" className="text-xs text-warning-soft-foreground">
+          {gcMovement.isPending ? "Calculating GC–LSHI movement; totals are provisional." : "GC–LSHI movement unavailable; totals exclude this amount."}
+        </p>
+      )}
       {/* ── Summary hero ── */}
       <NetProfitFormulaCard
         formatAmount={formatAmount}
         forUsTotal={forUsTotal}
-        data={data}
+        data={adjustedReport}
         onUsTotal={onUsTotal}
         isPositive={isPositive}
         netPos={netPos}
@@ -290,7 +332,7 @@ export default function NetProfitDetails() {
         <ErpCustomNetPositionView
           key={selectedCompany.id}
           companyId={selectedCompany.id}
-          data={data}
+          data={adjustedReport}
           formatAmount={formatAmount}
         />
       )}

@@ -98,17 +98,20 @@ describe("Net Position details visibility", () => {
   it.each([
     [-8.97, "liabilities", "assets", "Loss"],
     [8.97, "assets", "liabilities", "Gain"],
-  ] as const)("shows the %s stock adjustment on the %s side without changing totals", (amount, side, other, label) => {
+  ] as const)("shows the %s stock adjustment on the %s side and includes losses in liabilities", (amount, side, other, label) => {
     state.stockAdjustmentNet = amount;
     show({ id: 1, role: "Admin" }, { role: "Admin" });
     const panel = within(screen.getByTestId(`card-${side}`));
     expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent(`Stock Adjustment (${label})`);
-    expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent(String(amount));
+    const memo = panel.getByTestId("stock-adjustment-net-position");
+    expect(memo).toHaveTextContent(String(Math.abs(amount)));
+    expect(memo).not.toHaveTextContent("-8.97");
+    expect(memo.querySelector(".tabular-nums")).toHaveClass(amount < 0 ? "text-destructive" : "text-success-soft-foreground");
     expect(within(screen.getByTestId(`card-${other}`)).queryByTestId("stock-adjustment-net-position")).toBeNull();
     expect(within(screen.getByTestId("card-assets")).getByText("Total Assets").parentElement).toHaveTextContent("100");
     expect(
       within(screen.getByTestId("card-liabilities")).getByText("Total Liabilities").parentElement
-    ).toHaveTextContent("40");
+    ).toHaveTextContent(amount < 0 ? "48.97" : "40");
   });
 
   it("expands and collapses both sets of groups without changing totals or disabling individual toggles", () => {
@@ -184,7 +187,8 @@ describe("Net Position details visibility", () => {
       const sales = await screen.findByTestId("erp-net-position-sales-profit");
       expect(sales).toHaveTextContent("1976.32");
       expect(sales).toHaveTextContent("not the Net Position balance");
-      const url = new URL(String(fetch.mock.calls[0]?.[0]), "https://erp.test");
+      const request = fetch.mock.calls.find(([url]) => String(url).includes("/api/sales-report/summary"));
+      const url = new URL(String(request?.[0]), "https://erp.test");
       expect(url.pathname).toBe("/api/sales-report/summary");
       expect(url.searchParams.get("startDate")).toBe("2026-12-09");
       expect(url.searchParams.get("endDate")).toBe("2026-12-09");
@@ -300,17 +304,18 @@ describe("Net Position details visibility", () => {
 });
 
 describe("GC–LSHI movement in Net Position", () => {
-  it("shows the signed movement and voucher separately from the totals, through the selected end date", async () => {
-    state.toDate = "2026-12-09";
+  it("includes the signed movement and stock loss in liability totals, through the selected end date", async () => {
+    state.stockAdjustmentNet = -8.97;
+    state.toDate = "2026-12-10";
     const fetch = vi.fn(async (request: string) => {
       const url = new URL(request, "https://erp.test");
       if (url.pathname !== "/api/stats/net-position/gc-lshi-movement") return Response.json({});
-      expect(url.searchParams.get("asOf")).toBe("2026-12-09");
+      expect(url.searchParams.get("asOf")).toBe("2026-12-10");
       expect(url.searchParams.get("expectedCompany")).toBe("1");
       return Response.json({
         companyId: 1,
         startDate: "2026-12-09",
-        asOf: "2026-12-09",
+        asOf: "2026-12-10",
         netPayableUsd: 300,
         count: 1,
         vouchers: [
@@ -322,7 +327,11 @@ describe("GC–LSHI movement in Net Position", () => {
     show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
     const row = await screen.findByTestId("gc-lshi-movement");
     await waitFor(() => expect(row).toHaveTextContent("$300.00 owed"));
-    expect(row).toHaveTextContent("Not included in Net Position totals");
+    expect(row).toHaveTextContent("Included in Net Position totals");
+    const panel = within(screen.getByTestId("card-liabilities"));
+    expect(panel.getByText("Total Liabilities").parentElement).toHaveTextContent("348.97");
+    expect(screen.getByTestId("custom-net-position-liabilities-total")).toHaveTextContent("348.97");
+    expect(screen.getByTestId("custom-net-position-total")).toHaveTextContent("-248.97");
     expect(screen.getByTestId("card-liabilities")).toContainElement(row);
     expect(screen.getAllByTestId("gc-lshi-movement")).toHaveLength(1);
     expect(screen.getByText("GC-CASH-123")).toHaveAttribute("href", "/voucher-detail/123");
