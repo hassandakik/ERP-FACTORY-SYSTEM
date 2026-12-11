@@ -20,7 +20,15 @@ export function OfflineStockItems({
     .map((read) => parseSavedStockItems(read, now))
     .filter((read) => read !== null)
     .sort((a, b) => b.cachedAt - a.cachedAt);
-  const current = pages.find((read) => read.page === page);
+  const selectedScope = pages[0]?.scopeKey;
+  const scopedPages = pages.filter((read) => read.scopeKey === selectedScope);
+  const current = scopedPages.find((read) => read.page === page);
+  const first = scopedPages.find((read) => read.page === 1);
+  const coherentRevision = first?.revision &&
+    scopedPages.length === first.totalPages &&
+    scopedPages.every((item) => item.revision === first.revision && item.total === first.total && item.totalPages === first.totalPages)
+      ? first.revision
+      : null;
 
   return (
     <section className="flex flex-col gap-4 sm:p-4 md:p-6" aria-labelledby="offline-stock-items-heading">
@@ -37,6 +45,7 @@ export function OfflineStockItems({
       ) : (
         <>
           <p className="text-sm text-muted-foreground">Saved at {new Date(current.cachedAt).toLocaleString()}</p>
+          <p className="text-sm text-muted-foreground">{current.scopeLabel}</p>
           {current.items.length === 0 ? (
             <p>No items in this saved result.</p>
           ) : (
@@ -67,7 +76,7 @@ export function OfflineStockItems({
           )}
         </>
       )}
-      <OfflineSavedPagePicker page={page} pages={pages} onPageChange={setPage} />
+      <OfflineSavedPagePicker page={page} pages={scopedPages} onPageChange={setPage} coherentRevision={coherentRevision} />
     </section>
   );
 }

@@ -32,8 +32,12 @@ describe("saved ERP Stock Items at its normal URL", () => {
     expect(parseSavedStockItems(read, 20)?.items[0]).not.toHaveProperty("companyId");
   });
 
-  it("reports unsupported filters, pages, variants, malformed rows, and expired data as unavailable", () => {
-    expect(parseSavedStockItems({ ...read, label: read.label + "&search=cloth" }, 20)).toBeNull();
+  it("keeps exact supported filters separate and rejects unsupported filters, pages, variants, malformed rows, and expired data", () => {
+    expect(parseSavedStockItems({ ...read, label: read.label + "&search=cloth&active=true" }, 20)).toMatchObject({
+      scopeLabel: "Search “cloth” · active",
+    });
+    expect(parseSavedStockItems({ ...read, label: read.label + "&stockGroupId=2" }, 20)).toBeNull();
+    expect(parseSavedStockItems({ ...read, label: read.label + "&active=maybe" }, 20)).toBeNull();
     expect(parseSavedStockItems({ ...read, body: JSON.stringify({ ...payload, page: 2 }) }, 20)).toBeNull();
     expect(parseSavedStockItems({ ...read, variants: [["x-view", "rates"]] }, 20)).toBeNull();
     expect(parseSavedStockItems({ ...read, body: JSON.stringify({ ...payload, data: [{ id: 41 }] }) }, 20)).toBeNull();

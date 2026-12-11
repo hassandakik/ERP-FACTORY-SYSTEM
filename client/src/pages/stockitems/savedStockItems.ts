@@ -40,15 +40,19 @@ export function parseSavedStockItems(read: SavedStockQueryRead, now: number) {
     const url = new URL(read.label, "https://offline.invalid");
     if (url.origin !== "https://offline.invalid" || url.pathname !== "/api/stock-items" || url.hash) return null;
     for (const key of url.searchParams.keys()) {
-      if (!["page", "pageSize"].includes(key) || url.searchParams.getAll(key).length !== 1) return null;
+      if (!["page", "pageSize", "search", "active"].includes(key) || url.searchParams.getAll(key).length !== 1) return null;
     }
     const page = Number(url.searchParams.get("page"));
     const pageSize = Number(url.searchParams.get("pageSize"));
     const payload = JSON.parse(read.body);
+    const search = url.searchParams.get("search") ?? "";
+    const active = url.searchParams.get("active") ?? "all";
     if (
       !Number.isSafeInteger(page) ||
       page <= 0 ||
-      pageSize !== 100 ||
+      ![100, 250].includes(pageSize) ||
+      search.length > 100 ||
+      !["all", "true", "false"].includes(active) ||
       payload.page !== page ||
       payload.pageSize !== pageSize ||
       !Number.isSafeInteger(payload.total) ||
@@ -66,6 +70,9 @@ export function parseSavedStockItems(read: SavedStockQueryRead, now: number) {
       pageSize,
       total: payload.total as number,
       totalPages: payload.totalPages as number,
+      revision: typeof payload.revision === "string" && /^[a-f0-9]{64}$/.test(payload.revision) ? payload.revision : null,
+      scopeKey: JSON.stringify({ pageSize, search, active }),
+      scopeLabel: `${search ? `Search “${search}”` : "All items"} · ${active === "all" ? "all statuses" : active === "true" ? "active" : "inactive"}`,
       items: items as SavedStockItem[],
       cachedAt: read.cachedAt,
     };

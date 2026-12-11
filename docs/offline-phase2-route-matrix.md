@@ -9,7 +9,7 @@ revision. A partial/capped request is never promoted.
 | # | Normal route | Capture class | Phase 2 preparation contract | Options that remain unavailable offline |
 |---:|---|---|---|---|
 | 1 | Stock Query | exact selected variant | exact normalized query and independently labelled page | unsaved queries; cross-page totals without one revision |
-| 2 | Stock Items | paginated/coherent required | bounded all-page stock-item projection | unbounded catalogs and unsaved filters |
+| 2 | Stock Items | paginated/coherent required | verified exact search/status selection and minimized all-page projection under one atomic statement revision | scopes over 5,000 rows, group/grade/category/header filters not selected in Prepare, and unsaved filters |
 | 3 | Offload Search | exact selected variant | exact search result | unsaved search text and detail fields not minimized for storage |
 | 4 | Daybook | paginated/coherent required | exact dates, order, historical-OTW option and all pages from one atomic capture | column facets, cost-center/retail variants and scopes over 5,000 rows |
 | 5 | Containers | native single complete capture | complete authorized active-container list | files, attachments and editor actions |
@@ -40,7 +40,7 @@ revision. A partial/capped request is never promoted.
 | 30 | Opening Stock Detail | native single complete capture | configured opening quantities for the selected group | historical as-of balances and absent groups |
 | 31 | Sales Comparison | exact multi-company variant | exact authorized canonical company set, dates and basis | changed company sets, silent company omission and partial totals |
 
-Current Phase 2 vertical slices are Inventory by Location (published) and
-Daybook/Vouchers (implementation under verification). Routes in the table keep
+Current Phase 2 vertical slices are Inventory by Location, Daybook/Vouchers,
+and Stock Items (published or locally verified). Routes in the table keep
 their Phase 1 explicit-unavailable behavior until their exact preparation
 contract has completed and durable readiness has been promoted.

@@ -19,6 +19,7 @@ export interface OfflinePreparationSelections {
   userId: string;
   daybook: DaybookPreparationSelection;
   inventory: { enabled: boolean; locationId: number | null; pageSize: 100 | 250 };
+  stockItems: { enabled: boolean; search: string; active: "all" | "true" | "false"; pageSize: 100 | 250 };
 }
 
 function key(actor: OfflineReadActor): string {
@@ -39,6 +40,7 @@ export function validatePreparationSelections(
   const input = value as Partial<OfflinePreparationSelections>;
   const scope = input.daybook;
   const inventory = input.inventory;
+  const stockItems = input.stockItems ?? { enabled: false, search: "", active: "all", pageSize: 100 };
   if (
     input.basis !== BASIS ||
     input.companyId !== actor.companyId ||
@@ -54,11 +56,19 @@ export function validatePreparationSelections(
     !inventory ||
     typeof inventory.enabled !== "boolean" ||
     (inventory.locationId !== null && (!Number.isSafeInteger(inventory.locationId) || inventory.locationId <= 0)) ||
-    ![100, 250].includes(inventory.pageSize)
+    ![100, 250].includes(inventory.pageSize) ||
+    typeof stockItems.enabled !== "boolean" ||
+    typeof stockItems.search !== "string" ||
+    stockItems.search.length > 100 ||
+    stockItems.search.includes("\0") ||
+    !["all", "true", "false"].includes(stockItems.active) ||
+    ![100, 250].includes(stockItems.pageSize)
   )
     return null;
   const days = (Date.parse(scope.endDate) - Date.parse(scope.startDate)) / 86_400_000;
-  return days <= 366 ? (input as OfflinePreparationSelections) : null;
+  return days <= 366
+    ? { basis: BASIS, companyId: actor.companyId, userId: actor.userId, daybook: scope, inventory, stockItems }
+    : null;
 }
 
 export function loadOfflinePreparationSelections(actor: OfflineReadActor): OfflinePreparationSelections | null {
@@ -72,9 +82,10 @@ export function loadOfflinePreparationSelections(actor: OfflineReadActor): Offli
 export function saveOfflinePreparationSelections(
   actor: OfflineReadActor,
   daybook: DaybookPreparationSelection,
-  inventory = { enabled: false, locationId: null as number | null, pageSize: 100 as const }
+  inventory = { enabled: false, locationId: null as number | null, pageSize: 100 as const },
+  stockItems = { enabled: false, search: "", active: "all" as const, pageSize: 100 as const }
 ): OfflinePreparationSelections {
-  const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory });
+  const value = validatePreparationSelections(actor, { basis: BASIS, ...actor, daybook, inventory, stockItems });
   if (!value) throw new Error("OFFLINE_PREPARATION_SELECTION_INVALID");
   localStorage.setItem(key(actor), JSON.stringify(value));
   return value;

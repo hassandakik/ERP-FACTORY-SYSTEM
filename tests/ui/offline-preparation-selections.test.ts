@@ -24,6 +24,7 @@ describe("bounded offline preparation selections", () => {
   it("stores choices under the exact actor and company and builds one canonical Daybook variant", () => {
     saveOfflinePreparationSelections(actor, selection);
     expect(loadOfflinePreparationSelections(actor)?.daybook).toEqual(selection);
+    expect(loadOfflinePreparationSelections(actor)?.stockItems).toEqual({ enabled: false, search: "", active: "all", pageSize: 100 });
     expect(loadOfflinePreparationSelections({ ...actor, companyId: 8 })).toBeNull();
     expect(loadOfflinePreparationSelections({ ...actor, userId: "actor-b" })).toBeNull();
 
@@ -37,6 +38,18 @@ describe("bounded offline preparation selections", () => {
     expect(preparationVariantKey(actor, recipe)).not.toBe(
       preparationVariantKey({ ...actor, companyId: 8 }, recipe)
     );
+  });
+
+  it("stores an exact bounded Stock Items selection and rejects unsafe search input", () => {
+    saveOfflinePreparationSelections(
+      actor,
+      selection,
+      { enabled: false, locationId: null, pageSize: 100 },
+      { enabled: true, search: "cloth", active: "true", pageSize: 250 }
+    );
+    expect(loadOfflinePreparationSelections(actor)?.stockItems).toEqual({ enabled: true, search: "cloth", active: "true", pageSize: 250 });
+    const saved = loadOfflinePreparationSelections(actor)!;
+    expect(validatePreparationSelections(actor, { ...saved, stockItems: { ...saved.stockItems, search: "x".repeat(101) } })).toBeNull();
   });
 
   it("does not create work for a disabled selection", () => {
