@@ -96,8 +96,20 @@
 .factory-production-premium .production-premium-chart-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
+}
+/* Match the approved compact layout: two cards above one full-width card. */
+.factory-production-premium .production-premium-chart-grid > [data-testid="card-grade-pie-no-wipers"] {
+  grid-column: 1 / -1;
+}
+.factory-production-premium .production-premium-chart-content {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
+  gap: 8px;
+}
+.factory-production-premium [data-testid="card-grade-pie-no-wipers"] .production-premium-chart-content {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
+  max-width: 48rem;
 }
 .factory-production-premium [data-responsive-chart-panel] {
   position: relative;
@@ -107,7 +119,7 @@
   border: 1px solid var(--op-border);
   border-radius: 15px;
   box-shadow: var(--op-glow);
-  padding: 17px 19px;
+  padding: 10px 12px;
 }
 .dark .factory-production-premium [data-responsive-chart-panel] {
   background:
@@ -118,7 +130,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 9px;
+  margin-bottom: 6px;
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.035em;
@@ -130,10 +142,10 @@
 }
 .factory-production-premium [data-responsive-chart-legend] {
   grid-template-columns: 1fr;
-  gap: 6px;
+  gap: 3px;
 }
 .factory-production-premium [data-responsive-chart-legend] li {
-  padding: 7px 10px;
+  padding: 3px 6px;
   display: flex;
   align-items: center;
   border-radius: 8px;
@@ -144,11 +156,12 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px 10px;
+  gap: 2px 6px;
   justify-content: space-between;
 }
 .factory-production-premium [data-responsive-chart-legend] li .text-xs {
   font-size: 0.73rem;
+  line-height: 1.25;
 }
 .factory-production-premium .production-donut-area {
   position: relative;
@@ -161,13 +174,13 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  font-size: 0.84rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: var(--op-text);
   letter-spacing: -0.02em;
 }
 .factory-production-premium .production-donut-total small {
-  font-size: 0.68rem;
+  font-size: 0.63rem;
   font-weight: 500;
   color: var(--op-muted);
   letter-spacing: 0;
