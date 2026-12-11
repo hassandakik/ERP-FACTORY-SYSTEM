@@ -47,26 +47,22 @@ export function CategoryPieChart({
           {slices.map((slice) => {
             const percentage = ((slice.value / total) * 100).toFixed(1);
             return (
-              <li key={slice.name} className="flex min-w-0 items-start gap-2 rounded-lg bg-muted/30 p-2">
+              <li key={slice.name} className="production-premium-legend-row">
                 <span
                   className="h-2 w-2 shrink-0 rounded-xs"
                   style={{ background: slice.color }}
                   aria-hidden="true"
                 />
-                <span className="min-w-0 flex-1">
-                  <span className="block wrap-break-word text-xs font-medium text-foreground">{slice.name}</span>
-                  <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground tabular-nums">
-                    <span className="font-semibold text-foreground">{percentage}%</span>
-                    <span>{Math.round(slice.value).toLocaleString()} kg</span>
-                  </span>
-                </span>
+                <span className="production-premium-legend-name text-xs font-medium text-foreground">{slice.name}</span>
+                <span className="production-premium-legend-percentage text-xs font-semibold text-foreground tabular-nums">{percentage}%</span>
+                <span className="production-premium-legend-weight text-xs text-muted-foreground tabular-nums">{Math.round(slice.value).toLocaleString()} kg</span>
               </li>
             );
           })}
         </ResponsiveLegendList>
 
-        <ResponsiveChartViewport label="Production category pie chart" className="mx-auto w-full max-w-36">
-          <div className="production-donut-area h-32 w-full min-w-0">
+        <ResponsiveChartViewport label="Production category pie chart" className="mx-auto w-full max-w-28">
+          <div className="production-donut-area h-28 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={1}>
               <PieChart>
                 <Pie
