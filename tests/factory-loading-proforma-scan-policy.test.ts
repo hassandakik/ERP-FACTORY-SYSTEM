@@ -12,16 +12,16 @@ describe("factory loading proforma scan policy", () => {
     expect(normalizeLoadingArticleCode(null)).toBe("");
   });
 
-  it("Ignore Proforma bypasses the overload confirmation on the first scan", () => {
+  it("Ignore Proforma never bypasses the overload confirmation", () => {
     expect(
       shouldEnforceProformaOverload({
         ignoreProforma: true,
         allowBypassOverload: false,
       })
-    ).toBe(false);
+    ).toBe(true);
   });
 
-  it("keeps the normal double-scan overload confirmation when Ignore Proforma is off", () => {
+  it("keeps explicit overload confirmation when Ignore Proforma is off", () => {
     expect(
       shouldEnforceProformaOverload({
         ignoreProforma: false,
@@ -36,14 +36,14 @@ describe("factory loading proforma scan policy", () => {
     ).toBe(false);
   });
 
-  it("allows a bale removed from the same loading order to be reinstated without an overload prompt", () => {
+  it("requires confirmation when a removed bale would overload the current order", () => {
     expect(
       shouldEnforceProformaOverload({
         ignoreProforma: false,
         allowBypassOverload: false,
         isReinstatingRemovedBale: true,
       })
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("sums equivalent proforma rows into one quantity limit", () => {

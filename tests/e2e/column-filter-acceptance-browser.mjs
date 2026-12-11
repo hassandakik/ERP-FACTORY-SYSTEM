@@ -49,15 +49,23 @@ async function selectOnly(page,id,label,option) {
   await clickText(page,dialog+" button","Apply");
   await page.waitForSelector(dialog,{hidden:true});
 }
-function api(url,method,restricted) {
+const factoryReport = {
+  products: [{id:7,name:"Shirts",code:"SH-1",categoryId:1,categoryName:"Tops",bales:8,kg:360.5,soldBales:0,soldKg:0,salesValue:0,
+    locations:[{id:11,name:"Main",bales:6,kg:270.5},{id:null,name:"Unassigned",bales:2,kg:90}]}],
+  sales:[], locations:[{id:11,name:"Main"}], customers:[], categories:[{id:1,name:"Tops"}],containers:[]
+};
+function api(url,method,restricted,factory=false) {
   if(method!=="GET") return {status:405,data:{message:"Read-only fixture"}};
   const role=restricted?"Normal User":"Admin";
   switch(url.pathname) {
     case "/api/auth/me": return {data:{id:1,username:"fixture",role,currentRole:role,currentCompanyId:1,active:true}};
-    case "/api/user/companies": return {data:[{companyId:1,companyName:"Filter Fixture",companyType:"erp",role}]};
+    case "/api/user/companies": return {data:[{companyId:1,companyName:"Filter Fixture",companyType:factory?"factory":"erp",role}]};
     case "/api/auth/session-company": return {data:{companyId:1}};
     case "/api/my-erp-pages": return {data:{fullAccess:!restricted,pageKeys:["stock_otw","stock_items"],hiddenErpCostFields:restricted?["stock_rates"]:[]}};
-    case "/api/company-settings": return {data:{timezone:"UTC"}};
+    case "/api/company-settings":
+    case "/api/factory/settings": return {data:{timezone:"UTC"}};
+    case "/api/factory/my-access": return {data:{companyId:1,companyName:"Filter Fixture",hasFactoryAccess:true,hasErpAccess:true,fullAccess:true,pageKeys:["factory/stock-query"],hiddenCostFields:[]}};
+    case "/api/factory/stock-query-report": return {data:factoryReport};
     case "/api/git/containers": return {data:{containers:[]}};
     case "/api/containers": return {data:[]};
     case "/api/containers/otw-items": return {data:{c:[],i:[]}};
@@ -74,7 +82,9 @@ try {
   const browser=await puppeteer.launch({headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
   try {
     let passed=0;
-    for(const viewport of sizes) for(const restricted of [false,true]) {
+    const cases = [...sizes.flatMap(viewport => [false,true].map(restricted => ({viewport,restricted,factory:false}))),
+      ...sizes.map(viewport => ({viewport,restricted:false,factory:true}))];
+    for(const {viewport,restricted,factory} of cases) {
       const context=await browser.createBrowserContext();
       const page=await context.newPage();
       try {
@@ -87,10 +97,26 @@ try {
           const url=new URL(request.url());
           if(url.origin!==base) void request.abort().catch(()=>{});
           else if(url.pathname.startsWith("/api/")) {
-            const response=api(url,request.method(),restricted);
+            const response=api(url,request.method(),restricted,factory);
             void request.respond({status:response.status??200,contentType:"application/json",body:JSON.stringify(response.data)}).catch(()=>{});
           } else void request.continue().catch(()=>{});
         });
+        if (factory) {
+          await page.goto(base+"/factory/stock-query",{waitUntil:"domcontentloaded"});
+          await clickVisible(page,"row-stock-item-7");
+          const item=sel("factory-stock-selected-item");
+          const surface=viewport.isMobile?"mobile":"desktop";
+          for(const [field,label,value] of [["location","Location","Main"],["bales","Bales","6"],["kg","KG","270.5"]]) {
+            await selectOnly(page,"excel-column-"+surface+"-"+field,label,value);
+            await page.waitForFunction(item=>!document.querySelector(item)?.textContent.includes("Unassigned") && document.querySelector(item)?.textContent.includes("Main"),{},item);
+            await clickText(page,item+" button","Clear all column filters");
+            await page.waitForFunction(item=>document.querySelector(item)?.textContent.includes("Unassigned"),{},item);
+          }
+          assert.deepEqual(errors,[]);
+          passed++;
+          console.log("PASS shared ExcelDataTable pilot "+viewport.width+"x"+viewport.height);
+          continue;
+        }
         await page.goto(base+"/stock-otw",{waitUntil:"domcontentloaded"});
         await clickVisible(page,"button-toggle-combined");
         await visible(page,"row-group-3");
@@ -108,7 +134,7 @@ try {
         console.log("PASS Combined Inventory "+viewport.width+"x"+viewport.height+" restricted="+restricted);
       } finally { await context.close(); }
     }
-    assert.equal(passed,6);
-    console.log("CHROMIUM "+passed+"/6 passed");
+    assert.equal(passed,9);
+    console.log("CHROMIUM "+passed+"/9 passed");
   } finally {await browser.close();}
 } finally {await server.close();}

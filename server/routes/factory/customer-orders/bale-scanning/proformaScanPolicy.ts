@@ -16,7 +16,8 @@ export function shouldEnforceProformaOverload(options: {
   allowBypassOverload: boolean;
   isReinstatingRemovedBale?: boolean;
 }): boolean {
-  return !options.ignoreProforma && !options.allowBypassOverload && !options.isReinstatingRemovedBale;
+  // Membership bypass and removal history are not quantity authorization.
+  return !options.allowBypassOverload;
 }
 
 export function shouldRequireProformaMembership(options: {

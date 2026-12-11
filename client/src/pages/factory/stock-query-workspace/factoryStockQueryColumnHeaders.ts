@@ -1,5 +1,5 @@
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
-import type { LocationSummary, Product, Sale } from "./useFactoryStockQueryWorkspaceState";
+import type { Product, Sale } from "./useFactoryStockQueryWorkspaceState";
 
 const text = (value: string | null | undefined) => (value && value.trim() ? value : null);
 const num = (value: number) => (Number.isFinite(value) ? String(value) : null);
@@ -50,16 +50,5 @@ export const workspaceItemSaleColumns = defineLoadedTableColumns(
     customer: (row: Sale) => text(row.customerName),
     invoice: (row: Sale) => text(row.invoiceNumber),
     qty: (row: Sale) => num(row.qty),
-  }
-);
-
-export const workspaceLocationColumns = defineLoadedTableColumns(
-  ["location", "bales", "kg"] as const,
-  { location: "Location", bales: "Bales", kg: "KG" },
-  { location: "text", bales: "number", kg: "number" },
-  {
-    location: (row: LocationSummary) => text(row.name),
-    bales: (row: LocationSummary) => num(row.bales),
-    kg: (row: LocationSummary) => num(row.kg),
   }
 );

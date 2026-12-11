@@ -85,8 +85,17 @@ export function useFactoryContainerLoadingScanUiState() {
     ignoreProformaRef.current = enabled;
     setIgnoreProforma(enabled);
     setPendingBypassBaleRef(null);
+    setPendingBypassOverloadRef(null);
     setTimeout(() => scannerRef.current?.focus(), 0);
   }, []);
+
+  // Never carry an exception or the global membership toggle into a different loading/location.
+  useEffect(() => {
+    ignoreProformaRef.current = false;
+    setIgnoreProforma(false);
+    setPendingBypassBaleRef(null);
+    setPendingBypassOverloadRef(null);
+  }, [orderId, selectedLocationId]);
 
   const customerId = selectedCustomerId ? parseInt(selectedCustomerId) : null;
 
