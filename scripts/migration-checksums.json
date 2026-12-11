@@ -308,6 +308,10 @@
     {
       "id": "0077_management_source_corrections",
       "checksum": "7fe9b08b1cee07a1b05ec5df11446b937e7b5ff40542afb64713f7e8ad30b488"
+    },
+    {
+      "id": "0078_management_lock_coverage_and_deduction_sources",
+      "checksum": "8d391da8d71a17c986ea187acdf49e922380c3a77b4abca43b4e417adeaa813a"
     }
   ]
 }
