@@ -3,6 +3,7 @@ import { requireAuth, requireNonPOS } from "../../auth";
 import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
+import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 import { getAccessibleCompanyIds } from "../../security/companyAccessBoundary";
 import { storage } from "../../storage";
 import {
@@ -216,7 +217,7 @@ export function registerSalesReportBandwidthRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/dashboard/sales-report-comparison", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/dashboard/sales-report-comparison", requireAuth, requireNonPOS, requirePermission("mod_analytics"), requirePageAccess("page_sales_report"), async (req, res) => {
     try {
       const userId = req.session.userId;
       if (!userId) return res.status(401).json(apiError("NOT_AUTHENTICATED"));

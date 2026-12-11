@@ -12,6 +12,7 @@ import { pool } from "../../db";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { supplierProfitReconciliationReportBody } from "./supplierProfitReconciliationRoutesReport";
+import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 
 const positiveId = (value: unknown): number | null =>
   typeof value === "string" && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
@@ -22,7 +23,7 @@ const validDate = (value: unknown): value is string =>
   new Date(value).toISOString().slice(0, 10) === value;
 
 export function registerSupplierProfitReconciliationRoutes(app: Express) {
-  app.get("/api/supplier-profit-reconciliation/options", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/supplier-profit-reconciliation/options", requireAuth, requireNonPOS, requirePermission("mod_analytics"), requirePageAccess("page_sales_report"), async (req, res) => {
     const companyId = req.session.currentCompanyId;
     if (!companyId) return res.status(400).json({ message: "No company selected" });
     const client = await pool.connect();
@@ -56,7 +57,7 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
     }
   });
 
-  app.get("/api/supplier-profit-reconciliation/report", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/supplier-profit-reconciliation/report", requireAuth, requireNonPOS, requirePermission("mod_analytics"), requirePageAccess("page_sales_report"), async (req, res) => {
     res.set("Cache-Control", "no-store");
     const companyId = req.session.currentCompanyId;
     if (!companyId) return res.status(400).json({ message: "No company selected" });
@@ -261,8 +262,7 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
         ),
       ]);
       await client.query("ROLLBACK");
-      return res.json(
-        supplierProfitReconciliationReportBody({
+      const report = supplierProfitReconciliationReportBody({
           companyId,
           owner,
           groupId,
@@ -276,8 +276,13 @@ export function registerSupplierProfitReconciliationRoutes(app: Express) {
           otw,
           inventory,
           itemBreakdown,
-        })
-      );
+        });
+      return res.json({
+        ...report,
+        basisVersion: "supplier-profit-reconciliation-v1",
+        capturedAt: new Date().toISOString(),
+        complete: !report.detailsTruncated && !report.itemsTruncated,
+      });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       logger.error("Supplier profit reconciliation failed", { error });

@@ -16,6 +16,8 @@ import { OfflineClosingStockSummary } from "@/pages/OfflineClosingStockSummary";
 import { OfflineClosingStockDetail, parseOfflineClosingStockDetailRoute } from "@/pages/OfflineClosingStockDetail";
 import { OfflineLocationStockSummary } from "@/pages/OfflineLocationStockSummary";
 import { OfflineNetPositionSummary } from "@/pages/OfflineNetPositionSummary";
+import { OfflineNetProfitStatement } from "@/pages/OfflineNetProfitStatement";
+import { OfflineSupplierProfit } from "@/pages/OfflineSupplierProfit";
 import { OfflineStockTransferHistory } from "@/pages/OfflineStockTransferHistory";
 import { OfflineVoucherList } from "@/pages/OfflineVoucherList";
 import { OfflineLedgerMonthlySummary, parseOfflineLedgerMonthlyRoute } from "@/pages/OfflineLedgerMonthlySummary";
@@ -269,6 +271,8 @@ export function OfflineSavedWorkspace() {
     new URLSearchParams(queryString).get("tab") === "on-the-way" &&
     new URLSearchParams(queryString).get("view") === "combined";
   const netPosition = path === "/net-position-details";
+  const netProfit = path === "/net-profit-report" || path === "/analytics";
+  const supplierProfit = path === "/supplier-profit-reconciliation";
   const locationMovements = parseOfflineLocationStockMovementRoute(path, queryString);
   const ledgerMonthly = parseOfflineLedgerMonthlyRoute(path, queryString);
   const salesSummary = path === "/sales-report" && !queryString;
@@ -288,12 +292,7 @@ export function OfflineSavedWorkspace() {
   const posDaybookDate = posDaybook ? new URLSearchParams(queryString).get("date") : null;
   const openingStock = path === "/opening-stock" && !queryString;
   const openingStockDetail = parseOfflineOpeningStockDetailRoute(path, queryString);
-  const reportUnavailable = new Set([
-    "/analytics",
-    "/supplier-profit-reconciliation",
-    "/sales-report/comparison",
-    "/net-profit-report",
-  ]).has(path);
+  const reportUnavailable = path === "/sales-report/comparison";
   const read =
     stockQuery ||
     stockItems ||
@@ -309,6 +308,8 @@ export function OfflineSavedWorkspace() {
     locationSummary ||
     combinedInventory ||
     netPosition ||
+    netProfit ||
+    supplierProfit ||
     locationMovements ||
     ledgerMonthly ||
     salesSummary ||
@@ -573,6 +574,18 @@ export function OfflineSavedWorkspace() {
             />
           ) : netPosition ? (
             <OfflineNetPositionSummary
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : netProfit ? (
+            <OfflineNetProfitStatement
+              companyId={workspace.ticket.companyId}
+              reads={workspace.reads}
+              now={Math.max(now, Date.now())}
+            />
+          ) : supplierProfit ? (
+            <OfflineSupplierProfit
               companyId={workspace.ticket.companyId}
               reads={workspace.reads}
               now={Math.max(now, Date.now())}

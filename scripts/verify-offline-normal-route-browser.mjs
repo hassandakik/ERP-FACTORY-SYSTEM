@@ -30,7 +30,7 @@ const seedBundle = await build({
         window.fetch = async (input, init) => {
           const path = new URL(input instanceof Request ? input.url : String(input), location.origin).pathname;
           const bodies = {
-            "/api/auth/me": { id: "synthetic-user", username: "synthetic", role: "Manager", active: true },
+            "/api/auth/me": { id: "synthetic-user", username: "synthetic", role: "Developer", active: true },
             "/api/auth/session-company": { companyId: 7 },
             "/api/user/companies": [{ companyId: 7, companyName: "Synthetic Company", companyActive: true }],
           };
@@ -123,6 +123,12 @@ const seedBundle = await build({
         const netPositionBody = JSON.stringify({ basisVersion: "net-position-canonical-v2-3858", companyId: 7, currency: "USD", asOf: "2026-12-11", forUsTotal: 1500, onUsTotal: 400, netPosition: 1100, netPositionLabel: "We have more than we owe", capturedAt: "2026-12-11T09:00:00.000Z", forUs: [{ secret: "SECRET-ACCOUNT" }] });
         if (!netPositionContext || !(await savePageResponse(netPositionContext, new Response(netPositionBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Net Position snapshot failed");
         const staleBasisRejected = !(await savePageResponse(netPositionContext, new Response(JSON.stringify({ ...JSON.parse(netPositionBody), basisVersion: "legacy-pre-3858" }), { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })));
+        const netProfitContext = pageReadContext("/api/reports/net-profit-statement?startDate=2026-12-01&endDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/net-profit-report");
+        const netProfitBody = JSON.stringify({ basisVersion: "net-profit-statement-canonical-v1", companyId: 7, currency: "USD", startDate: "2026-12-01", endDate: "2026-12-11", capturedAt: "2026-12-11T09:00:00.000Z", netPosition: 1100, leftPane: { openingStock: { value: 10 }, purchaseAccounts: { total: 20, count: 1, accounts: [{ id: 1, code: "PURCHASES", name: "Purchases", debit: 20, credit: 0, balance: 20, rawVoucher: "SECRET-VOUCHER" }] }, directExpenses: { total: 5, count: 0, accounts: [] }, tradingTotal: 35, grossProfit: 60, indirectExpenses: { total: 5, count: 0, accounts: [] }, netProfit: 60 }, rightPane: { salesAccounts: { total: 100 }, directIncomes: { total: 0, count: 0, accounts: [] }, closingStock: { value: 0 }, tradingTotal: 100, grossProfitBf: 60, indirectIncomes: { total: 0, count: 0, accounts: [] }, total: 100 }, rawVouchers: [{ description: "SECRET-NARRATION" }] });
+        if (!netProfitContext || !(await savePageResponse(netProfitContext, new Response(netProfitBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Net Profit snapshot failed");
+        const supplierProfitContext = pageReadContext("/api/supplier-profit-reconciliation/report?supplierId=82&startDate=2026-12-01&endDate=2026-12-11", undefined, captureCompanyReadSnapshot(), "/supplier-profit-reconciliation");
+        const supplierProfitBody = JSON.stringify({ basisVersion: "supplier-profit-reconciliation-v1", companyId: 7, capturedAt: "2026-12-11T09:00:00.000Z", complete: true, detailsTruncated: false, itemsTruncated: false, supplier: { id: 82, name: "Synthetic supplier", privateContact: "SECRET-CONTACT" }, groupId: null, dateRange: { from: "2026-12-01", to: "2026-12-11" }, grouping: "daily", totals: { salesRevenue: 100, recordedCogs: 70, salesReportProfit: 30 }, periods: [{ period: "2026-12-11", revenue: 100, cogs: 70, salesReportProfit: 30 }], items: [{ id: 41, code: "SYN-041", name: "Synthetic cloth", revenue: 100, cogs: 70, rawVoucher: "SECRET-VOUCHER" }], saleDetails: [{ voucher: "SECRET-VOUCHER" }], warnings: [] });
+        if (!supplierProfitContext || !(await savePageResponse(supplierProfitContext, new Response(supplierProfitBody, { status: 200, headers: { "Content-Type": "application/json", "X-ERP-Offline-Read-Scope": "7:synthetic-user" } })))) throw new Error("Supplier Profit snapshot failed");
         window.fetch = original;
         return { tickets: await db.offlineColdStartTickets.count(), snapshots: await db.offlineReadSnapshots.count(), mismatchedScopeRejected, staleBasisRejected, salesDetailBulkRejected };
       };
@@ -147,7 +153,7 @@ const server = createServer(async (request, response) => {
   }
   if (url.pathname === "/api/auth/me") {
     response.writeHead(200, { "Content-Type": "application/json" });
-    return response.end(JSON.stringify({ id: "synthetic-user", username: "synthetic", role: "Manager", active: true }));
+    return response.end(JSON.stringify({ id: "synthetic-user", username: "synthetic", role: "Developer", active: true }));
   }
   if (url.pathname === "/api/auth/session-company") {
     response.writeHead(200, { "Content-Type": "application/json" });
@@ -203,7 +209,7 @@ try {
   await page.addScriptTag({ url: `${origin}/seed.mjs`, type: "module" });
   await page.waitForFunction(() => typeof window.seedOfflineNormalRoute === "function");
   const seeded = await page.evaluate(() => window.seedOfflineNormalRoute());
-  assert.deepEqual(seeded, { tickets: 1, snapshots: 24, mismatchedScopeRejected: true, staleBasisRejected: true, salesDetailBulkRejected: true });
+  assert.deepEqual(seeded, { tickets: 1, snapshots: 26, mismatchedScopeRejected: true, staleBasisRejected: true, salesDetailBulkRejected: true });
   await page.evaluate(async (asset) => import(asset), workspaceAsset);
   await page.evaluate(async (asset) => {
     const response = await fetch(asset);
@@ -342,8 +348,19 @@ try {
   const voucherListText = await page.evaluate(() => document.body.innerText);
   assert.match(voucherListText, /Saved Vouchers/); assert.match(voucherListText, /2026-12-11/); assert.match(voucherListText, /25 USD/); assert.match(voucherListText, /Creating, opening, editing, finalizing, importing, or posting vouchers requires a connection/); assert.doesNotMatch(voucherListText, /SECRET-POS-RECEIPT|SECRET-POS-NARRATION|SECRET-POS-CUSTOMER|SECRET-CASHIER/);
   await page.click('a[href="/analytics"]');
-  assert.match(await page.evaluate(() => document.body.innerText), /No saved picker, directory, or unrelated summary is presented as report parity/);
-  await page.click('a[href="/net-position-details"]');
+  await page.waitForSelector('[aria-labelledby="offline-net-profit-heading"]', { timeout: 15000 });
+  const analyticsText = await page.evaluate(() => document.body.innerText);
+  assert.match(analyticsText, /2026-12-01/); assert.match(analyticsText, /\$60\.00/); assert.match(analyticsText, /not combined with any other capture/i); assert.doesNotMatch(analyticsText, /SECRET-VOUCHER|SECRET-NARRATION/);
+  await page.goto(`${origin}/net-profit-report`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-net-profit-heading"]', { timeout: 15000 });
+  assert.match(await page.evaluate(() => document.body.innerText), /\$60\.00/);
+  await page.goto(`${origin}/supplier-profit-reconciliation`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
+  await page.waitForSelector('[aria-labelledby="offline-supplier-profit-heading"]', { timeout: 15000 });
+  const supplierProfitText = await page.evaluate(() => document.body.innerText); assert.match(supplierProfitText, /Synthetic supplier/); assert.match(supplierProfitText, /\$30\.00/); assert.match(supplierProfitText, /never combined/i); assert.doesNotMatch(supplierProfitText, /SECRET-CONTACT|SECRET-VOUCHER/);
+  await page.goto(`${origin}/net-position-details`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForSelector('[aria-labelledby="offline-net-position-heading"]', { timeout: 15000 });
   const netPositionText = await page.evaluate(() => document.body.innerText);
   assert.match(netPositionText, /As of 2026-12-11/); assert.match(netPositionText, /1500/); assert.match(netPositionText, /400/); assert.match(netPositionText, /1100/); assert.doesNotMatch(netPositionText, /SECRET-ACCOUNT|legacy-pre-3858/);
@@ -399,7 +416,7 @@ try {
   const combinedText = await page.evaluate(() => document.body.innerText);
   assert.match(combinedText, /Combined Inventory/); assert.match(combinedText, /Synthetic cloth/); assert.match(combinedText, /15/); assert.doesNotMatch(combinedText, /SECRET-ACTOR|14985|999/);
   await page.goto(`${origin}/location-summary`, { waitUntil: "domcontentloaded" }); await page.waitForSelector('input[type="password"]',{timeout:10000}); await page.type('input[type="password"]',passphrase); await page.click('button[type="submit"]'); await page.waitForSelector('[aria-labelledby="offline-location-summary-heading"]',{timeout:15000}); const locationSummaryText=await page.evaluate(()=>document.body.innerText); assert.match(locationSummaryText,/Lusaka Warehouse/); assert.match(locationSummaryText,/12\.5/); assert.match(locationSummaryText,/No other snapshot is combined/); assert.doesNotMatch(locationSummaryText,/112\.50/);
-  console.log("Disconnected browser restart reopened atomic quantity-only Combined Inventory, canonical-basis Net Position, exact-date Transfer History, view-only Saved Vouchers, and bounded Sales Detail, plus all previously qualified routes and explicit unavailable states.");
+  console.log("Disconnected browser restart reopened canonical Net Profit on Net Profit and Analytics, atomic quantity-only Combined Inventory, canonical-basis Net Position, exact-date Transfer History, view-only Saved Vouchers, and bounded Sales Detail, plus all previously qualified routes and explicit unavailable states.");
 } finally {
   await browser?.close();
   if (serverOpen) await new Promise((resolveClose) => server.close(resolveClose));

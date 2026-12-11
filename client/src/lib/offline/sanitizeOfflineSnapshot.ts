@@ -25,6 +25,119 @@ export function sanitizeOfflineSnapshotBody(url: string, body: string, activeCom
       ])
     );
   }
+  if (path === "/api/reports/net-profit-statement") {
+    if (
+      [...parsedUrl.searchParams.keys()].some((key) => !["startDate", "endDate"].includes(key)) ||
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    )
+      throw new Error("OFFLINE_NET_PROFIT_SCOPE");
+    const record = parsed as Row;
+    if (
+      record.basisVersion !== "net-profit-statement-canonical-v1" ||
+      record.currency !== "USD" ||
+      record.companyId !== activeCompanyId
+    )
+      throw new Error("OFFLINE_NET_PROFIT_SHAPE");
+    const section = (value: unknown) => {
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("OFFLINE_NET_PROFIT_SECTION");
+      const source = value as Row;
+      return {
+        total: source.total,
+        count: source.count,
+        accounts: Array.isArray(source.accounts)
+          ? source.accounts.map((account) =>
+              account && typeof account === "object"
+                ? pick(account as Row, ["id", "code", "name", "debit", "credit", "balance"])
+                : account
+            )
+          : undefined,
+      };
+    };
+    const left = record.leftPane as Row;
+    const right = record.rightPane as Row;
+    return JSON.stringify({
+      basisVersion: record.basisVersion,
+      companyId: record.companyId,
+      currency: record.currency,
+      startDate: record.startDate,
+      endDate: record.endDate,
+      capturedAt: record.capturedAt,
+      netPosition: record.netPosition,
+      leftPane: {
+        openingStock: pick(left.openingStock as Row, ["value"]),
+        purchaseAccounts: section(left.purchaseAccounts),
+        directExpenses: section(left.directExpenses),
+        tradingTotal: left.tradingTotal,
+        grossProfit: left.grossProfit,
+        indirectExpenses: section(left.indirectExpenses),
+        netProfit: left.netProfit,
+      },
+      rightPane: {
+        salesAccounts: section(right.salesAccounts),
+        directIncomes: section(right.directIncomes),
+        closingStock: pick(right.closingStock as Row, ["value"]),
+        tradingTotal: right.tradingTotal,
+        grossProfitBf: right.grossProfitBf,
+        indirectIncomes: section(right.indirectIncomes),
+        total: right.total,
+      },
+    });
+  }
+  if (path === "/api/supplier-profit-reconciliation/report") {
+    const allowed = new Set(["supplierId", "groupId", "startDate", "endDate", "grouping"]);
+    if (
+      [...parsedUrl.searchParams.keys()].some((key) => !allowed.has(key)) ||
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    )
+      throw new Error("OFFLINE_SUPPLIER_PROFIT_SCOPE");
+    const record = parsed as Row;
+    if (
+      record.basisVersion !== "supplier-profit-reconciliation-v1" ||
+      record.companyId !== activeCompanyId ||
+      record.complete !== true ||
+      record.detailsTruncated === true ||
+      record.itemsTruncated === true
+    )
+      throw new Error("OFFLINE_SUPPLIER_PROFIT_INCOMPLETE");
+    return JSON.stringify({
+      basisVersion: record.basisVersion,
+      companyId: record.companyId,
+      capturedAt: record.capturedAt,
+      complete: true,
+      supplier:
+        record.supplier && typeof record.supplier === "object" ? pick(record.supplier as Row, ["id", "name"]) : null,
+      groupId: record.groupId,
+      dateRange: record.dateRange,
+      grouping: record.grouping,
+      totals: record.totals,
+      periods: record.periods,
+      items: Array.isArray(record.items)
+        ? record.items.map((item) =>
+            item && typeof item === "object"
+              ? pick(item as Row, [
+                  "id",
+                  "code",
+                  "name",
+                  "group",
+                  "soldQty",
+                  "revenue",
+                  "cogs",
+                  "salesReportProfit",
+                  "stockQty",
+                  "currentStockValue",
+                  "supplierCount",
+                  "gap",
+                ])
+              : item
+          )
+        : [],
+      warnings: record.warnings,
+    });
+  }
   if (path === "/api/offline-reports/combined-inventory") {
     if (parsedUrl.search || !parsed || typeof parsed !== "object" || Array.isArray(parsed))
       throw new Error("OFFLINE_COMBINED_INVENTORY_SCOPE");
