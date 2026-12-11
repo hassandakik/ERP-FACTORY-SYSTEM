@@ -67,20 +67,28 @@ export function useFactoryEmployeesState() {
     employees: Array<{ id: number; name: string; oldBalance: number; newBalance: number }>;
   } | null>(null);
   const {
-    data: employeesData,
+    data: directory,
     isLoading,
     isError,
+    isPlaceholderData,
     refetch,
-  } = useQuery<Employee[]>({
-    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id),
+  } = useQuery<{ rows: Employee[]; complete: boolean }>({
+    // Keep completeness metadata separate from the shared array cache used by payroll pickers.
+    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, "directory", selectedCompany?.role ?? null),
+    placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => {
       const res = await factoryApiRequest("GET", API.factory.employees.path);
       if (!res.ok) throw new Error("Failed to fetch employees");
-      return res.json();
+      const rows: Employee[] = await res.json();
+      if (!Array.isArray(rows)) throw new Error("Invalid employee directory response");
+      return { rows, complete: res.headers.get("X-Has-More") === "false" };
     },
   });
+  const employeesData = isPlaceholderData ? undefined : directory?.rows;
   const employees = employeesData ?? [];
+  const employeeListComplete = !isError && !isPlaceholderData && directory?.complete === true;
+  const employeeFilterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, search, statusFilter, departmentFilter]);
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
       const res = await factoryApiRequest("POST", API.factory.employees.path, data);
@@ -199,6 +207,8 @@ export function useFactoryEmployeesState() {
     refetch,
     isError,
     employeesData,
+    employeeListComplete,
+    employeeFilterScope,
     createMutation,
     createOpen,
     deactivateMutation,

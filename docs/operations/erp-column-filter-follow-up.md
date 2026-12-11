@@ -96,7 +96,7 @@ The first release owns the no-cost Dispatch-close workbook regression. It does n
 
 - [ ] `/factory/production-report`, `/factory/production-summary`, `/factory/production-comparison`: qualify report and drill tables with full authorized date/product scope and unchanged production totals.
 - [ ] `/factory/monthly-production-matrix` plus product/worker/bale drilldowns: server-side predicates before any matrix/top-N window; preserve group totals.
-- [ ] `/factory/employees`, `/factory/employees/:id`, `/factory/workers`, `/factory/workers/:id`, `/factory/insurance`: enumerate directory, attendance/history and insurance tables; protect personal/pay fields.
+- [ ] `/factory/employees`, `/factory/employees/:id`, `/factory/workers`, `/factory/workers/:id`, `/factory/insurance`: employee directory now filters Employee, Department and Status only when the legacy list response explicitly declares `X-Has-More: false`. Phone, salary and balance are excluded; original KPIs and exports remain unchanged. Capped/unknown lists and the detail, worker, attendance/history and insurance tables still require separate qualification.
 - [ ] `/factory/payroll-hub`, `/factory/worker-payroll`, `/factory/payroll`, `/factory/production-bonuses`: each pay/bonus table needs its own role guard; denied values must not enter facets or browser DTOs.
 - [ ] `/factory/stock-entry`, `/factory/pressing`, `/factory/finalize`: entry/finalization grids are workflows; qualify only separate immutable history tables.
 
