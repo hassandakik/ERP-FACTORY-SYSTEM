@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { sqlArray } from "../../../lib/sqlArray";
-import { loadStockItemMap, pn } from "./spMigrationRehearsalCommon";
+import { loadStockItemMap } from "./spMigrationRehearsalCommon";
 import { resultRows } from "../../../lib/queryResult";
 import { compareCutoverInventory } from "./spMigrationCutoverReadinessHelpers";
 import { buildCutoverReadinessChecks } from "./buildCutoverReadinessChecks";

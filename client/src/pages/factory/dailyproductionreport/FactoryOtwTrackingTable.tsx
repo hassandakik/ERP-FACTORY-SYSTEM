@@ -12,6 +12,19 @@ import type { OtwTrackingTabProps } from "../factoryotwtrackingtab/types";
 import type { FactoryOtwTrackingTabModel } from "./FactoryOtwTrackingTabModel";
 import { formatNumber } from "@/lib/format/numbers";
 
+async function copyContainerNumber(
+  containerNumber: string | null | undefined,
+  toast: FactoryOtwTrackingTabModel["toast"],
+) {
+  if (!containerNumber) return;
+  try {
+    await navigator.clipboard.writeText(containerNumber);
+    toast({ title: "Container number copied" });
+  } catch {
+    toast({ title: "Could not copy container number", variant: "destructive" });
+  }
+}
+
 export function FactoryOtwTrackingTable({
   m,
   onEdit,
@@ -113,7 +126,13 @@ export function FactoryOtwTrackingTable({
                 >
                   <TableCell className="py-3 text-muted-foreground">{idx + 1}</TableCell>
                   <TableCell className="py-3 font-mono font-semibold text-foreground">
-                    {c.containerNumber || "—"}
+                    {c.containerNumber ? (
+                      <button type="button" className="cursor-pointer rounded-sm hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        title="Copy container number" aria-label={"Copy container number " + c.containerNumber}
+                        data-testid={"button-otw-copy-number-" + c.id} onClick={() => copyContainerNumber(c.containerNumber, m.toast)}>
+                        {c.containerNumber}
+                      </button>
+                    ) : "—"}
                   </TableCell>
                   <TableCell className="py-3 font-medium text-foreground/85">{c.supplierName || "—"}</TableCell>
                   <TableCell className="py-3" onClick={(e) => e.stopPropagation()}>
@@ -195,14 +214,8 @@ export function FactoryOtwTrackingTable({
                         title="Copy container number"
                         aria-label={"Copy number " + (c.containerNumber || "")}
                         data-testid={"button-otw-copy-" + c.id}
-                        onClick={async () => {
-                          try {
-                            await navigator.clipboard.writeText(c.containerNumber || "");
-                            m.toast({ title: "Container number copied" });
-                          } catch {
-                            m.toast({ title: "Could not copy container number", variant: "destructive" });
-                          }
-                        }}
+                        disabled={!c.containerNumber}
+                        onClick={() => copyContainerNumber(c.containerNumber, m.toast)}
                       >
                         <Copy className="h-4 w-4" />
                       </Button>
