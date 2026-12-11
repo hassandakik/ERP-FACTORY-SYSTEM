@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { cn } from "@/lib/utils";
 import { fmtDate, parseNum, fmt, TRANSPORTER_OPTIONS, EnrichedContainerRow } from "./gitContainerTypes";
 import { gitTrackingPatchUrl } from "./gitTrackingPatchUrl";
 import { invalidateApiFamily } from "@/lib/frontendDataArchitecture";
 import { useInlinePatch } from "./InlineCellsParts";
+import { StatCard } from "@/components/StatCard";
 export { useInlinePatch, InlineTextCell, InlineBoolCell } from "./InlineCellsParts";
 
 export function EtaCell({ container }: { container: EnrichedContainerRow }) {
@@ -213,7 +213,6 @@ export function SummaryCard({
   label,
   value,
   icon,
-  accent,
 }: {
   label: string;
   value: string | number;
@@ -222,34 +221,13 @@ export function SummaryCard({
 }) {
   const tone =
     label === "Delayed" || label === "Offload Overdue"
-      ? "border-rose-200/70 from-rose-50 to-card dark:border-rose-500/30 dark:from-rose-500/15"
+      ? "destructive"
       : label === "Container Cost"
-        ? "border-emerald-200/70 from-emerald-50 to-card dark:border-emerald-500/30 dark:from-emerald-500/15"
+        ? "success"
         : label === "Transport + Duty"
-          ? "border-amber-200/70 from-amber-50 to-card dark:border-amber-500/30 dark:from-amber-500/15"
+          ? "warning"
           : label === "At Sea / OTW" || label === "In Transit"
-            ? "border-sky-200/70 from-sky-50 to-card dark:border-sky-500/30 dark:from-sky-500/15"
-            : "border-violet-200/70 from-violet-50 to-card dark:border-violet-500/30 dark:from-violet-500/15";
-
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 items-center gap-3 rounded-xl border bg-gradient-to-br px-3 py-3 shadow-sm transition-colors dark:to-card sm:px-4 sm:py-4",
-        tone
-      )}
-    >
-      <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", accent ?? "bg-muted")}>
-        {icon}
-      </div>
-      <div className="min-w-0">
-        <p className="mb-1 truncate text-xs font-medium text-muted-foreground">{label}</p>
-        <p
-          className="truncate text-lg font-bold leading-none tracking-tight tabular-nums sm:text-xl"
-          title={String(value)}
-        >
-          {value}
-        </p>
-      </div>
-    </div>
-  );
+            ? "info"
+            : "primary";
+  return <StatCard compact title={label} value={value} icon={icon} tone={tone} />;
 }

@@ -1,3 +1,5 @@
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorState } from "@/components/ui/page-state";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -24,6 +26,22 @@ import {
   type ProductionBaleRow,
 } from "./ProductionSummaryHelpers";
 import { API } from "@/lib/api/endpoints";
+
+const batchColumns = defineLoadedTableColumns(
+  ["batch", "total", "used", "remaining", "utilization"] as const,
+  { batch: "Batch", total: "Total (kg)", used: "Used (kg)", remaining: "Remaining (kg)", utilization: "Utilization (%)" },
+  { batch: "text", total: "number", used: "number", remaining: "number", utilization: "number" },
+  { batch: (r: FactoryMixBatch) => r.name || r.batchCode, total: (r: FactoryMixBatch) => String(Number(r.totalWeightKg || 0)),
+    used: (r: FactoryMixBatch) => String(Number(r.usedKg || 0)), remaining: (r: FactoryMixBatch) => String(Number(r.totalWeightKg || 0) - Number(r.usedKg || 0)),
+    utilization: (r: FactoryMixBatch) => String(Number(r.totalWeightKg || 0) > 0 ? Math.min(Number(r.usedKg || 0) / Number(r.totalWeightKg) * 100, 100) : 0) }
+);
+const rawColumns = defineLoadedTableColumns(
+  ["container", "received", "used", "remaining"] as const,
+  { container: "Supplier / Container", received: "Received (kg)", used: "Used (kg)", remaining: "Remaining (kg)" },
+  { container: "text", received: "number", used: "number", remaining: "number" },
+  { container: (r: RawStockRow) => r.containerNumber || r.supplierName || null, received: (r: RawStockRow) => String(Number(r.receivedKg || 0)),
+    used: (r: RawStockRow) => String(Number(r.usedKg || 0)), remaining: (r: RawStockRow) => String(Number(r.remainingKg || 0)) }
+);
 
 export default function ProductionSummary() {
   const { selectedCompany } = useCompany();
@@ -58,6 +76,11 @@ export default function ProductionSummary() {
   });
 
   const isLoading = balesLoading || batchesLoading || rawStockLoading;
+  const activeRows = (mixBatches ?? []).filter((row) => row.status === "ACTIVE");
+  const batchRules = useToolbarColumnRules(batchesLoading || batchesError ? [] : activeRows, batchColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, batchesLoading, batchesError]), "production-summary-batches", "Batch utilization filters");
+  const rawRules = useToolbarColumnRules(rawStockLoading || rawStockError ? [] : rawStock ?? [], rawColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, rawStockLoading, rawStockError]), "production-summary-raw", "Raw stock filters");
 
   if (isLoading) {
     return (
@@ -149,7 +172,7 @@ export default function ProductionSummary() {
                 name: "Raw Stock Status",
                 rows: allRawStock,
                 columns: [
-                  { header: "Container", value: (row: RawStockRow) => row.containerNumber },
+                  { header: "Container", value: (row: RawStockRow) => row.containerNumber || row.supplierName || "" },
                   {
                     header: "Received (kg)",
                     value: (row: RawStockRow) => parseFloat(row.receivedKg || "0"),
@@ -194,6 +217,8 @@ export default function ProductionSummary() {
           </div>
         </CardHeader>
         <CardContent>
+          {batchRules.controls}
+          {batchRules.noMatches && <p className="text-sm text-muted-foreground">No batches match the column filters.</p>}
           {activeBatches.length > 0 ? (
             <div className="overflow-x-auto">
               <Table mobileLayout="cards">
@@ -207,7 +232,7 @@ export default function ProductionSummary() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {activeBatches.map((batch) => {
+                  {(batchesError ? activeBatches : batchRules.filteredRows).map((batch) => {
                     const total = parseFloat(batch.totalWeightKg || "0");
                     const used = parseFloat(batch.usedKg || "0");
                     const remaining = total - used;
@@ -250,12 +275,14 @@ export default function ProductionSummary() {
           </div>
         </CardHeader>
         <CardContent>
+          {rawRules.controls}
+          {rawRules.noMatches && <p className="text-sm text-muted-foreground">No stock rows match the column filters.</p>}
           {allRawStock.length > 0 ? (
             <div className="overflow-x-auto">
               <Table mobileLayout="cards">
                 <TableHeader className="sticky top-0 z-30 bg-background">
                   <TableRow>
-                    <TableHead>Container</TableHead>
+                    <TableHead>Supplier / Container</TableHead>
                     <TableHead className="text-end">Received (kg)</TableHead>
                     <TableHead className="text-end">Used (kg)</TableHead>
                     <TableHead className="text-end">Remaining (kg)</TableHead>
@@ -263,12 +290,12 @@ export default function ProductionSummary() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {allRawStock.map((row) => {
+                  {(rawStockError ? allRawStock : rawRules.filteredRows).map((row) => {
                     const remaining = parseFloat(row.remainingKg || "0");
                     return (
-                      <TableRow key={row.id} data-testid={`row-raw-stock-${row.id}`}>
+                      <TableRow key={row.id ?? JSON.stringify([row.supplierId, row.supplierName, row.sourceType, row.categoryId])} data-testid={`row-raw-stock-${row.id ?? row.supplierId}`}>
                         <TableCell className="font-medium" data-testid={`text-container-${row.id}`}>
-                          {row.containerNumber}
+                          {row.containerNumber || row.supplierName || "—"}
                         </TableCell>
                         <TableCell className="text-end font-mono">
                           {formatNumber(parseFloat(row.receivedKg || "0"))}

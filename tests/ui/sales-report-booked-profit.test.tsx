@@ -6,7 +6,8 @@
  * tests/sales-report-booked-profit-http.test.ts.)
  */
 import React from "react";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeApi } from "./fakeApi";
 import { renderWithProviders } from "./helpers";
@@ -112,5 +113,54 @@ describe("Sales Report Cost Profit", () => {
     await waitFor(() => expect(api.callsTo("GET", "/api/sales-report/cogs-reconciliation")).not.toHaveLength(0));
     await waitFor(() => expect(screen.getByTestId("text-cost-profit").textContent).toMatch(/36,177\.97/));
     expect(screen.getByTestId("text-cost-profit").textContent).not.toMatch(/36,256\.86/);
+  });
+});
+
+describe("Sales Report period column filters", () => {
+  const group = (dateKey: string, totalSales: number, isCreditSale = false) => ({
+    date: isCreditSale ? `${dateKey}-credit` : dateKey,
+    dateKey,
+    totalSales,
+    totalCost: totalSales / 2,
+    totalConfiguredCost: 0,
+    costProfit: totalSales / 2,
+    configuredProfit: 0,
+    itemCount: 1,
+    totalQty: 2,
+    isCreditSale,
+    hasMixedSales: false,
+    items: [],
+  });
+
+  it("hides period rows while the Total row keeps the report totals", async () => {
+    const api = installFakeApi();
+    api.get("/api/sales-report/summary", {
+      groups: [group("2026-11-27", 100), group("2026-11-28", 250, true)],
+      totals: {
+        itemCount: 2,
+        totalQty: 4,
+        totalSales: 350,
+        totalCost: 175,
+        totalConfiguredCost: 0,
+        costProfit: 175,
+        configuredProfit: 0,
+      },
+      companies: [],
+    });
+    window.history.replaceState(null, "", "/sales-report?startDate=2026-11-27&endDate=2026-11-28");
+    const { default: SalesReport } = await import("@/pages/sales-report/SalesReport");
+    renderWithProviders(<SalesReport />);
+
+    await screen.findByTestId("row-sale-2026-11-28-credit");
+    expect(screen.queryByTestId("sales-report-groups-desktop-cost")).toBeNull();
+    await userEvent.click(screen.getByTestId("sales-report-groups-desktop-type"));
+    const filter = await screen.findByRole("dialog", { name: "Type column filter" });
+    await userEvent.click(within(filter).getByRole("button", { name: "Deselect all" }));
+    await userEvent.click(within(filter).getByRole("checkbox", { name: "Cash" }));
+    await userEvent.click(within(filter).getByRole("button", { name: "Apply", exact: true }));
+
+    expect(screen.getByTestId("row-sale-2026-11-27")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-sale-2026-11-28-credit")).toBeNull();
+    expect(screen.getByText("Total").closest("tr")).toHaveTextContent(/350\.00/);
   });
 });

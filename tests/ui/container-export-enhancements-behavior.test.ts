@@ -223,6 +223,29 @@ describe("Print on a container page", () => {
     expect(pdf.texts).toEqual(expect.arrayContaining(["SUP-9", "CONTAINER: MSKU 123/4", "TRUCK: AB-123"]));
   });
 
+  it("saves the same no-cost PDF on a Properties container detail page", async () => {
+    await loadOn("/properties/containers/12");
+    window.print();
+
+    await vi.waitFor(() => expect(pdf.saved).toHaveLength(1));
+    expect(nativePrint).not.toHaveBeenCalled();
+    expect(globalThis.fetch).toHaveBeenCalledWith("/api/containers/12/export", expect.any(Object));
+    expect(pdf.tables[0].head).toEqual([["NO", "DESCRIPTION", "Q'TY"]]);
+    expect(pdf.tables[0].body.at(-1)).toEqual(["TOTAL Q'TY", "", 1208]);
+  });
+
+  it("exports by explicit container ID without calling the browser print API", async () => {
+    await loadOn("/inventory");
+    const { exportNoCostPdf } = await import("@/lib/containerNoCostPdf");
+    await exportNoCostPdf("12");
+    expect(pdf.saved).toHaveLength(1);
+    expect(nativePrint).not.toHaveBeenCalled();
+    expect(pdf.tables[0].body.at(-1)).toEqual(["TOTAL Q'TY", "", 1208]);
+    await expect(exportNoCostPdf("99")).rejects.toThrow("Could not load container export data");
+    expect(pdf.saved).toHaveLength(1);
+    expect(nativePrint).not.toHaveBeenCalled();
+  });
+
   it("falls back to the browser print when the export data cannot be loaded", async () => {
     await loadOn("/containers/99");
     window.print();
@@ -230,9 +253,12 @@ describe("Print on a container page", () => {
     expect(pdf.saved).toEqual([]);
   });
 
-  it("keeps the browser print off container pages", async () => {
-    await loadOn("/inventory");
-    window.print();
-    expect(nativePrint).toHaveBeenCalledTimes(1);
-  });
+  it.each(["/inventory", "/properties/containers/12/verification"])(
+    "keeps the browser print off container detail pages (%s)",
+    async (path) => {
+      await loadOn(path);
+      window.print();
+      expect(nativePrint).toHaveBeenCalledTimes(1);
+    }
+  );
 });

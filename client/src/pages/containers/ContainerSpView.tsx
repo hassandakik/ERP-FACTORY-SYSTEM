@@ -16,6 +16,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
     allSpItems,
     canCancel,
     cancelContainer,
+    columnRules,
     exportContainers,
     filtered,
     formatAmount,
@@ -106,6 +107,7 @@ export function ContainerSpView(props: ContainerSpViewProps) {
         setSupplierFilter={setSupplierFilter}
         supplierNames={supplierNames}
       />
+      {columnRules.controls}
 
       {isSpLoading ? (
         <LoadingState title="Loading containers…" />
@@ -117,7 +119,9 @@ export function ContainerSpView(props: ContainerSpViewProps) {
             title={
               allSpItems.length === 0
                 ? "No containers yet. Click Import Container to add one."
-                : "No containers match your search."
+                : columnRules.noMatches
+                  ? "No containers match the column filters."
+                  : "No containers match your search."
             }
           />
         )
@@ -269,7 +273,7 @@ function ContainerSpRowIdentity({ container }: ContainerSpRowIdentityProps) {
                 ? "text-muted-foreground border-muted-foreground/40"
                 : container.statusOffloaded
                   ? "text-success-soft-foreground border-success-soft-border"
-                  : "text-blue-600 border-blue-600/40"
+                  : "border-transparent bg-info-soft text-info-soft-foreground"
             }
           >
             {container.statusLabel}

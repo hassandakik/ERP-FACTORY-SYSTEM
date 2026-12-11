@@ -1,3 +1,6 @@
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { scheduledColumns } from "../shippingColumnRules";
 /** Scheduled containers — a separate company-scoped schedule above container availability. */
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +34,11 @@ export function ScheduledContainersTable() {
     handleAddKey,
     handleEditKey,
   } = useScheduledContainersTableState();
+  const selectedCompany = useOptionalCompany()?.selectedCompany;
+  const canFilter = !isLoading && !isError && !adding && !editing;
+  const rules = useToolbarColumnRules(canFilter ? activeRows : [], scheduledColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, canFilter]), "shipping-scheduled", "Scheduled container filters");
+  const shown = canFilter ? rules.filteredRows : activeRows;
 
   return (
     <div className="space-y-3">
@@ -64,6 +72,8 @@ export function ScheduledContainersTable() {
 
         {expanded && (
           <div className="overflow-x-auto">
+            <div className="px-3 pt-2">{rules.controls}</div>
+            {rules.noMatches && <p className="px-3 py-2 text-sm text-muted-foreground">No scheduled rows match the column filters.</p>}
             <Table mobileLayout="cards" data-mobile-card-density="compact" className="text-xs">
               <TableHeader>
                 <TableRow>
@@ -100,7 +110,7 @@ export function ScheduledContainersTable() {
                   </TableRow>
                 ) : (
                   <>
-                    {activeRows.map((row) =>
+                    {shown.map((row) =>
                       recordChanges.allowed && editing?.id === row.id ? (
                         <TableRow key={row.id} className="bg-muted/30">
                           <TableCell>

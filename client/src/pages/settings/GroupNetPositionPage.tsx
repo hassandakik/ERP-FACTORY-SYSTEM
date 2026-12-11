@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayStr, CompanyCard, type GroupNetPositionData } from "./GroupNetPositionPageParts";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
   const { formatHistoricalBaseAmount } = useCurrencyContext();
@@ -66,7 +67,7 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
           </Button>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">Group Net Position</h2>
+              <SectionHeading>Group Net Position</SectionHeading>
               <Badge variant="secondary">ERP only</Badge>
             </div>
             <p className="text-sm text-muted-foreground mt-1">

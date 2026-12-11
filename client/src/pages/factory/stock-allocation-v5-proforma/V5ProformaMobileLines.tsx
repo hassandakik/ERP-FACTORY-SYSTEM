@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { duoMobileText } from "@/i18n/iphoneDuoMobileTranslations";
 import { formatNumber } from "@/lib/format/numbers";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type PricingMode = "per_bale" | "per_kg";
 export type MobileProformaRow = {
@@ -140,20 +141,13 @@ export function V5ProformaMobileLines({
               <div className="min-w-0">
                 <span className="block text-sm font-medium">{tx("price")}</span>
                 <div className="mt-1 flex min-w-0 items-center gap-2">
-                  <div className="flex shrink-0 overflow-hidden rounded-lg border" role="group" aria-label={`${tx("price")}: ${row.productName}`}>
+                  <ToggleGroup className="shrink-0" aria-label={`${tx("price")}: ${row.productName}`}>
                     {(["per_bale", "per_kg"] as const).map((nextMode) => (
-                      <button
-                        key={nextMode}
-                        type="button"
-                        className={cn("min-h-11 px-3 text-xs font-semibold", mode === nextMode ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground")}
-                        aria-pressed={mode === nextMode}
-                        onClick={() => onModeChange(row.articleCode, nextMode)}
-                        data-testid={`v5-${variant}-mobile-mode-${nextMode}-${row.articleCode}`}
-                      >
+                      <ToggleGroupItem pressed={mode === nextMode} key={nextMode} onClick={() => onModeChange(row.articleCode, nextMode)} data-testid={`v5-${variant}-mobile-mode-${nextMode}-${row.articleCode}`}>
                         {tx(nextMode === "per_kg" ? "perKg" : "perBale")}
-                      </button>
+                      </ToggleGroupItem>
                     ))}
-                  </div>
+                  </ToggleGroup>
                   <NumericInput
                     inputMode="decimal"
                     min={0}

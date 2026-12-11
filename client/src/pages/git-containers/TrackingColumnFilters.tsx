@@ -8,15 +8,31 @@ import {
   trackingColumnKinds,
   trackingColumnLabels,
   trackingColumnValues,
+  trackingQuickExportFields,
   type TrackingColumnField,
 } from "@shared/trackingColumnHeaders";
 import type { EnrichedContainerRow, OtwColId } from "./gitContainerTypes";
 
 const visibility: Record<Exclude<TrackingColumnField, "container">, OtwColId> = {
   supplier: "supplier",
+  company: "company",
+  shopName: "shopName",
   eta: "eta",
+  cost: "cost",
+  freight: "freight",
   truck: "truckNo",
   location: "location",
+  borderDate: "borderDate",
+  maxOffload: "maxOffload",
+  delayed: "delayed",
+  docs: "docs",
+  docsSent: "docsSent",
+  transporter: "transporter",
+  transportFee: "transportFee",
+  agent: "agent",
+  dutyFee: "dutyFee",
+  notes: "notes",
+  blDocs: "blDocs",
 };
 
 export function visibleTrackingHeaderFields(colVis: Record<OtwColId, boolean>) {
@@ -106,7 +122,7 @@ export function TrackingRowsExport({
       title="Containers OTW"
       resource="erp.containers"
       rows={rows}
-      columns={fields.map((field) => ({
+      columns={fields.filter((field) => trackingQuickExportFields.includes(field)).map((field) => ({
         header: trackingColumnLabels[field],
         type: "text" as const,
         value: trackingColumnValues[field],

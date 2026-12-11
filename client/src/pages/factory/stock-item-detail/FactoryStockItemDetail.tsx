@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { factoryPressedColumns, useFactoryDetailRules } from "./factoryStockItemColumnHeaders";
 import { RowsExportMenu, type RowsExportSheet } from "@/components/export/RowsExportMenu";
 import { EmptyState } from "@/components/ui/page-state";
 import { useRoute, useLocation } from "wouter";
@@ -171,53 +172,7 @@ export default function FactoryStockItemDetail() {
           <FactoryStockItemCurrentStockCard data={data} />
 
           {/* Box 1: Pressed / Printed */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Printer className="h-4 w-4" />
-                Pressed / Printed
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.pressed.length === 0 ? (
-                <EmptyState title="No stock entries yet" className="min-h-0 py-6 sm:py-6" />
-              ) : (
-                <div className="table-responsive">
-                  <Table mobileLayout="cards">
-                    <TableHeader className="sticky top-0 z-30 bg-background">
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead className="text-end">Qty</TableHead>
-                        <TableHead className="text-end">Weight (kg)</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {data.pressed.map((row, i) => (
-                        <TableRow key={i} data-testid={`row-pressed-${i}`}>
-                          <TableCell className="text-sm">
-                            {formatDisplayDate(new Date(row.date + "T00:00:00"))}
-                          </TableCell>
-                          <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
-                          <TableCell className="text-end font-mono text-sm">{fmt(row.totalWeight)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                    <TableFooter className="sticky bottom-0 z-20 bg-background">
-                      <TableRow className="font-semibold text-sm">
-                        <TableCell>Total</TableCell>
-                        <TableCell className="text-end font-mono">
-                          {data.pressed.reduce((s, r) => s + r.qty, 0)}
-                        </TableCell>
-                        <TableCell className="text-end font-mono">
-                          {fmt(data.pressed.reduce((s, r) => s + r.totalWeight, 0))}
-                        </TableCell>
-                      </TableRow>
-                    </TableFooter>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <FactoryStockItemPressedCard data={data} formatDisplayDate={formatDisplayDate} />
 
           {/* Box 2: Sales */}
           <FactoryStockItemSalesCard data={data} formatDisplayDate={formatDisplayDate} />
@@ -227,5 +182,72 @@ export default function FactoryStockItemDetail() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Pressed / Printed entries: Date, Qty and Weight rules; the footer keeps every entry. */
+function FactoryStockItemPressedCard({
+  data,
+  formatDisplayDate,
+}: {
+  data: BaleProductDetail;
+  formatDisplayDate: (date: Date) => string;
+}) {
+  const pressed = useFactoryDetailRules(data.pressed, factoryPressedColumns, data.product.id, "pressed");
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base flex items-center gap-2">
+          <Printer className="h-4 w-4" />
+          Pressed / Printed
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {data.pressed.length === 0 ? (
+          <EmptyState title="No stock entries yet" className="min-h-0 py-6 sm:py-6" />
+        ) : (
+          <div className="table-responsive">
+            {pressed.controls}
+            <Table mobileLayout="cards">
+              <TableHeader className="sticky top-0 z-30 bg-background">
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-end">Qty</TableHead>
+                  <TableHead className="text-end">Weight (kg)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pressed.noMatches && (
+                  <TableRow>
+                    <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">
+                      No rows match the column filters
+                    </TableCell>
+                  </TableRow>
+                )}
+                {pressed.filteredRows.map((row) => {
+                  const i = data.pressed.indexOf(row);
+                  return (
+                    <TableRow key={i} data-testid={`row-pressed-${i}`}>
+                      <TableCell className="text-sm">{formatDisplayDate(new Date(row.date + "T00:00:00"))}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmt(row.totalWeight)}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+              <TableFooter className="sticky bottom-0 z-20 bg-background">
+                <TableRow className="font-semibold text-sm">
+                  <TableCell>Total</TableCell>
+                  <TableCell className="text-end font-mono">{data.pressed.reduce((s, r) => s + r.qty, 0)}</TableCell>
+                  <TableCell className="text-end font-mono">
+                    {fmt(data.pressed.reduce((s, r) => s + r.totalWeight, 0))}
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

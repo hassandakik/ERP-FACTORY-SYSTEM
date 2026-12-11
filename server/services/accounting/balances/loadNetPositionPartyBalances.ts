@@ -2,6 +2,8 @@
 import { sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { MoneyDecimal, toMoney } from "../../../lib/money";
+import { readJnahHistoricalSupplierOpening } from "./readJnahHistoricalSupplierOpening";
+import { readErpWorkerAdvanceBalance } from "./readErpWorkerAdvanceBalance";
 import { loadSalaryAdvanceNetPositionAdjustments } from "../../../helpers/salaryAdvanceNetPosition";
 import {
   getPartyBalances,
@@ -104,6 +106,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
   }
 
   if (supplierResult) {
+    const historicalJnahOpening = await readJnahHistoricalSupplierOpening(companyId, asOf);
     // A supplier of another company this company posted to (owner decision 2)
     // has no master row here: show it under its own name and code.
     const sharedIds = supplierResult.parties
@@ -120,7 +123,8 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
       for (const row of rows.rows) sharedMasters.set(Number(row.id), { name: row.legal_name, code: row.code });
     }
     for (const party of supplierResult.parties) {
-      const owed = round2(-netPositionPartyValue(party));
+      const restoredOpening = party.id === 28 ? historicalJnahOpening : 0;
+      const owed = round2(-netPositionPartyValue(party) + restoredOpening);
       if (Math.abs(owed) < 0.01) continue;
       const shared = party.id !== null ? sharedMasters.get(party.id) : undefined;
       const base = {
@@ -179,7 +183,11 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
           payrollDr = payrollDr.plus(value);
         }
       } else {
-        const payrollBalance = round2(toMoney(types.get(party.id!)?.currentBalance).toNumber());
+        // A dated report must never use today's mutable payroll cache.
+        // The balance engine has already applied the voucher cutoff and opening side.
+        const payrollBalance = options.canonicalErpPayroll
+          ? round2(value.negated().toNumber())
+          : round2(toMoney(types.get(party.id!)?.currentBalance).toNumber());
         if (payrollBalance > 0) {
           onUs.push({
             name: party.name,
@@ -229,7 +237,9 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
     // only unpaid salary advances contribute their remaining balance. Do not use the
     // worker subledger here, which can include unrelated worker transactions.
     const workers =
-      options.employees === "erp" && !asOf
+      options.canonicalErpPayroll && options.employees === "erp"
+        ? await readErpWorkerAdvanceBalance(companyId, asOf)
+        : options.employees === "erp" && !asOf
         ? round2(
             Number(
               (
@@ -275,7 +285,7 @@ export async function loadNetPositionPartyBalances(companyId: number, options: N
         count: managed.length,
       });
     }
-    if (options.payrollCurrentBalanceMemo) {
+    if (options.payrollCurrentBalanceMemo && (!options.canonicalErpPayroll || !asOf)) {
       // employees.current_balance is Cr positive (we owe them); the ledger's
       // Employees net, Cr positive, is −employeesDr.
       const delta = round2(currentBalanceCr.plus(employeesDr).toNumber());

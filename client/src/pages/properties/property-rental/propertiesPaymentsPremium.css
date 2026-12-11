@@ -35,7 +35,7 @@
 .properties-payments-stat {
   --payments-stat-color: #e5efff;
   --payments-stat-icon: #2365ce;
-  --payments-stat-bg: linear-gradient(110deg, #214c91, #2856a0);
+  --payments-stat-bg: linear-gradient(#214c91, #214c91);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -46,10 +46,10 @@
   padding: 17px 20px;
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid rgba(139, 116, 231, 0.42);
+  border: 1px solid rgba(116, 160, 231, 0.42);
   color: var(--payments-stat-color);
   background: var(--payments-stat-bg);
-  box-shadow: 0 8px 22px rgba(8, 16, 44, 0.08);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
 }
 .properties-payments-stat::after {
   content: "";
@@ -69,15 +69,15 @@
     0 -31px 0 -26px currentColor;
 }
 .properties-payments-stat--green {
-  --payments-stat-color: #4bf0ad;
-  --payments-stat-icon: #066d4a;
-  --payments-stat-bg: linear-gradient(110deg, #064b40, #064739);
-  border-color: rgba(41, 220, 147, 0.45);
+  --payments-stat-color: #4b8af0;
+  --payments-stat-icon: #062d6d;
+  --payments-stat-bg: linear-gradient(#06204b, #06204b);
+  border-color: rgba(41, 110, 220, 0.45);
 }
 .properties-payments-stat--blue {
   --payments-stat-color: #dcecff;
   --payments-stat-icon: #254da9;
-  --payments-stat-bg: linear-gradient(110deg, #1b3d79, #102a53);
+  --payments-stat-bg: linear-gradient(#1b3d79, #1b3d79);
   border-color: rgba(64, 136, 245, 0.48);
 }
 .properties-payments-stat-icon {
@@ -168,7 +168,7 @@
   border: 1px solid var(--payments-border);
   border-radius: 17px;
   background: var(--payments-bg);
-  box-shadow: 0 13px 28px rgba(7, 18, 44, 0.06);
+  box-shadow: 0 13px 28px rgba(15, 23, 42, 0.06);
 }
 .properties-payments-table-scroll {
   width: 100%;

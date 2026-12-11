@@ -30,6 +30,9 @@ export const CUSTOMERS: Customer[] = [
   customer({ id: 4, legalName: "Delta Wholesale", balance: 750 }),
 ];
 
+/** The directory reads structured pages (`?page=N&limit=250`); one page holds every row here. */
+export const customerPage = (rows: Customer[]) => ({ items: rows, hasMore: false });
+
 export interface OpenCustomersOptions extends Omit<RenderPageOptions, "api"> {
   customers?: Customer[] | ((api: FakeApi) => void);
   api?: (api: FakeApi) => void;
@@ -45,7 +48,7 @@ export function openCustomers(options: OpenCustomersOptions = {}) {
     ...rest,
     api: (fake) => {
       if (typeof customers === "function") customers(fake);
-      else fake.get("/api/factory/customers", customers);
+      else fake.get("/api/factory/customers", customerPage(customers));
       api?.(fake);
     },
   });

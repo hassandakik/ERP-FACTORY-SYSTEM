@@ -12,6 +12,7 @@ import { InvoiceSummaryBar } from "@/components/InvoiceSummaryBar";
 import { useFactoryPendingInvoicesState } from "./useFactoryPendingInvoicesState";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import { formatNumber } from "@/lib/format/numbers";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export default function FactoryPendingInvoices() {
   const {
@@ -29,6 +30,8 @@ export default function FactoryPendingInvoices() {
     isLoading,
     hasLoadError,
     filteredOrders,
+    columnRules,
+    listComplete,
     getStatusBadge,
     filters,
   } = useFactoryPendingInvoicesState();
@@ -43,29 +46,18 @@ export default function FactoryPendingInvoices() {
             icon={<ClipboardCheck className="h-5 w-5" />}
           />
         </div>
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role="group"
-          aria-label="Invoice status filters"
-          data-testid="filter-tabs"
-        >
+        <ToggleGroup aria-label="Invoice status filters" data-testid="filter-tabs">
           {filters.map((f) => (
-            <Button
-              key={f.key}
-              variant={statusFilter === f.key ? "default" : "outline"}
-              size="sm"
-              className="min-h-11 sm:min-h-8"
-              aria-pressed={statusFilter === f.key}
-              onClick={() => setStatusFilter(f.key)}
-              data-testid={`button-filter-${f.key.toLowerCase()}`}
-            >
+            <ToggleGroupItem pressed={statusFilter === f.key} key={f.key} onClick={() => setStatusFilter(f.key)} data-testid={`button-filter-${f.key.toLowerCase()}`}>
               {f.label} ({f.count})
-            </Button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </div>
 
+      {!isLoading && !hasLoadError && !listComplete && <p className="mb-3 text-sm text-warning-soft-foreground" role="status">The complete invoice list could not be confirmed. Totals cover loaded orders only; column filters are disabled.</p>}
       {!isLoading && !hasLoadError && allOrders.length > 0 && <InvoiceSummaryBar orders={allOrders} />}
+      {!isLoading && !hasLoadError && columnRules.controls}
 
       {isLoading ? (
         <div className="space-y-3">
@@ -111,7 +103,7 @@ export default function FactoryPendingInvoices() {
                   >
                     <div className="flex flex-col items-center gap-2">
                       <Package className="h-10 w-10 opacity-40" />
-                      <p>No invoices found</p>
+                      <p>{columnRules.active ? "No invoices match the column filters" : "No invoices found"}</p>
                     </div>
                   </TableCell>
                 </TableRow>

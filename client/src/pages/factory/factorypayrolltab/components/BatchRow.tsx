@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 /**
  * BatchRow — payroll batch and worker rows.
  */
@@ -23,6 +26,14 @@ function pendingProductionBonus(payroll: PayrollRecord): number {
   const value = Number(payroll.pendingProductionBonus ?? 0);
   return Number.isFinite(value) ? value : 0;
 }
+
+const completedColumns = defineLoadedTableColumns(
+  ["worker", "position", "status", "paidOn"] as const,
+  { worker: "Worker", position: "Position", status: "Status", paidOn: "Paid On" },
+  { worker: "text", position: "text", status: "text", paidOn: "date" },
+  { worker: (r: PayrollRecord) => r.worker?.fullName || `Worker #${r.workerId}`, position: (r: PayrollRecord) => r.worker?.position || null,
+    status: (r: PayrollRecord) => (STATUS_CONFIG[r.status] || STATUS_CONFIG.DRAFT).label, paidOn: (r: PayrollRecord) => r.paidAt?.slice(0, 10) || null }
+);
 
 export function BatchRow({
   group,
@@ -50,6 +61,12 @@ export function BatchRow({
   const total = group.records.reduce((sum, payroll) => sum + parseFloat(payroll.netSalary || "0"), 0);
   const paidCount = group.records.filter((payroll) => payroll.status === "PAID").length;
   const unpaidCount = group.records.length - paidCount;
+  const { selectedCompany } = useCompany();
+  // Never filter a batch containing active payment selection candidates.
+  const historyOnly = unpaidCount === 0 || !recordChanges.allowed;
+  const rules = useToolbarColumnRules(historyOnly ? group.records : [], completedColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, group.key, historyOnly]), "payroll-history-" + group.key, "Payroll history filters");
+  const visibleRecords = historyOnly ? rules.filteredRows : group.records;
   const groupPayable = group.records.filter(
     (payroll) => recordChanges.allowed && payroll.status !== "PAID" && pendingProductionBonus(payroll) <= 0
   );
@@ -130,6 +147,8 @@ export function BatchRow({
 
       {isExpanded && (
         <div className="overflow-x-auto border-t border-border/60 bg-background/50">
+          {historyOnly && <div className="px-3 pt-2">{rules.controls}</div>}
+          {rules.noMatches && <p className="p-3 text-sm text-muted-foreground">No payroll records match the column filters.</p>}
           <Table
             mobileLayout="cards"
             data-mobile-card-density="compact"
@@ -155,9 +174,9 @@ export function BatchRow({
             <DirectoryChunks
               table
               columns={12}
-              count={group.records.length}
+              count={visibleRecords.length}
               render={(start, end) =>
-                group.records.slice(start, end).map((payroll) => {
+                visibleRecords.slice(start, end).map((payroll) => {
                   const cfg = STATUS_CONFIG[payroll.status] || STATUS_CONFIG.DRAFT;
                   const pendingBonus = pendingProductionBonus(payroll);
                   const canPay = recordChanges.allowed && payroll.status !== "PAID" && pendingBonus <= 0;

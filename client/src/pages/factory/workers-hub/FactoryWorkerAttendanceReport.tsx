@@ -60,7 +60,7 @@ export default function FactoryWorkerAttendanceReport() {
   } = useFactoryWorkerAttendanceReportState();
 
   return (
-    <div className="flex flex-col gap-5 rounded-2xl bg-gradient-to-b from-blue-50/50 via-background to-background px-2 pb-4 text-foreground dark:from-[hsl(var(--factory-hue)_59%_11%)] dark:via-[hsl(var(--factory-hue)_49%_8%)] dark:to-[hsl(var(--factory-hue)_49%_8%)] sm:px-4 sm:py-4 print:gap-3 print:rounded-none print:bg-white print:p-0 print:text-black">
+    <div className="flex flex-col gap-5 rounded-2xl bg-blue-50/50 px-2 pb-4 text-foreground dark:bg-[hsl(var(--factory-hue)_59%_11%)] sm:px-4 sm:py-4 print:gap-3 print:rounded-none print:bg-white print:p-0 print:text-black">
       <AttendanceAdminApprovalDialog
         open={approvalOpen}
         onOpenChange={handleApprovalOpenChange}

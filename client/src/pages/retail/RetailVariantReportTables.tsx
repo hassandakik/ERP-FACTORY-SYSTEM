@@ -1,0 +1,117 @@
+import { DataTable } from "@/components/ui/data-table";
+import { CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { retailCatalog } from "@/i18n/catalog/retail";
+import { RETAIL_VARIANT_REPORT_DEFAULT_LIMIT } from "@shared/retailVariantReportLimit";
+import { money } from "./retailInventoryTypes";
+import type { ReportKind, StockRow, SalesRow } from "./RetailVariantReportsParts";
+import { salesVariantColumns, stockVariantColumns, useVariantReportColumnRules } from "./RetailVariantReportColumnRules";
+
+export function VariantReportRows({
+  kind, scope, isLoading, isError, stockRows, salesRows,
+}: {
+  kind: ReportKind;
+  scope: string;
+  isLoading: boolean;
+  isError: boolean;
+  stockRows: StockRow[];
+  salesRows: SalesRow[];
+}) {
+  const { t } = useModuleTranslation(retailCatalog);
+  return (
+    <CardContent>
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.loadingReport")}</p>
+      ) : isError ? (
+        <p role="alert" className="text-sm text-destructive">Could not load the variant report.</p>
+      ) : !stockRows.length && !salesRows.length ? (
+        <p className="text-sm text-muted-foreground">{t("retail.retailVariantReports.noRowsForTheseFilters")}</p>
+      ) : kind === "stock" ? (
+        <StockReportTable key={String(stockRows.length >= RETAIL_VARIANT_REPORT_DEFAULT_LIMIT)} scope={scope} rows={stockRows} />
+      ) : (
+        <SalesReportTable key={String(salesRows.length >= RETAIL_VARIANT_REPORT_DEFAULT_LIMIT)} scope={scope} rows={salesRows} />
+      )}
+    </CardContent>
+  );
+}
+
+function SalesReportTable({ rows, scope }: { rows: SalesRow[]; scope: string }) {
+  const rules = useVariantReportColumnRules(rows, salesVariantColumns, scope, "retail-variant-sales");
+  return (
+    <>
+      {rules.controls}
+      <DataTable
+        data-testid="sales-report"
+        minimumWidth="900px"
+        columns={[
+          { id: "brand", label: "Brand", header: rules.header("brand"), value: (row) => row.brand },
+          { id: "style", label: "Style", header: rules.header("style"), value: (row) => row.style },
+          { id: "color", label: "Color", header: rules.header("color"), value: (row) => row.color },
+          { id: "size", label: "Size", header: rules.header("size"), value: (row) => row.size },
+          { id: "barcode", label: "Barcode", header: rules.header("barcode"), className: "font-mono text-xs", value: (row) => row.barcode },
+          { id: "sold", label: "Sold", header: rules.header("sold"), numeric: true, value: (row) => row.soldQuantity },
+          { id: "returned", label: "Returned", header: rules.header("returned"), numeric: true, value: (row) => row.returnedQuantity },
+          { id: "net", label: "Net", header: rules.header("net"), numeric: true, className: "font-semibold", value: (row) => row.netQuantity },
+          { id: "revenue", header: "Net revenue", numeric: true, cell: (row) => money(row.netRevenue) },
+          { id: "profit", header: "Profit", numeric: true, cell: (row) => money(row.profit) },
+        ]}
+        rows={rules.rows}
+        rowKey={(row) => row.variantId}
+        emptyMessage="No rows match the column filters."
+      />
+    </>
+  );
+}
+
+function StockReportTable({ rows, scope }: { rows: StockRow[]; scope: string }) {
+  const rules = useVariantReportColumnRules(rows, stockVariantColumns, scope, "retail-variant-stock");
+  return (
+    <>
+      {rules.controls}
+      <DataTable
+        data-testid="stock-report"
+        minimumWidth="900px"
+        columns={[
+          { id: "brand", label: "Brand", header: rules.header("brand"), value: (row) => row.brand },
+          { id: "style", label: "Style", header: rules.header("style"), value: (row) => row.style },
+          { id: "color", label: "Color", header: rules.header("color"), value: (row) => row.color },
+          { id: "size", label: "Size", header: rules.header("size"), value: (row) => row.size },
+          { id: "barcode", label: "Barcode", header: rules.header("barcode"), className: "font-mono text-xs", value: (row) => row.barcode },
+          { id: "sku", label: "SKU", header: rules.header("sku"), className: "text-xs", value: (row) => row.sku },
+          {
+            id: "quantity",
+            label: "Quantity",
+            header: rules.header("quantity"),
+            numeric: true,
+            className: (row) =>
+              cn(
+                "font-semibold",
+                row.quantity <= 0 && "text-destructive",
+                row.quantity > 0 && row.quantity <= row.lowStockThreshold && "text-warning-soft-foreground"
+              ),
+            value: (row) => row.quantity,
+          },
+          {
+            id: "locations",
+            label: "Locations",
+            header: rules.header("locations"),
+            className: "text-xs text-muted-foreground",
+            value: (row) => row.locations,
+          },
+          { id: "value", header: "Stock value", numeric: true, cell: (row) => money(row.stockValue) },
+          {
+            id: "lastSale",
+            label: "Last sale",
+            header: rules.header("lastSale"),
+            className: "text-xs",
+            cell: (row) => (row.lastSaleAt ? new Date(row.lastSaleAt).toLocaleDateString() : "—"),
+          },
+        ]}
+        rows={rules.rows}
+        rowKey={(row) => row.variantId}
+        emptyMessage="No rows match the column filters."
+      />
+    </>
+  );
+}

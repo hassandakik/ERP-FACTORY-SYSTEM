@@ -400,6 +400,7 @@ export const applicationFrenchTranslations = {
   "offlineMode.kind.stock.quick-adjust.v1": "Ajustement de stock",
   "offlineMode.kind.stock.transfer.v1": "Transfert de stock",
   "offlineMode.kind.stock.item-create.v1": "Nouvel article",
+  "offlineMode.kind.posCashPilot": "Nouvelles ventes au comptant en USD, le jour même et sans session de caisse",
   "offlineMode.kind.pos.sale.v1": "Vente au point de vente",
   "offlineMode.unavailable.existing-record":
     "Modifier ou supprimer des enregistrements existants : la version actuelle du cloud est nécessaire pour ne rien écraser.",

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { gitContainersUrl } from "./helpers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { gitDetailTotals } from "./gitFlatHeaders";
-import { isCompleteGitReport } from "./gitReportScope";
+import { gitDetailCompany, groupGitDetailCompanies, isCompleteGitReport } from "./gitReportScope";
 import type { GitContainersResponse, EnrichedContainerApi, CompanyViewMode } from "./types";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 
@@ -47,20 +47,13 @@ export function useTabDetailState() {
   const filtered = useMemo(() => {
     if (!search) return allContainers;
     return allContainers.filter((r) =>
-      searchAny(search, r.containerNumber, r.companyName, r.transporter, r.agent, r.numberPlate, r.trackingLocation)
+      searchAny(search, r.containerNumber, gitDetailCompany(r).name, r.shopName, r.transporter, r.agent, r.numberPlate, r.trackingLocation, r.supplierName, r.supplierCode)
     );
   }, [allContainers, search]);
 
   const totals = useMemo(() => gitDetailTotals(filtered), [filtered]);
 
-  const companies = useMemo(() => {
-    const seen = new Map<number, { id: number; name: string; rows: EnrichedContainerApi[] }>();
-    for (const r of filtered) {
-      if (!seen.has(r.companyId)) seen.set(r.companyId, { id: r.companyId, name: r.companyName, rows: [] });
-      seen.get(r.companyId)!.rows.push(r);
-    }
-    return [...seen.values()];
-  }, [filtered]);
+  const companies = useMemo(() => groupGitDetailCompanies(filtered), [filtered]);
 
   // Derive the overview from the exact same filtered, company-scoped rows as the workbook.
   // Never show illustrative counts from the design mockup in production.
@@ -79,32 +72,28 @@ export function useTabDetailState() {
       label: "Total Containers",
       value: filtered.length,
       icon: Boxes,
-      style:
-        "border-violet-300/50 bg-gradient-to-br from-violet-100 to-violet-50 dark:border-violet-500/40 dark:from-violet-500/25 dark:to-violet-950/20",
+      style: "border-violet-300/50 bg-blue-100 dark:border-violet-500/40 dark:bg-blue-500/25 ",
       iconStyle: "bg-violet-500/15 text-violet-700 dark:bg-violet-400/20 dark:text-violet-200",
     },
     {
       label: "In Transit",
       value: statusSummary.inTransit,
       icon: Truck,
-      style:
-        "border-success-soft-border bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-500/20 dark:to-teal-950/20",
+      style: "border-success-soft-border bg-emerald-50 dark:bg-emerald-500/20 ",
       iconStyle: "bg-success-soft text-success-soft-foreground",
     },
     {
       label: "At Port / Docs Missing",
       value: statusSummary.portDocsPending,
       icon: Anchor,
-      style:
-        "border-warning-soft-border bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-500/20 dark:to-orange-950/20",
+      style: "border-warning-soft-border bg-amber-50 dark:bg-amber-500/20 ",
       iconStyle: "bg-warning-soft text-warning-soft-foreground",
     },
     {
       label: "Docs Received",
       value: statusSummary.docsReceived,
       icon: FileCheck2,
-      style:
-        "border-sky-300/60 bg-gradient-to-br from-blue-50 to-sky-50 dark:border-blue-500/35 dark:from-blue-500/20 dark:to-sky-950/20",
+      style: "border-sky-300/60 bg-blue-50 dark:border-blue-500/35 dark:bg-blue-500/20 ",
       iconStyle: "bg-sky-500/15 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300",
     },
   ];
@@ -121,8 +110,7 @@ export function useTabDetailState() {
         variant={companyMode === "session" ? "default" : "outline"}
         className={cn(
           "gap-1.5 rounded-lg text-xs font-semibold",
-          companyMode === "session" &&
-            "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-700 hover:to-fuchsia-700"
+          companyMode === "session" && " bg-blue-600 text-white hover:bg-blue-700 "
         )}
         onClick={() => setCompanyMode("session")}
         data-testid="button-detail-my-company"
@@ -135,8 +123,7 @@ export function useTabDetailState() {
           variant={companyMode === "all" ? "default" : "outline"}
           className={cn(
             "gap-1.5 rounded-lg text-xs font-semibold",
-            companyMode === "all" &&
-              "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-700 hover:to-fuchsia-700"
+            companyMode === "all" && " bg-blue-600 text-white hover:bg-blue-700 "
           )}
           onClick={() => setCompanyMode("all")}
           data-testid="button-detail-all-companies"

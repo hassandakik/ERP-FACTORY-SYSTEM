@@ -11,6 +11,7 @@ import { companyQueryKey } from "@/lib/companyQueryScope";
 
 export function useScheduledContainersTableState() {
   const { toast } = useToast();
+  const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   const canAddRow = recordChanges.canCreate("POST", SCHEDULED_KEY);
   const [editing, setEditing] = useState<EditingScheduled | null>(null);
@@ -30,7 +31,9 @@ export function useScheduledContainersTableState() {
     isError,
     refetch,
   } = useQuery<ScheduledRow[]>({
-    queryKey: companyQueryKey(SCHEDULED_KEY, useCompany().selectedCompany?.id),
+    queryKey: companyQueryKey(SCHEDULED_KEY, selectedCompany?.id, selectedCompany?.role),
+    enabled: Boolean(selectedCompany?.id),
+    placeholderData: () => undefined,
     // This is an editable schedule, not a live status feed. Background polling
     // used to refetch every five seconds while someone was typing into a row.
     // Successful add/edit/delete actions already invalidate this key.

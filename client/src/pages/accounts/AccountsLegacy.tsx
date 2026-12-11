@@ -55,7 +55,7 @@ export default function Accounts() {
         title="Accounts Overview"
         subtitle="View all accounts, balances, and transaction history"
         icon={
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-sky-100 text-blue-700 shadow-sm shadow-blue-500/10 dark:border-blue-400/25 dark:from-blue-600/30 dark:to-blue-950 dark:text-blue-200">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 shadow-sm shadow-blue-500/10 dark:border-blue-400/25 dark:bg-blue-600/30 dark:text-blue-200">
             <Layers className="h-5 w-5" aria-hidden="true" />
           </span>
         }
@@ -81,22 +81,20 @@ export default function Accounts() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {showViewAccounts &&
-          !phoneStatementOpen &&
-          hasRolePermission(model.currentUser?.role, "system.admin") && (
-            <Button
-              variant="outline"
-              data-testid="button-account-groups"
-              className="h-10 rounded-xl border-border bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
-              onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
-            >
-              <Layers className="w-4 h-4 me-2" /> Account Groups
-            </Button>
-          )}
+        {showViewAccounts && !phoneStatementOpen && hasRolePermission(model.currentUser?.role, "system.admin") && (
+          <Button
+            variant="outline"
+            data-testid="button-account-groups"
+            className="h-10 rounded-xl border-border bg-white/80 px-4 font-semibold shadow-sm transition-all hover:border-blue-300 hover:bg-blue-50 dark:bg-slate-900/70 dark:hover:border-blue-500/60 dark:hover:bg-blue-950/50"
+            onClick={() => model.navigate(`${model.modePrefix}/account-groups`)}
+          >
+            <Layers className="w-4 h-4 me-2" /> Account Groups
+          </Button>
+        )}
         {showViewAccounts && !phoneStatementOpen && (
           <Button
             data-testid="button-create-account"
-            className="h-10 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-5 font-semibold text-white shadow-md shadow-blue-600/20 transition-all hover:from-blue-700 hover:to-blue-600 dark:shadow-blue-900/40"
+            className="h-10 rounded-xl bg-blue-600 px-5 font-semibold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-700 dark:shadow-blue-900/40"
             disabled={!model.selectedCompany}
             onClick={() => model.navigate(`${model.modePrefix}/create`)}
           >
@@ -111,7 +109,7 @@ export default function Accounts() {
           aria-label="Accounts overview figures"
           data-testid="accounts-summary"
         >
-          <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-gradient-to-br from-white to-emerald-50/80 p-4 shadow-sm dark:border-emerald-500/20 dark:from-[#12283a] dark:to-[#0b1d30]">
+          <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/70 bg-white p-4 shadow-sm dark:border-emerald-500/20 dark:bg-card ">
             <span className="rounded-xl bg-success-soft p-3 text-success-soft-foreground">
               <Layers className="h-6 w-6" aria-hidden="true" />
             </span>
@@ -125,7 +123,7 @@ export default function Accounts() {
             </div>
           </div>
           {!model.hideBalances && (
-            <div className="flex items-center gap-4 rounded-2xl border border-blue-200/70 bg-gradient-to-br from-white to-blue-50/80 p-4 shadow-sm dark:border-blue-500/20 dark:from-[#12283a] dark:to-[#0b1d30]">
+            <div className="flex items-center gap-4 rounded-2xl border border-blue-200/70 bg-white p-4 shadow-sm dark:border-blue-500/20 dark:bg-card ">
               <span className="rounded-xl bg-blue-500/15 p-3 text-blue-600 dark:text-sky-300">
                 <Wallet className="h-6 w-6" aria-hidden="true" />
               </span>

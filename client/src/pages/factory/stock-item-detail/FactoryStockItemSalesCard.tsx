@@ -1,4 +1,5 @@
 // Extracted from ./FactoryStockItemDetail.tsx
+import { factorySaleColumns, useFactoryDetailRules } from "./factoryStockItemColumnHeaders";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TrendingUp } from "lucide-react";
@@ -11,6 +12,7 @@ export function FactoryStockItemSalesCard({
   data: BaleProductDetail;
   formatDisplayDate: (date: Date | string) => string;
 }) {
+  const sales = useFactoryDetailRules(data.sales, factorySaleColumns, data.product.id, "sales");
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -24,6 +26,7 @@ export function FactoryStockItemSalesCard({
           <div className="py-6 text-center text-muted-foreground text-sm">No sales recorded</div>
         ) : (
           <div className="table-responsive">
+            {sales.controls}
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
@@ -36,18 +39,28 @@ export function FactoryStockItemSalesCard({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.sales.map((row, i) => (
-                  <TableRow key={i} data-testid={`row-sale-${i}`}>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {formatDisplayDate(new Date(row.orderDate + "T00:00:00"))}
+                {sales.noMatches && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
+                      No rows match the column filters
                     </TableCell>
-                    <TableCell className="text-sm">{row.customerName}</TableCell>
-                    <TableCell className="text-sm font-mono">{row.invoiceNumber}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">{fmt(parseFloat(row.pricePerBale))}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">{fmt(parseFloat(row.total))}</TableCell>
                   </TableRow>
-                ))}
+                )}
+                {sales.filteredRows.map((row) => {
+                  const i = data.sales.indexOf(row);
+                  return (
+                    <TableRow key={i} data-testid={`row-sale-${i}`}>
+                      <TableCell className="text-sm whitespace-nowrap">
+                        {formatDisplayDate(new Date(row.orderDate + "T00:00:00"))}
+                      </TableCell>
+                      <TableCell className="text-sm">{row.customerName}</TableCell>
+                      <TableCell className="text-sm font-mono">{row.invoiceNumber}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{row.qty}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmt(parseFloat(row.pricePerBale))}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">{fmt(parseFloat(row.total))}</TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
               <TableFooter className="sticky bottom-0 z-20 bg-background">
                 <TableRow className="font-semibold text-sm">

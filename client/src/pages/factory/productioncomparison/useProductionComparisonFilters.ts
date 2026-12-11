@@ -1,7 +1,9 @@
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 // Extracted from ./useProductionComparisonModel.ts
 import { useMemo } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useCompany } from "@/contexts/CompanyContext";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useMobileCardTable } from "@/components/ui/mobile-card-table";
 import type { Preset, ReportData } from "./types";
@@ -10,6 +12,9 @@ import { lastMonthRange, lastYearRange, thisMonthRange, thisYearRange, todayStr,
 const useView = scopedHistoryViewState("factory-production-comparison");
 
 export function useProductionComparisonFilters() {
+  const { selectedCompany } = useCompany();
+  const companyId = selectedCompany?.id;
+  const role = selectedCompany?.role ?? null;
   const [preset, setPreset] = useView<Preset>("preset", "month");
 
   const [customA, setCustomA] = useView<[string, string]>("customA", [todayStr(), todayStr()]);
@@ -28,20 +33,26 @@ export function useProductionComparisonFilters() {
   const comparisonCards = useMobileCardTable(!phoneTableView);
 
   const { data: workers = [] } = useQuery<{ id: number; fullName: string; active?: boolean }[]>({
-    queryKey: ["/api/factory/workers?profile=picker"],
+    queryKey: companyQueryKey("/api/factory/workers?profile=picker", companyId, role),
+    enabled: Boolean(companyId),
+    placeholderData: () => undefined,
     staleTime: 60_000,
   });
 
   const { data: baleProducts = [] } = useQuery<
     Array<{ code: string; articleCode?: string | null; nameAr?: string | null }>
   >({
-    queryKey: ["/api/factory/bale-products?profile=picker"],
+    queryKey: companyQueryKey("/api/factory/bale-products?profile=picker", companyId, role),
+    enabled: Boolean(companyId),
+    placeholderData: () => undefined,
     staleTime: 60_000,
   });
 
   // Worker categories — the filter only offers the pressing-team workers.
   const { data: workerCategories = [] } = useQuery<{ id: number; name: string; workerIds: number[] }[]>({
-    queryKey: ["/api/factory/worker-categories"],
+    queryKey: companyQueryKey("/api/factory/worker-categories", companyId, role),
+    enabled: Boolean(companyId),
+    placeholderData: () => undefined,
     staleTime: 60_000,
     queryFn: async () => {
       const r = await fetch("/api/factory/worker-categories", { credentials: "include" });
@@ -112,9 +123,10 @@ export function useProductionComparisonFilters() {
           : "Period B";
 
   const qA = useQuery<ReportData>({
-    queryKey: ["/api/factory/production-value-report", rangeA[0], rangeA[1], workerIdsParam, "production-comparison"],
+    queryKey: companyQueryKey("/api/factory/production-value-report", companyId, rangeA[0], rangeA[1], workerIdsParam, "production-comparison", role),
+    enabled: Boolean(companyId),
     staleTime: 0,
-    placeholderData: keepPreviousData,
+    placeholderData: () => undefined,
     queryFn: async () => {
       const params = new URLSearchParams({ from: rangeA[0], to: rangeA[1], view: "production-comparison" });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);
@@ -125,9 +137,10 @@ export function useProductionComparisonFilters() {
   });
 
   const qB = useQuery<ReportData>({
-    queryKey: ["/api/factory/production-value-report", rangeB[0], rangeB[1], workerIdsParam, "production-comparison"],
+    queryKey: companyQueryKey("/api/factory/production-value-report", companyId, rangeB[0], rangeB[1], workerIdsParam, "production-comparison", role),
+    enabled: Boolean(companyId),
     staleTime: 0,
-    placeholderData: keepPreviousData,
+    placeholderData: () => undefined,
     queryFn: async () => {
       const params = new URLSearchParams({ from: rangeB[0], to: rangeB[1], view: "production-comparison" });
       if (workerIdsParam) params.set("workerIds", workerIdsParam);

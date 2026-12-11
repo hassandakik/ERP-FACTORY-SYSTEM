@@ -1,4 +1,5 @@
 // Extracted from ./FactoryStockItemDetail.tsx
+import { factoryLocationColumns, useFactoryDetailRules } from "./factoryStockItemColumnHeaders";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Package } from "lucide-react";
@@ -60,6 +61,12 @@ export const fmt = (n: number) => {
 };
 
 export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDetail }) {
+  const locations = useFactoryDetailRules(
+    data.currentStock?.locations ?? [],
+    factoryLocationColumns,
+    data.product.id,
+    "locations"
+  );
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -90,6 +97,7 @@ export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDe
             </div>
             {data.currentStock.locations.length > 0 && (
               <div className="table-responsive">
+                {locations.controls}
                 <Table mobileLayout="cards">
                   <TableHeader className="sticky top-0 z-30 bg-background">
                     <TableRow>
@@ -99,7 +107,14 @@ export function FactoryStockItemCurrentStockCard({ data }: { data: BaleProductDe
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {data.currentStock.locations.map((loc) => (
+                    {locations.noMatches && (
+                      <TableRow>
+                        <TableCell colSpan={3} className="py-6 text-center text-sm text-muted-foreground">
+                          No rows match the column filters
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    {locations.filteredRows.map((loc) => (
                       <TableRow key={loc.locationId} data-testid={`row-stock-location-${loc.locationId}`}>
                         <TableCell className="text-sm">{loc.locationName}</TableCell>
                         <TableCell className="text-end font-mono text-sm">{loc.qty}</TableCell>

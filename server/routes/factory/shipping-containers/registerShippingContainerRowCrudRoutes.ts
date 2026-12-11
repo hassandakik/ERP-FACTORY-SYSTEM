@@ -112,7 +112,7 @@ export function registerShippingContainerRowCrudRoutes(app: Express) {
            GROUP BY scr_id
          ) dc ON dc.scr_id = r.id
          WHERE ${whereSql}
-         ORDER BY r.created_at DESC
+         ORDER BY r.created_at DESC, r.id DESC
          LIMIT $${limitParam} OFFSET $${offsetParam}`,
         [...params, pagination.pageSize, pagination.offset]
       );

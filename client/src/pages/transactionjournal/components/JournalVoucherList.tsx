@@ -81,7 +81,7 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
                   <Fragment key={`${v.entryType || "voucher"}-${v.id}`}>
                     {newCompany && (
                       <TableRow
-                        className="border-t-2 border-violet-200 bg-gradient-to-r from-violet-100 via-purple-50 to-violet-50 hover:from-violet-100 hover:to-violet-50 dark:border-violet-400/20 dark:from-violet-500/25 dark:via-purple-500/15 dark:to-violet-500/10 dark:hover:from-violet-500/25"
+                        className="border-t-2 border-violet-200 bg-blue-100 hover:bg-blue-100 dark:border-violet-400/20 dark:bg-blue-500/25 dark:hover:bg-blue-500/25"
                         data-testid={`row-company-group-${v.companyId}`}
                       >
                         <TableCell colSpan={hideAmounts ? 5 : 6} className="py-2.5">

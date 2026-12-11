@@ -155,13 +155,11 @@ function RentalUnitCard({
               Vacant
             </Badge>
           )}
-          {contract?.isInternal && <Badge className="bg-violet-600 text-xs text-white">Internal</Badge>}
+          {contract?.isInternal && <Badge className="text-xs">Internal</Badge>}
           {unit.isInternalLeaseProjection ? (
-            <Badge className="bg-violet-600 text-xs text-white">
-              {unit.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}
-            </Badge>
+            <Badge className="text-xs">{unit.sourceModule === "ERP" ? "ERP reference" : "Factory reference"}</Badge>
           ) : unit.isShared ? (
-            <Badge className="bg-sky-600 text-xs text-white">Shared</Badge>
+            <Badge className="text-xs">Shared</Badge>
           ) : null}
         </>
       }
@@ -195,7 +193,9 @@ function RentalUnitCard({
       details={
         contract
           ? [
-              ...(!landlordView ? [{ label: "Prepaid Credit", value: fmtMoneyCurrency(Math.max(credit, 0), currency), numeric: true }] : []),
+              ...(!landlordView
+                ? [{ label: "Prepaid Credit", value: fmtMoneyCurrency(Math.max(credit, 0), currency), numeric: true }]
+                : []),
               {
                 label: "Scheduled",
                 value: (unit.scheduledAmount ?? 0) > 0 ? fmtMoneyCurrency(unit.scheduledAmount, currency) : "—",

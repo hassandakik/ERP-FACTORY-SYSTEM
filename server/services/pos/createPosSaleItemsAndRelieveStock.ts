@@ -22,9 +22,10 @@ export async function createPosSaleItemsAndRelieveStock(
     canSellNegativeStock,
     currentCompanyId,
     txVoucher,
+    isSpCompany,
   }: Pick<
     Extract<Awaited<ReturnType<typeof resolvePosSaleContext>>, { done: false }>,
-    "inventoryValidation" | "parsedLocationId" | "canSellNegativeStock" | "currentCompanyId"
+    "inventoryValidation" | "parsedLocationId" | "canSellNegativeStock" | "currentCompanyId" | "isSpCompany"
   > &
     Pick<Extract<Awaited<ReturnType<typeof createPosSaleVoucher>>, { done: false }>, "txVoucher">,
   tx: DbTransaction
@@ -56,9 +57,9 @@ export async function createPosSaleItemsAndRelieveStock(
 
     const qty = toInventoryDecimal(item.quantity);
     const sellingPrice = toInventoryDecimal(item.rate);
-    const costPriceDecimal = toInventoryDecimal(costPrice);
+    const costPriceDecimal = !isSpCompany && qty.gt(0) ? relieved.abs().dividedBy(qty) : toInventoryDecimal(costPrice);
     const totalSales = multiplyInventoryValues(qty, sellingPrice);
-    const totalCost = multiplyInventoryValues(qty, costPriceDecimal);
+    const totalCost = isSpCompany ? multiplyInventoryValues(qty, costPriceDecimal) : relieved;
     const profit = subtractInventoryValues(totalSales, totalCost);
 
     const [locPrice] = await tx
@@ -83,10 +84,8 @@ export async function createPosSaleItemsAndRelieveStock(
       totalCost: inventoryMoney(totalCost),
       profit: inventoryMoney(profit),
       configuredPrice: inventoryUnitCost(configuredPrice),
-      // Wave 11: the exact value the issue relieved (the COGS journal's
-      // amount), what a reversal restores. cost_price / total_cost stay the
-      // sale's costing at the pre-sale average rate, a display and profit
-      // figure; the sub-ledger and the ledger move by value_moved.
+      // The ERP sale margin and exact inventory relief use one cost amount.
+      // Supplier-partner commercial costing remains unchanged.
       valueMoved: inventoryMoney(relieved),
     });
 

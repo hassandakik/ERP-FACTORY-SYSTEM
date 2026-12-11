@@ -331,3 +331,328 @@ The transfer-order endpoint returns the complete authorized company/date window 
 The POS container-detail endpoint rechecks the active company, assigned location and active-container state, then returns every PO line without costs. Item Name and Qty rules apply after the existing item search. The total quantity card/footer and the established No Cost / No Freight workbook remain the full authorized container, so a column rule cannot create a misleading partial dispatch document.
 
 Focused tests cover phone/desktop controls, cancelling an invisible price draft without a write, unchanged price summary scope, transfer summary cards, view-only posted transfer totals, container posted quantity, and the still-complete no-cost workbook after hiding a line. The POS role-workspace discovery entry is accepted for its distinct read tables; its forms, imports, approval actions and audit-only grids remain documented exclusions. Retail is still open as the remaining half of the broader operational family.
+
+## ERP and Properties Stock Query item detail
+
+`/stock-query/:id` and `/properties/stock-query/:id` read `/api/stock-items/:id/details`, which checks the active company and returns every purchase, sale and inventory-location row for the item without a limit. Header rules apply after the existing period and location toolbar, and their state is keyed by company, item, period and location, so a toolbar change starts with no rules.
+
+- Purchases: Container (container number, or supplier when there is none) and Qty.
+- Sales: Date, Location, Qty and Rate (selling price, which every caller of the page already sees in the sale row).
+- Current Inventory Locations: Location and Qty.
+
+Purchase Rate/Amount and location Avg Rate/Total Value are cost fields. The endpoint returns them to every caller of the page, so they are deliberately not facets until it carries an explicit non-POS/cost-role contract. When rules hide rows, each table shows "Showing X of Y", a Clear column filters button and a labeled "Shown" subtotal; the existing Total row and the Excel export still cover every row in toolbar scope. Desktop headers and the phone filter strip share one rule state.
+
+Focused checks cover the Location rule with unchanged totals and a three-sale export, Qty/Date conditions with the Shown subtotal, the location sort, the absence of cost-column filters and the reset on a toolbar location change.
+
+## ERP Stock Item monthly summary and month vouchers
+
+`/stock-items/:id/history` reads `/api/stock-items/:id/monthly-summary` and `/stock-items/:id/history/:year/:month` reads `/api/stock-items/:id/vouchers/:year/:month`. Both check that the item belongs to the active company, have no row limit and return the whole year (twelve month buckets) or the whole month. Closing quantity, rate and value are running balances computed on the server over the original chronological rows.
+
+- Monthly summary: Month plus Inwards, Outwards and Closing Qty/Value.
+- Month vouchers: Date, Particulars, Vch Type plus Inwards, Outwards and Closing Qty/Rate/Value. Outwards Rate/Value use the displayed value, so a POS sale filters on its selling price exactly as the cell shows it.
+
+Rules only hide rows. The Opening Balance row stays pinned above the rules, each remaining row keeps its server running balance, and the Grand Total/Totals rows and Excel exports keep the complete year or month. No filtered subtotal is shown, because closing balances are not additive. The value columns are filterable because this route is ERP-only (the `stock_items` page permission, with no POS variant) and the same table already renders those values to every user who can open it. Rule state is keyed by company, item, year/month and period; desktop headers and the phone filter strip share it.
+
+Focused checks cover an Outwards Qty condition with an unchanged Grand Total and a two-month export, a reset on year change, a Vch Type rule that keeps the Opening Balance, the POS row's server balance and the Totals row, and a displayed POS selling-rate condition with a complete three-row export.
+
+## ERP stock transfer details and transfer order panels
+
+There is no `/stock-transfers/:id` page. `/stock-transfers` redirects to `/sales-tools?tab=transfers`, whose already-qualified directory opens a transfer at `/daybook?voucherId=…`, the Daybook voucher drill covered above. The directory's only other surface is the Edit Notes dialog, which is a write action.
+
+`/stock-transfer-order` contains no read-only table:
+
+- the order matrix is an editable draft grid;
+- the approval-request panel and recent approval batches are workflow card lists with review/cancel actions;
+- WhatsApp delivery reconciliation is a verify/retry form with a short event list;
+- the revision history is an audit card list with restore actions.
+
+These are explicit exclusions under the follow-up contract (mutation, approval and audit surfaces do not acquire header filters), matching the POS transfer-order decision above.
+
+## ERP opening and closing stock and bale ledger
+
+`/opening-stock` and `/closing-stock-summary` list every stock group of the active company; `/opening-stock/:groupId` and `/closing-stock/:groupId` list every item of the group. None of the four endpoints has a row limit. These routes are ERP-only (`stock_items` page permission) and the rows already show quantity, rate and value, so Particulars plus Opening/Closing Qty, Rate and Value (and Code on the closing item page) are filterable. The coloured grid headers cannot host a menu, so each page has one filter toolbar above the grid. It is the only control set on every screen size, which keeps phone and desktop results identical. Grand totals, the closing-period toolbar, group drill-down, the carry-forward action and the original exports keep the complete list. Rule state is keyed by company, plus the period (closing summary) or group (item pages).
+
+`/bale-ledger` reads `/api/factory/bale-ledger`, which returns the whole Factory company ledger for its own defined window: every active bale, and sold or dispatched bales from the last 90 days. Each of the five sections filters Category, Product, Bales and Weight (kg) on its loaded product rows. A sort orders products within each category. Category subtotals, section subtotals and the per-section workbook keep every row; categories with no matching product are hidden. Avg Sell/Bale and Total Sell Value come from Factory bale cost and have no cost-role contract on this route, so they are not facets. The collapsible section headers now carry a button role and keyboard activation, fixing an accessibility violation.
+
+`/combined-inventory` has no table of its own; it redirects to Inventory → On The Way, Stock → Items or Tracking, depending on permission.
+
+Focused checks cover an opening-quantity condition with an unchanged grand total, drill-down and two-row export; an item-name rule cleared back to all items; a closing-value condition and a no-match message; a rate sort and code rule on closing items; and bale-ledger product rules with unchanged category and section totals, a complete workbook and a within-category sort.
+
+## ERP Inventory hub and negative stock
+
+`/location-inventory` redirects to `/inventory?tab=by-location`. The hub's tabs are By Location, On The Way and Containers; On The Way and Containers are the `/stock-otw` and `/containers` surfaces tracked in group 2.
+
+By Location table inventory:
+
+- All Items, stock-group overview, stock-group item drill, combined view and Stock Movement dialog: already qualified above.
+- Negative Stock — All Locations dialog: newly qualified. `/api/inventory/negative` is non-POS, scoped to the active company and has no row limit. Item, Code, Qty and Location rules apply after the dialog's existing search, through one toolbar shared by desktop and phone, and state is keyed by company.
+- Location card grid: navigation cards, not a table.
+- WhatsApp delivery history: an audit card list with retry actions; excluded.
+
+A focused check covers a Qty condition and its intersection with the existing search.
+
+
+## Factory Stock Query and its item detail
+
+Factory stock reads come from the Factory bale/product endpoints, not the ERP stock-item DTO, so each table is qualified on its own.
+
+- Item detail (`/factory/stock-query/:id`): Current Stock (Location, Bales, Kg), Pressed (Date, Bales, Kg), Sales (Date, Customer, Bales, Kg) and Loaded (Date, Container, Bales, Kg) each get one toolbar shared by desktop and phone. State is keyed by company and product. Price/Bale and Total are money columns and are excluded, so no facet exposes amounts.
+- Workspace (`/factory/stock-query`): Product rows (Code, Category, Bales, Kg, Sold), Sales (Date, Customer, Product, Qty), the selected item's sales and Location summaries. State is keyed by company and the query parameters, plus the selected product for its sales. Product rows filter on Code rather than display name because MHD aliases share names.
+- KPI cards and "Filtered total" footers keep the toolbar's established scope; column rules only narrow the visible rows.
+- REF SAC report tables (stock and sales) apply rules before the 50-row paging and reset to the first page when a rule changes. No USD facets. The same tables appear on Factory location inventory, which is covered by this entry.
+
+Focused checks cover a detail-card condition, workspace product and sales rules, and REF SAC filtering before paging.
+
+## ERP/Properties container lists, Supplier Partner list and Stock OTW
+
+Container list surfaces, one by one:
+
+- ERP and Properties `/containers`: already qualified (Account Directory and ERP Containers above). `/properties/containers` renders the same component, endpoint and rules, with state keyed by the active Properties company.
+- `/sold-containers`: a redirect to `/containers` (or `/tracking` without container access). The sold list the containers hooks still fetch is not rendered, so there is no table; excluded.
+- Supplier Partner `/containers`: newly qualified. It merges `/api/sp/containers` (every SP container of the SP company, no limit) with the complete active ERP list. Container, Supplier, Status and Date rules apply after the search, status and supplier controls, through one toolbar shared by desktop and phone, and state is keyed by company. Total (USD) is not a facet because its export is gated by the container cost role. Summary cards keep the full list. Both exports followed the visible toolbar list before and now follow the column rules too; the full export's line items cover the same containers.
+- `/tracking` Containers OTW and Truck / Location: already qualified above. The `/api/git/at-port` subset has no client caller; "At Port" appears only as a count card, so there is no table.
+- `/stock-otw` (Inventory → On The Way): newly qualified. `/api/containers/otw-items` is non-POS, scoped to the active company plus authorized linked destination lines, and has no row limit; the response profile only compacts it. Item Name, Grade, Category, Quantity and Containers rules run on the grouped items after the search, grade, category and supplier controls. Total Cost and container rates are not facets (stock-rate and container-cost roles). The footer total and the Excel export follow the visible items, as they followed the toolbar before; the summary cards keep the full OTW scope.
+- Stock OTW → Combined view: not qualified. `/api/inventory` is loaded one page at a time and the view says so, so loaded-row rules would be partial. Tracked as a separate open item.
+
+Focused checks cover SP container rules with unchanged summary counts and both exports, and Stock OTW rules feeding the footer and workbook while the grouped list stays complete.
+
+## ERP/Properties container detail and verification
+
+`/containers/:id` and `/properties/containers/:id` render one of two views:
+
+- ERP and Properties containers: `/api/containers/:id` returns every purchase order and line after the company and linked-trade checks. One toolbar covers the lines of every PO: Item Name, Purchase Order and Qty. Rate and Total are cost columns and are not facets. A PO with no matching line is hidden while rules are active. PO header totals, Items Total, Grand Total, total bales and the container exports keep the posted values. State is keyed by company and container.
+- Supplier Partner containers: `/api/sp/containers/:id` is scoped to the SP company and returns every line. Item Name and Qty rules apply to the line table; the invoice header total and the cost summary keep the full container.
+- Extra Charges, SP invoice charges, prepaid charges and offload charges: short cost schedules where the amount is the content. A rule over type or description alone would only partially describe a cost, so they are excluded.
+- Properties intercompany workflow card: actions and status, no table.
+- `/containers/:containerId/verification` and the Properties route: Loaded Items is an editable entry grid (add, edit, delete), and the Overloaded / Less Loaded / Not Requested / Price Difference cards are derived from that in-progress entry. Workflow exclusions.
+
+Focused checks cover the ERP line rules across two POs with unchanged PO and container totals, and the SP line Qty rule with an unchanged invoice total.
+
+## Proformas, PO import and PO edit (exclusions)
+
+Discovery found no independent read-only table to qualify; every table on these routes belongs to an editing or import workflow:
+
+- `/suppliers/:supplierId/proformas` and the Properties route: the proforma list is a draft selector with rename, star and delete, and the selected proforma's lines are an inline add/edit/delete grid. The original proforma Excel export is unchanged.
+- `/po-import` and `/properties/po-import`: the ERP and Supplier Partner upload steps show a preview of the uploaded file before anything posts. The historical OTW, supplier transfer and parent cutover previews are the same kind of pre-post review. The existing-PO review is a developer-only cutover tool read through a cursor (`nextAfterId`) with no server predicates, and the Properties cutover audit panels are restricted to the developer role. None is a read table of posted data.
+- `/purchase-orders/:id/edit` and the Properties route: editable lines and charges. Posted values and the supplier/full-document exports are unchanged.
+
+If any of these later gains a read-only history of posted imports, qualify it on its own source.
+
+## Container trading and linked trades (discovery)
+
+- ERP `/container-trading` and `/linked-trades`: no such routes. The ERP surfaces are `/intercompany/linked-trades` and `/intercompany/lifecycle`.
+- `/properties/container-trading` redirects to `/properties/po-import` (covered in the PO import exclusions). `/properties/linked-trades` redirects to the canonical Properties containers destination.
+- `/intercompany/linked-trades` (Linked Trades Editor): a trade picker plus an inline grid of description, quantity and rate inputs saved with a required reason. Editing workflow; excluded. Signed and posted documents are unchanged.
+- `/intercompany/lifecycle`: the linked-container table selects the trade that the receive, return and cancel actions apply to, on a compatibility route that stays until container details have a matching receiving workflow. A column rule could hide a mutation candidate during an active operation, so it is excluded.
+- Intercompany payment history is under vouchers and is tracked with the accounting auxiliaries (group 4).
+
+## ERP Sales Report, detail and comparison
+
+- `/sales-report`: the period table reads the server summary (`/api/sales-report/summary`, or `/api/dashboard/sales-report-all/summary` for All Companies). It returns every period group for the report's filters, with no paging. Date (a date for daily grouping, the period key otherwise), Type (Cash, Credit, Credit + Cash), Items, Qty and, for a single company only, Total Sales filter those groups. Cost Price, Cost Profit and the configured price/profit columns are cost-role values and are not facets. State is keyed by company, mode and the summary request, so a new period or filter starts with no rules. The Total row, KPI cards, COGS reconciliation and exports keep the report's server scope.
+- `/sales-report/detail`: `/api/sales-report` (non-POS, active company, no row limit) or the All Companies feed returns every sale line for the chosen period. Item, Code, Location, Voucher, Date, Customer, Qty and, for All Companies, Company rules apply after the credit and search scope from the report row and before the P/L filter and grouping. The item view, the by-sale view, the summary cards and the footers all follow the same lines, as they followed the P/L filter before. Selling, cost and profit amounts are not facets. The page has no export.
+- `/sales-report/comparison`: `/api/dashboard/sales-report-comparison` returns every line of the selected authorized companies for the period. Only Item and Group are facets, because the quantity, price and profit columns belong to different companies and currencies. Rules run after the group, gain/loss and search controls; the company cards and the export follow the visible rows, as they followed those controls before. State is keyed by the request (period and companies).
+
+Focused checks cover a Type rule with the unchanged report Total row, a Location rule narrowing both detail views and their cards, and a Group rule on the comparison rows with no per-company pickers.
+
+## ERP Stock & Sales Report
+
+- Summary (`/stock-in-sales-report`): `/api/reports/stock-in-sales` (non-POS, Sales Report page access) returns every period row for the report's period, location, group and search filters; only the detail endpoint has a row limit. The period column (a date for daily grouping) and Opening, Stock In, Stock Out and Stock in Hand quantities filter those rows. Stock Value, Sales and Gross Profit are not facets. The Total row, summary pills and Excel, CSV and print outputs keep the server report. State is keyed by company and the report request.
+- Detail (`?view=detail`): the page requests every line (`exportAll`). The Container Stock In and Sales sections each get rules only when the server did not mark that section truncated at its 20,000-line safety limit. Grouped rows merge several dates, containers or locations, so Stock In filters Item and Qty and Sales filters Date, Item and Qty. Rates, values and profits are not facets; section footers keep the whole section. The adjustments section is unchanged.
+- Comparison (`?view=comparison`): `/api/reports/stock-in-sales/comparison` returns every matching item row for both sides. Item, Code and Stock Group rules run before the 50-row client pages and return to page 1 when they change. Side values and differences follow the chosen metric, which includes cost and profit metrics, so they are not facets. The period metric matrix is a metric-by-side layout, not a row list, and is excluded.
+- Accessibility fixes found by the page harness: the period table's details column, the comparison grouping, item-metric and side location selects now have accessible names.
+
+Focused checks cover a Stock In rule with an unchanged Total row, a Sales date rule with no rules on a truncated Stock In section, and a Stock Group rule on comparison items.
+
+## Supplier profit reports and Item Market Analysis
+
+- `/stock-in-sales-report`: qualified above (ERP Stock & Sales Report).
+- `/supplier-profit-reconciliation`: one supplier's container, stock, sales, profit and balance figures as labelled summary rows. No row table; excluded.
+- `/supplier-profit-check`: a what-if calculator. Rows are computed from an imported file and editable per-item prices, with setup and container-picker dialogs. Workflow exclusion.
+- `/item-market-analysis`: `/api/reports/item-market-analysis` (non-POS, Sales Report page access) returns every company-item row for the period, search, group and authorized company filters. Item, Code, Group, Company (All Companies only), Imports, Imported Qty, Sold Qty and Status rules run after the profit-direction control and before the 250-row window, which returns to the first window when a rule changes. The summary, company summaries, grouped items and the Excel export follow the same rows, as they followed the toolbar before. Purchase value and cost, selling price, revenue, profit and margin are not facets. State is keyed by company and the report request. The profit-direction select now has an accessible name.
+
+A focused check covers a Status rule with no money pickers.
+
+## ERP POS screens and Factory POS sales history
+
+- `/pos` and `/pos/edit/:id`: the cart and edit screens are sale editors (lines, payments, posting). Workflow exclusions. The Retail POS sales history and other POS read tables are covered under the POS operational read-table completion above.
+- `/pos-import`: the results table is a validation preview of the uploaded file before anything posts. Excluded, like the PO import previews.
+- `/pos-item-replacement`: each row has a Replace Qty input and the table is the selection for the replacement. Workflow exclusion; a rule could hide a row that is part of the replacement in progress.
+- Properties: no Properties sales or POS routes exist.
+- `/factory/pos` Sales History: `/api/factory/pos/sales` is scoped to the session's Factory company. Without paging parameters it returns a legacy array cut at the server ceiling, and the only sign of a cut is the `X-Has-More` header, which the shared reader does not expose. The history now reads structured pages of 250 through the shared reader until a page reports `hasMore: false`, and drops rows repeated across pages (a sale recorded between two reads shifts later rows). Sale #, Date, Customer and Status rules apply only when every page arrived; past 40 pages (10,000 sales) the list is shown without rules. Total is not a facet because each sale carries its own currency. Void actions stay on the rows a rule keeps, rules reset with the company, and mutations still invalidate the history. The empty actions header now has an accessible name.
+
+Focused checks cover page reading with a repeated row, the page cap marking a history incomplete, a Customer rule that keeps the Void action, and no rules on an incomplete history.
+
+## Accounts auxiliaries and optional vouchers
+
+`/properties/accounts` renders the same Accounts page as `/accounts`. The account directory, account statement, ledger monthly table and native EUR statement are already qualified (see above). The remaining surfaces:
+
+- Find Voucher tab: `/api/vouchers/search` returns at most 100 newest matches for the typed words, as a list of navigation buttons. A capped search result, not a table; excluded.
+- Account search results: a command-palette list over the already-qualified directory rows, shown while the search box has text. Excluded.
+- `NotInLedgerSection`: not rendered. Historical factory invoice rows from the `notInLedger` section are merged into the qualified statement as display rows.
+- Properties original freight statement: a Developer-only, display-only reconciliation of a freight handover, like the Properties cutover audit panels. Excluded.
+- Historical opening resolver: each row has amount inputs and a resolve action. Repair workflow; excluded.
+- Zambia cash currency transfer and the opening-balance, edit and confirmation dialogs: forms. Excluded.
+- Properties WhatsApp statement: chat picker and schedule form; its Recent deliveries list shows at most 8 sends. Excluded.
+- Rent allocated by service month (ledger monthly summary): a short read-only reconciliation schedule where the allocated amount is the content, with an unchanged total. Excluded.
+- `/optional-vouchers` and `/factory/optional-vouchers` (same page): `/api/vouchers/optional` (non-POS, active company access) returns every optional draft for the type, date and search toolbar with no row limit, and the pagination bridge does not slice it. Date, Type and Description rules run after that toolbar. The table, phone cards and table footer follow the visible rows; the Drafts and Grand Total pills keep the toolbar scope. Total is not a facet. Finalize, edit and delete stay per-row actions. State is keyed by company and the request.
+
+A focused check covers a Type rule with the unchanged Grand Total pill, the footer following the visible rows, and the Finalize action on the kept row.
+
+## Voucher detail and the All Daybook journal
+
+- `/voucher-detail/:voucherId`, `/properties/voucher-detail/:voucherId` and `/factory/voucher-detail/:voucherId` render one page. `/api/voucher-detail/:voucherId` returns every line of a voucher of the active company. The Items table (Purchase and Sales lines) filters Name of Item and Quantity; Rate and Amount are prices and costs and are not facets. The totals row is the document's server total and does not follow a rule. Rules are keyed by company and voucher.
+- The Ledger Entries table on the same page is the voucher's balancing journal: a filtered view would show debits and credits that do not balance, so it is excluded, as are the header facts and the intercompany status panel. The voucher document, prints and posted values are unchanged.
+- `/transaction-journal` (All Daybook): `/api/global/transactions` is read one server page at a time (at most 200 rows) across the authorized companies, so loaded-row rules would describe only the current page. It needs allowlisted header predicates in the server query, applied before the page and count, with an explicit native-currency field for amounts. Open. Its detail dialog panels show one voucher's lines and are excluded like the Ledger Entries table.
+
+A focused check covers an item rule on a purchase with unchanged document totals and no Rate or Amount pickers.
+
+## ERP and Properties supplier directory and ledger
+
+- `/suppliers` and `/properties/suppliers` (same page): `/api/suppliers/stats` returns every supplier of the active company with no row limit. Supplier, Status and Containers rules run after the search and hide-zero-balance controls; the list and its export follow the visible suppliers, as they followed the search before. The summary cards keep every supplier. Balance is not a facet: it is a posted value, can be hidden by role and is summed across currencies.
+- Opened supplier, Transactions tab: `/api/suppliers/:id/unified-ledger` returns every line for the authorized companies with no row limit. Date, Company, Destination, Type and Ref rules run after the company, destination, date and hide-payments controls. Each row's Balance comes from the server, and the destination Net is computed before any rule, so neither changes. Debit, Credit and Balance are not facets. The opening balance and the ledger Excel export keep their existing scope. The Purchase Orders tab was already qualified.
+- Centralized supplier history: a Developer-only, display-only archive for Properties cutovers. Excluded, like the freight reconciliation.
+- `/supplier-returns` history: `/api/erp/supplier-returns/history` returns at most the 200 newest batches with no truncation signal, so it gets no rules until the read is complete or paged on the server. The selected batch breakdown is one posted batch with compound allocation cells that feeds the posted Excel; excluded. The return entry and allocation grids are workflow. There is no separate supplier settlements table on these routes.
+
+Focused checks cover a Status rule on the directory and a Type rule on the ledger with unchanged row balances and no amount pickers.
+
+## ERP customers, Factory customers and Factory contacts
+
+- `/customers` and the ERP `/parties` Customers tab (same page): `/api/customers/stats` returns every customer of the active company with no row limit. The Customer rule runs after the search and hide-zero controls; the summary cards keep every customer. Balance is not a facet.
+- Opened ERP customer statement: `/api/customers/:id/transactions` returns every ledger line for the customer with no row limit. Date, Type and Description rules apply to the transaction lines; the opening line always stays. Each line's running balance is computed over every line before any rule, and the Debit, Credit and closing totals keep the whole statement. Debit, Credit and Balance are not facets. The Retail paid-sales history in the same dialog reads at most 100 sales and is excluded.
+- `/factory/customers` (redirects to `/factory/parties?section=customers`): `/api/factory/customers` cuts legacy array reads at the server ceiling with only an `X-Has-More` header, so the directory now reads structured pages (`?page=N&limit=250`) until the server reports no more rows (`client/src/lib/completeStructuredList.ts`). The Name rule applies only to that complete list, after the search, zero-balance and Dr/Cr toolbar and before the client pages. The CSV export follows the visible customers, as it followed the toolbar before; the summary cards keep every customer. Balance is not a facet. If the page cap is reached the list shows without rules.
+- `/factory/contacts`: the same complete structured read of `/api/factory/contacts`. Name, Role and Notes rules run after the search and phone/notes filter and before the client pages. Phone Numbers (a list per contact) is not a facet. No rules on a list cut at the page cap.
+- The Factory POS sales history now uses the same shared loader.
+- Opened Factory customer statement (`/factory/customers/:id`): `/api/factory/customers/:id/statement` returns every balance row for the selected dates, with the running balance worked out on the server. Date, Type, Container, Destination, Bales and Kg rules run after the destination and date toolbar. Each row keeps its server balance and side. The Total Bales, Invoiced and Paid cards and the row count follow the shown rows, as they followed the toolbar before; the balance cards and the server PDF/Excel exports keep their existing scope. Debit, Credit, Balance and Side are not facets. The Price List tab is an editor (workflow).
+- Factory suppliers directory (`/factory/parties?section=suppliers`): a card list with per-currency pools, not a table; excluded. Its statements were qualified in the first batch (Factory supplier, broker and native EUR statements).
+- `/agents` and `/factory/agents` (same page): the agent picker is a card list (excluded). The opened agent statement is one shared table over two reads. ERP reads `/api/accounts/:type/:id/transactions`, which the pagination bridge (`server/runtime/apiPagination.mjs`) cuts to its first 100 rows when the client sends no page. Factory reads `/api/factory/agents/:type/:id/transactions`, which the bridge does not cut. Open gap: the ERP read must walk every page (as the account statement already does) before the shared table gets rules.
+
+Focused checks cover a Customer rule with unchanged cards, a Type rule on the ERP statement with unchanged running balances and totals, a Type rule on the Factory statement with unchanged server balances, a Name rule on a two-page Factory customer list with unchanged company totals, and Contacts with and without a complete read.
+
+## Factory transporter statement
+
+- `/factory/transporters` (directory already qualified) → opened transporter statement: `/api/factory/transporters/:id` returns every charge and payment of the transporter in the active company, ordered by date, with the running balance worked out on the server. Date, Type and Description rules narrow the rows on screen. Each row keeps its server balance. The TOTALS row and the Total Charged, Total Paid and Outstanding cards keep the whole statement. A row hidden by a rule stays in the printed statement (`hidden print:table-row`), so the print copy still matches its totals. Charge, Payment and Balance are money and are not facets. There is no amount-hiding role on this screen, so no cost field is exposed.
+- The Record Charge and Record Payment dialogs are forms (workflow). No separate payments table exists.
+
+Focused check: a Type rule hides a payment on screen while the row stays in the print copy, the remaining rows keep their server balances, and the TOTALS row is unchanged.
+
+## Factory supplier report and supplier statement
+
+- `/factory/supplier-report` (redirects to `/factory/intelligence/supplier-hub?section=report`): the Supplier Usage Report only generates a PDF or Excel file on the server. It has no on-screen table; excluded as export-only.
+- `/factory/supplier-statement` (redirects to `?section=statement`): the per-currency container tables were qualified in the first batch (Factory supplier, broker and native EUR statements). The Commission Earned (as Broker) table now filters Container, Purchase Supplier, Date, Status and Currency over every broker container that `/api/factory/suppliers/:id/statement` returns (no row limit). Currency is a facet so one native currency can be shown at a time. Commission amounts are in mixed currencies and are never a facet. The Total Commission Earned line and the statement export keep the whole list. The estimated USD panel is an input form.
+- The company and supplier pickers on the statement had no accessible names; they are now labelled. Separately, with only one company the company picker is hidden and the supplier picker stays disabled. That bug was already there and is not changed here.
+
+Focused check: a Currency rule keeps only the EUR broker container and the server commission total is unchanged.
+
+## Factory Location Inventory: zero-stock view, available stock and the rest of the page
+
+- `/factory/location-inventory` and `/factory/location-inventory-mockup` (same page). The owned (book) stock tables were qualified in the first batch. The zero-stock view adds every catalog product with no stock at the location. Its catalog read (`/api/factory/bale-products`) has no row limit, and the view now keeps the same Product, Category, Bales and Total KG rules, but only once the catalog has loaded. If the catalog read fails, the zero-stock view shows no rules.
+- Available Stock (Proforma mode) is the proforma selection workflow: "select all visible", quantity and price entry, and finalize. Rules could hide selection candidates during an active proforma, so it is excluded.
+- The location list is a card grid (excluded). The finalize, print barcodes, remove bales and rename dialogs are workflow. Cost and selling columns and Avg KG/Bale stay outside the rules (money and a derived ratio). The server Excel keeps the full location.
+
+Focused checks: a Bales rule keeps only the zero-stock catalog product, and a failed catalog read removes the rules from the zero-stock view.
+
+## Factory raw stock, mix batches and raw material history
+
+- `/factory/raw-stock` source table: `/api/factory/raw-stock` returns every raw-stock source of the Factory company with no row limit. Category, Source / Supplier, Total Received, Total Used and Available (Free) rules run after the zero-balance toggle and before the rows are grouped by category. Category subtotals and the rows export follow the shown sources, as they followed the toggle before. The KPI cards keep every source. Value (USD) and the rate per kg are costs and are not facets. Desktop and phone share one toolbar.
+- Mix batch list on the same page: `/api/factory/mix-batches` returns every batch with no row limit. Batch Code, Name, Date and Total (kg) rules run before the 15-batch preview, so "Show all" counts the matching batches. The Combined Total row, the cost analysis Excel export, the daily mix report and its WhatsApp send keep every batch. Recorded Cost/kg is not a facet. Opening a batch goes to the edit dialog (workflow).
+- Raw material history dialog (per supplier): `/api/factory/raw-stock/history/:supplierId` has no row limit. Entry, Date, Weight (kg) and Type rules; the entry count and the In/Out totals keep the whole history. Cost/kg is not a facet.
+- Excluded: the offload, adjust, deduct and add-to-batch dialogs and the fixed production planner (workflow). The Admin mix-integrity audit results are a diagnostic. `/factory/raw-stock/recalculate` is a repair tool (group 13 rules apply), and `/factory/raw-stock/opening-balance/:id/edit` is a form. The `/factory/stock`, `/factory/stock-history`, `/factory/opening-stock` and `/factory/closing-stock` routes do not exist.
+
+Focused checks: a Category rule before grouping, a Name rule on the mix batches with an unchanged Combined Total, and a Type rule on the history with unchanged In/Out totals.
+
+## Factory stock allocation (V5) and inventory repair
+
+- `/factory/stock-allocation-v5` (also the target of `/factory/stock-allocation` and `-v3`): the overview reads every allocation row of the Factory company in one request (`fullAction=1`, an object response that the pagination bridge does not cut). Product (displayed Standard/MHD name), Code, Stock Available, Expected to Load, Total Loaded and Available Balance rules run after the search, category, negative-only and garbage/wipers toolbar and feed both the desktop table and the phone list. The server Totals row and its product count, the KPI cards and the Excel export (a fresh server read with the toolbar filters) keep their existing scope. There are no money columns. The expanded proforma and container rows stay under their article. Container actions (add, link, cancel, restore, edit draft, close proforma) are workflow dialogs. The proforma builder and editor routes are forms.
+- `/factory/inventory-repair` (Admin/Owner/Developer): a repair tool. Group 13 rules apply; no column rules.
+
+Focused check: a Code rule hides an article while the Totals row and Total Products card are unchanged.
+
+## Factory bale lists, Barcode Lookup and the Bale Explorer tabs
+
+- `/factory/stock-bale-list` (opened from location inventory per article and location): `/api/factory/bale-stock-list` returns every IN_STOCK bale of the article with no row limit. Reference No., Bale Code, Weight (kg), Production Date (local day), Worker and Status (Available, Reserved, Loading) rules narrow the rows on screen. The available, locked and reserved badges and the rows export keep every bale. The weight correction dialog is a form.
+- `/factory/barcode-lookup` and the Bale Explorer Barcode tab: an article lookup lists every printed label of the article in one response. Reference No., Approx. Weight, Printed At (local day), Status and Scanned rules apply to that reference table. A single-reference lookup shows one card (excluded).
+- Bale Explorer (`/factory/bales-hub`): Products was already qualified. Customer Loading is a selection workflow (excluded). History (`/factory/bales-history`, 100 rows per page) and Master Bales (50 rows per page) are server-paged and stay a gap until the server applies the predicates.
+- `/factory/bale-tracking` is a single-bale search with a details card (excluded). `/factory/bale-ledger` redirects to the production report's product comparison (group 9). The `/factory/bales`, `/factory/bale-history` and `/factory/stock-bales` routes do not exist.
+
+Focused checks: a Status rule on the Stock Bale List keeps only the reserved bale while the badges are unchanged; a Scanned rule on the article references hides the unscanned label.
+
+## Factory bale relabeling, merge, reprint and the product bale drilldowns
+
+- `/factory/bale-relabeling`: the upload preview (Current Reference, Product, Weight, Stock Status, Valid) feeds the relabel action, so it is a workflow. Recent Relabeling Sessions reads `/api/factory/bales/relabel/sessions`, which returns only the 10 newest sessions by design. Rules over that window would read as a full history, so it is excluded.
+- `/factory/bale-relabeling/wipers-re-entry` (product cart and confirm table), `/factory/merge-bale-products` (merge picker) and `/factory/reprint-labels` (print selection with checkboxes) are workflows.
+- `/factory/bale-product-history/:productId/:locationId/:year/:month` and `/.../:year/all`: the month and all-months reads return every bale of the product and location for the period with no row limit. Bale Code, Reference, Weight (KG), Status (the badge text, so a bale on a loading order reads Loading) and Date/Time (local day) rules run after the search and status toolbar and feed the desktop table, the phone cards and the rows export (which already followed the toolbar). The month header keeps the month's full bale count; the all-months header shows "n of total". Cost/KG, Cost Price and Sell Price are role-gated money columns and are never facets. The weight correction dialog is a form.
+- `/factory/bale-product-history/:productId/:locationId/:year` is a fixed 12-month summary with server grand totals (excluded). The worker and bale drilldowns under `/factory/monthly-production-matrix` are reviewed in group 9.
+
+Focused checks: a Status rule on the month list keeps only the deleted bale while the month count stays 3; a Reference rule on the all-months list shows "1 of 3 bale(s)".
+
+### Retail variant stock and sales reports — partial group 11
+
+Both `/api/retail/reporting/stock` and `/api/retail/reporting/variant-sales` are authenticated non-POS Retail reports; the route validates company and assigned/requested location before the company-scoped SQL. Contrary to the original discovery assumption, both SQL queries have a default 2,000-row limit. The UI only offers loaded-row column rules for responses strictly below that shared cap. At the cap, all returned rows remain visible, the screen explains the potential truncation, and no incomplete value pickers are offered. No server query semantics are changed.
+
+Stock columns: Brand, Style, Color, Size, Barcode, SKU, Quantity, Locations (exact displayed location summary), Last sale (local calendar date). Sales columns: Brand, Style, Color, Size, Barcode, Sold, Returned, Net. Monetary columns are excluded from the new pickers. Desktop header menus and the mobile filter toolbar share one rule state, scoped by company, effective company role, assigned location, report kind and toolbar query. A scope change remounts the rules; failed/placeholder report data is not filtered. Original CSV URL, monetary figures and dashboard KPIs are unchanged.
+
+Remaining: server-side filtering for capped reports, explicit runtime permission and mobile parity replay, and separate qualification of bounded dashboard widgets. Focused UI source tests were authored for stock/sales filters, cap behavior, scope reset and unchanged CSV scope; not executed in this session. This is not full group 11 acceptance.
+
+### Factory employee directory — partial group 9
+
+The existing GET `/api/factory/employees` uses the session's Factory/current company, Employee type and non-deleted scope. Its SQL-bounded legacy array declares whether rows were omitted in `X-Has-More`. The directory has its own company/role-scoped cache entry with that completeness metadata; existing payroll picker keys and prefix invalidation remain unchanged. Only a response explicitly reporting `false` enables the shared loaded-row filters. Missing/truncated/failed responses do not produce facets. Employee (name and displayed code), Department and Status are the only allowlisted columns; phone, salaries, balances, actions and repair results are not pickers. Search/status/department toolbar scope and company or role changes reset the rules. Summary KPIs and existing Excel/PDF export continue using the original datasets, not the column-filtered subset.
+
+Focused source tests added for complete and capped responses, scope-key ownership and unchanged summary totals. Not executed in this session. Server-paged filtering for capped directories and all other group 9 surfaces remain open.
+
+### Factory dispatch and production worker drilldowns — partial groups 8 and 9
+
+The authorized loading-dispatch comparison endpoints build the complete order/trip article aggregates from a repeatable-read snapshot of company-scoped source rows. New rules cover displayed article identity, planned/scanned/missing/extra quantities, weights, difference and status before the existing 80-row window. Original reconciliation selections, signed operations, KPIs and other discrepancy tables are untouched. The batch detail endpoint returns nested uncapped rides and proforma progress. Progress rules affect the displayed article rows only; rides get non-financial rules only in INVOICED/CANCELLED batches, keeping active scan/reopen actions visible. Driver and monetary values are excluded. All batch metrics and invoice preview inputs keep the unfiltered data.
+
+The monthly-production workers endpoint explicitly authorizes the monthly-production matrix page and aggregates every active qualifying bale by worker and month within the selected company/product/month scope. Worker, every returned month, Weight (kg) and Total bales filter the complete search-scoped aggregate, with matching desktop and mobile rows. The original export rows and all-workers footer remain unchanged. The condensed and detailed bale endpoints are separately paginated and not covered by this change. Rules now discard old state when the dataset scope changes rather than resurrecting earlier filters. UI tests for dispatch tables were authored, not run; worker runtime replay and the remaining groups are open.
+
+### Monthly production bale drilldown — group 9 continuation
+
+The authorized product/month/worker route retains its original total-bale and total-weight scope. Condensed rules apply to full date aggregates (Date, Product, Qty, Weight), never to a sliced bale page or individual constituents of a date total. Detailed rules cover Reference, Code, Date, Product/article, Weight, Qty, Category/grade, Location and Status. The view-specific contract rejects unknown fields, uses bound SQL values, obtains dependent facets before pagination, and counts matching rows independently of the full totals. Both layouts consume the same server page. Request identity, company/role, worker/product/month/view and page fence the filter state. No production write routes changed. UI and isolated-database regression cases were authored but not executed. Main matrix and remaining group 9 items are not yet qualified.
+
+### Monthly production matrix — group 9 continuation
+
+The authorized matrix GET returns all active products and all company-scoped monthly counts in an uncapped object. Item (displayed Standard/MHD name), article code, category, every selected month and total rules apply after the existing search and category selectors. Desktop and phone use one filtered row sequence. Monthly and overall totals, CSV/Excel and workbook drilldown requests still use the pre-column-filter toolbar scope. Sorting is display-only; drag, move controls and the persistence callback cannot modify the shared row order while a column rule is active. Scope includes company, company role, product view, search, categories, months and language. Focused UI regression source added, not executed. The monthly matrix family is implemented but runtime acceptance and other group 9 screens remain open.
+
+### Production comparison and dispatch read histories — groups 8/9 continuation
+
+The two company/date/worker-scoped production-value-report responses return full aggregates, including supplier/day rows; monetary fields remain under existing cost redaction and are never new facets. Product/Arabic name/category/grade/worker count, paired bale and weight values and differences, supplier/day/date/period/weight fields filter the rendered tables only. Source queries now include company and role and do not reuse previous-scope report data. KPI, charts, supplier totals and CSV remain unchanged. Read-only dispatch discrepancy findings apply reference/article/reason/weight rules before their display window. The separate developer-only batch scan audit is a full uncapped source scoped to the batch/company; the existing live-scan subset is filtered before virtualization, excluding amount and operator fields. Neither scan mutations nor reconciliation candidates are filtered. Source implementation only; no CI/runtime execution in this session.
+
+### Invoice and proforma directories — group 8 continuation
+
+The main invoice directory reads the complete authorized order list without requesting the summary profile/page limit. Rules use customer and visible non-monetary columns only (including permission-gated proforma/booking/agent values only when the existing column is visible). When a rule is active the table presents matching individual orders in filter/sort order, with drag controls suppressed. The original customer-group totals, KPI, tab counts, export dataset, and document/row mutation endpoints are untouched. Clearing the rule restores the original grouped view. The uncapped customer-specific proforma summary list uses name, destination, status, creation date, item count, quantity and weight; expanded read-only price lines use only article/product/quantity/weight. Editable line workflows and all price facets remain excluded. The existing Dispatch Batches directory was retired; its route shows the active loading scanner. Implementation not runtime-tested; invoice detail/remaining loading lists and shipping tables remain open.
+
+### Pending invoice and loading directories — group 8 continuation
+
+The status summary endpoint has a 250-row SQL page size and array response with total/page/size headers. A shared complete-chain reader follows all pages, validates counts and unique IDs, and withholds column facets if completeness cannot be confirmed (including a 100-page safety ceiling). A stable ID tie-breaker supplements the existing creation-time ordering. Loading and invoice directories preserve all loaded operational records when incomplete and display a warning; no active scanner selection or posting is filtered. Rules run after existing status/search/customer scope, before display grouping, and keep summaries and export datasets independent. No signed documents or operational write routes changed. Source regression cases for the reader were added; not executed.
+
+### Workforce, insurance and production summary — groups 8/9 follow-up
+
+Worker-specific payroll, advances and bale GETs are uncapped, company-scoped reads; filters apply only to the displayed history, never salary, advance amounts, cost, personal documents or mutation payloads. Employee and insurance statements filter on dates and voucher identity without recalculating balances or changing exports. Insurance member filters omit insurance number, nationality, DOB and amounts. Production Summary filters its full mix-batch summary and raw-stock report arrays separately; the pre-existing bale KPI source is not changed. Scope keys include selected company and role, member/worker/employee identity, date and toolbar context as applicable. Runtime acceptance is outstanding.
+
+### Daily production, attendance and payroll history — groups 8/9 follow-up
+
+The full company/period-scoped daily production-value report supplies category, product and mix-batch read rows; their rules retain full category totals, cost redaction, summary calculations and exports. Production Summary's raw-stock label accepts the actual supplier-aggregated DTO as well as legacy container rows. Person attendance, employee advance history and employee advance/bonus directories use their uncapped company-scoped read arrays; amounts, balances and free-form notes are excluded from the new facets. Paid payroll batches and read-only roles may filter worker, position, status and paid date; batches with payable candidates for an editing role remain unfiltered to avoid altering bulk payment intent. Existing posting, approval and reversal handlers are untouched. No runtime acceptance claimed.
+
+### Employee directory and bonus history — groups 8/9 follow-up
+
+The capped employee directory now reads the structured SQL page chain with stable existing first-name/ID ordering. Every page must agree on total and limit, advance to the requested page, and contain distinct IDs; an inconsistent or oversized result retains the original explicitly incomplete list without facets. Legacy picker contracts and financial exports are unchanged. Admin-authorized production bonus history filters dates, workers, quantities, status and currency on awards, and worker/currency on statements, independently of immutable totals and workbook exports. The report GET rejects excessive ranges/row counts rather than silently trimming. No access expansion, monetary facets or changes to active weekly payment candidates; the existing history-panel visibility is unchanged. Source implementation only; runtime checks were not run.
+
+### Shipping directories and schedules — group 8 continuation
+
+Active shipping no longer silently stops at the first 500 SQL rows. Active and completed lists use count/page/ID validation with stable created-at/ID ordering; company-session revision is fenced across the shared multi-page reader. Completed rows are locally paged only when the full response is confirmed, otherwise the original server-page fallback remains available without facets. Active incomplete snapshots are explicitly labelled and export withheld rather than presented as complete. Existing shipping totals, status chips, export scope and write operations are unchanged by column rules. Uncapped schedule and availability lists filter their visible nonfinancial fields, suspending rules when adding/editing, with separate archived availability filters. No cost, customer phone, or operator facets added. Runtime acceptance remains outstanding.
+
+### Verified/finalized invoice read views — group 8 continuation
+
+The order-detail endpoint loads all order lines and bale references after resolving the order by company. Verified/finalized invoice rows support article, bale name, quantity and weight rules on a screen-only read view. Existing inline price editing is available only in the original unfiltered view; the original full signed/print table remains in document order and server exports and all totals are untouched. Finalized reference chips have their own article/order/company-scoped reference rules; explicit remove/exchange actions remain keyed by original bale ID. No price facets or new authorization. Runtime acceptance remains outstanding.
+
+### Pressing history — group 9 continuation
+
+The pressing report returns a server cutoff, stable detailed IDs and distinct grouped identities. Single-page complete results can filter immediately; multi-page results load an explicit fixed-cutoff snapshot with validated total, mode, page, page size, cutoff and unique identities (5,000-row/group ceiling). Column filters apply before local pagination; oversized or inconsistent data retains the normal server pages without partial facets. The company-session revision and cancellation are checked across the chain. Original live summary and Excel export use their existing scope. The separate scan correction panel always receives original server rows, and controls are disabled when managing scans. Active scanner, pressing target and stock-entry edit grids are unchanged. No CI/runtime verification claimed.
+
+
+### Factory payroll directory and dispatch financial evidence follow-up (2026-12-11)
+
+- Employee payroll and withdrawals: use the existing company-scoped complete employee-directory reader, preserving active-only payroll selection and the original withdrawal roster. Company-session revision is checked across pages and after response decoding. Filtered payroll display is separate from calculation/preview/posting, and balance filters are suspended for either withdrawal dialog. Salary and balances are not facet values. Incomplete employee lists retain the existing read behavior but do not offer column filters.
+- Dispatch order financial report: scoped trip, charge and generated PO file evidence controls affect only displayed cards. Financial charge and PO controls require ready financial schema. Audit events require all cursor pages, no placeholder/error, last-page completeness and distinct source/event IDs. No amount, account, actor, or reason facets. Original summary, integrity checks, signed documents and export requests are unchanged.
+- Pressing history: a changed report scope clears the previous snapshot request rather than resurrecting it when returning to an earlier scope.
+- Source changes only: no CI/manual runtime tests run for these changes. Existing release qualification and outstanding route discovery remain open.

@@ -194,13 +194,13 @@ describe("operational permission rules", () => {
     expect(required("POST", "/api/intercompany-pos-config/rebuild")).toMatchObject({ keys: ["act_bulk_operations"] });
   });
 
-  it("makes the all-company export center Developer-only", () => {
+  it("admits Developer and Admin to the all-company export center role gate", () => {
     expect(required("POST", "/api/export/start")).toEqual({
       keys: ["exp_backup_download"],
       types: ["export"],
       bypassRoles: [],
       deniedRoles: [],
-      allowedRoles: ["Developer"],
+      allowedRoles: ["Developer", "Admin"],
       reasons: ["global-export-center"],
     });
   });

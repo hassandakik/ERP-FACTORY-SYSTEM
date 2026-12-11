@@ -174,7 +174,7 @@ export function PosShell({
             }
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <OfflineBanner />
+            <OfflineBanner allowPosCashPilot />
             <RealtimeStatusIndicator />
             <AppTopBar
               accentColor={MODULE_ACCENT.pos}

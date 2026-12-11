@@ -11,6 +11,7 @@ import { FactoryContactsSection } from "./FactoryContactsSection";
 
 export default function FactoryContacts() {
   const {
+    columnRules,
     addNumber,
     canCreateContact,
     contactFilter,
@@ -54,10 +55,11 @@ export default function FactoryContacts() {
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-br from-indigo-100/75 via-blue-50/30 to-transparent dark:from-blue-700/15 dark:via-indigo-800/10 dark:to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-blue-100/75 dark:bg-blue-700/15  "
       />
       <FactoryContactsSection
         canCreateContact={canCreateContact}
+        columnRules={columnRules}
         contactFilter={contactFilter}
         filtered={filtered}
         isLoading={isLoading}

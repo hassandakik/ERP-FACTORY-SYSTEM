@@ -12,6 +12,9 @@ import { getErrorMessage } from "../lib/httpHandlers";
 import { logger } from "../lib/logger";
 import { flushRemoteSupportCommandAudits } from "../services/remoteSupportCommandAuditQueue";
 import { stopStockTransferOrderWaWorkers } from "./stockTransferOrderWaWorkers";
+import { closeWS } from "../wsServer";
+import { stopCompanyFxRateCacheRelay } from "../services/accounting/invalidateCompanyFxRateCaches";
+import { stopReadMicrocacheCoordinator } from "../routes/performance/readMicrocache";
 import { log } from "../vite";
 import { pcLocalReadOnly } from "../offline/pcLocal/localReadOnlyGuard";
 
@@ -52,6 +55,35 @@ export function listenWithRetry(server: Server, port: number, onListening: () =>
 
 type ShutdownHookRegistry = (name: string, hook: () => Promise<void>) => void;
 
+// pool.end() waits for every checked-out client. Past this bound shutdown goes
+// on without it, so a client that is never released cannot hang the process.
+const POOL_END_TIMEOUT_MS = 10_000;
+
+/**
+ * The LISTEN/NOTIFY relays each hold a pool client for the life of the
+ * process; pool.end() would wait on them forever, so they stop first.
+ */
+const LISTENER_SHUTDOWN_STEPS: ReadonlyArray<[name: string, stop: () => Promise<void>]> = [
+  ["websocket relay", closeWS],
+  ["FX rate cache relay", stopCompanyFxRateCacheRelay],
+  ["read microcache listener", stopReadMicrocacheCoordinator],
+];
+
+async function endPoolWithin(timeoutMs: number): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  const timedOut = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), timeoutMs);
+    timer.unref();
+  });
+  try {
+    const outcome = await Promise.race([pool.end().then(() => "closed" as const), timedOut]);
+    if (outcome === "closed") logger.info("[Shutdown] DB pool closed cleanly.");
+    else logger.warn("[Shutdown] DB pool did not close in time; continuing shutdown.", { timeoutMs });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Stop background work and close the DB pool. Runs once requests have drained. */
 async function closeBackgroundWorkAndPool(): Promise<void> {
   // No background sweep may start against a pool that is being closed.
@@ -63,9 +95,15 @@ async function closeBackgroundWorkAndPool(): Promise<void> {
   } catch (e: unknown) {
     logger.warn("[Shutdown] remote support audit flush error:", { error: getErrorMessage(e) });
   }
+  for (const [name, stop] of LISTENER_SHUTDOWN_STEPS) {
+    try {
+      await stop();
+    } catch (e: unknown) {
+      logger.warn(`[Shutdown] ${name} stop error:`, { error: getErrorMessage(e) });
+    }
+  }
   try {
-    await pool.end();
-    logger.info("[Shutdown] DB pool closed cleanly.");
+    await endPoolWithin(POOL_END_TIMEOUT_MS);
   } catch (e: unknown) {
     logger.warn("[Shutdown] DB pool close error:", { error: getErrorMessage(e) });
   }

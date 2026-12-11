@@ -57,6 +57,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     usesRentExpensePaidBasis,
     contractTotalsAreUsd,
     reconciledAccountTotalsReady,
+    guaranteeReady,
     summaryPaid,
     summaryGuarantee,
     paidLabel,
@@ -81,7 +82,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
           : "Non-USD or unverified currencies — see contracts"
         : formatMoneyDisplay(paidFigure.amount, { currency: paidFigure.currency });
   const guaranteeValue = showHistoricalPaid
-    ? reconciledAccountTotalsReady
+    ? guaranteeReady
       ? formatMoneyDisplay(summaryGuarantee, { currency: "USD" })
       : "Unavailable"
     : summaryMoney(totals.totalGuarantee);

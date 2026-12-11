@@ -20,6 +20,7 @@ export function ErpOperatingReconciliation({
           { label: "Cost Profit", value: bridge.costProfit },
           { label: "Operating Expenses", value: -(data.expensesTotal - settlement) },
           ...(settlement !== 0 ? [{ label: "Supplier Settlement / Invoice Variance", value: -settlement }] : []),
+          ...(bridge.capitalizedReceiptCharges !== 0 ? [{ label: "Import Charges Included in Inventory", value: bridge.capitalizedReceiptCharges }] : []),
           { label: "Operating Result", value: bridge.operatingResult, emphasis: true },
         ]
       : []),
@@ -27,6 +28,9 @@ export function ErpOperatingReconciliation({
     ...(source.periodicInventory
       ? [
           { label: "Other Income / Returns", value: bridge.otherIncome },
+          ...(bridge.salesCostBasisDifference !== 0 ? [{ label: "Recorded vs Exact Sales Cost", value: bridge.salesCostBasisDifference }] : []),
+          ...(bridge.receiptValuationDifference !== 0 ? [{ label: "Linked Receipt Valuation Difference", value: bridge.receiptValuationDifference }] : []),
+          ...(bridge.inventoryExclusionEffect !== 0 ? [{ label: "Excluded Inventory Value Effect", value: bridge.inventoryExclusionEffect }] : []),
           ...(source.inventoryCostBasisDifference != null
             ? [{ label: "Inventory Cost-Basis Difference", value: source.inventoryCostBasisDifference }]
             : []),

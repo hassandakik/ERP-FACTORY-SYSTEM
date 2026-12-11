@@ -32,21 +32,11 @@
   isolation: isolate;
   overflow: hidden;
   border-bottom: 1px solid var(--shipping-outline);
-  background: linear-gradient(
-    110deg,
-    hsl(var(--factory-hue) 100% 99%) 0%,
-    hsl(var(--factory-hue) 89% 96%) 62%,
-    hsl(var(--factory-hue) 100% 95%) 100%
-  );
+  background: hsl(var(--factory-hue) 100% 99%);
 }
 
 .dark .shipping-overview-header {
-  background: linear-gradient(
-    110deg,
-    hsl(var(--factory-hue) 38% 10%) 0%,
-    hsl(var(--factory-hue) 44% 13%) 62%,
-    hsl(var(--factory-hue) 56% 20%) 100%
-  );
+  background: hsl(var(--factory-hue) 38% 10%);
 }
 
 .shipping-overview-header::after {
@@ -60,7 +50,7 @@
   border: 1px solid hsl(var(--factory-hue) 91% 60% / 0.28);
   border-radius: 48%;
   transform: rotate(-17deg);
-  background: linear-gradient(135deg, hsl(var(--factory-hue) 91% 60% / 0.11), transparent 67%);
+  background: hsl(var(--factory-hue) 91% 60% / 0.11);
   pointer-events: none;
 }
 
@@ -82,14 +72,14 @@
   justify-content: center;
   border: 1px solid hsl(var(--factory-hue) 100% 81%);
   border-radius: 13px;
-  background: linear-gradient(145deg, hsl(var(--factory-hue) 100% 95%), hsl(var(--factory-hue) 100% 89%));
+  background: hsl(var(--factory-hue) 100% 95%);
   color: hsl(var(--factory-hue) 93% 37%);
   box-shadow: 0 6px 20px hsl(var(--factory-hue) 85% 55% / 0.12);
 }
 
 .dark .shipping-overview-icon {
   border-color: hsl(var(--factory-hue) 71% 41%);
-  background: linear-gradient(145deg, hsl(var(--factory-hue) 67% 39%), hsl(var(--factory-hue) 79% 21%));
+  background: hsl(var(--factory-hue) 67% 39%);
   color: hsl(var(--factory-hue) 100% 98%);
   box-shadow: 0 6px 23px hsl(var(--factory-hue) 87% 40% / 0.25);
 }

@@ -424,10 +424,14 @@ describe("role and permission decisions on the committed manifest", () => {
     expect(outcome.nextCalled).toBe(false);
   });
 
-  it("opens the all-company export center to Developer only", async () => {
+  it("opens the all-company export center to Developer and fully authorized Admin only", async () => {
+    harness.storage.getAllCompanies.mockResolvedValue([{ id: 10 }, { id: 11 }]);
+    harness.storage.getUserCompaniesWithRoles.mockResolvedValue([
+      { companyId: 10, role: "Admin" }, { companyId: 11, role: "Admin" },
+    ]);
     for (const role of ROLES) {
       const outcome = await send(committed, { method: "POST", path: "/api/export/start", role });
-      if (role === "Developer") {
+      if (role === "Developer" || role === "Admin") {
         expect(outcome.nextCalled, role).toBe(true);
       } else {
         expect(outcome.status, role).toBe(403);
@@ -436,6 +440,17 @@ describe("role and permission decisions on the committed manifest", () => {
         );
         expect(outcome.nextCalled, role).toBe(false);
       }
+    }
+    for (const membership of [
+      [{ companyId: 10, role: "Admin" }],
+      [{ companyId: 10, role: "Admin" }, { companyId: 11, role: "View Only" }],
+      [{ companyId: 10, role: "Admin" }, { companyId: 11, role: "Admin", assignedLocationId: 3 }],
+    ]) {
+      harness.storage.getUserCompaniesWithRoles.mockResolvedValue(membership);
+      const denied = await send(committed, { path: "/api/export/settings", role: "Admin" });
+      expect(denied.status).toBe(403);
+      expect(denied.body.code).toBe("GLOBAL_EXPORT_ADMIN_SCOPE_REQUIRED");
+      expect(denied.nextCalled).toBe(false);
     }
   });
 

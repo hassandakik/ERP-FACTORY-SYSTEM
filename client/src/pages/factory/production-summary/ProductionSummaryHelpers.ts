@@ -2,7 +2,11 @@
 
 export interface RawStockRow {
   id: number;
-  containerNumber: string;
+  containerNumber?: string;
+  supplierName?: string;
+  supplierId?: number | null;
+  sourceType?: string;
+  categoryId?: number | null;
   receivedKg: string;
   usedKg: string;
   remainingKg: string;

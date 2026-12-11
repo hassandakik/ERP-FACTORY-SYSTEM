@@ -134,7 +134,8 @@ export function useDailyProductionReport(loadProductionData = true) {
   }, [stepDates]);
 
   const { data, isLoading } = useQuery<ReportData>({
-    queryKey: companyQueryKey("/api/factory/production-value-report", selectedCompany?.id, from, to, "production", valuationMode),
+    queryKey: companyQueryKey("/api/factory/production-value-report", selectedCompany?.id, from, to, "production", valuationMode, selectedCompany?.role),
+    placeholderData: () => undefined,
     queryFn: async () => {
       const params = new URLSearchParams({ view: "production", valuationMode });
       if (from) params.set("from", from);

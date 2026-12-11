@@ -18,6 +18,7 @@ import {
 } from "./ProductComparisonChartsStat";
 import { ProductComparisonChartsCardSection, useProductComparisonChartsState } from "./useProductComparisonChartsState";
 import { ProductComparisonChartsContent } from "./ProductComparisonChartsContent";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export default function ProductComparisonCharts() {
   const {
@@ -69,7 +70,7 @@ export default function ProductComparisonCharts() {
           <BarChart3 className="h-6 w-6" />
         </span>
         <div className="min-w-0">
-          <h2 className="text-2xl font-extrabold tracking-tight">{copy.title}</h2>
+          <SectionHeading>{copy.title}</SectionHeading>
           <p className="mt-0.5 text-sm pc-heading-subtitle">{copy.subtitle}</p>
         </div>
       </div>

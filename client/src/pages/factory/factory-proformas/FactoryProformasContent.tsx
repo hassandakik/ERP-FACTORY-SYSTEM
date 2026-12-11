@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Plus, Users } from "lucide-react";
 import { ProformaCard } from "../factoryproformas/ProformaCard";
+import { useProformaDirectoryColumnRules } from "../factoryproformas/proformaReadColumnRules";
 import { useFactoryProformasState } from "./useFactoryProformasState";
 
 export function FactoryProformasContent({
@@ -49,6 +50,10 @@ export function FactoryProformasContent({
   | "setShowInactive"
   | "showInactive"
 >) {
+  const baseRows = proformas.filter((p) => p.isActive || showInactive)
+    .filter((p) => searchAny(proformaSearch, p.name, p.code))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const rules = useProformaDirectoryColumnRules(baseRows, JSON.stringify([customerId, showInactive, proformaSearch]), !!customerId && !proformasLoading);
   return (
     <div className="min-h-0 flex-1 overflow-auto px-4 py-5 sm:px-6">
       {/* Loading skeletons */}
@@ -96,9 +101,7 @@ export function FactoryProformasContent({
           {(() => {
             const inactiveCount = proformas.filter((p) => !p.isActive).length;
             const searchTerm = proformaSearch.trim().toLowerCase();
-            const visibleProformas = proformas
-              .filter((p) => p.isActive || showInactive)
-              .filter((p) => searchAny(searchTerm, p.name, p.code));
+            const visibleProformas = rules.filteredRows;
             const allExpanded =
               visibleProformas.length > 0 && visibleProformas.every((p) => expandedProformaIds.has(p.id));
             return (
@@ -144,11 +147,9 @@ export function FactoryProformasContent({
             );
           })()}
 
-          {proformas
-            .filter((p) => p.isActive || showInactive)
-            .filter((p) => searchAny(proformaSearch, p.name, p.code))
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((proforma) => {
+          {rules.controls}
+          {rules.noMatches && <p className="text-center text-sm text-muted-foreground">No proformas match the column filters.</p>}
+          {rules.filteredRows.map((proforma) => {
               const isExpanded = expandedProformaIds.has(proforma.id);
               const detailState = expandedProformaStateById.get(proforma.id);
               const detailProforma = detailState?.data;

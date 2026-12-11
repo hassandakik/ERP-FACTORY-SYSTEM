@@ -39,7 +39,7 @@ function FactoryPOSScreen() {
   return (
     <div className="space-y-4 pb-6" data-testid="factory-pos-page">
       <FactorySalesDispatchSwitcher />
-      <section className="relative overflow-hidden rounded-2xl border border-warning-soft-border bg-gradient-to-br from-card via-card to-orange-500/10 px-4 pt-4 shadow-sm sm:px-5 sm:pt-5">
+      <section className="relative overflow-hidden rounded-2xl border border-warning-soft-border bg-card px-4 pt-4 shadow-sm sm:px-5 sm:pt-5">
         <div
           className="pointer-events-none absolute -end-12 -top-32 h-60 w-80 rounded-full bg-warning-soft blur-3xl"
           aria-hidden="true"
@@ -109,7 +109,7 @@ function FactoryPOSScreen() {
       {/* Display-only KPIs reuse the existing cart totals, without recalculating them. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Current sale overview">
         <div
-          className="flex items-center justify-between rounded-2xl border border-blue-500/25 bg-gradient-to-r from-blue-600/15 to-blue-500/5 p-4 shadow-sm"
+          className="flex items-center justify-between rounded-2xl border border-blue-500/25 bg-blue-600/15 p-4 shadow-sm"
           data-testid="pos-kpi-items"
         >
           <div>
@@ -121,7 +121,7 @@ function FactoryPOSScreen() {
           </span>
         </div>
         <div
-          className="flex items-center justify-between rounded-2xl border border-violet-500/25 bg-gradient-to-r from-violet-600/15 to-violet-500/5 p-4 shadow-sm"
+          className="flex items-center justify-between rounded-2xl border border-violet-500/25 bg-blue-600/15 p-4 shadow-sm"
           data-testid="pos-kpi-qty"
         >
           <div>
@@ -133,7 +133,7 @@ function FactoryPOSScreen() {
           </span>
         </div>
         <div
-          className="col-span-2 flex items-center justify-between rounded-2xl border border-success-soft-border sm:col-span-1 bg-gradient-to-r from-emerald-600/15 to-emerald-500/5 p-4 shadow-sm"
+          className="col-span-2 flex items-center justify-between rounded-2xl border border-success-soft-border sm:col-span-1 bg-emerald-600/15 p-4 shadow-sm"
           data-testid="pos-kpi-total"
         >
           <div className="min-w-0">
