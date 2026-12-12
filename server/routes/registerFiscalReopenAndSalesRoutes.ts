@@ -1,8 +1,6 @@
 // Extracted from ./financialSalesRoutes.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Express } from "express";
-import { getErrorDetails } from "@shared/errorUtils";
-import { logger } from "../lib/logger";
 import { getErrorMessage, errorStatus } from "../lib/httpHandlers";
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
@@ -15,6 +13,8 @@ import { locations, salesItems, vouchers } from "@shared/schema";
 import { sumMoney, toMoney } from "../lib/money";
 import { z } from "zod";
 import { emptyQuery, stringParam, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { signedSaleVoucherAmounts } from "../services/pos/edit/closedPosSaleTotals";
+import { handleFiscalPeriodClosures } from "./sales/fiscalPeriodRouteHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 
 const reopenFiscalPeriodInput = {
@@ -70,36 +70,7 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
   });
 
   // Get fiscal period closures for current company
-  app.get("/api/fiscal-period/closures", requireAuth, async (req, res) => {
-    try {
-      if (!req.session.currentCompanyId) {
-        return res.status(400).json({ message: "No company selected" });
-      }
-
-      const closures = await storage.getFiscalPeriodClosures(req.session.currentCompanyId);
-      res.json(closures);
-    } catch (error: unknown) {
-      const details = getErrorDetails(error);
-      const cause =
-        typeof error === "object" && error !== null && "cause" in error ? getErrorDetails(error.cause) : undefined;
-      const pgCode = cause?.code ?? details.code;
-      logger.error("[GET /api/fiscal-period/closures] Failed to load closures", {
-        error,
-        companyId: req.session.currentCompanyId,
-        pgCode,
-      });
-      if (pgCode === "42703" || pgCode === "42P01") {
-        return res.status(503).json({
-          message: "The fiscal-period database schema needs an administrator update.",
-          code: "FISCAL_PERIOD_SCHEMA_OUTDATED",
-        });
-      }
-      return res.status(500).json({
-        message: "Fiscal-period closures could not be loaded. Please contact an administrator.",
-        code: "FISCAL_PERIOD_READ_FAILED",
-      });
-    }
-  });
+  app.get("/api/fiscal-period/closures", requireAuth, async (req, res) => handleFiscalPeriodClosures(req, res));
 
   // Get POS sales grouped by location with optional date filtering
   app.get("/api/financial/sales", requireAuth, requireNonPOS, async (req, res) => {
@@ -250,10 +221,15 @@ export function registerFiscalReopenAndSalesRoutes(app: Express) {
 
       // Quantity counts transactions (one per voucher); items sold per voucher
       // would need the inventory updates behind it.
-      const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, { startDate, endDate, locationId });
-      const totalQuantity = salesVouchers.length + retailTransactions.reduce((sum, row) => sum + Number(row.totalQuantity), 0);
+      const retailTransactions = await loadRetailSalesTransactions(req.session.currentCompanyId, {
+        startDate,
+        endDate,
+        locationId,
+      });
+      const totalQuantity =
+        salesVouchers.length + retailTransactions.reduce((sum, row) => sum + Number(row.totalQuantity), 0);
       const totalAmount = sumMoney([
-        ...salesVouchers.map((voucher) => voucher.totalAmount),
+        ...(await signedSaleVoucherAmounts(salesVouchers)),
         ...retailTransactions.map((row) => String(row.totalAmount)),
       ]).toNumber();
 

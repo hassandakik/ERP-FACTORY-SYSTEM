@@ -1,3 +1,4 @@
+import { FiscalPeriodAccessSection } from "./FiscalPeriodAccessSection";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,20 +66,7 @@ export function FiscalPeriodTab(props: FiscalPeriodTabProps) {
       </div>
 
       {/* Authorization Warning */}
-      {!isAuthorized && (
-        <Card className="p-4 border-warning-soft-border bg-warning-soft">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-warning-soft-foreground mt-0.5" />
-            <div>
-              <p className="font-medium text-warning-soft-foreground">Read-Only Access</p>
-              <p className="text-sm text-warning-soft-foreground">
-                Only Admins and Owners can close fiscal periods. You can view the closure history below.
-              </p>
-            </div>
-          </div>
-        </Card>
-      )}
-
+      <FiscalPeriodAccessSection isAuthorized={isAuthorized} companyId={currentCompanyId} canReopen={canReopen} />
       {/* Close Period Form */}
       <FiscalPeriodTabCardSection
         closePeriodMutation={closePeriodMutation}

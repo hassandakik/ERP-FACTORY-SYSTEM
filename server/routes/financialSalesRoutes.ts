@@ -20,6 +20,8 @@ import { sumMoney, toMoney } from "../lib/money";
 import { registerFiscalReopenAndSalesRoutes } from "./registerFiscalReopenAndSalesRoutes";
 import { z } from "zod";
 import { emptyQuery, validateRequest, type RequestSchemas } from "../lib/validateRequest";
+import { salePaymentSideAmount, signedSaleTotal } from "../services/pos/edit/closedPosSaleTotals";
+import { changeManagementPeriodForRequest, retainedEarningsAccountRefusal } from "./sales/fiscalPeriodRouteHelpers";
 import { apiError } from "@shared/i18n/serverMessages";
 
 // The handler keeps its own required-field and date checks and messages.
@@ -30,6 +32,12 @@ const closeFiscalPeriodInput = {
     periodEndDate: z.string().optional(),
     retainedEarningsAccountId: z.union([z.number(), z.string()]).nullable().optional(),
     notes: z.string().nullable().optional(),
+    managementAction: z.enum(["preview", "lock", "reopen"]).optional(),
+    expectedRevision: z.number().int().nonnegative().optional(),
+    expectedSnapshotHash: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
   }),
 } satisfies RequestSchemas;
 
@@ -48,7 +56,8 @@ export function registerFinancialSalesRoutes(app: Express) {
         return res.status(400).json({ message: "No company selected" });
       }
 
-      const { periodStartDate, periodEndDate, retainedEarningsAccountId, notes } = req.body;
+      const { periodStartDate, periodEndDate, retainedEarningsAccountId, notes, managementAction } = req.body;
+      if (managementAction) return res.json(await changeManagementPeriodForRequest(req, req.session.currentCompanyId));
 
       // Validate required fields
       if (!periodStartDate || !periodEndDate || !retainedEarningsAccountId) {
@@ -82,22 +91,8 @@ export function registerFinancialSalesRoutes(app: Express) {
       }
 
       // Validate retained earnings account exists and is an Equity account
-      const retainedEarningsAccount = await storage.getLedgerAccountById(accountId);
-      if (!retainedEarningsAccount) {
-        return res.status(400).json({
-          message: "Retained earnings account not found",
-        });
-      }
-      if (retainedEarningsAccount.accountType !== "Equity") {
-        return res.status(400).json({
-          message: "Retained earnings account must be an Equity account",
-        });
-      }
-      if (retainedEarningsAccount.companyId !== req.session.currentCompanyId) {
-        return res.status(403).json({
-          message: "Retained earnings account belongs to a different company",
-        });
-      }
+      const refusal = await retainedEarningsAccountRefusal(accountId, req.session.currentCompanyId);
+      if (refusal) return res.status(refusal.status).json({ message: refusal.message });
 
       const closure = await storage.closeFiscalPeriod(
         req.session.currentCompanyId,
@@ -195,7 +190,7 @@ export function registerFinancialSalesRoutes(app: Express) {
           const voucher = voucherById.get(entry.voucherId);
           if (!voucher) continue;
           // A negative sale reverses the payment side.
-          const paymentAmount = toMoney(voucher.totalAmount).lt(0) ? entry.creditAmount : entry.debitAmount;
+          const paymentAmount = salePaymentSideAmount(voucher, itemsByVoucher.get(voucher.id), entry);
           if (!toMoney(paymentAmount).gt(0)) continue;
 
           const id = voucher.id;
@@ -220,7 +215,7 @@ export function registerFinancialSalesRoutes(app: Express) {
         const transactions = salesVouchers.map((voucher) => {
           const items = itemsByVoucher.get(voucher.id) || [];
           const totalQty = sumMoney(items.map((item) => item.quantity)).toNumber();
-          const totalAmt = toMoney(voucher.totalAmount).toNumber();
+          const totalAmt = signedSaleTotal(voucher, items).toNumber();
           const cashAccountName = cashAccountByVoucher.get(voucher.id) ?? null;
           const creditAccountName = creditAccountByVoucher.get(voucher.id)?.name ?? null;
 

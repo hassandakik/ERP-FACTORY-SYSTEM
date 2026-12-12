@@ -105,6 +105,7 @@ export async function statsNetProfitRoutesStep({ req, res }: { req: Request; res
   const { classified, equity, ledgerStock, retailStock } = await classifyErpNetPosition({
     companyId,
     companyType: companyRecord?.companyType,
+    companyName: companyRecord?.name,
     toDate,
     companyAccounts,
     accountBalances,

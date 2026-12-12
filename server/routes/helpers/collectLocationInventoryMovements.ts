@@ -15,6 +15,7 @@ import {
   vouchers,
 } from "@shared/schema";
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { readLegacyLinkedReceiptMovementsAfter } from "./readLegacyLinkedReceiptMovementsAfter";
 import { toMoney } from "../../lib/money";
 import {
   applyHistoricalMovement,
@@ -126,7 +127,7 @@ export async function collectLocationInventoryMovements(
   // restore, location imports, cost corrections, readiness write-offs): their
   // dated evidence (inventory_value_movements, wave 15) is replayed like a
   // document line.
-  const evidenceAfterDate = await executor
+  const datedEvidence = await executor
     .select({
       stockItemId: inventoryValueMovements.stockItemId,
       quantityDelta: inventoryValueMovements.quantityDelta,
@@ -142,6 +143,8 @@ export async function collectLocationInventoryMovements(
       )
     )
     .execute();
+  const linkedReceiptEvidence = await readLegacyLinkedReceiptMovementsAfter(executor, companyId, locationId, asOfDate);
+  const evidenceAfterDate = [...datedEvidence, ...linkedReceiptEvidence];
   for (const movement of evidenceAfterDate) {
     if (movement.stockItemId !== null) seedStockItemIds.add(movement.stockItemId);
   }
