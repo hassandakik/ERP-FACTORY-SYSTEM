@@ -38,8 +38,8 @@ export default function BaleProducts() {
 }
 
 /** `embedded` hides the page title when rendered as the Bale Products tab of the Bales hub. */
-export function BaleProductsContent({ embedded = false }: { embedded?: boolean }) {
-  const model = useBaleProductsModel();
+export function BaleProductsContent({ embedded = false, catalogView }: { embedded?: boolean; catalogView?: Parameters<typeof useBaleProductsModel>[0] }) {
+  const model = useBaleProductsModel(catalogView);
   const [showColors, setShowColors] = useState(false);
   const mhd = useFactoryMhdView();
   const {

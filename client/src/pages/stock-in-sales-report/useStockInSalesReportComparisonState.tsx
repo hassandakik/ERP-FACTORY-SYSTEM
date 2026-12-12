@@ -184,7 +184,7 @@ export function useStockInSalesReportComparisonState() {
   useEffect(() => setItemPage(1), [queryUrl, itemMetric]);
 
   const { data, isLoading, isFetching, isError, error, refetch } = useQuery<ComparisonResponse, Error>({
-    queryKey: [queryUrl, selectedCompany?.id],
+    queryKey: [queryUrl, selectedCompany?.id, selectedCompany?.role],
     enabled: !!selectedCompany?.id && !!queryUrl,
     staleTime: 30_000,
   });
@@ -197,14 +197,16 @@ export function useStockInSalesReportComparisonState() {
 
   const selectedItemMetric = METRICS.find((metric) => metric.key === itemMetric) ?? METRICS[0];
   // Item rules run on every item row before the client-side pages.
-  const itemRules = useToolbarColumnRules(
-    data?.itemRows ?? [],
+  const itemRowsComplete = !!data && !isLoading && !isFetching && !isError && data.itemRowCount === data.itemRows.length;
+  const loadedItemRules = useToolbarColumnRules(
+    itemRowsComplete ? data.itemRows : [],
     comparisonItemColumns,
-    `stock-in-sales-comparison:${selectedCompany?.id ?? "none"}:${queryUrl}`,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, queryUrl, itemRowsComplete]),
     "stock-in-sales-comparison-items",
     "Item comparison column filters",
     () => setItemPage(1)
   );
+  const itemRules = itemRowsComplete ? loadedItemRules : { ...loadedItemRules, filteredRows: isError ? [] : data?.itemRows ?? [] };
   const itemTotalPages = Math.max(1, Math.ceil(itemRules.filteredRows.length / ITEM_PAGE_SIZE));
   const pagedItemRows = itemRules.filteredRows.slice((itemPage - 1) * ITEM_PAGE_SIZE, itemPage * ITEM_PAGE_SIZE);
 
@@ -279,6 +281,8 @@ export function useStockInSalesReportComparisonState() {
     </span>
   );
   return {
+    filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, queryUrl]),
+    itemRowsComplete,
     clearComparison,
     data,
     error,

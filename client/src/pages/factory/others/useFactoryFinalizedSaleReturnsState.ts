@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
+import { readCompleteHistory } from "@/lib/readCompleteHistory";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { getFinalizedSaleReturnCopy, finalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -42,6 +43,7 @@ type Detail = {
 
 type ReturnHistory = {
   returnBatch: string;
+  orderId: number;
   invoiceNumber: string;
   containerNumber: string | null;
   articleCode: string | null;
@@ -105,9 +107,9 @@ export function useFactoryFinalizedSaleReturnsState() {
     queryFn: () => fetchJson(api + "/orders/" + orderId),
     enabled: !!selectedCompany?.id && orderId !== null,
   });
-  const { data: history = [] } = useQuery<ReturnHistory[]>({
-    queryKey: companyQueryKey(api + "/history", selectedCompany?.id),
-    queryFn: () => fetchJson(api + "/history"),
+  const historyQuery = useQuery<ReturnHistory[]>({
+    queryKey: companyQueryKey(api + "/history", selectedCompany?.id, "complete-history"),
+    queryFn: async ({ signal }) => (await readCompleteHistory<ReturnHistory>(api + "/history", selectedCompany!.id, row => JSON.stringify([row.returnBatch, row.orderId, row.invoiceNumber, row.containerNumber, row.articleCode, row.productName]), signal)).items,
     enabled: !!selectedCompany?.id,
   });
 
@@ -170,7 +172,8 @@ export function useFactoryFinalizedSaleReturnsState() {
     result,
     invoices,
     detail,
-    history,
+    history: historyQuery.isError ? [] : historyQuery.data ?? [],
+    historyQuery,
     groups,
     chosen,
     priced,

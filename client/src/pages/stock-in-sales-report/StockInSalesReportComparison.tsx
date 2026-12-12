@@ -132,6 +132,7 @@ export default function StockInSalesReportComparison() {
     error,
     formatMetric,
     formatPeriod,
+    filterScope,
     grouping,
     isError,
     isFetching,
@@ -276,6 +277,8 @@ export default function StockInSalesReportComparison() {
         <StockInSalesReportComparisonSection
           data={data}
           formatPeriod={formatPeriod}
+          filterScope={filterScope}
+          isFetching={isFetching}
           isLoading={isLoading}
           itemMetric={itemMetric}
           itemPage={itemPage}

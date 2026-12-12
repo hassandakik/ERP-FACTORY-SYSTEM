@@ -10,9 +10,11 @@ import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "./company
 
 export async function downloadUniversalExcelWorkbook(
   spec: UniversalExcelWorkbookSpec,
-  fileName: string
+  fileName: string,
+  assertBeforeDownload?: () => void
 ): Promise<UniversalExcelSheetResult[]> {
   const scope = captureCompanyReadSnapshot();
+  assertBeforeDownload?.();
   const safeName = validateUniversalExcelFilename(fileName);
   // Saved branding is applied to reports only; strict import templates retain
   // their current first-row/absolute-cell contracts and need no settings call.
@@ -29,7 +31,8 @@ export async function downloadUniversalExcelWorkbook(
     Promise.all([import("@shared/universal-excel/engine"), import("@/lib/excelHelper")])
   );
   assertCompanyReadSnapshot(scope);
+  assertBeforeDownload?.();
   const { workbook, results } = buildUniversalExcelWorkbook(resolvedSpec);
-  await writeFile(workbook, safeName, scope);
+  await writeFile(workbook, safeName, scope, assertBeforeDownload);
   return results;
 }

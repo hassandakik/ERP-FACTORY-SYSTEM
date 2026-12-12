@@ -45,7 +45,7 @@ export default function StockItemVouchers() {
   const rules = useLoadedTableColumnMenus(
     movements,
     stockItemVoucherColumns,
-    [selectedCompany?.id ?? "none", stockItemId, year, month, periodFilter.fromDate, periodFilter.toDate].join("|"),
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, stockItemId, year, month, periodFilter.fromDate, periodFilter.toDate]),
     "stock-history-vouchers"
   );
   const rows = [...opening, ...rules.filteredRows];

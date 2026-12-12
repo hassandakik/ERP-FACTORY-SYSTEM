@@ -1,4 +1,11 @@
-import { runNetProfitPipeline, type NetProfitRequest, type NetProfitResponse } from "./runWithGroupCompanyScope";
+import {
+  runNetProfitPipeline,
+  runWithGroupCompanyScope,
+  type NetProfitRequest,
+  type NetProfitResponse,
+} from "./runWithGroupCompanyScope";
+import { getDatabaseScopeRuntimeContext } from "../services/security/databaseScopeRuntimeContext";
+import { getCompanyRequestRuntimeContext } from "../services/security/companyRequestRuntimeContext";
 import {
   differencePositionAccounts,
   differencePositionMoney,
@@ -6,11 +13,6 @@ import {
 } from "@shared/netPositionPeriodMovement";
 import type { NetPositionAccount } from "../netPositionHelperModel";
 import type { NotInLedgerSection } from "../services/accounting/balances/netPositionParties";
-import {
-  createTenantDatabaseScope,
-  getDatabaseScopeRuntimeContext,
-  runWithDatabaseScopeRuntimeContext,
-} from "../services/security/databaseScopeRuntimeContext";
 
 export interface CanonicalErpPosition {
   forUs: { total: number; accounts: NetPositionAccount[] };
@@ -51,14 +53,20 @@ export async function readCanonicalErpNetPosition(
       return response;
     },
   };
-  // A request or job that already holds a database scope keeps it. A server-side caller with
-  // none (a scheduled export, a snapshot job) reads under this company's own tenant scope, which
-  // the row-level-security reads in the pipeline require; it never widens an existing scope.
-  if (getDatabaseScopeRuntimeContext()) await runNetProfitPipeline(request, response);
-  else
-    await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(companyId), () =>
-      runNetProfitPipeline(request, response)
-    );
+  // Trusted internal callers supply an authorized company; HTTP callers already
+  // have a verified request/database scope. Never allow a nested synthetic request
+  // to widen either existing boundary. Re-root the pipeline to one active tenant,
+  // including for scheduler and other trusted non-HTTP report callers.
+  const requestScope = getCompanyRequestRuntimeContext();
+  const databaseScope = getDatabaseScopeRuntimeContext();
+  if (
+    (requestScope && ![requestScope.companyId, ...(requestScope.authorizedCompanyIds ?? [])].includes(companyId)) ||
+    (databaseScope?.kind === "tenant" &&
+      ![databaseScope.companyId, ...databaseScope.authorizedCompanyIds].includes(companyId))
+  ) {
+    throw new Error("Canonical ERP Net Position company is outside the authorized scope");
+  }
+  await runWithGroupCompanyScope(companyId, new Set([companyId]), () => runNetProfitPipeline(request, response));
   const report = payload as CanonicalErpPosition | undefined;
   if (status >= 400 || !isCompleteCanonicalPosition(report)) {
     throw new Error("Canonical ERP Net Position could not be calculated");

@@ -1,9 +1,10 @@
 // Extracted from ./FactoryStockQueryWorkspace.tsx
 import { useMemo } from "react";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-import { workspaceLocationColumns, workspaceSaleColumns } from "./factoryStockQueryColumnHeaders";
+import { workspaceSaleColumns } from "./factoryStockQueryColumnHeaders";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { ExcelDataTable } from "@/components/ui/data-table-excel";
 import { ArrowRight, Boxes, MapPin, ShoppingCart, TrendingUp, Warehouse } from "lucide-react";
 import { fmt, money } from "./useFactoryStockQueryWorkspaceState";
 import {
@@ -86,13 +87,6 @@ export function FactoryStockQuerySalesPanel({
     filterScope,
     "factory-stock-query-sales",
     "Sales column filters"
-  );
-  const locationRules = useToolbarColumnRules(
-    selected?.locations ?? [],
-    workspaceLocationColumns,
-    `${filterScope}|${selected?.id ?? "none"}`,
-    "factory-stock-query-locations",
-    "In-hand location column filters"
   );
   return (
     <>
@@ -230,16 +224,19 @@ export function FactoryStockQuerySalesPanel({
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 <MapPin className="h-4 w-4" /> In-hand by location
               </h3>
-              {locationRules.controls}
-              <DataTable
+              <ExcelDataTable
                 wrapperClassName="rounded-xl"
-                emptyMessage={locationRules.noMatches ? "No rows match the column filters" : "No available inventory"}
+                emptyMessage="No available inventory"
+                filtering={{ mode: "loaded", complete: true, scope: JSON.stringify([filterScope, selected.id]) }}
                 columns={[
-                  { id: "location", header: "Location", cell: (l) => l.name },
-                  { id: "bales", header: "Bales", numeric: true, cell: (l) => fmt(l.bales) },
-                  { id: "kg", header: "KG", numeric: true, cell: (l) => fmt(l.kg) },
+                  { id: "location", header: "Location", cell: (l) => l.name,
+                    excelFilter: { label: "Location", kind: "text", value: (l) => l.name } },
+                  { id: "bales", header: "Bales", numeric: true, cell: (l) => fmt(l.bales),
+                    excelFilter: { label: "Bales", kind: "number", value: (l) => l.bales } },
+                  { id: "kg", header: "KG", numeric: true, cell: (l) => fmt(l.kg),
+                    excelFilter: { label: "KG", kind: "number", value: (l) => l.kg } },
                 ]}
-                rows={locationRules.filteredRows}
+                rows={selected.locations}
                 rowKey={(l) => l.id ?? "unassigned"}
               />
             </div>

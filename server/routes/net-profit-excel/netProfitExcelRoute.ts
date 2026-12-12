@@ -2,8 +2,6 @@ import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financi
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
-import { db } from "../../db";
-import { storage } from "../../storage";
 import { requireAuth } from "../../auth";
 import { logAudit } from "../helpers/_helpers";
 import { calculateNetPositionAsOf } from "../../helpers/calculateNetPositionAsOf";
@@ -15,9 +13,8 @@ import {
   writeSummarySheet,
   type NetProfitSheetContext,
 } from "../net-profit-excel-sheets/netProfitExcelSheets";
-import { sumMoney, toMoney } from "../../lib/money";
-import { companyStockValue } from "../../services/inventory/stock-valuation/stockValuation";
 import { computeNetProfitExcelFigures } from "./computeNetProfitExcelFigures";
+import { readNetProfitStockValues } from "./readNetProfitStockValues";
 
 export function registerNetProfitExcelRoute(app: Express) {
   app.get("/api/reports/net-profit-excel", requireAuth, async (req, res) => {
@@ -42,30 +39,9 @@ export function registerNetProfitExcelRoute(app: Express) {
         importChargesIds,
       } = netProfitExcelFiguresResult;
 
-      // Opening and closing stock (wave 11): the one stock valuation
-      // (stockValuation.ts, SUM(total_value), negative stock not subtracting).
-      // With a period start the opening stock is the valuation as of the day
-      // before it (replayed from the stored values), not the stock items'
-      // opening master data, which is the opening of all time and says nothing
-      // about a later period. Without one (all time) the master data is the
-      // only opening there is. The closing stock is the valuation as of the
-      // period end (live when the period runs to today or later).
+      const { openingStockValue, closingStockValue } = await readNetProfitStockValues({ companyId, startDate, endDate, ledgerStock });
       const isoDate = (date: Date) => date.toISOString().split("T")[0];
       const today = isoDate(new Date());
-      let openingStockValue = 0;
-      if (!ledgerStock) {
-        if (startDate) {
-          const eve = new Date(startDate.getTime());
-          eve.setUTCDate(eve.getUTCDate() - 1);
-          openingStockValue = Number(await companyStockValue(db, companyId, isoDate(eve)));
-        } else {
-          const allStockItems = await storage.getAllStockItems(companyId);
-          openingStockValue = sumMoney(allStockItems.map((item) => item.openingValue)).toNumber();
-        }
-      }
-      const closingAsOf = endDate && isoDate(endDate) < today ? isoDate(endDate) : null;
-      const closingStockExact = ledgerStock ? ZERO : toMoney(await companyStockValue(db, companyId, closingAsOf));
-      const closingStockValue = closingStockExact.toNumber();
 
       // Net position (wave 13, R5/X4): the one dated net position,
       // calculateNetPositionAsOf as of the period end (today for all time),

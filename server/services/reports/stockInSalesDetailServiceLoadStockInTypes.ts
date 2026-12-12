@@ -12,6 +12,7 @@ export interface StockInSalesDetailFilters {
   stockOutPage: number;
   limit: number;
   exportAll?: boolean;
+  completeHistory?: boolean;
 }
 
 export interface StockInDetailRow {
@@ -86,7 +87,7 @@ export interface PaginationResult<T> {
 export interface StockInSalesDetailResult {
   generatedAt: string;
   period: { startDate: string; endDate: string };
-  filters: Omit<StockInSalesDetailFilters, "companyId" | "stockInPage" | "stockOutPage" | "limit" | "exportAll">;
+  filters: Omit<StockInSalesDetailFilters, "companyId" | "stockInPage" | "stockOutPage" | "limit" | "exportAll" | "completeHistory">;
   summary: StockInSalesReportMetrics;
   stockIn: PaginationResult<StockInDetailRow>;
   stockOut: PaginationResult<StockOutDetailRow>;

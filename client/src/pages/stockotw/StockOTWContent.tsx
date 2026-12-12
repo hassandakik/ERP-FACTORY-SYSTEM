@@ -13,6 +13,9 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
   const {
     categoryOptions,
     clearFilters,
+    columnFiltersReady,
+    columnCostFieldsAllowed,
+    columnFilterScope,
     columnRules,
     containerGrandTotal,
     containersFailed,
@@ -76,7 +79,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
           size="sm"
           onClick={exportToExcel}
           busy={isExporting}
-          disabled={!hasLoadedSources || filteredItems.length === 0}
+          disabled={!columnFiltersReady || filteredItems.length === 0}
           data-testid="button-export-excel"
         />
         <Button
@@ -135,12 +138,12 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
             </span>
             <span className="text-xs text-muted-foreground">Total Qty</span>
           </div>
-          <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+          {columnCostFieldsAllowed && <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
             <span className="text-sm font-semibold font-mono text-primary" data-testid="text-summary-value">
               {formatAmount(containerGrandTotal)}
             </span>
             <span className="text-xs text-muted-foreground">Total Value</span>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -182,6 +185,9 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
           )
         : hasLoadedSources && (
             <StockOTWContentContent
+              columnFiltersReady={columnFiltersReady}
+              columnCostFieldsAllowed={columnCostFieldsAllowed}
+              columnFilterScope={columnFilterScope}
               displayTotal={displayTotal}
               expandedItems={expandedItems}
               filteredItems={filteredItems}

@@ -155,7 +155,8 @@ function catalogColumns(state: State): DataTableColumn<CatalogRow>[] {
     },
     {
       id: "price",
-      header: "Selling price",
+      header: <div className="flex flex-wrap gap-1"><RetailCatalogColumnFilter state={state} field="minSellingPrice" surface="desktop" /><RetailCatalogColumnFilter state={state} field="maxSellingPrice" surface="desktop" /></div>,
+      label: "Selling price",
       className: "tabular-nums",
       cell: ({ product, variants, prices, min, max }) =>
         state.recordChanges.allowed ? (

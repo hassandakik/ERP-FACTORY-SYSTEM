@@ -4,14 +4,23 @@
  * 0.45499999999999996), and payments of 0.10 and 0.20 are 0.30 paid.
  */
 import { describe, expect, it, vi } from "vitest";
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
 
 const results: unknown[][] = [];
+const predicates: SQL[][] = [];
 vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
 vi.mock("../server/db", () => {
   const chain = (): Record<string, unknown> => {
     const value = results.shift() ?? [];
     const q: Record<string, unknown> = {};
-    for (const step of ["from", "where", "innerJoin", "orderBy", "$dynamic"]) q[step] = () => q;
+    const queryPredicates: SQL[] = [];
+    predicates.push(queryPredicates);
+    for (const step of ["from", "innerJoin", "orderBy", "$dynamic"]) q[step] = () => q;
+    q.where = (condition: SQL) => {
+      queryPredicates.push(condition);
+      return q;
+    };
     q.then = (resolve: (v: unknown) => unknown, reject: (r: unknown) => unknown) =>
       Promise.resolve(value).then(resolve, reject);
     return q;
@@ -35,6 +44,8 @@ import { registerSupplierBrokerVisualStatementRoutes } from "../server/routes/fa
 
 describe("broker visual statement", () => {
   it("values goods and per-currency totals exactly", async () => {
+    predicates.length = 0;
+    results.length = 0;
     results.push(
       [{ id: 3, name: "Broker" }],
       [],
@@ -74,5 +85,51 @@ describe("broker visual statement", () => {
     expect(body.containers[0].goodsAmount).toBe(0.455);
     expect(body.creditByCurrency).toEqual({ USD: 0.455 });
     expect(body.paidByCurrency).toEqual({ USD: 0.3 });
+  });
+
+  it.each([
+    {},
+    { from: "2026-09-01" },
+    { to: "2026-09-30" },
+    { from: "2026-09-01", to: "2026-09-30" },
+  ] as Array<{ from?: string; to?: string }>)("retains tenant and supplier scope with date bounds %j", async (query) => {
+    predicates.length = 0;
+    results.length = 0;
+    results.push([{ id: 3, name: "Broker" }], [{ id: 4, name: "Linked" }], [], [], [], []);
+    let handler: (req: unknown, res: unknown) => Promise<void> = async () => undefined;
+    registerSupplierBrokerVisualStatementRoutes({
+      get: (_path: string, _auth: unknown, h: typeof handler) => { handler = h; },
+    } as never);
+    let status = 200;
+    const res = {
+      status: (code: number) => { status = code; return res; },
+      json: () => res,
+    };
+    await handler({ params: { id: "3" }, query, session: { currentCompanyId: 7 } }, res);
+    expect(status).toBe(200);
+    expect(predicates).toHaveLength(6);
+    const dialect = new PgDialect();
+    const dateQueries = predicates.slice(2);
+    // A second where() replaces the first in Drizzle, so each query must use one predicate.
+    for (const conditions of dateQueries) {
+      expect(conditions).toHaveLength(1);
+      const compiled = dialect.sqlToQuery(conditions[0]);
+      expect(compiled.sql).toContain('"company_id"');
+      expect(compiled.params).toContain(7);
+      expect(compiled.sql).toMatch(/supplier_id"/);
+      if (query.from) {
+        expect(compiled.sql).toContain(">=");
+        expect(compiled.params).toContain(query.from);
+      } else expect(compiled.sql).not.toContain(">=");
+      if (query.to) {
+        expect(compiled.sql).toContain("<=");
+        expect(compiled.params).toContain(query.to);
+      } else expect(compiled.sql).not.toContain("<=");
+    }
+    const [containers, , , vouchers] = dateQueries.map(([condition]) => dialect.sqlToQuery(condition));
+    expect(containers.sql).toContain('"deleted_at" is null');
+    expect(vouchers.sql).toContain('"deleted_at" is null');
+    expect(vouchers.sql).toContain('"optional"');
+    expect(vouchers.sql).toContain("FACTORY-SFX-%");
   });
 });

@@ -122,6 +122,15 @@ describe("Opening stock group detail", () => {
     expect(page.api.callsTo("GET", "/api/debug/inventory/11")).toHaveLength(1);
   });
 
+  it("never displays inventory records returned for another stock item", async () => {
+    const page = openDetail();
+    // The fake endpoint returns Cotton's debug payload even when Denim is selected.
+    await page.user.click(await screen.findByTestId("row-stock-item-12"));
+    const dialog = await screen.findByRole("dialog", { name: "Inventory Details: Denim Roll" });
+    expect(await within(dialog).findByText("Unable to load inventory details.")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Inventory Records (2 active / 3 total)")).not.toBeInTheDocument();
+  });
+
   it("says when an item's details cannot load", async () => {
     const page = openDetail((api) => api.get("/api/debug/inventory/:id", respond(500, { message: "down" })));
     await page.user.click(await screen.findByTestId("row-stock-item-12"));

@@ -1,3 +1,4 @@
+import { completeStockFlowRows } from "./stockFlowColumnScope";
 // Extracted from ./StockInSalesReportDetail.tsx
 import { PackagePlus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,11 +13,11 @@ import { stockInDetailColumns } from "./stockInSalesColumns";
 
 export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof useStockInSalesReportDetailModel> }) {
   const { selectedCompany } = useCompany();
-  const complete = !m.isLoading && !m.data?.stockIn.truncated;
+  const complete = completeStockFlowRows(m.data?.stockIn) && !m.isLoading && !m.isFetching && !m.isError;
   const rules = useToolbarColumnRules(
     complete ? m.groupedStockIn : [],
     stockInDetailColumns,
-    `stock-in-detail:${selectedCompany?.id ?? "none"}:${m.detailScopeKey}`,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, m.detailScopeKey, complete]),
     "stock-in-detail",
     "Stock in column filters"
   );
@@ -30,6 +31,7 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
         </span>
       </div>
       {rules.controls}
+      {!complete && !m.isLoading && <p className="text-xs text-muted-foreground">Column filters unavailable until the complete report is loaded.</p>}
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table className="min-w-[900px]" mobileLayout="cards">
@@ -62,7 +64,7 @@ export function StockInSalesReportStockInTable({ m }: { m: ReturnType<typeof use
               ) : (
                 <>
                   {rules.noMatches && <NoMatches colSpan={7} />}
-                  {rules.filteredRows.map((row) => (
+                  {(complete ? rules.filteredRows : m.groupedStockIn).map((row) => (
                     <TableRow key={row.key}>
                       <TableCell
                         title={

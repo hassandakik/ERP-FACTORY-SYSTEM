@@ -108,11 +108,9 @@ afterEach(async () => {
     // A failed scan must not leave this screen mounted under the next test.
     cleanup();
   }
-  // Large pages (800-bale scans, a 2,000-row capped retail report) take seconds to
-  // scan: the capped report alone scans in about 16 s on an idle machine and longer
-  // under coverage. A loaded worker must not time the scan out and leave the page
-  // mounted under the next test. This bounds only waiting; every rule still runs.
-}, 90_000);
+  // Full capped reports (2,000 rows) can take over a minute for axe in jsdom.
+  // Allow the complete scan to finish rather than skipping any rules or rows.
+}, 120_000);
 
 function resetAppState(session: HarnessSession): void {
   queryClient.clear();
