@@ -31,7 +31,7 @@ export function POSContainerTrackingPosContainerMobileList({
 >) {
   return (
     <section
-      className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-4 md:hidden phone-land:block"
+      className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-4 max-md:flex-none max-md:overflow-visible md:hidden phone-land:block phone-land:flex-none phone-land:overflow-visible"
       aria-label={dt("containersOnWay")}
       data-testid="pos-container-mobile-list"
     >

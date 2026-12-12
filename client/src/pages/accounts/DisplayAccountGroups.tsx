@@ -81,8 +81,10 @@ export default function DisplayAccountGroups() {
           aria-hidden="true"
         />
         {isGroup && <Folder className="h-4 w-4 text-primary shrink-0" />}
-        <span className="text-sm min-w-0 flex-1">{displayName}</span>
-        {account && <span className="text-xs text-muted-foreground">#{account.id}</span>}
+        {/* Phones: the name and its #id take the first line; the group picker and arrows wrap below
+            instead of squeezing the name to a few characters per line. */}
+        <span className="text-sm min-w-0 flex-1 break-words max-sm:basis-[calc(100%-4rem)]">{displayName}</span>
+        {account && <span className="shrink-0 text-xs text-muted-foreground">#{account.id}</span>}
         {isGroup ? (
           <>
             <span className="text-xs text-muted-foreground">{groupItems(item.key).length} accounts</span>
@@ -108,7 +110,10 @@ export default function DisplayAccountGroups() {
             disabled={!canEditLayout}
             onValueChange={(v) => mutate(moveNode(nodes, item.key, v === "ungrouped" ? null : v))}
           >
-            <SelectTrigger className="w-40 h-8 text-xs" aria-label={`Group for ${displayName}`}>
+            <SelectTrigger
+              className="w-40 h-8 text-xs max-sm:w-auto max-sm:flex-1"
+              aria-label={`Group for ${displayName}`}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

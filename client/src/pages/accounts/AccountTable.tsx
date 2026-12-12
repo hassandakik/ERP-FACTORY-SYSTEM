@@ -91,7 +91,9 @@ export function AccountTable(props: AccountTableProps) {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-card shadow-sm dark:border-border dark:bg-card">
-        {/* Fixed layout on phones so long account names truncate instead of pushing balances off-screen. */}
+        {/* Fixed layout on phones so long account names truncate instead of pushing balances off-screen.
+            A fixed table takes its column widths from the first row, so the balance width sits on the
+            header cell too; on the body cell alone the columns split 50/50 and squeezed the names. */}
         <ErpListTable pageKey="account-list" className="max-sm:table-fixed" scrollLabel="ERP accounts">
           <TableHeader>
             <TableRow className="border-b border-slate-200/80 bg-slate-100/80 hover:bg-slate-100/80 dark:border-blue-800/60 dark:bg-card dark:hover:bg-card">
@@ -103,7 +105,9 @@ export function AccountTable(props: AccountTableProps) {
                 </div>
               </TableHead>
               {!hideBalances && (
-                <TableHead className="h-10 text-end pe-5 text-xs font-semibold text-foreground">Balance</TableHead>
+                <TableHead className="h-10 text-end pe-5 text-xs font-semibold text-foreground max-sm:w-28 max-sm:pe-3">
+                  Balance
+                </TableHead>
               )}
             </TableRow>
           </TableHeader>

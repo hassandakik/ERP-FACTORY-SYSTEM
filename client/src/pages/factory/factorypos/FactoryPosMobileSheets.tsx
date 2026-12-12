@@ -149,17 +149,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
       <MobileBrowseSheet model={model} />
       <MobileRowEditSheet model={model} />
 
-      {/* ── MOBILE: FAB ── */}
-      <button
-        className="md:hidden fixed bottom-20 end-4 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center active:scale-95 transition-transform"
-        onClick={model.openMobileBrowse}
-        data-testid="button-mobile-fab-add"
-        aria-label="Add product"
-      >
-        <Plus className="h-7 w-7" />
-      </button>
-
-      {/* ── MOBILE: Sticky save bar ── */}
+      {/* ── MOBILE: Sticky save bar, with Add product beside Save (a floating "+" here covered Save) ── */}
       <div data-phone-action-bar="true" className={cn(phoneActionBarClasses, "flex items-center gap-2 pt-2 md:hidden")}>
         <div className="flex-1 min-w-0">
           <div className="text-xs text-muted-foreground">
@@ -170,6 +160,17 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
             {totalExpenseAmount > 0 ? `${ccPrefix}${formatNum(netTotal)} (net)` : `${ccPrefix}${formatNum(total)}`}
           </div>
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="h-10 w-10 shrink-0"
+          onClick={model.openMobileBrowse}
+          data-testid="button-mobile-fab-add"
+          aria-label="Add product"
+        >
+          <Plus className="h-5 w-5" />
+        </Button>
         <Button
           onClick={model.handleSubmit}
           disabled={
@@ -187,7 +188,7 @@ export function FactoryPosMobileSheets({ model }: { model: FactoryPosModel }) {
           ) : (
             <>
               <Check className="h-4 w-4 me-1.5" />
-              Save
+              {model.editSaleId ? "Update" : "Save"}
             </>
           )}
         </Button>

@@ -116,10 +116,13 @@ export default function MobileWorkspaceControls({
     onLogout();
   };
 
-  // ERP, Factory and Properties phones hide the floating notes button, so the workspace menu opens the panel instead.
+  // Phones in every shell hide the floating notes button, so the workspace menu opens the panel instead.
   const appMode = useAppMode();
   const notesAvailable =
-    (simplifyMobileNavigation || appMode === "factory" || appMode === "properties") &&
+    (simplifyMobileNavigation ||
+      appMode === "factory" ||
+      appMode === "properties" ||
+      document.documentElement.dataset.appShell === "pos") &&
     open &&
     document.documentElement.dataset.userNotes === "available";
   const openNotes = () => {
