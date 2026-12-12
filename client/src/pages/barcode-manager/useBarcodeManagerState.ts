@@ -42,6 +42,18 @@ const isPendingBarcodeRow = (row: PendingBarcode | null, companyId: number) =>
   typeof row.printed === "boolean" &&
   typeof row.used === "boolean";
 
+/** The first-column barcodes of a sheet, skipping a "Barcode" header row and blank cells. */
+function barcodesFromSheetRows(rows: unknown[][]): string[] {
+  const barcodeList: string[] = [];
+  rows.forEach((row, index) => {
+    const firstCell = row[0];
+    if (index === 0 && typeof firstCell === "string" && firstCell.toLowerCase().includes("barcode")) return;
+    const barcode = firstCell == null ? "" : String(firstCell).trim();
+    if (barcode) barcodeList.push(barcode);
+  });
+  return barcodeList;
+}
+
 /** The company's pending barcodes; refuses rows of another company, malformed rows and repeated ids. */
 async function loadPendingBarcodes(companyId: number, signal: AbortSignal): Promise<PendingBarcode[]> {
   const snapshot = captureCompanyReadSnapshot();
@@ -180,17 +192,7 @@ export function useBarcodeManagerState() {
         const sheet = workbook.Sheets[sheetName];
         const jsonData = utils.sheet_to_json(sheet, { header: 1 }) as unknown[][];
 
-        const barcodeList: string[] = [];
-        jsonData.forEach((row, index) => {
-          const firstCell = row[0];
-          if (index === 0 && typeof firstCell === "string" && firstCell.toLowerCase().includes("barcode")) {
-            return;
-          }
-          const barcode = firstCell == null ? "" : String(firstCell).trim();
-          if (barcode) {
-            barcodeList.push(barcode);
-          }
-        });
+        const barcodeList = barcodesFromSheetRows(jsonData);
 
         if (barcodeList.length > 0) {
           importBarcodes.mutate(barcodeList);
