@@ -187,8 +187,7 @@ function* migrationBatches(migrations) {
   }
 }
 
-async function applyBatch(client, batch) {
-  const [migration] = batch;
+async function applyOne(client, migration, companion = null) {
   const started = Date.now();
   if (!migration.transactional) {
     // Reviewed non-transactional migrations (e.g. CREATE INDEX CONCURRENTLY)
@@ -199,6 +198,7 @@ async function applyBatch(client, batch) {
     await recordHistory(client, migration, "applied", Date.now() - started, { transactional: false });
     return Date.now() - started;
   }
+  const batch = companion ? [migration, companion] : [migration];
   await client.query("BEGIN");
   try {
     await client.query("SET LOCAL lock_timeout = '15s'");
@@ -303,7 +303,7 @@ async function cmdApply() {
       }
       await client.query(HISTORY_DDL);
       for (const batch of migrationBatches(pending)) {
-        const ms = await applyBatch(client, batch);
+        const ms = await applyOne(client, ...batch);
         log(`Applied ${batch.map((entry) => entry.id).join(" + ")} (${ms} ms)`);
       }
     });
@@ -494,7 +494,7 @@ async function cmdManifest(args) {
     await client.query(HISTORY_DDL);
     const outputs = [];
     for (const batch of migrationBatches(migrations)) {
-      await applyBatch(client, batch);
+      await applyOne(client, ...batch);
       if (batch[0].id === BASELINE_MIGRATION) outputs.push([BASELINE_MANIFEST, await takeCatalogSnapshot(client)]);
     }
     outputs.push([SCHEMA_MANIFEST, await takeCatalogSnapshot(client)]);
