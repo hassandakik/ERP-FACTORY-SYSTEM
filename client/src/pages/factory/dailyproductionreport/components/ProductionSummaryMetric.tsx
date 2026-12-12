@@ -119,7 +119,12 @@ export function getProductionSummaryFormulas(
       formula: `Sum of catalogue ${selectedPrice} per regular bale (not per kg)`,
       details: [
         `Regular bales: ${data?.production.totalBales ?? 0}. Wipers and garbage excluded.`,
-        ...(data?.production.byCategory ?? []).map(row => `${row.categoryName}: ${row.qty} bales = ${fmtMoney(row.totalValue)}`),
+        ...(data?.production.byProduct ?? []).map(row => {
+          const breakdown = Math.abs(row.qty * row.pricePerBale - row.totalValue) < 0.005
+            ? `${row.qty} × ${fmtMoney(row.pricePerBale)} = ${fmtMoney(row.totalValue)}`
+            : `${row.qty} bales, sum of individual prices = ${fmtMoney(row.totalValue)}`;
+          return `${row.articleCode} — ${row.productName}: ${breakdown}`;
+        }),
       ],
       result: fmtMoney(productionValue),
     },
@@ -130,7 +135,7 @@ export function getProductionSummaryFormulas(
         `Production weight: ${fmtKg(baleKg)} + ${fmtKg(wasteKg)} = ${fmtKg(producedKg)}`,
         "Cumulative rate = total historical original batch cost ÷ total historical original batch weight through the report end date.",
         `Cumulative rate: ${rateLabel}`,
-        `${fmtKg(producedKg)} × ${rateLabel} = ${fmtMoney(weightCost)}`,
+        `${fmtKg(producedKg)} × ${rateLabel} ≈ ${fmtMoney(weightCost)}`,
         "Includes wipers and garbage. Uses the full rate before rounding the result to cents.",
       ],
       result: fmtMoney(weightCost),
@@ -141,7 +146,7 @@ export function getProductionSummaryFormulas(
       details: [
         `${valueLabel}: ${fmtMoney(productionValue)}`,
         `Weight Cost: ${fmtMoney(weightCost)}`,
-        `${fmtMoney(productionValue)} − ${fmtMoney(weightCost)} = ${fmtMoney(profitValue)}`,
+        `${fmtMoney(productionValue)} − ${fmtMoney(weightCost)} ≈ ${fmtMoney(profitValue)}`,
         "Calculated on the server before rounding to cents.",
       ],
       result: fmtMoney(profitValue),
@@ -150,7 +155,7 @@ export function getProductionSummaryFormulas(
       label: "Margin",
       formula: `Profit ÷ ${valueLabel} × 100`,
       details: productionValue > 0
-        ? [`${fmtMoney(profitValue)} ÷ ${fmtMoney(productionValue)} × 100 = ${marginPct.toFixed(1)}%`,
+        ? [`${fmtMoney(profitValue)} ÷ ${fmtMoney(productionValue)} × 100 ≈ ${marginPct.toFixed(1)}%`,
           "Uses unrounded profit and production value; displayed to one decimal place."]
         : [`When ${valueLabel.toLowerCase()} is zero or negative, the report returns 0%.`],
       result: `${marginPct.toFixed(1)}%`,
