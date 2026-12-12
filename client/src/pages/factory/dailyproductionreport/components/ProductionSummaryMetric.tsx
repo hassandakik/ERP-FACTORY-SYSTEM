@@ -14,6 +14,8 @@ import { formatUsd } from "@/lib/moneyDisplay";
 import { fmtKg, fmtMoney } from "../utils";
 
 type Formula = { label: string; formula: string; details: string[]; result: string };
+// 20rem wide, never wider than a phone screen less its margins.
+const FORMULA_POPOVER_CLASS = "w-[min(20rem,calc(100vw-2rem))] space-y-2 text-sm";
 type ActiveFormula = { id: string; mode: "hover" | "pinned" } | null;
 const FormulaContext = createContext<{
   active: ActiveFormula;
@@ -97,7 +99,7 @@ export function ProductionSummaryMetric({
       <PopoverContent
         aria-label={`${formula.label} calculation`}
         data-testid={`${testId}-formula`}
-        className="w-[min(20rem,calc(100vw-2rem))] space-y-2 text-sm"
+        className={FORMULA_POPOVER_CLASS}
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onPointerEnter={cancelHoverClose}
