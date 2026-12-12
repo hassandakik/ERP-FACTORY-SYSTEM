@@ -100,7 +100,11 @@ export function registerFactoryRoutes(app: Express, requireAuth: RequestHandler,
         const scopedPricing =
           (req.method === "POST" && ["reprice", "reprice-production", "apply-proforma-prices"].includes(suffix)) ||
           (req.method === "PATCH" && suffix === "bales/reprice-article");
+        // This one customer change route owns an atomic reversal/repost under
+        // the parent order lock. All other legacy mutations remain guarded.
+        const scopedCustomerChange = req.method === "PATCH" && suffix === "change-customer";
         if (
+          !scopedCustomerChange &&
           !dispatchOperation &&
           !priorityQueueOnly &&
           !readOnlyMetadata &&
