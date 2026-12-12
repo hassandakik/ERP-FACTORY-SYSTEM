@@ -33,6 +33,7 @@ describe("Factory TA Push attendance-only protocol", () => {
   it("requests attendance logs only", () => {
     const options = attendanceOptions("TEST-001");
     expect(options).toContain("TransFlag=TransData AttLog\n");
+    expect(options).toContain("ATTLOGStamp=None\n");
     expect(options).not.toMatch(/Enroll|AttPhoto|BIODATA/);
   });
   it("authenticates a strong bearer and not serial or a browser session", () => {

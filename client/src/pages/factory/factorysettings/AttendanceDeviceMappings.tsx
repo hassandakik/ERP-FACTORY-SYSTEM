@@ -82,7 +82,7 @@ export function AttendanceDeviceMappings({ data, companyId, deviceId, search, on
           <p className="text-sm font-medium">Unmapped machine PINs (first 100)</p>
           <div className="flex flex-wrap gap-2">
             {data.unknownPins.map((row) => (
-              <Button key={row.deviceUserId} type="button" size="sm" variant="outline" onClick={() => setPin(row.deviceUserId)}>
+              <Button key={row.deviceUserId} type="button" size="sm" variant="outline" disabled={disabled} onClick={() => setPin(row.deviceUserId)}>
                 {row.deviceUserId} ({row.count})
               </Button>
             ))}
@@ -110,7 +110,7 @@ export function AttendanceDeviceMappings({ data, companyId, deviceId, search, on
             <option value="">Select worker or employee</option>
             {data.people.map((row) => (
               <option key={row.kind + ":" + row.id} value={row.kind + ":" + row.id}>
-                {row.kind === "worker" ? "Worker" : "Employee"} · {row.name} · {row.code ?? row.id}
+                {row.kind === "worker" ? "Worker" : "Employee"} · {row.name} · {row.code ?? "No code"} · ID {row.id}
               </option>
             ))}
           </select>

@@ -11,7 +11,7 @@ import type { Database, DbTransaction } from "../../db";
 import type { AttendanceDeviceAction } from "@shared/factoryAttendanceDeviceContract";
 import { createDeviceCredential, hashDeviceCredential } from "./deviceCredential";
 import { validDeviceTimezone } from "./taPushProtocol";
-import { logAudit } from "../../routes/helpers/auditWriteAdapter";
+import { writeAuditEvent } from "../audit";
 
 const devices = factoryAttendanceDevices;
 const people = factoryAttendanceDevicePeople;
@@ -135,7 +135,7 @@ export async function changeAttendanceDevice(
         credentialHash: hashDeviceCredential(credential),
       }).onConflictDoNothing({ target: devices.serialNumber }).returning({ id: devices.id });
       if (!row) throw new AttendanceDeviceError("Serial already registered", 409);
-      await logAudit({ ...actor, companyId, action: "create", tableName: "factory_attendance_devices",
+      await writeAuditEvent({ ...actor, companyId, action: "create", tableName: "factory_attendance_devices",
         recordId: row.id, changes: { serialNumber: { new: action.serialNumber }, name: { new: action.name } } }, tx);
       return { deviceId: row.id, credential };
     }
@@ -143,7 +143,7 @@ export async function changeAttendanceDevice(
       .where(and(eq(devices.companyId, companyId), eq(devices.id, action.deviceId))).for("update").limit(1);
     if (!device) throw new AttendanceDeviceError("Device not found", 404);
     const where = and(eq(devices.companyId, companyId), eq(devices.id, device.id));
-    const audit = async (operation: string, count?: number) => logAudit({
+    const audit = async (operation: string, count?: number) => writeAuditEvent({
       ...actor, companyId, action: "update", tableName: "factory_attendance_devices", recordId: device.id,
       changes: { operation: { new: operation }, ...(count !== undefined ? { count: { new: count } } : {}) },
     }, tx);

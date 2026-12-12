@@ -24,7 +24,7 @@ audit fails instead of allowing the reference to drift.
 | Write routes with no test at all | 0 of 331 | `npm run audit:write-routes` |
 | Write routes covered only by the guard sweep | 0 of 331 | `npm run audit:write-routes` |
 | Registered routes | 2,621 | `config/route-manifest.json` |
-| Routes with a declared access rule | 2,621 of 2,621 | `npm run verify:route-access-coverage` |
+| Routes with a declared access rule | 2,632 of 2,632 | `npm run verify:route-access-coverage` |
 | God-file backlog | 0 files, 0 excess lines | `npm run audit:god-files` |
 
 The schema layer remains the type source of truth. New code may not add a type

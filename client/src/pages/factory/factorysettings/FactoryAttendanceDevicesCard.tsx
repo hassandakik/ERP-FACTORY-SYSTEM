@@ -60,13 +60,15 @@ function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
       if (data.companyId !== companyId) throw new Error("Company changed; reload the page.");
       return data;
     },
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === companyId && previousQuery.queryKey[2] === deviceId ? previous : undefined,
     enabled: open,
     refetchInterval: open ? 15000 : false,
     retry: false,
   });
   const data = query.data;
   const current = data?.devices.find((device) => device.id === deviceId);
-  const disabled = busy || !data || query.isError;
+  const disabled = busy || !data || query.isError || query.isPlaceholderData;
   const chooseDevice = (id: number) => {
     setDeviceId(id);
     setSearch("");
@@ -124,6 +126,7 @@ function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
           </div>
           <Button
             variant="outline"
+            disabled={busy}
             aria-expanded={open}
             onClick={() => {
               setOpen(!open);
@@ -197,12 +200,12 @@ function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
             <Button type="submit" disabled={disabled}>Register disabled device</Button>
           </form>
           <Label className="space-y-1">Manage registered machine
-            <select className="block h-10 w-full rounded-md border bg-background px-3" value={deviceId} onChange={(e) => chooseDevice(Number(e.target.value))}>
+            <select className="block h-10 w-full rounded-md border bg-background px-3" disabled={busy} value={deviceId} onChange={(e) => chooseDevice(Number(e.target.value))}>
               <option value={0}>Select machine</option>
               {data?.devices.map((device) => <option key={device.id} value={device.id}>{device.name} — {device.serialNumber}</option>)}
             </select>
           </Label>
-          {current && (
+          {current && data && (
             <div className="space-y-4 rounded-lg border p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{current.name}</span>
