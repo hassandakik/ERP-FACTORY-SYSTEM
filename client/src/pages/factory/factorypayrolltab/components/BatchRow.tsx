@@ -17,7 +17,7 @@ import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAc
 import { ProductionBonusDecisionPanel } from "../../factorypayroll/ProductionBonusDecisionPanel";
 import type { BatchRowProps, PayrollRecord } from "../types";
 import { STATUS_CONFIG, fmtDate } from "../utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { BatchPayrollAmounts } from "./BatchPayrollAmounts";
 import { BatchRowActions } from "./BatchRowActions";
 import { activationProps } from "@/lib/keyboardActivation";
@@ -58,7 +58,6 @@ export function BatchRow({
   condensed,
   isDeveloper,
 }: BatchRowProps) {
-  const formatUsd = useDisplayUsdFormatter();
   const [bonusPayrollId, setBonusPayrollId] = useState<number | null>(null);
   // View Only / Create Only roles see payroll history without pay, undo or delete.
   const recordChanges = useExistingRecordChangeAccess();
@@ -110,7 +109,7 @@ export function BatchRow({
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="text-end">
             <p className={`font-mono font-bold tabular-nums ${condensed ? "text-xs" : "text-sm"}`}>
-              {formatUsd(total, 2)}
+              <ViewUsd value={total} />
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {paidCount > 0 && <span className="font-medium text-success-soft-foreground">{paidCount} paid</span>}
