@@ -272,7 +272,7 @@
   letter-spacing: 0.045em;
   text-transform: uppercase;
 }
-.factory-production-premium .production-premium-weights > div > span[data-testid^="text-weight-"] {
+.factory-production-premium .production-premium-weights > div > [data-testid^="text-weight-"] {
   font-size: clamp(1rem, 1.5vw, 1.32rem);
   font-weight: 800;
   letter-spacing: -0.02em;
