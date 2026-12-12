@@ -108,7 +108,7 @@ export function ProductionTabPanelSection({
                       </div>
                     );
                   })()}
-                  {valuationMode === "selling" && data?.valuationMode === "selling" && (
+                  {data && data.valuationMode === valuationMode && (
                     <ProductionExperimentalRate data={data} />
                   )}
                 </>
