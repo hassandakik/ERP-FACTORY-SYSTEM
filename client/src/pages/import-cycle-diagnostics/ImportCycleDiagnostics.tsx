@@ -240,6 +240,22 @@ export default function ImportCycleDiagnostics() {
         </Card>
       )}
 
+      {m.canLoadDetailedAudit && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Detailed reconciliation audit</CardTitle>
+            <CardDescription>Admin-only snapshot; separate from the summary above. Uncategorized account examples may be limited by the server.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Button variant="outline" disabled={m.auditLoading} onClick={() => void m.loadDetailedAudit()}>
+              {m.auditLoading ? "Loading audit…" : "Load detailed audit"}
+            </Button>
+            {m.auditError && <p role="alert">The detailed audit could not be loaded. Retry or check access.</p>}
+            {m.auditData && <p className="text-xs text-muted-foreground">Audit loaded {new Date(m.auditUpdatedAt).toLocaleString()}. {m.auditData.containerAudit?.length === 0 ? "No offloaded containers in the audit." : ""}</p>}
+          </CardContent>
+        </Card>
+      )}
+
       {/* ── Reconciliation ── */}
       <ImportCycleReconciliationCard m={m} />
 

@@ -799,6 +799,22 @@
       "reason": "NOT SQL: scanner false positive (key=value text). This is a browser document.cookie string in an E2E test, built from three literal language codes."
     },
     {
+      "id": "26dcfda9cee7b5618e0c",
+      "path": "server/routes/stats/retailSalesReportSource.ts",
+      "kind": "query-text",
+      "context": "loadRetailLocationSales",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "cte",
+          "source": "retailReportQuery([companyId], filters) builds the retail lines and filtered CTE from static SQL and bind() placeholders",
+          "validation": "All request values and the company id array are bound in values; the new sale_totals CTE and aggregates contain no dynamic SQL."
+        }
+      ],
+      "reason": "Reviewed 2026-12-11: transaction-level sale_totals groups the company-scoped filtered CTE by voucher; array_agg uses the fixed total_sales column. All filter values are passed separately through bind(), which emits only positional $n placeholders."
+    },
+    {
       "id": "0ee46eb8c72e4659d21b",
       "path": "server/routes/voucher/retailSupplierReceiptDaybookSql.ts",
       "kind": "assembled-sql-text",
@@ -2203,22 +2219,6 @@
         }
       ],
       "reason": "The interpolated column is chosen by sourceColumn from a fixed two-element set of cost_center_source_overrides columns; the request can only pick which code-owned literal is used, never supply SQL text, and all values are bound parameters."
-    },
-    {
-      "id": "26dcfda9cee7b5618e0c",
-      "path": "server/routes/stats/retailSalesReportSource.ts",
-      "kind": "query-text",
-      "context": "loadRetailLocationSales",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "cte",
-          "source": "retailReportQuery([companyId], filters) builds the retail lines and filtered CTE from static SQL and bind() placeholders",
-          "validation": "All request values and the company id array are bound in values; the new sale_totals CTE and aggregates contain no dynamic SQL."
-        }
-      ],
-      "reason": "Reviewed 2026-12-11: transaction-level sale_totals groups the company-scoped filtered CTE by voucher; array_agg uses the fixed total_sales column. All filter values are passed separately through bind(), which emits only positional $n placeholders."
     },
     {
       "id": "279b6d8b471febb30313",
@@ -3986,6 +3986,22 @@
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/factoryValuation.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
     },
     {
+      "id": "458f34c766f2f25fca93",
+      "path": "server/routes/retailCatalogRoutes.ts",
+      "kind": "query-text",
+      "context": "registerRetailCatalogRoutes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "receiptClause",
+          "source": "server/routes/retailCatalogRoutes.ts:306–314 builds receiptClause via retailReceiptVariantPredicate with a detailParams binding callback; server/services/retail/retailReceiptFilters.ts:38–61",
+          "validation": "The predicate uses only fixed terms and generated parameter placeholders. All date/sack values enter detailParams; match_variant. to v. is a literal alias rewrite."
+        }
+      ],
+      "reason": "The receipt-only predicate is application-generated, preserving exact variant/company identity; the generated detail SQL uses its own bound parameters, and the alias replacement is fixed text."
+    },
+    {
       "id": "469bcd1edbde1806cdfd",
       "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
@@ -4112,6 +4128,22 @@
         }
       ],
       "reason": "Remediated: the exported helper previously accepted any string; it now refuses anything but a bare lower-case alias before building the text, so a future caller cannot route request data into SQL syntax. Regression-tested with the injection payload corpus."
+    },
+    {
+      "id": "4b2199c12812858f8ad1",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "variants",
+          "source": "server/services/retail/retailCatalogHeaderQuery.ts:16 invokes buildCatalogVariantPredicate; server/routes/buildCatalogWhere.ts:126–185",
+          "validation": "Predicate composes fixed clauses and finite operator branches; all user and authorized location values use the supplied binding callbacks."
+        }
+      ],
+      "reason": "Header aggregates use the same application-owned variant predicate as catalog eligibility. Search, location, receipt, color and size operands are bound and the variant matches the parent company and product."
     },
     {
       "id": "4b891fc9e4d288815504",
@@ -4664,6 +4696,22 @@
       "reason": "supertest's .query() sets the HTTP query string of a test request to the app; it is not a database call."
     },
     {
+      "id": "553fdc720742e4778f5c",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "Location facet aggregation uses the same authorized-location array and exact tenant/variant join; values remain bound parameters."
+    },
+    {
       "id": "55a0283a7cbd091c0a43",
       "path": "server/routes/factory/daily-scan/factoryDailyScanRoutes.ts",
       "kind": "query-text",
@@ -5106,6 +5154,47 @@
         }
       ],
       "reason": "Runs the production parent-import destination query over a literal fixture CTE; both pieces are constant text and every value is bound. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
+    },
+    {
+      "id": "5fdafd867af45fcdd0b0",
+      "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
+      "kind": "assembled-sql-text",
+      "context": "daybookBaseCtes",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "hideStockTransferAmountsParam",
+          "source": "only caller passes bind(isPos) (daybookPaginationRoutes.ts:147)",
+          "validation": "a `$n` placeholder"
+        },
+        {
+          "expression": "voucherConditions.join(\" AND \")",
+          "source": "voucherConditions built in daybookPaginationRoutes.ts: literals, a numeric constant, operationalHistoricalSupplierExclusionSql and bind() placeholders",
+          "validation": "search, amounts, types and locations are bound values"
+        },
+        {
+          "expression": "offloadConditions.join(\" AND \")",
+          "source": "three string literals in daybookPaginationRoutes.ts",
+          "validation": "fixed SQL with fixed placeholders"
+        },
+        {
+          "expression": "retailTransferCte",
+          "source": "only caller passes retailTransferDaybookCte(...) (daybookPaginationRoutes.ts:152-157) or undefined",
+          "validation": "code-owned CTE text reviewed in its own entry; values are bound"
+        },
+        {
+          "expression": "retailReceiptCte",
+          "source": "only caller passes retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind) (daybookPaginationRoutes.ts:155-156) or undefined",
+          "validation": "code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound"
+        },
+        {
+          "expression": "linkedOffloadDaybookCte",
+          "source": "Server-owned constant in linkedOffloadDaybookSql.ts",
+          "validation": "Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders."
+        }
+      ],
+      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters. Re-reviewed 2026-12-11: the added ERP_POS_CORRECTION totalAmount branch is literal SQL with no new dynamic input."
     },
     {
       "id": "6007ae4dfe2a1ceaeebc",
@@ -6930,6 +7019,22 @@
       "reason": "Disposable tables created and dropped by the injection regression suite on the test database; their names are a literal prefix plus numeric process/timestamp digits, and the hostile payload strings are passed only as bound values or rejected by allowlists."
     },
     {
+      "id": "7d646f3228e987811701",
+      "path": "server/services/retail/retailCatalogHeaderQuery.ts",
+      "kind": "assembled-sql-text",
+      "context": "retailCatalogHeaderExpression",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "bind(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "Units facet sums only authorized-location inventory via a generated bound parameter, not interpolated user values."
+    },
+    {
       "id": "7d6f8ca8ca02b274d676",
       "path": "tests/tenant-rls-runtime-role.test.ts",
       "kind": "query-text",
@@ -7587,6 +7692,22 @@
       "reason": "q is always a drizzle tagged-template SQL object whose ${} values become bound parameters; the helper is module-private and no raw string is ever passed."
     },
     {
+      "id": "8cc6f01646d8318ca84f",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "In/out stock aggregation restricts stock rows to the authorized company and location array; comparison operators come from the fixed in/out branches."
+    },
+    {
       "id": "8ce894e60b61c5ba7102",
       "path": "server/services/bilingual-snapshot/factoryBilingualSnapshotService.ts",
       "kind": "dynamic-identifier",
@@ -8139,6 +8260,22 @@
       "reason": "The FROM/WHERE fragment is a hard-coded literal at every caller and all values are $1-bound. Test-only helper. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value."
     },
     {
+      "id": "987e811e6119e056a137",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "The exact variant EXISTS subquery joins the variant and company and uses a bound authorized-location integer array; the request cannot introduce SQL text."
+    },
+    {
       "id": "99c772eea72250d0f942",
       "path": "server/services/factory/historical-replay/selectedScope.ts",
       "kind": "assembled-sql-text",
@@ -8615,47 +8752,6 @@
       "path": "tests/location-summary-bandwidth-coverage.test.ts",
       "reason": "False positive: supertest's URL query-string builder, not a database call. Test-only code run by vitest against a disposable test database; no HTTP request, file import or external service data reaches this value.",
       "userControlled": "no"
-    },
-    {
-      "id": "a495dbeec0221d963bc3",
-      "path": "server/routes/voucher/daybookPaginationRoutesSql.ts",
-      "kind": "assembled-sql-text",
-      "context": "daybookBaseCtes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "hideStockTransferAmountsParam",
-          "source": "only caller passes bind(isPos) (daybookPaginationRoutes.ts:147)",
-          "validation": "a `$n` placeholder"
-        },
-        {
-          "expression": "voucherConditions.join(\" AND \")",
-          "source": "voucherConditions built in daybookPaginationRoutes.ts: literals, a numeric constant, operationalHistoricalSupplierExclusionSql and bind() placeholders",
-          "validation": "search, amounts, types and locations are bound values"
-        },
-        {
-          "expression": "offloadConditions.join(\" AND \")",
-          "source": "three string literals in daybookPaginationRoutes.ts",
-          "validation": "fixed SQL with fixed placeholders"
-        },
-        {
-          "expression": "retailTransferCte",
-          "source": "only caller passes retailTransferDaybookCte(...) (daybookPaginationRoutes.ts:152-157) or undefined",
-          "validation": "code-owned CTE text reviewed in its own entry; values are bound"
-        },
-        {
-          "expression": "retailReceiptCte",
-          "source": "only caller passes retailSupplierReceiptDaybookCteForUser(voucherConditions, current, bind) (daybookPaginationRoutes.ts:155-156) or undefined",
-          "validation": "code-owned CTE text reviewed in its own entries (retailSupplierReceiptDaybookSql.ts); its values are bound"
-        },
-        {
-          "expression": "linkedOffloadDaybookCte",
-          "source": "Server-owned constant in linkedOffloadDaybookSql.ts",
-          "validation": "Static SQL only; selection uses a server schema probe and values in the CTE are the existing bound company and date placeholders."
-        }
-      ],
-      "reason": "Reviewed 2026-12-01: only code-owned SQL, literal values and `$n` placeholders from bind() reach the text, including the optional retail transfer and zero-value supplier receipt CTEs; request values are bound parameters."
     },
     {
       "id": "a4efe009962ac243f0a8",
@@ -9509,6 +9605,22 @@
         }
       ],
       "reason": "False positive: the template builds a human-readable error detail returned in the response body (offloadRoutes.ts:752, :811); no query executor consumes it."
+    },
+    {
+      "id": "b6fd1d02387a897fc585",
+      "path": "server/routes/buildCatalogWhere.ts",
+      "kind": "assembled-sql-text",
+      "context": "buildCatalogVariantPredicate",
+      "classification": "placeholder-text",
+      "userControlled": "indirect-validated",
+      "dynamicInputs": [
+        {
+          "expression": "add(query.allowedLocationIds)",
+          "source": "server/routes/retailCatalogRoutes.ts:211–216 resolves requireRetailLocationScope and assigns scope.locations; buildCatalogWhere.ts:190–194, retailCatalogRoutes.ts:228,256,275 append values to parameter arrays",
+          "validation": "Every location ID/array is passed to a bind callback returning only a generated $n placeholder; ::int[] is a literal cast. The server resolves authorized locations before creating the query."
+        }
+      ],
+      "reason": "Low-stock location restriction is an application-owned clause, with a bound authorized-location array and same-company variant join."
     },
     {
       "id": "b7159e300d9d11e98356",
@@ -11590,22 +11702,6 @@
       "userControlled": "no"
     },
     {
-      "id": "df6e68f0319224e41034",
-      "path": "server/routes/retailCatalogRoutes.ts",
-      "kind": "query-text",
-      "context": "registerRetailCatalogRoutes",
-      "classification": "trusted-sql-fragment",
-      "userControlled": "indirect-validated",
-      "dynamicInputs": [
-        {
-          "expression": "receiptClause",
-          "source": "server/routes/retailCatalogRoutes.ts:261-266 receiptClause = \"AND \" + retailReceiptVariantPredicate(query, push-to-detailParams) with match_variant. rewritten to the literal alias v.",
-          "validation": "retailReceiptVariantPredicate (server/services/retail/retailReceiptFilters.ts:37-60) emits fixed SQL terms; receivedFrom/receivedTo are YYYY-MM-DD-validated by parseRetailReceiptFilters and sack is length-capped, and all three reach SQL only through the caller's add() as `$n` placeholders"
-        }
-      ],
-      "reason": "receiptClause is empty or the code-owned receipt EXISTS predicate; its filter values are pushed into detailParams and appear only as `$n` placeholders."
-    },
-    {
       "id": "df965eff1350109409d3",
       "path": "server/services/factory/productionBalanceOnTable.ts",
       "kind": "sql.raw",
@@ -12583,21 +12679,21 @@
       "path": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts",
       "kind": "assembled-sql-text",
       "context": "loadNativeMovements",
-      "classification": "placeholder-text",
+      "classification": "trusted-sql-fragment",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "customerLinksBody(\"$1\")",
-          "source": "loadNativeMovements calls customerLinksBody with a literal positional company placeholder",
-          "validation": "placeholderOrLiteral restricts values to placeholders, integer literals or bare alias.column; readSql binds companyId and businessDate."
+          "source": "server/services/accounting/monetary-fx/monetaryFxValuationService.ts:98; server/services/accounting/balances/partyLineRules.ts:67–77",
+          "validation": "placeholderOrLiteral validates the literal placeholder; readSql at 205–210 converts $1/$2 into Drizzle parameters."
         },
         {
           "expression": "noNonCustomerTarget(\"p\")",
-          "source": "loadNativeMovements passes the literal alias p to the fixed NON_CUSTOMER_TARGET_COLUMNS helper",
-          "validation": "assertSqlAlias validates the alias and each target column is a code-owned constant; no request text reaches the fragment."
+          "source": "server/services/accounting/balances/partyLineRules.ts:81–84; literal p supplied by loadNativeMovements",
+          "validation": "assertSqlAlias validates the alias; target columns come from the fixed NON_CUSTOMER_TARGET_COLUMNS constant."
         }
       ],
-      "reason": "Reviewed 2026-12-11: new manual_keys/latest_fx subqueries use fixed JSON paths, joins and predicates. customerLinksBody receives literal $1 and noNonCustomerTarget receives literal p; readSql binds companyId and businessDate as SQL parameters."
+      "reason": "The accounting attribution fragments are constructed by the shared ledger helpers with literal placeholder and alias; readSql binds company and business date on the transaction."
     },
     {
       "id": "f1f7337845b87a6f906e",
@@ -12942,6 +13038,22 @@
         }
       ],
       "reason": "The only argument is a drizzle sql template literal written in server/services/accounting/perpetualInventory/stockReceipts.ts; all interpolated values become bound parameters, so request data never becomes SQL text. The helper is module-private, so no external caller can pass a raw string."
+    },
+    {
+      "id": "f9d6e04ca144fcadd29f",
+      "path": "server/services/containers/closedLinkedChargeSource.ts",
+      "kind": "sql.raw",
+      "context": "readReceipt",
+      "classification": "trusted-sql-fragment",
+      "userControlled": "no",
+      "dynamicInputs": [
+        {
+          "expression": "linkedReceiptEffectiveSql",
+          "source": "linkedReceiptEffectiveSql is a module-level string literal in server/services/intercompany/linkedReceiptEffectiveSql.ts with no interpolation.",
+          "validation": "The text is a constant; every caller-supplied value in the surrounding query is a bound Drizzle parameter, and the fragment only reads the correlated r/t rows."
+        }
+      ],
+      "reason": "Reuses the one linked-receipt lifecycle projection to accept only an active, unchanged closed periodic linked receipt for a dated cost correction; company and receipt ids are bound parameters."
     },
     {
       "id": "f9f6da30aa32aa1b576f",

@@ -1,3 +1,4 @@
+import { differencePositionMoney } from "@shared/netPositionPeriodMovement";
 import { differenceErpReconciliation } from "@shared/erpNetPositionReconciliation";
 // Extracted from ./NetProfitDetails.tsx to keep that module under the source-size cap.
 import type { ClientErrorLike } from "@/lib/clientError";
@@ -59,9 +60,16 @@ export function useNetProfitDetailsState(
     queryFn: async (context) => {
       const [closing, opening] = await loadNetProfitSnapshots(context, fromDate, periodEnd, includeReconciliation);
       if (!opening) return closing;
-      const diff = (a: number, b: number) => Math.round((a - b) * 100) / 100;
+      const diff = differencePositionMoney;
       return {
         ...closing,
+        maliLedgerBasis: closing.maliLedgerBasis !== undefined && opening.maliLedgerBasis !== undefined
+          ? closing.maliLedgerBasis - opening.maliLedgerBasis : undefined,
+        beiraReconciliationBasis: closing.beiraReconciliationBasis && opening.beiraReconciliationBasis ? {
+          opening: diff(closing.beiraReconciliationBasis.opening, opening.beiraReconciliationBasis.opening),
+          purchaseAndDutyCost: diff(closing.beiraReconciliationBasis.purchaseAndDutyCost, opening.beiraReconciliationBasis.purchaseAndDutyCost),
+          supplierReclassification: diff(closing.beiraReconciliationBasis.supplierReclassification, opening.beiraReconciliationBasis.supplierReclassification),
+        } : undefined,
         erpReconciliation: differenceErpReconciliation(closing.erpReconciliation, opening.erpReconciliation),
         stockAdjustmentNet:
           closing.stockAdjustmentNet !== undefined && opening.stockAdjustmentNet !== undefined
@@ -78,6 +86,8 @@ export function useNetProfitDetailsState(
         forUsTotal: diff(closing.forUsTotal, opening.forUsTotal),
         onUsTotal: diff(closing.onUsTotal, opening.onUsTotal),
         netPosition: diff(closing.netPosition, opening.netPosition),
+        periodOpeningNetPosition: opening.netPosition,
+        periodClosingNetPosition: closing.netPosition,
         totalIncome: diff(closing.totalIncome, opening.totalIncome),
         totalExpenses: diff(closing.totalExpenses, opening.totalExpenses),
         incomeTotal: diff(closing.incomeTotal, opening.incomeTotal),

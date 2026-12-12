@@ -9,6 +9,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { readNetProfitStatement } from "./readNetProfitStatement";
 import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { storage } from "../../storage";
@@ -195,6 +196,7 @@ function drillDownHandler(
 }
 
 export function registerReportsNetProfitStatementRoutes(app: Express) {
+  app.get("/api/reports/net-profit-statement", requireAuth, requireNonPOS, readNetProfitStatement);
   // Net Profit Drill-down: Purchase Accounts
   app.get(
     "/api/reports/net-profit-statement/purchase-accounts",

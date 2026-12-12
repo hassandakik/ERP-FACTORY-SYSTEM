@@ -1,4 +1,6 @@
 // Extracted from ./DashboardFinancePanel.tsx
+import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
+import { useCompany } from "@/contexts/CompanyContext";
 import { cn } from "@/lib/utils";
 import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
 import { useDashboardFinancePanelState } from "./useDashboardFinancePanelState";
@@ -8,6 +10,8 @@ export function DashboardFinancePanelContent({
   isFactoryMode,
   profitData,
 }: Pick<ReturnType<typeof useDashboardFinancePanelState>, "formatAmount" | "isFactoryMode" | "profitData">) {
+  const { selectedCompany } = useCompany();
+  const reportsBalanceSheetPosition = showsErpPositionComparison(selectedCompany);
   return (
     <div className={cn("grid gap-3", isFactoryMode ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2")}>
       {/* What We Have */}
@@ -95,7 +99,7 @@ export function DashboardFinancePanelContent({
             <span className="text-muted-foreground">− Liabilities</span>
             <span className="font-mono text-destructive">{formatAmount(profitData?.onUsTotal ?? 0)}</span>
           </div>
-          {!isFactoryMode && (
+          {!isFactoryMode && !reportsBalanceSheetPosition && (
             <div className="flex justify-between gap-2">
               <span className="text-muted-foreground">− Expenses</span>
               <span className="font-mono text-warning-soft-foreground">

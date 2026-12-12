@@ -255,6 +255,8 @@ export function useStockInSalesReportSummaryModel() {
     summary,
     rows,
     reportScopeKey: queryUrl,
+    reportRowsComplete: !!data && data.rowCount === rows.length,
+    filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, queryUrl]),
     formatSignedAmount,
     formatRoundedAmount,
     formatSignedRoundedAmount,

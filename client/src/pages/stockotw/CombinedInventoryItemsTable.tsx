@@ -1,3 +1,4 @@
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 // Extracted from ./CombinedInventory.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,17 +9,43 @@ import type { CombinedRow, StockGroupSummary } from "./CombinedInventoryTypes";
 import { EmptyState } from "@/components/ui/page-state";
 import { activationProps } from "@/lib/keyboardActivation";
 
+const GROUP_COLUMNS: StockReportColumn<StockGroupSummary>[] = [
+  { id: "group", label: "Stock Group", kind: "text", value: (r) => r.stockGroupName },
+  { id: "items", label: "Items", kind: "number", value: (r) => r.itemCount },
+  { id: "otw", label: "OTW Qty", kind: "number", value: (r) => r.otwQty },
+  { id: "inHand", label: "In-Hand Qty", kind: "number", value: (r) => r.inHandQty },
+  { id: "total", label: "Total Qty", kind: "number", value: (r) => r.totalQty },
+  { id: "value", label: "Total Value", kind: "number", value: (r) => r.combinedValue },
+];
+const ITEM_COLUMNS: StockReportColumn<CombinedRow>[] = [
+  { id: "name", label: "Item Name", kind: "text", value: (r) => r.stockItemName },
+  { id: "group", label: "Stock Group", kind: "text", value: (r) => r.stockGroupName || null },
+  { id: "otw", label: "OTW Qty", kind: "number", value: (r) => r.otwQty },
+  { id: "inHand", label: "In-Hand Qty", kind: "number", value: (r) => r.inHandQty },
+  { id: "total", label: "Total Qty", kind: "number", value: (r) => r.totalQty },
+  { id: "rate", label: "Avg Rate", kind: "number", value: (r) => r.avgRate },
+  { id: "value", label: "Total Value", kind: "number", value: (r) => r.combinedValue },
+];
+
 export function GroupsView({
   groups,
+  filtersReady = false,
+  filterScope = "",
+  costFieldsAllowed = false,
   onSelectGroup,
   formatAmount,
 }: {
   groups: StockGroupSummary[];
+  filtersReady?: boolean;
+  filterScope?: string;
+  costFieldsAllowed?: boolean;
   onSelectGroup: (id: number | null) => void;
   formatAmount: (v: number) => string;
   isLoadingOtw: boolean;
 }) {
-  if (groups.length === 0) {
+  const menus = useStockReportColumnMenus(filtersReady ? groups : [], GROUP_COLUMNS.filter(c => costFieldsAllowed || c.id !== "value"), JSON.stringify([filterScope, filtersReady, costFieldsAllowed]), "combined-groups");
+  const visible = filtersReady ? menus.filteredRows : groups;
+  if (groups.length === 0 && !filtersReady) {
     return (
       <EmptyState
         icon={Layers}
@@ -31,7 +58,9 @@ export function GroupsView({
 
   return (
     <div className="space-y-2">
-      {groups.map((g) => (
+      {filtersReady && <StockReportColumnControls menus={menus} allSurfaces />}
+      {!visible.length && <EmptyState title="No matching stock groups" />}
+      {visible.map((g) => (
         <div
           key={g.stockGroupId ?? "__null__"}
           className="bg-card border rounded-xl p-4 flex items-center gap-4 cursor-pointer hover-elevate"
@@ -71,10 +100,10 @@ export function GroupsView({
               <p className="text-xs text-muted-foreground">Total</p>
               <p className="text-sm font-mono font-semibold">{formatNumber(g.totalQty, 0)}</p>
             </div>
-            <div className="text-end hidden md:block">
+            {costFieldsAllowed && <div className="text-end hidden md:block">
               <p className="text-xs text-muted-foreground">Value</p>
               <p className="text-sm font-mono">{g.combinedValue > 0 ? formatAmount(g.combinedValue) : "—"}</p>
-            </div>
+            </div>}
           </div>
 
           {/* Mobile: show total qty only */}
@@ -125,12 +154,12 @@ export function GroupsView({
               )}
             </p>
           </div>
-          <div className="text-end hidden md:block w-28">
+          {costFieldsAllowed && <div className="text-end hidden md:block w-28">
             <p className="text-xs text-muted-foreground">Value</p>
             <p className="text-sm font-mono font-semibold" data-testid="total-combined-value">
               {formatAmount(groups.reduce((s, g) => s + g.combinedValue, 0))}
             </p>
-          </div>
+          </div>}
         </div>
         <div className="w-4 shrink-0" />
       </div>
@@ -140,10 +169,16 @@ export function GroupsView({
 
 export function ItemsTable({
   rows,
+  filtersReady = false,
+  filterScope = "",
+  costFieldsAllowed = false,
   formatAmount,
   emptyMessage,
 }: {
   rows: CombinedRow[];
+  filtersReady?: boolean;
+  filterScope?: string;
+  costFieldsAllowed?: boolean;
   formatAmount: (v: number) => string;
   emptyMessage: string;
 }) {
@@ -157,12 +192,16 @@ export function ItemsTable({
     [rows]
   );
 
-  if (rows.length === 0) {
+  const menus = useStockReportColumnMenus(filtersReady ? rows : [], ITEM_COLUMNS.filter(c => costFieldsAllowed || !["rate", "value"].includes(c.id)), JSON.stringify([filterScope, filtersReady, costFieldsAllowed]), "combined-items");
+  const visible = filtersReady ? menus.filteredRows : rows;
+  if (rows.length === 0 && !filtersReady) {
     return <EmptyState icon={Layers} title="No stock items found" description={emptyMessage} className="py-16" />;
   }
 
   return (
     <>
+      {filtersReady && <StockReportColumnControls menus={menus} allSurfaces />}
+      {!visible.length && <EmptyState title="No matching stock items" />}
       {/* Desktop table */}
       <div className="hidden md:block phone-land:hidden">
         <Table mobileLayout="cards">
@@ -172,12 +211,14 @@ export function ItemsTable({
               <TableHead className="text-end">OTW Qty</TableHead>
               <TableHead className="text-end">In-Hand Qty</TableHead>
               <TableHead className="text-end">Total Qty</TableHead>
-              <TableHead className="text-end">Avg Rate</TableHead>
-              <TableHead className="text-end">Total Value</TableHead>
+              {costFieldsAllowed && <>
+                <TableHead className="text-end">Avg Rate</TableHead>
+                <TableHead className="text-end">Total Value</TableHead>
+              </>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
+            {visible.map((row) => (
               <TableRow
                 key={row.stockItemId ?? row.stockItemName}
                 data-testid={`row-combined-${row.stockItemId ?? row.stockItemName}`}
@@ -209,16 +250,14 @@ export function ItemsTable({
                   )}
                 </TableCell>
                 <TableCell className="text-end font-mono font-semibold">{formatNumber(row.totalQty, 0)}</TableCell>
-                <TableCell className="text-end font-mono text-muted-foreground">
-                  {row.avgRate > 0 ? formatAmount(row.avgRate) : <span>—</span>}
-                </TableCell>
-                <TableCell className="text-end font-mono">
-                  {row.combinedValue > 0 ? (
-                    formatAmount(row.combinedValue)
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </TableCell>
+                {costFieldsAllowed && <>
+                  <TableCell className="text-end font-mono text-muted-foreground">
+                    {row.avgRate > 0 ? formatAmount(row.avgRate) : <span>—</span>}
+                  </TableCell>
+                  <TableCell className="text-end font-mono">
+                    {row.combinedValue > 0 ? formatAmount(row.combinedValue) : <span className="text-muted-foreground">—</span>}
+                  </TableCell>
+                </>}
               </TableRow>
             ))}
           </TableBody>
@@ -232,8 +271,10 @@ export function ItemsTable({
               </TableCell>
               <TableCell className="text-end font-mono">{formatNumber(totals.inHandQty, 0)}</TableCell>
               <TableCell className="text-end font-mono">{formatNumber(totals.totalQty, 0)}</TableCell>
-              <TableCell className="text-end font-mono"></TableCell>
-              <TableCell className="text-end font-mono">{formatAmount(totals.combinedValue)}</TableCell>
+              {costFieldsAllowed && <>
+                <TableCell className="text-end font-mono"></TableCell>
+                <TableCell className="text-end font-mono">{formatAmount(totals.combinedValue)}</TableCell>
+              </>}
             </TableRow>
           </TableFooter>
         </Table>
@@ -241,7 +282,7 @@ export function ItemsTable({
 
       {/* Mobile cards */}
       <div className="md:hidden phone-land:block space-y-2">
-        {rows.map((row) => (
+        {visible.map((row) => (
           <div
             key={row.stockItemId ?? row.stockItemName}
             className="bg-card border rounded-xl p-4"
@@ -252,9 +293,9 @@ export function ItemsTable({
                 <p className="font-medium text-sm">{row.stockItemName}</p>
                 {row.stockGroupName && <p className="text-xs text-muted-foreground mt-0.5">{row.stockGroupName}</p>}
               </div>
-              <p className="text-sm font-mono font-semibold shrink-0">
+              {costFieldsAllowed && <p className="text-sm font-mono font-semibold shrink-0">
                 {row.combinedValue > 0 ? formatAmount(row.combinedValue) : "—"}
-              </p>
+              </p>}
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs">
               {row.otwQty > 0 && (
@@ -275,7 +316,7 @@ export function ItemsTable({
                 <span className="text-muted-foreground">Total </span>
                 <span className="font-mono font-semibold">{formatNumber(row.totalQty, 0)}</span>
               </div>
-              {row.avgRate > 0 && (
+              {costFieldsAllowed && row.avgRate > 0 && (
                 <div>
                   <span className="text-muted-foreground">Avg </span>
                   <span className="font-mono">{formatAmount(row.avgRate)}</span>
@@ -288,7 +329,7 @@ export function ItemsTable({
         <div className="bg-muted/40 rounded-xl px-4 py-3 flex justify-between items-center">
           <span className="text-sm font-semibold">Total ({rows.length} items)</span>
           <div className="text-end">
-            <p className="text-sm font-mono font-semibold">{formatAmount(totals.combinedValue)}</p>
+            {costFieldsAllowed && <p className="text-sm font-mono font-semibold">{formatAmount(totals.combinedValue)}</p>}
             <p className="text-xs text-muted-foreground font-mono">{formatNumber(totals.totalQty, 0)} units</p>
           </div>
         </div>

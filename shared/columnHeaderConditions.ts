@@ -1,5 +1,5 @@
 export type HeaderKind = "text" | "number" | "date";
-export type HeaderOperator = "contains" | "equals" | "gte" | "lte" | "between";
+export type HeaderOperator = "contains" | "equals" | "gte" | "lte" | "between" | "gt" | "lt";
 export type HeaderCondition = { operator: HeaderOperator; value: string; end?: string };
 
 export const headerOperators: Record<HeaderKind, readonly HeaderOperator[]> = {
@@ -7,6 +7,13 @@ export const headerOperators: Record<HeaderKind, readonly HeaderOperator[]> = {
   number: ["equals", "gte", "lte", "between"],
   date: ["equals", "gte", "lte", "between"],
 };
+
+/** Strict comparisons are opt-in; legacy server contracts retain their original operators. */
+export function headerOperatorsFor(kind: HeaderKind, strictComparisons = false): readonly HeaderOperator[] {
+  return strictComparisons && kind !== "text"
+    ? [...headerOperators[kind], "gt", "lt"]
+    : headerOperators[kind];
+}
 
 export function parseHeaderOperand(kind: HeaderKind, raw: string): string | number | null {
   if (!raw.length || [...raw].some((character) => character.charCodeAt(0) <= 31 || character.charCodeAt(0) === 127)) {
@@ -23,10 +30,10 @@ export function parseHeaderOperand(kind: HeaderKind, raw: string): string | numb
   return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === raw ? raw : null;
 }
 
-export function parseHeaderCondition(kind: HeaderKind, input: unknown): HeaderCondition | null {
+export function parseHeaderCondition(kind: HeaderKind, input: unknown, strictComparisons = false): HeaderCondition | null {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const { operator, value, end } = input as HeaderCondition;
-  if (!headerOperators[kind].includes(operator) || typeof value !== "string" || value.length > 160) return null;
+  if (!headerOperatorsFor(kind, strictComparisons).includes(operator) || typeof value !== "string" || value.length > 160) return null;
   const low = parseHeaderOperand(kind, value);
   if (low === null) return null;
   if (operator !== "between") return end === undefined ? { operator, value } : null;
@@ -44,6 +51,10 @@ export function matchesHeaderCondition(kind: HeaderKind, raw: string | null, rul
       return typeof actual === "string" && actual.includes(String(value));
     case "equals":
       return actual === value;
+    case "gt":
+      return actual > value;
+    case "lt":
+      return actual < value;
     case "gte":
       return actual >= value;
     case "lte":

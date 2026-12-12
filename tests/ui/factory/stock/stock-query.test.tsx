@@ -11,11 +11,15 @@ import FactoryStockQueryWorkspace from "@/pages/factory/stock-query-workspace/Fa
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 import { choose } from "../invoices/factoryTestKit";
 
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-erp-phone-layout", () => ({ useErpPhoneLayout: () => viewport.phone }));
+
 const downloadBlob = vi.hoisted(() => vi.fn<(blob: Blob, name: string) => void>());
 vi.mock("@/lib/downloadBlob", () => ({ downloadBlob }));
 const exportWorkbook = vi.hoisted(() => vi.fn<typeof ExportWorkbook>());
 vi.mock("@/lib/operationalExcelExport", () => ({ exportOperationalWorkbook: exportWorkbook }));
 afterEach(() => {
+  viewport.phone = false;
   downloadBlob.mockReset();
   exportWorkbook.mockReset();
 });
@@ -267,6 +271,30 @@ describe("Factory stock query column filters", () => {
     await page.user.click(within(picker).getByRole("button", { name: "Apply", exact: true }));
   }
 
+  it.each([
+    [false, "location", "Location", "Main"],
+    [false, "bales", "Bales", "6"],
+    [false, "kg", "KG", "270.5"],
+    [true, "location", "Location", "Main"],
+    [true, "bales", "Bales", "6"],
+    [true, "kg", "KG", "270.5"],
+  ] as const)("uses the shared location pilot (phone=%s, %s) without changing inventory totals", async (phone, field, label, value) => {
+    viewport.phone = phone;
+    const page = openQuery();
+    await page.user.click(await screen.findByTestId("row-stock-item-7"));
+    const item = await screen.findByTestId("factory-stock-selected-item");
+    const trigger = `excel-column-${phone ? "mobile" : "desktop"}-${field}`;
+    expect(await within(item).findByTestId(trigger)).toBeInTheDocument();
+    if (phone) expect(screen.getByTestId("row-stock-item-7")).toHaveAttribute("aria-current", "true");
+    await keepOnly(page, trigger, label, value);
+    await waitFor(() => expect(within(item).queryByText("Unassigned")).toBeNull());
+    expect(within(item).getByText("Main")).toBeInTheDocument();
+    expect(card("Inventory in hand")).toBe("Inventory in hand1,560.5 kg12 available bales");
+    await page.user.click(within(item).getByRole("button", { name: "Clear all column filters" }));
+    expect(within(item).getByText("Unassigned")).toBeInTheDocument();
+    expect(page.writes()).toEqual([]);
+  });
+
   it("filters products by category while the KPI cards keep the toolbar scope", async () => {
     const page = openQuery();
     await screen.findByTestId("row-stock-item-7");
@@ -288,7 +316,7 @@ describe("Factory stock query column filters", () => {
 
     await page.user.click(screen.getByTestId("row-stock-item-7"));
     const item = await screen.findByTestId("factory-stock-selected-item");
-    await keepOnly(page, "factory-stock-query-locations-desktop-location", "Location", "Main");
+    await keepOnly(page, "excel-column-desktop-location", "Location", "Main");
     await waitFor(() => expect(within(item).queryByText("Unassigned")).toBeNull());
     expect(within(item).getByText("Main")).toBeInTheDocument();
   });

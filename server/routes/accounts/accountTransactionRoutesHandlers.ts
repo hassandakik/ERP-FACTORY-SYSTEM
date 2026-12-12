@@ -9,6 +9,7 @@ import { authorizeCompanyIdParam } from "../helpers/supplierBalanceHelpers";
 import { statementWindow } from "../helpers/statementWindow";
 import { bankAccounts, employees, fixedAssets } from "@shared/schema";
 import { statementResponse } from "./accountTransactionRoutesHelpers";
+import { sendAgentStatementHistory, sendAgentStatementHistoryError } from "./sendAgentStatementHistory";
 
 // Get transactions for a specific bank account with optional date filtering
 export const readAgentBankTransactions = async (req: Request, res: Response) => {
@@ -33,7 +34,8 @@ export const readAgentBankTransactions = async (req: Request, res: Response) => 
       return res.status(403).json({ message: "No access to this account's company" });
     }
 
-    const transactions = await storage.getVoucherEntriesByBankAccount(
+    return await sendAgentStatementHistory(req, res, companyId, "bank", bankAccountId, async () => {
+      const transactions = await storage.getVoucherEntriesByBankAccount(
       bankAccountId,
       rawStart,
       effectiveEndDate,
@@ -56,15 +58,16 @@ export const readAgentBankTransactions = async (req: Request, res: Response) => 
       preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
     }
 
-    return res.json(
-      statementResponse(transactions, {
+    return       statementResponse(transactions, {
         preNetBalance,
         asOfDate,
         startDate: rawStart ?? null,
         endDate: effectiveEndDate,
       })
-    );
-  } catch (error: unknown) {
+    ;
+  });
+    } catch (error: unknown) {
+    if (sendAgentStatementHistoryError(res, error)) return;
     res.status(500).json({ message: getErrorMessage(error) });
   }
 };
@@ -92,7 +95,8 @@ export const readAgentAssetTransactions = async (req: Request, res: Response) =>
       return res.status(403).json({ message: "No access to this account's company" });
     }
 
-    const transactions = await storage.getVoucherEntriesByFixedAsset(
+    return await sendAgentStatementHistory(req, res, companyId, "fixed-asset", fixedAssetId, async () => {
+      const transactions = await storage.getVoucherEntriesByFixedAsset(
       fixedAssetId,
       rawStart,
       effectiveEndDate,
@@ -115,15 +119,16 @@ export const readAgentAssetTransactions = async (req: Request, res: Response) =>
       preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
     }
 
-    return res.json(
-      statementResponse(transactions, {
+    return       statementResponse(transactions, {
         preNetBalance,
         asOfDate,
         startDate: rawStart ?? null,
         endDate: effectiveEndDate,
       })
-    );
-  } catch (error: unknown) {
+    ;
+  });
+    } catch (error: unknown) {
+    if (sendAgentStatementHistoryError(res, error)) return;
     res.status(500).json({ message: getErrorMessage(error) });
   }
 };
@@ -151,7 +156,8 @@ export const readAgentEmployeeTransactions = async (req: Request, res: Response)
       return res.status(403).json({ message: "No access to this account's company" });
     }
 
-    const transactions = await storage.getVoucherEntriesByEmployee(employeeId, companyId, rawStart, effectiveEndDate);
+    return await sendAgentStatementHistory(req, res, companyId, "employee", employeeId, async () => {
+      const transactions = await storage.getVoucherEntriesByEmployee(employeeId, companyId, rawStart, effectiveEndDate);
 
     let preNetBalance = 0;
     if (rawStart) {
@@ -169,15 +175,16 @@ export const readAgentEmployeeTransactions = async (req: Request, res: Response)
       preNetBalance = toMoney(bfResult.rows[0]?.net).toNumber();
     }
 
-    return res.json(
-      statementResponse(transactions, {
+    return       statementResponse(transactions, {
         preNetBalance,
         asOfDate,
         startDate: rawStart ?? null,
         endDate: effectiveEndDate,
       })
-    );
-  } catch (error: unknown) {
+    ;
+  });
+    } catch (error: unknown) {
+    if (sendAgentStatementHistoryError(res, error)) return;
     res.status(500).json({ message: getErrorMessage(error) });
   }
 };

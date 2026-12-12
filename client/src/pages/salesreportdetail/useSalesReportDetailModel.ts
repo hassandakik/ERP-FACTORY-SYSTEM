@@ -4,6 +4,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { salesReportDetailColumns } from "./salesReportDetailColumns";
 import { useQuery } from "@tanstack/react-query";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useBackToParent } from "@/hooks/use-back-to-parent";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -76,17 +77,29 @@ export function useSalesReportDetailModel() {
   const apiUrl = queryString ? `${apiBase}?${queryString}` : apiBase;
 
   const {
-    data: baseItems = [],
+    data: reportItems = [],
     error,
     isError,
     isFetching,
     isPending,
     refetch,
   } = useQuery<SalesReportItem[]>({
-    queryKey: [apiUrl],
+    queryKey: [apiUrl, { companyId: selectedCompany?.id, role: selectedCompany?.role }],
+    queryFn: async ({ signal }) => {
+      const scope = captureCompanyReadSnapshot();
+      const res = await fetch(apiUrl, { credentials: "include", cache: "no-store", signal });
+      if (!res.ok) throw new Error(res.status === 403 ? "Sales financial report is restricted for your account or location." : "Failed to load sales report");
+      const result = await res.json();
+      assertCompanyReadSnapshot(scope);
+      if (!Array.isArray(result)) throw new Error("Invalid sales report response");
+      return result;
+    },
     enabled: !!startDate,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
+  const baseItems = isError ? [] : reportItems;
   const rate = Number(exchangeRate);
   const validRate = Number.isFinite(rate) && rate > 0;
   const allLocked =

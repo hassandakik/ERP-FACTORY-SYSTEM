@@ -13,6 +13,13 @@ import type {
   PosViewEntry,
   SaleRow,
 } from "./pos-components/posTypes";
+import {
+  applyCorrectionPayment,
+  applyLedgerDebitPayment,
+  editSaleIsCredit,
+  hasNoEditLines,
+  resolveEditSalesItems,
+} from "./posEditVoucherHydrationParts";
 import type { AuthMe } from "@shared/apiTypes";
 import Decimal from "decimal.js";
 import { posDisplayLineAmount } from "./utils/posCalculations";
@@ -109,26 +116,8 @@ export function usePosEditVoucherHydration({
     }
     if (editRowsInitRef.current === editVoucherId) return; // never overwrite in-progress edits
 
-    // Primary source: salesItems attached to the voucher object.
-    // Fallback: view-entries endpoint (populated when salesItems is missing from the voucher).
-    const resolvedItems =
-      Array.isArray(editVoucher?.salesItems) && editVoucher.salesItems.length > 0
-        ? editVoucher.salesItems
-        : (editVoucherViewEntries ?? [])
-            .filter((e) => e.isStockItem || e.stockItemId)
-            .map((e) => ({
-              id: e.id,
-              stockItemId: e.stockItemId,
-              stockItemName: e.stockItemName || e.accountName || "",
-              stockItemCode: e.stockItemCode || e.accountCode || "",
-              quantity: e.quantity,
-              sellingPrice: e.rate ?? e.sellingPrice ?? "0",
-              totalSales: e.totalAmount ?? e.totalSales ?? e.creditAmount ?? "0",
-              costPrice: e.costPrice,
-              configuredPrice: e.configuredPrice,
-            }));
-
-    if (!editVoucher || resolvedItems.length === 0) return;
+    const resolvedItems = resolveEditSalesItems(editVoucher, editVoucherViewEntries);
+    if (!editVoucher || hasNoEditLines(editVoucher, resolvedItems)) return;
 
     // The Kwacha or CFA price is the sale's real price; USD follows from it, so
     // a currency switch never drifts off the price the cashier typed.
@@ -211,14 +200,20 @@ export function usePosEditVoucherHydration({
 
     setNotes(editVoucher.description ?? "");
     if (editVoucher.voucherDate) setSaleDate(editVoucher.voucherDate);
-    setIsCreditSale(Boolean(editVoucher.isCreditSale));
+    setIsCreditSale(editSaleIsCredit(editVoucher));
   }, [editVoucherId, editVoucher, editVoucherViewEntries, setRows, setNotes, setSaleDate, setIsCreditSale]);
 
   // Effect 2: Detect payment account type once ledger accounts are available.
   // This is separate from Effect 1 so that ledger-account re-fetches never
   // reset the rows the user is actively editing.
   useEffect(() => {
-    if (!editVoucher || !editVoucher.entries || editVoucher.entries.length === 0) return;
+    if (!editVoucher) return;
+    const setters = { setPaymentAccountType, setPaymentAccountId, setIsCreditSale, setSelectedCustomerId };
+    if (editVoucher.closedPosPriceCorrection) {
+      applyCorrectionPayment(editVoucher.closedPosPriceCorrection, setters);
+      return;
+    }
+    if (!editVoucher.entries || editVoucher.entries.length === 0) return;
 
     const debitEntry = editVoucher.entries.find((e) => parseFloat(String(e.debitAmount || "0")) > 0);
     if (!debitEntry) return;
@@ -228,30 +223,7 @@ export function usePosEditVoucherHydration({
       setPaymentAccountId(String(debitEntry.bankAccountId));
       setIsCreditSale(false);
     } else if (debitEntry.ledgerAccountId) {
-      const ledgerAccount = allLedgerAccounts.find((acc) => acc.id === debitEntry.ledgerAccountId);
-      if (ledgerAccount) {
-        if (ledgerAccount.accountType === "Cash") {
-          setPaymentAccountType("cash");
-          setPaymentAccountId(String(debitEntry.ledgerAccountId));
-          setIsCreditSale(false);
-        } else {
-          setPaymentAccountType("credit");
-          setPaymentAccountId(String(debitEntry.ledgerAccountId));
-          setIsCreditSale(true);
-          setSelectedCustomerId(String(debitEntry.ledgerAccountId));
-        }
-      } else {
-        const isCreditSaleEntry = debitEntry.narration?.includes("Credit Sale");
-        if (isCreditSaleEntry) {
-          setPaymentAccountType("credit");
-          setIsCreditSale(true);
-          setSelectedCustomerId(String(debitEntry.ledgerAccountId));
-        } else {
-          setPaymentAccountType("cash");
-          setIsCreditSale(false);
-        }
-        setPaymentAccountId(String(debitEntry.ledgerAccountId));
-      }
+      applyLedgerDebitPayment(debitEntry, allLedgerAccounts, setters);
     }
   }, [
     editVoucher,

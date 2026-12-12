@@ -125,7 +125,7 @@ describe("salary advance deductions and reconciliation", () => {
       expect(rows.body[0]).toMatchObject({ salaryAdvanceId: id, workerName: "Original Worker" });
     }));
 
-  it("reconciles manual and paid-payroll deductions oldest first and corrects drift", () =>
+  it("reconciles manual and paid-payroll deductions from reviewed evidence and corrects drift", () =>
     withFactoryWorld(async (w) => {
       const s = await world(w);
       const empty = await w.agent.post(`${BASE}/reconcile`);
@@ -154,10 +154,30 @@ describe("salary advance deductions and reconciliation", () => {
       await item(paidRun, s.to, "0");
       await item(await run("DRAFT"), s.from, "500");
 
+      // The paid run withheld 45 with no recorded rows and January's row is
+      // unattributed: reconciliation refuses to guess an allocation.
+      const refused = await w.agent.post(`${BASE}/reconcile`);
+      expect(refused.status, refused.text).toBe(409);
+      expect(refused.body.code).toBe("MANAGEMENT_SOURCE_REVIEW_REQUIRED");
+      expect(await balanceOf(w, first)).toEqual({ remaining_balance: "50.00", fully_paid: false });
+
+      // Reviewed evidence: January was a manual deduction; the payslip shows
+      // 30 from the first advance and 15 from the second.
+      const queue = (await w.agent.get("/api/payroll/advance-deduction-review")).body;
+      const paidItem = queue.shortfalls[0].runItemId;
+      const review = await w.agent.post("/api/payroll/advance-deduction-review").send({
+        reason: "Payslip evidence",
+        decisions: [
+          { deductionId: queue.unlinked[0].deductionId, kind: "manual" },
+          { kind: "missing", runItemId: paidItem, salaryAdvanceId: first, amount: "30.00" },
+          { kind: "missing", runItemId: paidItem, salaryAdvanceId: second, amount: "15.00" },
+        ],
+      });
+      expect(review.status, review.text).toBe(200);
+
       const res = await w.agent.post(`${BASE}/reconcile`);
-      expect(res.status).toBe(200);
+      expect(res.status, res.text).toBe(200);
       // first: 50 - 20 manual - 30 payroll = 0; second: 40 - 15 payroll = 25; drift 9.99 -> 10.
-      expect(res.body.fixed).toBe(3);
       expect(await balanceOf(w, first)).toEqual({ remaining_balance: "0.00", fully_paid: true });
       expect(await balanceOf(w, second)).toEqual({ remaining_balance: "25.00", fully_paid: false });
       expect(await balanceOf(w, untouched)).toEqual({ remaining_balance: "25.00", fully_paid: false });

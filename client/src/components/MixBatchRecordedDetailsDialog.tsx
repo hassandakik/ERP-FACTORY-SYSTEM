@@ -105,12 +105,12 @@ export function MixBatchRecordedDetailsDialog({
                         </TableCell>
                         {!hideCosts && (
                           <TableCell className="text-end font-mono text-sm">
-                            ${formatNumber(parseFloat(source.costPerKg) || 0, 4)}
+                            ${formatNumber(parseFloat(source.costPerKg ?? "0") || 0, 4)}
                           </TableCell>
                         )}
                         {!hideCosts && (
                           <TableCell className="text-end font-mono text-sm">
-                            ${formatNumber(parseFloat(source.totalCost) || 0, 4)}
+                            ${formatNumber(parseFloat(source.totalCost ?? "0") || 0, 4)}
                           </TableCell>
                         )}
                       </TableRow>

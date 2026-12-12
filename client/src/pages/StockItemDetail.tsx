@@ -264,7 +264,7 @@ export default function StockItemDetail() {
           handleSaleClick={handleSaleClick}
           formatDisplayDate={formatDisplayDate}
           filteredInventoryLocations={filteredInventoryLocations}
-          filterScope={[selectedCompany?.id ?? "none", itemId, fromDate, toDate, selectedLocation].join("|")}
+          filterScope={JSON.stringify([selectedCompany?.id, selectedCompany?.role, itemId, fromDate, toDate, selectedLocation])}
         />
       )}
     </div>

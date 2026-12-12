@@ -41,7 +41,7 @@ export default function OpeningStockDetail() {
   const items = useLoadedTableColumnMenus(
     allItems,
     openingClosingColumns,
-    [selectedCompany?.id ?? "none", groupId].join("|"),
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, groupId]),
     "opening-stock-items"
   );
   const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;

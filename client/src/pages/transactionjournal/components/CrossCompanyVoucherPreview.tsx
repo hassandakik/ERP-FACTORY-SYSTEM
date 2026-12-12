@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { VoucherNoteItem } from "@shared/voucherNoteItems";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,6 +14,7 @@ import type { VoucherRevision } from "../../daybook/voucherdetailsdialog/types";
 interface Snapshot {
   voucher: Voucher & { companyId: number };
   entries: ViewVoucherEntry[];
+  noteItems?: VoucherNoteItem[];
   purchaseOrder: DaybookPurchaseOrderData | null;
   transferData: TransferDetailData | null;
   revisions: VoucherRevision[];
@@ -79,7 +81,7 @@ export function CrossCompanyVoucherPreview({
         if (!open) onClose();
       }}
       selectedVoucher={snapshot.voucher}
-      crossCompanyPreview={{ transferData: snapshot.transferData, onOpenOwnerDaybook }}
+      crossCompanyPreview={{ transferData: snapshot.transferData, noteItems: snapshot.noteItems, onOpenOwnerDaybook }}
       viewEntriesLoading={false}
       viewVoucherEntries={snapshot.entries}
       isStockTransferVoucher={["Stock Transfer", "StockTransfer", "Transfer"].includes(snapshot.voucher.voucherType)}

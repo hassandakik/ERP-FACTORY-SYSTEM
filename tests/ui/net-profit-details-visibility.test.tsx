@@ -25,6 +25,7 @@ vi.mock("@/pages/netprofitdetails/useNetProfitDetailsState", () => ({
       accountOrder: { canArrange: false, arranging: false, setArranging: () => {}, isSaving: false },
       clearDates: () => {},
       data: {
+        income: { total: 0, accounts: [] },
         forUsTotal: 100,
         onUsTotal: 40 + state.gcPayable,
         netPosition: 60 - state.gcPayable,
@@ -70,7 +71,7 @@ import * as currencyContext from "@/contexts/CurrencyContext";
 vi.spyOn(companyContext, "useCompany").mockImplementation(() => ({ selectedCompany: state.company }) as never);
 
 vi.spyOn(currencyContext, "useCurrencyContext").mockImplementation(
-  () => ({ formatAmount: (value: number) => String(value) }) as never
+  () => ({ formatAmount: String, formatHistoricalBaseAmount: String }) as never
 );
 
 afterEach(() => {
@@ -98,13 +99,13 @@ const equity = () => screen.queryByText("Partner Capital / Equity");
 
 describe("Net Position details visibility", () => {
   it.each([
-    [-8.97, "assets", "liabilities", "Loss"],
-    [8.97, "assets", "liabilities", "Gain"],
-  ] as const)("shows the %s stock adjustment on the %s side without changing liabilities", (amount, side, other, label) => {
+    [-8.97, "assets", "liabilities"],
+    [8.97, "assets", "liabilities"],
+  ] as const)("shows the %s stock adjustment on the %s side without changing liabilities", (amount, side, other) => {
     state.stockAdjustmentNet = amount;
     show({ id: 1, role: "Admin" }, { role: "Admin" });
     const panel = within(screen.getByTestId(`card-${side}`));
-    expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent(`Stock Adjustment (${label})`);
+    expect(panel.getByTestId("stock-adjustment-net-position")).toHaveTextContent("Stock Adjustment");
     const memo = panel.getByTestId("stock-adjustment-net-position");
     expect(memo).toHaveTextContent(String(Math.abs(amount)));
     expect(memo).not.toHaveTextContent("-8.97");
@@ -114,6 +115,11 @@ describe("Net Position details visibility", () => {
     expect(
       within(screen.getByTestId("card-liabilities")).getByText("Total Liabilities").parentElement
     ).toHaveTextContent("40");
+  });
+
+  it("shows a single combined amount for the Beira stock adjustment", () => {
+    show({ id: 7, companyType: "erp", role: "Admin" }, { role: "Admin" });
+    expect(screen.getByTestId("stock-adjustment-net-position").textContent).toBe("Stock Adjustment84.8");
   });
 
   it("expands and collapses both sets of groups without changing totals or disabling individual toggles", () => {
@@ -188,7 +194,7 @@ describe("Net Position details visibility", () => {
       show({ id: 1, role: "Admin", companyType: "erp" }, { role: "Admin" });
       const sales = await screen.findByTestId("erp-net-position-sales-profit");
       expect(sales).toHaveTextContent("1976.32");
-      expect(sales).toHaveTextContent("not the Net Position balance");
+      expect(sales).toHaveTextContent("Net Position shows balance-sheet balances");
       const request = fetch.mock.calls.find(([url]) => String(url).includes("/api/sales-report/summary"));
       const url = new URL(String(request?.[0]), "https://erp.test");
       expect(url.pathname).toBe("/api/sales-report/summary");
@@ -202,12 +208,13 @@ describe("Net Position details visibility", () => {
   it("reads the selected period for another ERP company, including zero profit", async () => {
     state.fromDate = "2026-12-01";
     state.toDate = "2026-12-08";
-    const fetch = vi.fn().mockResolvedValue(Response.json({ totals: { totalSales: 0, totalCost: 0, costProfit: 0 } }));
+    const fetch = vi.fn((url: string) => Promise.resolve(Response.json(url.includes("/indirect-expenses") ? { accounts: [], total: 0 } : { totals: { totalSales: 0, totalCost: 0, costProfit: 0 } })));
     vi.stubGlobal("fetch", fetch);
     show({ id: 19, role: "Admin", companyType: "erp" }, { role: "Admin" });
+    fireEvent.click(screen.getByText("Reconcile profit to Net Position"));
     const sales = await screen.findByTestId("erp-net-position-sales-profit");
     expect(sales).toHaveTextContent("Sales Cost Profit for the selected period");
-    const url = new URL(String(fetch.mock.calls[0]?.[0]), "https://erp.test");
+    const url = new URL(String(fetch.mock.calls.find(([path]) => String(path).includes("/api/sales-report/summary"))?.[0]), "https://erp.test");
     expect(url.searchParams.get("startDate")).toBe("2026-12-01");
     expect(url.searchParams.get("endDate")).toBe("2026-12-08");
   });

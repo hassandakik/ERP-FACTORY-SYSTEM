@@ -10,8 +10,11 @@ import type { DeductionRecord } from "../types";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
+import { useCompany } from "@/contexts/CompanyContext";
+import { readCompleteWorkerDeductions } from "@/lib/readCompleteWorkerDeductions";
 export function useDeductionsViewState() {
   const { formatDisplayDate } = useDateFormat();
+  const { selectedCompany } = useCompany();
   const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
 
@@ -45,14 +48,12 @@ export function useDeductionsViewState() {
     refetchOnWindowFocus: false,
   });
 
-  const { data: deductions = [], isLoading } = useQuery<DeductionRecord[]>({
-    queryKey: ["/api/factory/worker-deductions"],
-    queryFn: async () => {
-      const res = await fetch("/api/factory/worker-deductions", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch deductions");
-      return res.json();
-    },
+  const { data, isLoading, isError, error, refetch } = useQuery<DeductionRecord[]>({
+    queryKey: ["/api/factory/worker-deductions", selectedCompany?.id, selectedCompany?.role],
+    enabled: !!selectedCompany?.id,
+    queryFn: ({ signal }) => readCompleteWorkerDeductions<DeductionRecord>(selectedCompany!.id, signal),
   });
+  const deductions = isError ? [] : data ?? [];
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -130,6 +131,9 @@ export function useDeductionsViewState() {
     setForm,
     workers,
     isLoading,
+    isError,
+    error,
+    refetch,
     createMutation,
     deleteMutation,
     filtered,

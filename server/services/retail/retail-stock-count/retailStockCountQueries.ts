@@ -7,7 +7,7 @@
  * uses, and writes `stock_count` movements that reference the session. Nothing writes
  * inventory without a movement.
  */
-import { and, asc, count, desc, eq, inArray, not, sql, sum, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql, sum, type SQL } from "drizzle-orm";
 import {
   locations,
   retailBrands,
@@ -163,7 +163,7 @@ function historyPredicate(
         retailStockCountHistoryKinds[field] === "number" ? strings.map(Number).filter(Number.isFinite) : strings;
       const exact = values.length ? inArray(expression, values) : sql`FALSE`;
       const selected = selection.values.includes(null) ? sql`(${exact} OR ${expression} IS NULL)` : exact;
-      parts.push(selection.mode === "exclude" ? not(selected) : selected);
+      parts.push(selection.mode === "exclude" ? sql`NOT COALESCE(${selected}, FALSE)` : selected);
     }
     const condition = headers.conditions?.[field];
     if (!condition) continue;
@@ -179,6 +179,8 @@ function historyPredicate(
     } else if (condition.operator === "equals") parts.push(sql`${expression} = ${low}`);
     else if (condition.operator === "gte") parts.push(sql`${expression} >= ${low}`);
     else if (condition.operator === "lte") parts.push(sql`${expression} <= ${low}`);
+    else if (condition.operator === "gt") parts.push(sql`${expression} > ${low}`);
+    else if (condition.operator === "lt") parts.push(sql`${expression} < ${low}`);
     else if (condition.operator === "between")
       parts.push(sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, condition.end!)}`);
   }
@@ -189,6 +191,9 @@ const baseStockCountWhere = (companyId: number, filters: RetailStockCountFilters
   and(
     eq(retailStockCountSessions.companyId, companyId),
     filters.locationId ? eq(retailStockCountSessions.locationId, filters.locationId) : undefined,
+    filters.allowedLocationIds
+      ? inArray(retailStockCountSessions.locationId, filters.allowedLocationIds)
+      : undefined,
     filters.status ? eq(retailStockCountSessions.status, filters.status) : undefined,
     filters.from ? sql`${retailStockCountSessions.createdAt} >= ${filters.from}` : undefined,
     filters.to ? sql`${retailStockCountSessions.createdAt} < ${filters.to}` : undefined

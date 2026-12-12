@@ -1,3 +1,4 @@
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { isOfflinePosCashInput } from "@shared/offlinePosCashPolicy";
 import { offlineError } from "./offlineError";
 import { getAppDate } from "../queryClientGetAppDate";
@@ -15,7 +16,7 @@ export async function submitOfflinePosCash(
   data: unknown,
   capture?: OfflinePosCapture
 ): Promise<never> {
-  if (user?.role !== "POS" || !isOfflinePosCashInput(data, getAppDate())) {
+  if (!hasRolePermission(user?.role, "pos.terminal") || !isOfflinePosCashInput(data, getAppDate())) {
     throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
   }
   const save = capture ?? (await import("./browserCapture")).captureOfflineWriteForSignedInUser;

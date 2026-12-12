@@ -38,7 +38,7 @@ export function GcLshiMovementRow({
   isPending,
   fromDate,
 }: {
-  result?: GcLshiMovement;
+  result?: GcLshiMovement | null;
   isPending: boolean;
   fromDate?: string;
 }) {

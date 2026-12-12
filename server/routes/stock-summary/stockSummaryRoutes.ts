@@ -3,6 +3,7 @@ import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
+import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { registerStockSummaryLocationRoutes } from "../stock-summary-location";
 import { registerStockItemMonthlySummaryRoutes } from "./registerStockItemMonthlySummaryRoutes";
 import { buildStockItemMonthVoucherRows } from "./buildStockItemMonthVoucherRows";
@@ -19,6 +20,7 @@ function registerStockItemMonthlyVoucherRoutes(app: Express) {
   // Stock Item Monthly Vouchers - Get detailed transactions for a specific month
   app.get("/api/stock-items/:id/vouchers/:year/:month", requireAuth, async (req, res) => {
     try {
+      if (!(await requireErpFinancialReportAccess(req, res, "stock", true))) return;
       const stockItemMonthVoucherRowsResult = await buildStockItemMonthVoucherRows(req, res);
       if (stockItemMonthVoucherRowsResult.done) return stockItemMonthVoucherRowsResult.value;
       const { month, opening, stockItem, totals, transactionsWithBalance, year } = stockItemMonthVoucherRowsResult;

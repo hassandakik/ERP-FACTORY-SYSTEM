@@ -1,7 +1,7 @@
 // Extracted from ./BaleProductsView1.tsx to keep that module under the source-size cap.
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { activeBaleProductColumns, hiddenBaleProductColumns } from "../baleProductColumnHeaders";
 import { X } from "lucide-react";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -138,10 +138,13 @@ export function useBaleProductsView1State({ model }: { model: Model }) {
   const categoryRows = (rows: NonNullable<typeof activeProducts>) =>
     rows.map((row) => ({ ...row, filterCategory: row.categoryId ? categoryMap.get(row.categoryId) : undefined }));
   const defaultActiveRows = mhd.sortRows(categoryRows(activeProducts ?? []), (product) => product.articleCode);
-  const scope = `factory-bale-products:${selectedCompany?.id ?? "none"}`;
+  const scope = JSON.stringify(["factory-bale-products", selectedCompany?.id, selectedCompany?.role, hideAvgRate, hideSellingPriceBP]);
+  const visibleFields = activeBaleProductColumns.fields.filter((field) =>
+    !(field === "productionPrice" && hideAvgRate) && !(field === "sellingPrice" && hideSellingPriceBP));
+  const visibleColumns = defineLoadedTableColumns(visibleFields, activeBaleProductColumns.labels, activeBaleProductColumns.kinds, activeBaleProductColumns.values);
   const activeHeaders = useLoadedTableColumnMenus(
     defaultActiveRows,
-    activeBaleProductColumns,
+    visibleColumns,
     `${scope}:active`,
     "bale-products-active",
     () => setSelectedIds(new Set())

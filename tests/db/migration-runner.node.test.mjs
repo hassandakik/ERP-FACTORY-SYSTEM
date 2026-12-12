@@ -241,10 +241,87 @@ describe("upgrade from the deployed 0037 schema", { skip: pgSkip }, () => {
   });
 });
 
-describe("POS draft currency upgrade 0076", { skip: pgSkip }, () => {
+describe("upgrade from 0077 as a restricted database owner", { skip: pgSkip }, () => {
+  it("backfills deductions and enforces cross-company locks without leaking maintenance scope", async () => {
+    const db = await createDatabase("upgrade0077");
+    // The built-in schema owner cannot persist custom parameters or bypass
+    // RLS. Install the trusted extension up front since this role also lacks
+    // database CREATE. No new cluster roles or dynamically named DDL needed.
+    await withClient(db, (c) => c.query("CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public"));
+    const owner = "pg_database_owner";
+    const env = { PGOPTIONS: "-c role=pg_database_owner" };
+    const migrations = loadMigrations();
+    const prefix = fixtureRegistry(Object.fromEntries(migrations.slice(0, 77).map((m) => [m.file, m.sql])));
+    const install = runner(["apply"], { db, env: { ...env, ...APPLY, ERP_MIGRATIONS_DIR: prefix } });
+    assert.equal(install.status, 0, install.out);
+    await withClient(db, (c) =>
+      c.query(`
+      INSERT INTO companies(id,code,name) VALUES (1,'A','A'),(2,'B','B');
+      INSERT INTO employees(id,company_id,code,first_name,last_name,join_date)
+        VALUES (1,1,'EMP','Test','Employee','2026-01-01');
+      INSERT INTO salary_advances(id,company_id,employee_id,advance_date,amount,remaining_balance,is_opening_balance)
+        VALUES (1,1,1,'2026-01-02',100,95,true);
+      INSERT INTO salary_advance_deductions(id,salary_advance_id,payroll_month,deduction_amount,created_at)
+        VALUES (1,1,'2026-01',5,'2026-01-03');
+      INSERT INTO erp_management_period_events(company_id,revision,locked_through,baseline,snapshot_hash,actor_id,reason)
+        VALUES (1,1,'2026-01-31','{"netPosition":0,"forUs":{},"onUs":{}}',repeat('a',64),'test','close');
+    `)
+    );
+
+    // Simulate a failure at the very end of the pair. No intermediate
+    // function definitions, payroll links or history rows can be committed.
+    await withClient(db, (c) =>
+      c.query("ALTER TABLE schema_migrations ADD CONSTRAINT stop_0079 CHECK (id NOT LIKE '0079%')")
+    );
+    const blocked = runner(["deploy"], { db, env });
+    assert.notEqual(blocked.status, 0);
+    assert.match(blocked.out, /stop_0079/);
+    await withClient(db, async (c) => {
+      const before = await c.query(
+        "SELECT count(*)::int AS applied, to_regclass('salary_advance_deduction_sources') AS sources FROM schema_migrations"
+      );
+      assert.deepEqual(before.rows, [{ applied: 77, sources: null }]);
+      await c.query("ALTER TABLE schema_migrations DROP CONSTRAINT stop_0079");
+    });
+    const upgrade = runner(["deploy"], { db, env });
+    assert.equal(upgrade.status, 0, upgrade.out);
+    const verify = runner(["verify"], { db, env });
+    assert.equal(verify.status, 0, verify.out);
+    await withClient(db, async (c) => {
+      const history = await c.query("SELECT id, checksum, applied_by FROM schema_migrations ORDER BY id");
+      assert.deepEqual(
+        history.rows,
+        migrations.map(({ id, checksum }) => ({ id, checksum, applied_by: owner }))
+      );
+      await c.query("BEGIN; SET LOCAL ROLE pg_database_owner; SET LOCAL app.current_company_id = '2'");
+      const privilege = await c.query(
+        "SELECT has_parameter_privilege('app.company_scope_maintenance','SET') AS allowed"
+      );
+      assert.equal(privilege.rows[0].allowed, false);
+      for (const scope of ["", "off", "on"]) {
+        await c.query("SELECT set_config('app.company_scope_maintenance',$1,true)", [scope]);
+        const checkScope = async () => {
+          const setting = await c.query("SELECT current_setting('app.company_scope_maintenance') AS value");
+          assert.equal(setting.rows[0].value, scope);
+          const sources = await c.query("SELECT deduction_id, source_kind FROM salary_advance_deduction_sources");
+          assert.deepEqual(sources.rows, scope === "on" ? [{ deduction_id: 1, source_kind: "manual" }] : []);
+        };
+        await c.query("SELECT erp_assert_accounting_date_open(1,'2026-02-01'), erp_assert_voucher_open(-1)");
+        await checkScope();
+        await c.query("SAVEPOINT closed");
+        await assert.rejects(c.query("SELECT erp_assert_accounting_date_open(1,'2026-01-31')"), { code: "EPL01" });
+        await c.query("ROLLBACK TO SAVEPOINT closed");
+        await checkScope();
+      }
+      await c.query("ROLLBACK");
+    });
+  });
+});
+
+describe("POS draft currency upgrade 0080", { skip: pgSkip }, () => {
   it("preserves legacy draft denomination as unknown, widens rates, and records new quotes exactly", async () => {
     const db = await createDatabase("draftcurrency");
-    const prefix = loadMigrations().filter((m) => m.number <= 75);
+    const prefix = loadMigrations().filter((m) => m.number <= 79);
     const oldRegistry = fixtureRegistry(Object.fromEntries(prefix.map((m) => [m.file, m.sql])));
     const installed = runner(["apply"], { db, env: { ...APPLY, ERP_MIGRATIONS_DIR: oldRegistry } });
     assert.equal(installed.status, 0, installed.out);

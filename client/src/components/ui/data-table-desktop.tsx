@@ -34,7 +34,7 @@ export function HeaderCell<Row>({
     <TableHead
       {...column.headerProps}
       aria-sort={
-        column.sortable ? (direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none") : undefined
+        column.sortable ? (direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none") : column.headerProps?.["aria-sort"]
       }
       className={cn(ALIGN_CLASS[align], column.headerClassName, column.headerProps?.className)}
       style={{ width: column.width, ...column.headerProps?.style }}
