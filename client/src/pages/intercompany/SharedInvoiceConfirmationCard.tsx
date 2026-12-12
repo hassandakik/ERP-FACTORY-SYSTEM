@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableRow, TableHeader } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
 import { toCents, useLinkedTradesEditorContentState } from "./useLinkedTradesEditorContentState";
 
 type EditorState = ReturnType<typeof useLinkedTradesEditorContentState>;
@@ -180,30 +180,7 @@ function SharedInvoicePreview({
   if (!proposal) return null;
   return (
     <div className="space-y-3">
-      <Table mobileLayout="cards">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Container</TableHead>
-            <TableHead className="text-end">Confirmed allocation</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {proposal.allocations.map((a) => (
-            <TableRow key={a.tradeId}>
-              <TableCell>{a.containerNumber}</TableCell>
-              <TableCell>
-                <Input
-                  aria-label={"Shared amount for " + a.containerNumber}
-                  value={manual[a.tradeId] ?? a.suggestedAmount}
-                  inputMode="decimal"
-                  className="text-end tabular-nums"
-                  onChange={(e) => setManual((old) => ({ ...old, [a.tradeId]: e.target.value }))}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <SharedInvoiceAllocationTable {...{ proposal, manual, setManual }} />
       <p className="text-sm">
         Allocated {formatUsd(proposedTotal / 100)} of {formatUsd(face || 0)}.
         {projection.currencyCode !== "USD" && (
@@ -222,5 +199,36 @@ function SharedInvoicePreview({
         Confirm and post shared invoice
       </Button>
     </div>
+  );
+}
+
+function SharedInvoiceAllocationTable({
+  proposal,
+  manual,
+  setManual,
+}: Pick<EditorState, "manual" | "setManual"> & { proposal: NonNullable<EditorState["proposal"]> }) {
+  return (
+    <DataTable
+      rows={proposal.allocations}
+      rowKey={(allocation) => allocation.tradeId}
+      virtualize={false}
+      columns={[
+        { id: "container", header: "Container", value: (allocation) => allocation.containerNumber },
+        {
+          id: "confirmedAllocation",
+          header: "Confirmed allocation",
+          align: "end",
+          cell: (allocation) => (
+            <Input
+              aria-label={"Shared amount for " + allocation.containerNumber}
+              value={manual[allocation.tradeId] ?? allocation.suggestedAmount}
+              inputMode="decimal"
+              className="text-end tabular-nums"
+              onChange={(e) => setManual((old) => ({ ...old, [allocation.tradeId]: e.target.value }))}
+            />
+          ),
+        },
+      ]}
+    />
   );
 }

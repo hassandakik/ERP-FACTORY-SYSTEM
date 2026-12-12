@@ -11,6 +11,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ReportData, ProductionValuationMode } from "../types";
 import { fmtKg, fmtMoney } from "../utils";
+import { formatMoneyDisplay } from "@/lib/moneyDisplay";
 
 type Formula = { label: string; formula: string; details: string[]; result: string };
 type ActiveFormula = { id: string; mode: "hover" | "pinned" } | null;
@@ -124,7 +125,7 @@ type SummaryMoneyFormatters = {
 
 const nativeSummaryFormatters: SummaryMoneyFormatters = {
   money: fmtMoney,
-  rate: (amount) => "$" + amount.toFixed(10).replace(/0+$/, "").replace(/\.$/, ""),
+  rate: (amount) => formatMoneyDisplay(amount, { currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 10 }),
 };
 
 /** Describe the existing report math; do not recompute or replace the server's financial results. */
