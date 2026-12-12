@@ -3,7 +3,6 @@ import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ReportData } from "../types";
 
-const DISPOSAL_FEE = 0.1;
 const formula = "(Bales Produced Selling Value ÷ Bales Produced Weight excl. Wipers & Garbage) − (Total Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)";
 
 const decimal = (value: number) =>
@@ -31,9 +30,6 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
 
   return (
     <div className="flex flex-col items-center border-t border-blue-200 dark:border-blue-800/40 pt-2 pb-1 mt-1">
-      <div className="text-xs text-muted-foreground" data-testid="text-disposal-fee">
-        Disposal Fees: ${DISPOSAL_FEE.toFixed(2)}
-      </div>
       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mt-1">
         Experimental Rate
       </span>
@@ -44,7 +40,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
               type="button"
               className="flex max-w-full min-w-0 items-center justify-center gap-1 rounded-sm px-1 text-xl font-bold text-blue-600 dark:text-blue-400 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-testid="text-production-experimental-rate"
-              aria-label={formula + ". " + breakdown + ". Disposal fee: $0.10 (display only)."}
+              aria-label={formula + ". " + breakdown}
             >
               <span className="break-all">{valid ? resultText(result) : "—"}</span>
               <Info className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -65,7 +61,6 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
               )}
               <p className="border-t pt-1 font-semibold tabular-nums">{breakdown}</p>
               <p className="text-xs text-muted-foreground">
-                Disposal fee: $0.10 (shown separately; not included in the requested formula).
                 Experimental only: subtracts a dollar amount from a per-kg rate; not a true $/kg rate or a posted accounting value.
               </p>
             </TooltipContent>
