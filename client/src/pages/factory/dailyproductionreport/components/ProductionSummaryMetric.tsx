@@ -27,6 +27,21 @@ export function ProductionSummaryFormulaScope({ children }: { children: ReactNod
   return <FormulaContext.Provider value={{ active, setActive }}>{children}</FormulaContext.Provider>;
 }
 
+function FormulaBreakdown({ formula }: { formula: Formula }) {
+  return (
+    <>
+      <div className="font-semibold">{formula.label} calculation</div>
+      <div className="rounded-md bg-muted p-2 font-medium">{formula.formula}</div>
+      <div className="max-h-48 space-y-1 overflow-y-auto text-muted-foreground">
+        {formula.details.map((detail, index) => (
+          <div key={index}>{detail}</div>
+        ))}
+      </div>
+      <div className="border-t border-border pt-2 font-semibold tabular-nums">Result: {formula.result}</div>
+    </>
+  );
+}
+
 export function ProductionSummaryMetric({
   formula,
   testId,
@@ -107,14 +122,7 @@ export function ProductionSummaryMetric({
           if (event.pointerType === "mouse") scheduleHoverClose();
         }}
       >
-        <div className="font-semibold">{formula.label} calculation</div>
-        <div className="rounded-md bg-muted p-2 font-medium">{formula.formula}</div>
-        <div className="max-h-48 space-y-1 overflow-y-auto text-muted-foreground">
-          {formula.details.map((detail, index) => (
-            <div key={index}>{detail}</div>
-          ))}
-        </div>
-        <div className="border-t border-border pt-2 font-semibold tabular-nums">Result: {formula.result}</div>
+        <FormulaBreakdown formula={formula} />
       </PopoverContent>
     </Popover>
   );
