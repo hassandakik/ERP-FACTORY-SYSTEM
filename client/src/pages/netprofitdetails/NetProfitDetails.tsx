@@ -5,8 +5,6 @@ import { GcLshiMovementRow, useGcLshiMovement } from "./GcLshiMovementRow";
 import { getErpNetPositionAdjustments } from "./erpNetPositionAdjustments";
 import type { ReactNode } from "react";
 import { ErpInventoryReconciliation } from "./ErpInventoryReconciliation";
-import { useCompany } from "@/contexts/CompanyContext";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
 import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
 import { ErpOperatingReconciliation } from "./ErpOperatingReconciliation";
@@ -21,18 +19,25 @@ import { useNetProfitDetailsState } from "./useNetProfitDetailsState";
 import { NetProfitDetailsPageHeaderSection, NetProfitDetailsSection } from "./NetProfitDetailsPageHeaderSection";
 import { NetProfitFormulaCard } from "./NetProfitFormulaCard";
 import { ErpCustomNetPositionView } from "./ErpCustomNetPositionView";
-import { API } from "@/lib/api/endpoints";
+import { useRefreshSalesProfitReports } from "./useErpNetPositionSalesProfitReports";
+import { useNetProfitReportAccess } from "./useNetProfitReportAccess";
+import { beiraStockEvidence } from "./beiraStockEvidence";
+import type { NetProfitData } from "./NetProfitDetailsTypes";
 
-function useNetProfitReportAccess() {
-  const { selectedCompany } = useCompany();
-  const { data: currentUser, isPending: isUserPending } = useQuery<{ role?: string; currentRole?: string; id: string }>(
-    {
-      queryKey: [API.auth.me.path],
-    }
-  );
-  const isDeveloperMode =
-    (currentUser?.currentRole ?? selectedCompany?.role ?? currentUser?.role ?? "") === "Developer";
-  return { selectedCompany, isDeveloperMode, roleReady: !isUserPending };
+const GC_DETAILS_LOADING = "Loading GC–LSHI voucher details.";
+const GC_DETAILS_UNAVAILABLE =
+  "GC–LSHI voucher details unavailable; the server report already includes the posted payable.";
+
+/** Zambia's profit bridge inputs: access cash, posted sales and the reported unrealized FX (gain less loss). */
+function zambiaReconciliation(report: NetProfitData) {
+  return {
+    accessCash: report.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+    postedSales: report.income.accounts.find(({ code }) => code === "SALES")?.value,
+    unrealizedFx: differencePositionMoney(
+      report.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,
+      report.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0
+    ),
+  };
 }
 
 export default function NetProfitDetails() {
@@ -65,15 +70,9 @@ export default function NetProfitDetails() {
     toDate,
     fromDate
   );
-  const queryClient = useQueryClient();
+  const refreshComparison = useRefreshSalesProfitReports(selectedCompany?.id);
   const refreshReport = () => {
-    const comparisonQueries = {
-      predicate: ({ queryKey: [url, company] }: { queryKey: readonly unknown[] }) =>
-        company === selectedCompany?.id && typeof url === "string" &&
-        (url.startsWith("/api/reports/net-profit-statement/indirect-expenses?") || url.startsWith("/api/sales-report/summary?")),
-    };
-    queryClient.removeQueries({ ...comparisonQueries, type: "inactive" });
-    void queryClient.invalidateQueries(comparisonQueries);
+    refreshComparison();
     void gcMovement.refetch();
     return refetch();
   };
@@ -118,8 +117,8 @@ export default function NetProfitDetails() {
     );
   }
 
-  const { adjustment, gcAvailable, onUsTotal, netPos, netPositionLabel, rows } =
-    getErpNetPositionAdjustments(data, gcMovement.result?.netPayableUsd, fromDate);
+  const adjustments = getErpNetPositionAdjustments(data, gcMovement.result?.netPayableUsd, fromDate);
+  const { adjustment, gcAvailable, onUsTotal, netPos, netPositionLabel, rows } = adjustments;
   const { forUsTotal } = data;
   const isPositive = netPos >= 0;
   const adjustedReport = {
@@ -133,15 +132,10 @@ export default function NetProfitDetails() {
       accounts: [...data.onUs.accounts, ...rows],
     },
   };
-  const reportedFx = differencePositionMoney(
-    adjustedReport.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,
-    adjustedReport.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0,
-  );
-  const zambiaAdjustments = selectedCompany?.id === 19 && selectedCompany.companyType === "erp" ? {
-    accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
-    postedSales: data.income.accounts.find(({ code }) => code === "SALES")?.value,
-    unrealizedFx: reportedFx,
-  } : undefined;
+  const zambiaAdjustments =
+    selectedCompany?.id === 19 && selectedCompany.companyType === "erp"
+      ? zambiaReconciliation(adjustedReport)
+      : undefined;
   const grandTotal = forUsTotal + onUsTotal;
   const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;
   const nativeCurrencies = Object.keys(data.currency?.nativeDebitByCurrency ?? {});
@@ -149,28 +143,27 @@ export default function NetProfitDetails() {
   const showPartnerEquity = selectedCompany?.companyType === "supplier_partner";
 
   const beira = selectedCompany?.id === 7 && selectedCompany.companyType === "erp";
-  const showPositionComparison = showsErpPositionComparison(selectedCompany) ||
-    (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
-  const historicalStockDate = "2026-09-14";
-  // These rows document the completed Beira audit. They are not journal entries.
-  const historicalStockDifference = beira &&
-    (!fromDate || fromDate <= historicalStockDate) && (!toDate || toDate >= historicalStockDate)
-    ? 114.66
-    : 0;
-  const beiraAllTimeEvidence = beira && !fromDate && !toDate ? [
-    { label: "Offload allocation rounding · TLLU7562412", value: 0.09 },
-    { label: "Stock value difference · HS0173 and HS0085", value: 0.02 },
-    { label: "Sales cost field difference · six lines", value: -29.97 },
-  ] : [];
+  const showPositionComparison =
+    showsErpPositionComparison(selectedCompany) || (selectedCompany?.id === 8 && selectedCompany.companyType === "erp");
+  const { historicalStockDifference, allTimeEvidence: beiraAllTimeEvidence } = beiraStockEvidence(
+    beira,
+    fromDate,
+    toDate
+  );
 
   const stockAdjustmentTotal = beiraAllTimeEvidence.reduce(
     (total, entry) => differencePositionMoney(total, -entry.value),
-    differencePositionMoney(adjustment, -historicalStockDifference),
+    differencePositionMoney(adjustment, -historicalStockDifference)
   );
   const adjustmentMemo = (
-    <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm" data-testid="stock-adjustment-net-position">
+    <div
+      className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+      data-testid="stock-adjustment-net-position"
+    >
       <span>Stock Adjustment</span>
-      <span className={`font-mono tabular-nums font-medium ${stockAdjustmentTotal < 0 ? "text-destructive" : "text-success-soft-foreground"}`}>
+      <span
+        className={`font-mono tabular-nums font-medium ${stockAdjustmentTotal < 0 ? "text-destructive" : "text-success-soft-foreground"}`}
+      >
         {formatAmount(Math.abs(stockAdjustmentTotal))}
       </span>
     </div>
@@ -218,7 +211,13 @@ export default function NetProfitDetails() {
       informationalGroup={
         showGcMovement ? (
           <>
-            {showGcMovement && <GcLshiMovementRow result={gcMovement.result ?? undefined} isPending={gcMovement.isPending} fromDate={fromDate} />}
+            {showGcMovement && (
+              <GcLshiMovementRow
+                result={gcMovement.result ?? undefined}
+                isPending={gcMovement.isPending}
+                fromDate={fromDate}
+              />
+            )}
             {informationalGroup}
           </>
         ) : (
@@ -274,7 +273,7 @@ export default function NetProfitDetails() {
 
       {showGcMovement && !gcAvailable && (
         <p role="status" className="text-xs text-warning-soft-foreground">
-          {gcMovement.isPending ? "Loading GC–LSHI voucher details." : "GC–LSHI voucher details unavailable; the server report already includes the posted payable."}
+          {gcMovement.isPending ? GC_DETAILS_LOADING : GC_DETAILS_UNAVAILABLE}
         </p>
       )}
       {/* ── Summary hero ── */}
@@ -289,12 +288,10 @@ export default function NetProfitDetails() {
         showBalanceCalculation={showPositionComparison}
       />
 
-      {roleReady && selectedCompany?.companyType === "erp" && (
-        showPositionComparison ? (
-          <details
-            className="space-y-2"
-            onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}
-          >
+      {roleReady &&
+        selectedCompany?.companyType === "erp" &&
+        (showPositionComparison ? (
+          <details className="space-y-2" onToggle={(event) => setShowProfitComparison(event.currentTarget.open)}>
             <summary className="cursor-pointer text-sm font-medium">Reconcile profit to Net Position</summary>
             {showProfitComparison && (
               <ErpNetPositionSalesProfit
@@ -305,16 +302,22 @@ export default function NetProfitDetails() {
                   whatWeHave: forUsTotal,
                   whatWeOwe: onUsTotal,
                   zambiaAdjustments,
-                  kinshasa: selectedCompany.id === 8 ? {
-                    accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
-                    salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
-                    postedSales: data.income.accounts.find(({ code }) => code === "SALES_REV")?.value ?? 0,
-                    exactCost: data.erpReconciliation?.salesInventoryCost,
-                  } : undefined,
-                  jnahIncome: selectedCompany.id === 17 ? {
-                    accessMoney: data.income.accounts.find(({ code }) => code === "ACCMON")?.value ?? 0,
-                    salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
-                  } : undefined,
+                  kinshasa:
+                    selectedCompany.id === 8
+                      ? {
+                          accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+                          salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+                          postedSales: data.income.accounts.find(({ code }) => code === "SALES_REV")?.value ?? 0,
+                          exactCost: data.erpReconciliation?.salesInventoryCost,
+                        }
+                      : undefined,
+                  jnahIncome:
+                    selectedCompany.id === 17
+                      ? {
+                          accessMoney: data.income.accounts.find(({ code }) => code === "ACCMON")?.value ?? 0,
+                          salesReturns: data.income.accounts.find(({ code }) => code === "SALES-RETURNS")?.value ?? 0,
+                        }
+                      : undefined,
                   mali: selectedCompany.id === 9 ? { ledgerBasis: data.maliLedgerBasis } : undefined,
                   historicalStockDifference,
                   auditedStockDifferences: beiraAllTimeEvidence,
@@ -329,8 +332,7 @@ export default function NetProfitDetails() {
           </details>
         ) : (
           <ErpNetPositionSalesProfit companyId={selectedCompany.id} fromDate={fromDate} toDate={toDate} />
-        )
-      )}
+        ))}
 
       {isDeveloperMode && data && <ErpOperatingReconciliation data={data} formatAmount={formatAmount} />}
 

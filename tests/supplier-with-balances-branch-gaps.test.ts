@@ -158,6 +158,21 @@ beforeEach(() => {
   harness.buildBrokerStatement.mockResolvedValue(null);
 });
 
+/** A manual Factory rate (USD per unit) as the fx_rate_quotes reader returns it. */
+function fxQuoteRow(currency: string, usdPerUnit: string) {
+  return {
+    store: "factory",
+    rate_id: 1,
+    currency,
+    quoted_currency: currency,
+    direction: "USD_PER_UNIT",
+    stored_rate: usdPerUnit,
+    effective_date: "2026-01-01",
+    source: "manual",
+    created_at: null,
+  };
+}
+
 describe("Phase 30 supplier with-balances branch gaps", () => {
   it("rejects requests without a selected company before querying balances", async () => {
     const handler = captureHandler();
@@ -172,7 +187,7 @@ describe("Phase 30 supplier with-balances branch gaps", () => {
 
   it("returns an empty result without voucher or offload lookups when the company has no suppliers", async () => {
     queueQueries([], [], [], []);
-    harness.dbExecute.mockResolvedValue({ rows: [{ currency_code: "EUR", rate_to_usd: "1.2" }] });
+    harness.dbExecute.mockResolvedValue({ rows: [fxQuoteRow("EUR", "1.2")] });
     const handler = captureHandler();
     const res = responseHarness();
 
@@ -309,10 +324,7 @@ describe("Phase 30 supplier with-balances branch gaps", () => {
     ];
     queueQueries([broker, child, leaf], containers, payments, fxTransfers, voucherRows, offloadCharges);
     harness.dbExecute.mockResolvedValue({
-      rows: [
-        { currency_code: "AUD", rate_to_usd: "0.75" },
-        { currency_code: "EUR", rate_to_usd: "1.10" },
-      ],
+      rows: [fxQuoteRow("AUD", "0.75"), fxQuoteRow("EUR", "1.10")],
     });
     harness.buildBrokerStatement.mockResolvedValue({
       supplier: broker,
@@ -419,7 +431,7 @@ describe("Phase 30 supplier with-balances branch gaps", () => {
       fxRateConfirmed: true,
     });
     queueQueries([parent, linked], [linkedContainer], [], [], [], []);
-    harness.dbExecute.mockResolvedValue({ rows: [{ currency_code: "EUR", rate_to_usd: "1.2" }] });
+    harness.dbExecute.mockResolvedValue({ rows: [fxQuoteRow("EUR", "1.2")] });
     harness.buildBrokerStatement.mockResolvedValue(null);
     const handler = captureHandler();
     const res = responseHarness();

@@ -121,6 +121,18 @@ Deploying, configuring, monitoring and recovering production. The factory-LAN an
 | [erp-column-filter-first-release-evidence.md](operations/erp-column-filter-first-release-evidence.md) | First-release filter coverage, verification evidence and rollback basis |
 | [erp-column-filter-page-discovery.md](operations/erp-column-filter-page-discovery.md) | Table-level filter discovery and source boundaries |
 | [erp-column-filter-rollout.md](operations/erp-column-filter-rollout.md) | Qualified filter coverage register and exclusions |
+| [erp-column-filter-phase2.md](operations/erp-column-filter-phase2.md) | Phase 2: opt-in shared Excel DataTable |
+| [erp-column-filter-phase1-3-integration-20261211.md](operations/erp-column-filter-phase1-3-integration-20261211.md) | Phase 1–3 integrated filtering candidate |
+| [erp-column-filter-phase1-3-audit-checkpoint-20261211.md](operations/erp-column-filter-phase1-3-audit-checkpoint-20261211.md) | Phase 1–3 audit and verification checkpoint |
+| [erp-column-filter-phase1-3-audit-continuation-20261211.md](operations/erp-column-filter-phase1-3-audit-continuation-20261211.md) | Phase 1–3 integration continuation |
+| [erp-column-filter-phase1-3-audit-followup-20261211.md](operations/erp-column-filter-phase1-3-audit-followup-20261211.md) | Phase 1–3 column-filter audit follow-up |
+| [erp-column-filter-phase1-3-runtime-verification-20261211.md](operations/erp-column-filter-phase1-3-runtime-verification-20261211.md) | Phase 1–3 runtime verification continuation |
+| [erp-column-filter-phase1-3-field-acceptance-20261211.md](operations/erp-column-filter-phase1-3-field-acceptance-20261211.md) | Phase 1–3 field acceptance continuation |
+| [erp-column-filter-phase1-3-acceptance-20261211.md](operations/erp-column-filter-phase1-3-acceptance-20261211.md) | Column filters acceptance continuation |
+| [erp-column-filter-phase3-projection-qualification-20261211.md](operations/erp-column-filter-phase3-projection-qualification-20261211.md) | Phase 3 projection qualification and remaining acceptance |
+| [erp-column-filter-verification-corrections-20261211.md](operations/erp-column-filter-verification-corrections-20261211.md) | Column filtering correction pass |
+| [erp-column-filter-phase1-3-closure-candidate-20261211.md](operations/erp-column-filter-phase1-3-closure-candidate-20261211.md) | Phase 1–3 closure candidate |
+| [erp-column-filter-phase1-3-acceptance-closeout-20261211.md](operations/erp-column-filter-phase1-3-acceptance-closeout-20261211.md) | Phase 1–3 filtering acceptance closeout |
 | [factory-dispatch-27-jnah-amendment.md](operations/factory-dispatch-27-jnah-amendment.md) | One-time guarded Dispatch 27 (Jnah) price amendment: modes, gates and verification |
 | [factory-running-table-rate.md](operations/factory-running-table-rate.md) | Display-only running Balance on Table rate in Factory Production: method, limits and rollback |
 | [factory-lan-edge.md](operations/factory-lan-edge.md) | Phase 3 LAN server setup, trusted TLS, database cutover controls |
@@ -340,8 +352,6 @@ Design plans and specs for in-flight work.
 | Doc | What it covers |
 |---|---|
 | [plans/2026-10-03-retail-fashion-variants-wave1.md](superpowers/plans/2026-10-03-retail-fashion-variants-wave1.md) | Implementation and verification plan for the current Retail fashion-variant rollout |
-| [plans/2026-12-09-linked-receipt-corrections.md](superpowers/plans/2026-12-09-linked-receipt-corrections.md) | Linked ERP receipt corrections implementation plan |
-| [specs/2026-12-09-linked-receipt-corrections.md](superpowers/specs/2026-12-09-linked-receipt-corrections.md) | Linked ERP receipt corrections design |
 | [plans/2026-10-05-retail-wave2-customers-pricing-tax-stock-count.md](superpowers/plans/2026-10-05-retail-wave2-customers-pricing-tax-stock-count.md) | Implementation and verification plan for the current Retail Wave 2 rollout |
 | [plans/2026-10-29-offline-phase1.md](superpowers/plans/2026-10-29-offline-phase1.md) | Phase 1 outbox scope and acceptance |
 | [plans/2026-10-29-offline-phase2.md](superpowers/plans/2026-10-29-offline-phase2.md) | Phase 2 prepared reads and identity requirements |

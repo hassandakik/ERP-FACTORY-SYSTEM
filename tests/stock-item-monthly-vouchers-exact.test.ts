@@ -9,11 +9,14 @@ import { describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({ purchases: [] as unknown[], sales: [] as unknown[] }));
 
-vi.mock("../server/auth", () => ({ requireAuth: (_q: unknown, _s: unknown, next: () => void) => next() }));
+// The route asks the ERP financial report authorizer first; this caller may read company-wide stock.
+vi.mock("../server/services/security/filterReportReadAccess", () => ({
+  requireErpFinancialReportAccess: async () => ({ companyId: 7, role: "admin" }),
+}));
 vi.mock("../server/routes/stock-summary-location", () => ({ registerStockSummaryLocationRoutes: () => undefined }));
 vi.mock("../server/storage", () => ({
   storage: {
-    getStockItemById: async (id: number) => ({ id, name: "Sacks" }),
+    getStockItemById: async (id: number) => ({ id, companyId: 7, name: "Sacks" }),
     getLocationById: async (id: number) => ({ id, name: `Location ${id}` }),
   },
 }));

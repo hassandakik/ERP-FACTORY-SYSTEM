@@ -28,12 +28,14 @@ vi.mock("../server/services/accounting/balances/customerLedgerStatement", () => 
   customerLedgerNetBefore: async () => 0,
   loadCustomerNotInLedger: async () => ({ label: "", total: "0.00", prePeriodTotal: "0.00", rows: [] }),
 }));
+// The Properties freight history branch (?freightHistory=1) is not exercised here.
+vi.mock("../server/services/intercompany/read-freight-statement/readPropertiesFreightStatement", () => ({
+  readPropertiesFreightStatement: async () => ({}),
+}));
 vi.mock("../server/services/accounting/balances/partyLineRules", () => ({
+  higherPriorityTargetsAbsent: () => "TRUE",
   customerOwnedLinePredicate: () => "TRUE",
   liveVoucherPredicate: () => "TRUE",
-}));
-vi.mock("../server/services/accounting/account/accountStatementCurrency", () => ({
-  summarizeAccountStatementCurrency: () => [],
 }));
 vi.mock("@shared/schema", () => ({
   bankAccounts: { id: "bank.id", companyId: "bank.companyId" },

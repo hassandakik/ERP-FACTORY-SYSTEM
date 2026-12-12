@@ -50,7 +50,11 @@ assert.match(
   /COALESCE\(SUM\(COALESCE\(sales\.total_sales/,
   "summary totals must be calculated server-side with null-safe aggregation"
 );
-assert.match(routes, /getAccessibleCompanyIds/, "all-company routes must retain company access scoping");
+assert.match(
+  routes,
+  /authorizedWholeCompanyAnalyticsIds\(req/,
+  "all-company routes must retain company access scoping"
+);
 assert.match(routes, /stockGroupNames/, "all-company stock groups must filter by cross-company names");
 
 // The compact endpoints must be mounted by the registry the server actually

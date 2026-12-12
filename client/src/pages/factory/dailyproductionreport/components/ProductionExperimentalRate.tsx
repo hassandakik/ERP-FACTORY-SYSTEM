@@ -1,18 +1,21 @@
 import { Portal as TooltipPortal } from "@radix-ui/react-tooltip";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatNumber } from "@/lib/format/numbers";
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { ReportData } from "../types";
 
-const decimal = (value: number) =>
-  value.toLocaleString("en-US", { maximumFractionDigits: 10 });
-const resultText = (value: number) =>
-  value.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
+const decimal = (value: number) => formatNumber(value, { language: "en", maximumFractionDigits: 10 });
+const resultText = (value: number) => formatUsd(value, 4, 4);
 
 /** Display-only adjusted rate per kg using the active production valuation. */
 export function ProductionExperimentalRate({ data }: { data: ReportData }) {
   // Match the Bales Produced card, whose total excludes wipers and garbage.
   const valueLabel = data.valuationMode === "selling" ? "Selling Value" : "Cost Value";
-  const formula = "(Bales Produced Total " + valueLabel + " + (Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)) ÷ (Bales Produced Weight + Wipers & Garbage Weight)";
+  const formula =
+    "(Bales Produced Total " +
+    valueLabel +
+    " + (Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)) ÷ (Bales Produced Weight + Wipers & Garbage Weight)";
   const value = data.production.totalValue;
   const baleKg = data.production.totalWeightKg;
   const wasteKg = data.wipersGarbage.totalWeightKg;
@@ -32,7 +35,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
     : "Calculation unavailable";
 
   return (
-    <div className="flex flex-col items-center border-t border-blue-200 dark:border-blue-800/40 pt-2 pb-1 mt-1">
+    <div className="flex flex-col items-center border-t border-info-soft-border pt-2 pb-1 mt-1">
       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mt-1">
         Experimental Rate
       </span>
@@ -41,7 +44,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
           <TooltipTrigger asChild>
             <button
               type="button"
-              className="flex max-w-full min-w-0 items-center justify-center gap-1 rounded-sm px-1 text-xl font-bold text-blue-600 dark:text-blue-400 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex max-w-full min-w-0 items-center justify-center gap-1 rounded-sm px-1 text-xl font-bold text-info tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-testid="text-production-experimental-rate"
               aria-label={formula + ". " + breakdown}
             >
@@ -54,18 +57,23 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
               <p className="font-semibold">{formula}</p>
               {valid && (
                 <>
-                  <p>Bales Produced Total {valueLabel}: ${decimal(value)}</p>
+                  <p>
+                    Bales Produced Total {valueLabel}: ${decimal(value)}
+                  </p>
                   <p>Bales Produced Weight (excl. Wipers &amp; Garbage): {decimal(baleKg)} kg</p>
                   <p>Total Wipers &amp; Garbage Weight: {decimal(wasteKg)} kg</p>
                   <p>Overall Balance on Table Cumulative Rate: ${decimal(cumulativeRate)}/kg</p>
                   <p>Waste Weight × Cumulative Rate: ${decimal(wasteCost)}</p>
-                  <p>Adjusted {valueLabel}: ${decimal(adjustedValue)}</p>
+                  <p>
+                    Adjusted {valueLabel}: ${decimal(adjustedValue)}
+                  </p>
                   <p>Combined Weight: {decimal(totalKg)} kg</p>
                 </>
               )}
               <p className="border-t pt-1 font-semibold tabular-nums">{breakdown}</p>
               <p className="text-xs text-muted-foreground">
-                Experimental display only; uses the unrounded cumulative rate and does not change posted accounting values.
+                Experimental display only; uses the unrounded cumulative rate and does not change posted accounting
+                values.
               </p>
             </TooltipContent>
           </TooltipPortal>

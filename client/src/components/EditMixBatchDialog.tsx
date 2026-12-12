@@ -122,8 +122,9 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Batch Date</Label>
+                <Label htmlFor="edit-mix-batch-date">Batch Date</Label>
                 <Input
+                  id="edit-mix-batch-date"
                   type="date"
                   value={batchDate}
                   onChange={(e) => {
@@ -135,7 +136,6 @@ export function EditMixBatchDialog(props: EditMixBatchDialogProps) {
               </div>
             </div>
 
-            {/* Add source controls */}
             <EditMixBatchDialogSection
               addSourceType={addSourceType}
               availableBatchesForSource={availableBatchesForSource}

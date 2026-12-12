@@ -1,3 +1,5 @@
+import { formatNumber } from "@/lib/format/numbers";
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { ReportData } from "../types";
 import { fmtMoney, fmtRate } from "../utils";
 import { StatRow } from "./StatRow";
@@ -6,18 +8,21 @@ import { ProductionSummaryFormulaScope, ProductionSummaryMetric } from "./Produc
 function RunningRateRow({ running }: { running: ReportData["runningTableBalance"] }) {
   const rate = running?.costPerKg;
   const displayRate = rate == null ? "—" : fmtRate(rate);
-  const valid = running != null && rate != null && running.weightKg > 0 &&
+  const valid =
+    running != null &&
+    rate != null &&
+    running.weightKg > 0 &&
     [running.weightKg, running.value, rate].every(Number.isFinite);
   const details = [
-    ...(valid ? [
-      `Remaining rolling weight: ${running.weightKg.toLocaleString("en-US", { maximumFractionDigits: 10 })} kg`,
-      `Remaining rolling value (rounded to cents): ${fmtMoney(running.value)}`,
-      `Rounded inputs: ${fmtMoney(running.value)} ÷ ${running.weightKg.toLocaleString("en-US", { maximumFractionDigits: 10 })} kg`,
-      `Server running rate (up to 10 decimals): $${rate.toFixed(10)}/kg`,
-      "The server divides the unrounded remaining value by the remaining weight before rounding the rate; the displayed value is rounded to cents.",
-    ] : [
-      "Running rate unavailable: no remaining weight, inconsistent history, or missing data.",
-    ]),
+    ...(valid
+      ? [
+          `Remaining rolling weight: ${formatNumber(running.weightKg, { language: "en", maximumFractionDigits: 10 })} kg`,
+          `Remaining rolling value (rounded to cents): ${fmtMoney(running.value)}`,
+          `Rounded inputs: ${fmtMoney(running.value)} ÷ ${formatNumber(running.weightKg, { language: "en", maximumFractionDigits: 10 })} kg`,
+          `Server running rate (up to 10 decimals): ${formatUsd(rate, 10, 10)}/kg`,
+          "The server divides the unrounded remaining value by the remaining weight before rounding the rate; the displayed value is rounded to cents.",
+        ]
+      : ["Running rate unavailable: no remaining weight, inconsistent history, or missing data."]),
     "For each business day, add original mix batches at their stored costs before removing produced bales.",
     "Daily blended rate = (Opening rolling value + Incoming batch cost) ÷ (Opening rolling kg + Incoming batch kg).",
     "Remaining kg = Opening rolling kg + Incoming batch kg − Produced bale kg.",
@@ -27,7 +32,9 @@ function RunningRateRow({ running }: { running: ReportData["runningTableBalance"
   ];
   return (
     <div className="flex items-center justify-between gap-1 py-1">
-      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Running Rate (display only)</span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        Running Rate (display only)
+      </span>
       <ProductionSummaryFormulaScope>
         <ProductionSummaryMetric
           className="text-sm font-bold tabular-nums shrink-0"

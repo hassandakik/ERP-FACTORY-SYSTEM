@@ -288,10 +288,14 @@
   min-width: 0;
 }
 .factory-production-premium .production-premium-payroll > p {
-  color: hsl(var(--factory-hue) 100% 76%);
+  /* Dark blue on the light page; the pale tint is only legible on the dark theme. */
+  color: hsl(var(--factory-hue) 70% 36%);
   font-size: 0.73rem;
   margin-bottom: 6px;
   letter-spacing: 0.07em;
+}
+.dark .factory-production-premium .production-premium-payroll > p {
+  color: hsl(var(--factory-hue) 100% 76%);
 }
 .factory-production-premium .production-premium-payroll .payroll-cards-grid > * {
   min-width: 0;
@@ -322,8 +326,8 @@
   border-color: hsl(var(--factory-hue) 100% 67% / 0.4);
 }
 .dark .factory-production-premium [data-testid="card-employee-expected-salary"] {
-  background: #071b3b;
-  border-color: rgba(15, 85, 198, 0.4);
+  background: hsl(var(--factory-hue) 79% 13%);
+  border-color: hsl(var(--factory-hue) 86% 42% / 0.4);
 }
 .factory-production-premium .production-premium-payroll [data-testid^="text-"] {
   font-size: 1.3rem;

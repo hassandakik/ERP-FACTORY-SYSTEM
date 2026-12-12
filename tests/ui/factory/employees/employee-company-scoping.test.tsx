@@ -205,12 +205,21 @@ describe("Employee advances, bonuses and withdrawals are company-scoped", () => 
     ["FactoryEmployeeWithdrawalsTab", FactoryEmployeeWithdrawalsTab],
   ];
 
+  // Withdrawals read the complete employee directory, cached under its own company-scoped key.
+  const employeeListKey: Record<string, readonly unknown[]> = {
+    FactoryEmployeeAdvancesTab: companyQueryKey("/api/factory/employees", COMPANY),
+    FactoryEmployeeBonusesTab: companyQueryKey("/api/factory/employees", COMPANY),
+    FactoryEmployeeWithdrawalsTab: companyQueryKey(
+      "/api/factory/employees",
+      COMPANY,
+      "withdrawal-directory",
+      companyFor(COMPANY)?.role
+    ),
+  };
+
   it.each(TABS)("%s keys the employee list to the company and never to the bare URL", async (name, Tab) => {
     renderScreen(<Tab />, COMPANY, { api: (api) => api.get("/api/factory/employees", [AMINA]) });
-    const expected = name === "FactoryEmployeeWithdrawalsTab"
-      ? companyQueryKey("/api/factory/employees", COMPANY, "withdrawal-directory", companyFor(COMPANY)?.role)
-      : companyQueryKey("/api/factory/employees", COMPANY);
-    await expectKey("/api/factory/employees", expected);
+    await expectKey("/api/factory/employees", employeeListKey[name]);
     expect(cachedKeys("/api/factory/employees")).not.toContainEqual(["/api/factory/employees"]);
     for (const key of cachedKeys("/api/factory/employees")) expect(key[1]).toBe(COMPANY);
   });
@@ -248,15 +257,20 @@ describe("Employee list and detail are keyed to the company", () => {
 
   it("caches the employee list under the company", async () => {
     renderScreen(<FactoryEmployees />, COMPANY, { api: (api) => api.get("/api/factory/employees", [AMINA]) });
-    await expectKey("/api/factory/employees", companyQueryKey("/api/factory/employees", COMPANY, "directory", companyFor(COMPANY)?.role ?? null));
+    await expectKey(
+      "/api/factory/employees",
+      companyQueryKey("/api/factory/employees", COMPANY, "directory", companyFor(COMPANY)?.role ?? null)
+    );
     for (const key of cachedKeys("/api/factory/employees")) expect(key[1]).toBe(COMPANY);
   });
 
   it("filters the confirmed complete directory without changing employee KPI totals", async () => {
     const page = renderScreen(<FactoryEmployees />, COMPANY, {
-      api: (api) => api.get("/api/factory/employees", respond(
-        200, [AMINA, { ...KOFI, department: "Loading" }], { "X-Has-More": "false" }
-      )),
+      api: (api) =>
+        api.get(
+          "/api/factory/employees",
+          respond(200, [AMINA, { ...KOFI, department: "Loading" }], { "X-Has-More": "false" })
+        ),
     });
     await screen.findByTestId("row-employee-5");
     const summary = screen.getByTestId("employees-summary").textContent;

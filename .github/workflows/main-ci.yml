@@ -1,0 +1,90 @@
+# Lightweight post-merge signal; never publishes the authoritative full
+# Main Certification status or uses production data or deployment credentials.
+name: Main CI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: main-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  smoke:
+    name: Main CI
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: main_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d main_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/main_ci
+      PGSSLMODE: disable
+      NODE_ENV: test
+      SESSION_SECRET: ci-local-disposable-session-secret
+      ENABLE_SCHEDULERS: "false"
+      SKIP_GIT_HOOKS: "1"
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - name: Harden Runner (audit mode)
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Checkout exact tested SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Verify exact SHA and disposable database
+        env:
+          PUSH_AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            test "$GITHUB_REF" = refs/heads/main
+            test "$PUSH_AFTER" = "$GITHUB_SHA"
+          fi
+          test "$DATABASE_URL" = postgresql://postgres:postgres@127.0.0.1:5432/main_ci
+      - name: Set up canonical Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+          cache: npm
+      - name: Verify lockfile and install
+        run: |
+          npm run verify:lockfile
+          npm ci --no-audit --bin-links=true
+      - name: Type-check and build
+        run: |
+          npm run check
+          npm run build
+      - name: Apply and verify schema on disposable PostgreSQL
+        run: |
+          npm run audit:runtime-ddl
+          MIGRATION_CONFIRMATION=APPLY_SCHEMA_MIGRATIONS npm run db:migrate
+          npm run db:verify
+      - name: Prove production-mode startup without schema mutation
+        env:
+          NODE_ENV: production
+        timeout-minutes: 8
+        run: npm run verify:boot-no-ddl
+      - name: Record main smoke evidence
+        if: always()
+        env:
+          SMOKE_JOB_STATUS: ${{ job.status }}
+        run: |
+          printf '## Main CI\n\nTested SHA: %s\n\nJob status: %s\n\nFull Main Certification remains separate.\n' "$GITHUB_SHA" "$SMOKE_JOB_STATUS" >> "$GITHUB_STEP_SUMMARY"

@@ -63,14 +63,23 @@ export const API = {
   containerSales: {
     root: resource("/api/container-sales"),
   },
+  creditNotes: {
+    root: resource("/api/credit-notes"),
+  },
   customers: {
     list: list("/api/customers"),
   },
   daybook: {
     root: resource("/api/daybook"),
   },
+  debug: {
+    importCycle: resource("/api/debug/import-cycle"),
+  },
   employees: {
     list: list("/api/employees"),
+  },
+  inventory: {
+    root: resource("/api/inventory"),
   },
   fiscalPeriod: {
     closures: resource("/api/fiscal-period/closures"),
@@ -95,6 +104,9 @@ export const API = {
   offloads: {
     root: resource("/api/offloads"),
   },
+  pendingBarcodes: {
+    root: resource("/api/pending-barcodes"),
+  },
   payroll: {
     runs: resource("/api/payroll/runs"),
   },
@@ -113,6 +125,9 @@ export const API = {
   stats: {
     netProfit: resource("/api/stats/net-profit"),
   },
+  stockGroupArchives: {
+    root: resource("/api/stock-group-archives"),
+  },
   stockGroups: {
     list: list("/api/stock-groups"),
   },
@@ -129,6 +144,12 @@ export const API = {
   vouchers: {
     root: resource("/api/vouchers"),
   },
+  reports: {
+    netProfitIndirectExpenses: resource("/api/reports/net-profit-statement/indirect-expenses"),
+  },
+  salesReport: {
+    summary: resource("/api/sales-report/summary"),
+  },
   factory: {
     baleProducts: list("/api/factory/bale-products"),
     bales: resource("/api/factory/bales"),
@@ -140,11 +161,15 @@ export const API = {
     daybook: resource("/api/factory/daybook"),
     employees: list("/api/factory/employees"),
     mixBatches: resource("/api/factory/mix-batches"),
+    monthlyProductionMatrix: resource("/api/factory/monthly-production-matrix"),
+    monthlyProductionMatrixBales: resource("/api/factory/monthly-production-matrix/bales"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
     posSales: resource("/api/factory/pos/sales"),
+    pressingReport: resource("/api/factory/pressing-machines/report"),
     rawStock: resource("/api/factory/raw-stock"),
     settings: resource("/api/factory/settings"),
     suppliers: list("/api/factory/suppliers"),
+    workerDeductions: resource("/api/factory/worker-deductions"),
     workers: list("/api/factory/workers"),
   },
 } as const;

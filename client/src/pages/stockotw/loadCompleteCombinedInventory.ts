@@ -1,5 +1,7 @@
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import type { InventoryRow } from "./CombinedInventoryTypes";
+import { API } from "@/lib/api/endpoints";
+import { apiGet, apiGetFresh } from "@/lib/api/request";
 
 export interface CompleteInventoryPage {
   data: InventoryRow[];
@@ -12,11 +14,8 @@ export interface CompleteInventoryPage {
 /** Load every page; reject missing, duplicate or changing rows rather than expose partial facets. */
 export async function loadCompleteCombinedInventory(
   signal: AbortSignal,
-  loadPage: (page: number, pageSize: number, signal: AbortSignal) => Promise<unknown> = async (page, pageSize, signal) => {
-    const response = await fetch(`/api/inventory?page=${page}&pageSize=${pageSize}`, { credentials: "include", cache: "no-store", signal });
-    if (!response.ok) throw new Error(`Inventory page ${page} failed`);
-    return response.json();
-  }
+  loadPage: (page: number, pageSize: number, signal: AbortSignal) => Promise<unknown> = (page, pageSize, signal) =>
+    apiGetFresh(API.inventory.root.path, `Inventory page ${page} failed`, { query: { page, pageSize }, signal })
 ): Promise<CompleteInventoryPage> {
   const snapshot = captureCompanyReadSnapshot();
   assertCompanyReadSnapshot(snapshot);
@@ -28,15 +27,21 @@ export async function loadCompleteCombinedInventory(
   for (let page = 1; page <= pageCount; page++) {
     signal.throwIfAborted();
     assertCompanyReadSnapshot(snapshot);
-    const payload = await loadPage(page, pageSize, signal) as Partial<CompleteInventoryPage>;
+    const payload = (await loadPage(page, pageSize, signal)) as Partial<CompleteInventoryPage>;
     signal.throwIfAborted();
     assertCompanyReadSnapshot(snapshot);
-    if (!payload || !Array.isArray(payload.data) || typeof payload.total !== "number" ||
-        !Number.isSafeInteger(payload.total) || payload.total < 0 ||
-        payload.page !== page || payload.pageSize !== pageSize ||
-        payload.totalPages !== Math.ceil(payload.total / pageSize) ||
-        payload.totalPages > 10_000 ||
-        payload.data.length !== Math.min(pageSize, Math.max(0, payload.total - (page - 1) * pageSize))) {
+    if (
+      !payload ||
+      !Array.isArray(payload.data) ||
+      typeof payload.total !== "number" ||
+      !Number.isSafeInteger(payload.total) ||
+      payload.total < 0 ||
+      payload.page !== page ||
+      payload.pageSize !== pageSize ||
+      payload.totalPages !== Math.ceil(payload.total / pageSize) ||
+      payload.totalPages > 10_000 ||
+      payload.data.length !== Math.min(pageSize, Math.max(0, payload.total - (page - 1) * pageSize))
+    ) {
       throw new Error("Inventory page is incomplete or inconsistent; refresh and retry.");
     }
     if (total === undefined) {
@@ -46,9 +51,8 @@ export async function loadCompleteCombinedInventory(
       throw new Error("Inventory changed during loading; refresh and retry.");
     }
     for (const row of payload.data) {
-      const id = row && typeof row === "object"
-        ? (row as InventoryRow & { inventoryId?: number }).inventoryId
-        : undefined;
+      const id =
+        row && typeof row === "object" ? (row as InventoryRow & { inventoryId?: number }).inventoryId : undefined;
       if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0 || ids.has(id)) {
         throw new Error("Inventory returned an invalid or repeated row; refresh and retry.");
       }
@@ -58,4 +62,33 @@ export async function loadCompleteCombinedInventory(
   }
   if (total === undefined || rows.length !== total) throw new Error("Inventory is incomplete; refresh and retry.");
   return { data: rows, total, page: 1, pageSize: rows.length, totalPages: 1 };
+}
+
+const PREVIEW_SIZE = 100;
+
+/** True when `payload` is exactly the first preview page: consistent counts and unique positive inventory ids. */
+function isCompletePreviewPage(payload: Partial<CompleteInventoryPage> | null | undefined): boolean {
+  if (!payload || !Array.isArray(payload.data) || !Number.isSafeInteger(payload.total)) return false;
+  const total = payload.total as number;
+  if (total < 0 || payload.page !== 1 || payload.pageSize !== PREVIEW_SIZE) return false;
+  if (payload.totalPages !== Math.ceil(total / PREVIEW_SIZE)) return false;
+  if (payload.data.length !== Math.min(total, PREVIEW_SIZE)) return false;
+  const ids = payload.data.map((row) => (row as (InventoryRow & { inventoryId?: number }) | null)?.inventoryId);
+  return ids.every((id) => Number.isSafeInteger(id) && Number(id) > 0) && new Set(ids).size === ids.length;
+}
+
+/** The first page of combined inventory, shown before the complete set is requested. */
+export async function loadCombinedInventoryPreview(signal: AbortSignal): Promise<CompleteInventoryPage> {
+  const snapshot = captureCompanyReadSnapshot();
+  assertCompanyReadSnapshot(snapshot);
+  const payload = await apiGet<Partial<CompleteInventoryPage> | null>(API.inventory.root.path, {
+    query: { page: 1, pageSize: PREVIEW_SIZE },
+    signal,
+    cache: "no-store",
+  });
+  assertCompanyReadSnapshot(snapshot);
+  if (!isCompletePreviewPage(payload)) {
+    throw new Error("Inventory preview is incomplete or inconsistent; refresh and retry.");
+  }
+  return payload as CompleteInventoryPage;
 }

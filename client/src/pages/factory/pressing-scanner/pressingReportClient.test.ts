@@ -200,11 +200,12 @@ describe("pressing history client", () => {
       },
       ["referenceNumber", "weightKg", "confirmedAt"]
     );
-    expect(XLSX.writeFile).toHaveBeenCalledWith(
+    // writeFile(workbook, name, scope, assertBeforeDownload?): the export keeps the scope it started under.
+    expect(vi.mocked(XLSX.writeFile).mock.calls[0].slice(0, 3)).toEqual([
       expect.anything(),
       "pressing-machines-detailed-2026-10-27_2026-10-27.xlsx",
-      exportScope
-    );
+      exportScope,
+    ]);
   });
 
   it("never silently truncates exports exceeding the safe workbook ceiling", async () => {

@@ -107,8 +107,8 @@
   }
 
   .factory-tracking-attendance button[data-testid="button-send-attendance-whatsapp-image"] {
-    border-color: rgba(34, 96, 197, 0.34);
-    background: rgba(34, 96, 197, 0.08);
+    border-color: hsl(var(--factory-hue) 71% 45% / 0.34);
+    background: hsl(var(--factory-hue) 71% 45% / 0.08);
   }
 
   .factory-tracking-attendance button[data-testid="button-send-attendance-whatsapp-image"]:hover {

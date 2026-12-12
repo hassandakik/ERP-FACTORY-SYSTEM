@@ -107,7 +107,7 @@ describe("stock grades and categories", () => {
         idParam: String(category.id),
         actor,
       })
-    ).toEqual({ message: "Stock category deactivated" });
+    ).toEqual({ message: "Stock category deactivated", code: "STOCK_CATEGORY_DEACTIVATED" });
 
     const active = await listStockTaxonomy(STOCK_CATEGORIES, { companyId: ctx.companyId, includeInactive: false });
     const all = await listStockTaxonomy(STOCK_CATEGORIES, { companyId: ctx.companyId, includeInactive: true });

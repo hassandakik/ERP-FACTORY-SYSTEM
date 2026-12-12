@@ -50,7 +50,11 @@ describe("Retail sales history — search", () => {
     const exported = new URL(url, "https://fixture.invalid");
     expect(exported.pathname).toBe("/api/pos/retail/sales/export.csv");
     expect(Object.fromEntries(exported.searchParams)).toEqual({
-      receipt: "R-001001", search: "linen", barcode: "ZR-0001", locationId: "4", timeZone: "UTC",
+      receipt: "R-001001",
+      search: "linen",
+      barcode: "ZR-0001",
+      locationId: "4",
+      timeZone: "UTC",
     });
   });
 
@@ -133,10 +137,7 @@ describe("Retail sales history — search", () => {
 
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
     expect(screen.getByRole("toolbar", { name: "Sales history column controls" })).toBeInTheDocument();
-    expect(screen.getByTestId("retail-history-column-receipt")).toHaveAttribute(
-      "aria-label",
-      expect.stringContaining("filtered")
-    );
+    expect(screen.getByTestId("retail-history-column-receipt")).toHaveAccessibleName(/filtered/);
   });
 
   it("hides the export from users without the Excel export permission", async () => {

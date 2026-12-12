@@ -148,8 +148,8 @@
   --pt-tint: hsl(var(--factory-hue) 53% 43% / 0.33);
 }
 .production-targets-modern .pt-kpi--green {
-  --pt-accent: #2465cd;
-  --pt-tint: rgba(23, 64, 130, 0.25);
+  --pt-accent: hsl(var(--factory-hue) 70% 47%);
+  --pt-tint: hsl(var(--factory-hue) 70% 30% / 0.25);
 }
 .production-targets-modern .pt-kpi--blue {
   --pt-accent: hsl(var(--factory-hue) 93% 58%);

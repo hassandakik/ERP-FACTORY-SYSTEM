@@ -9,9 +9,9 @@ import { useLocation, useSearch } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useToast } from "@/hooks/use-toast";
 import { currentMonth, prettyMonth, type MatrixResponse } from "./FactoryMonthlyProductionMatrixCurrentMonth";
+import { monthlyProductionMatrixQueryKey } from "./monthlyProductionMatrixQueryKey";
 
 const useView = scopedHistoryViewState("factory-production-matrix");
 
@@ -32,7 +32,7 @@ export function useFactoryMonthlyProductionMatrixData() {
   const queryClient = useQueryClient();
   // The row order is shared company data; read-only roles see it but never save it.
   const recordChanges = useExistingRecordChangeAccess();
-  const queryKey = companyQueryKey("/api/factory/monthly-production-matrix", selectedCompany?.id, selectedCompany?.role ?? null);
+  const queryKey = monthlyProductionMatrixQueryKey(selectedCompany);
   const { data, isLoading, error, refetch, isFetching } = useQuery<MatrixResponse>({
     queryKey,
     enabled: !!selectedCompany?.id,

@@ -56,6 +56,31 @@ const currentMonthEnd = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()).padStart(2, "0")}`;
 };
 
+/** Pre-fills the payroll dialog from the server preview: calculated pay and advance deduction per employee. */
+function seedPayrollFromPreview(preview: PayrollPreview[]) {
+  const initialAmounts: Record<number, string> = {};
+  const initialDeductions: Record<number, string> = {};
+  const rows: Record<number, PayrollPreview> = {};
+  for (const p of preview) {
+    rows[p.employeeId] = p;
+    const pay = parseFloat(p.calculatedPay);
+    const ded = parseFloat(p.deduction);
+    initialAmounts[p.employeeId] = pay > 0 ? pay.toFixed(2) : "";
+    initialDeductions[p.employeeId] = ded > 0 ? ded.toFixed(2) : "";
+  }
+  return { rows, initialAmounts, initialDeductions };
+}
+
+function groupEmployeesByDepartment(employees: Employee[]) {
+  const map: Record<string, Employee[]> = {};
+  for (const e of employees) {
+    const dept = e.department || "No Department";
+    if (!map[dept]) map[dept] = [];
+    map[dept].push(e);
+  }
+  return map;
+}
+
 export function useFactoryEmployeePayrollTabState() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
@@ -76,14 +101,24 @@ export function useFactoryEmployeePayrollTabState() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: companyQueryKey(API.factory.employees.path, selectedCompany?.id, "payroll-directory", selectedCompany?.role),
+    queryKey: companyQueryKey(
+      API.factory.employees.path,
+      selectedCompany?.id,
+      "payroll-directory",
+      selectedCompany?.role
+    ),
     placeholderData: () => undefined,
     enabled: Boolean(selectedCompany?.id),
-    queryFn: ({ signal }) => readEmployeeDirectory<Employee>(API.factory.employees.path, (url) => fetch(url, { credentials: "include", signal }), signal),
+    queryFn: ({ signal }) =>
+      readEmployeeDirectory<Employee>(
+        API.factory.employees.path,
+        (url) => fetch(url, { credentials: "include", signal }),
+        signal
+      ),
   });
   const employeesData = useMemo(() => directory?.rows.filter((e) => e.active), [directory]);
+  const employees = useMemo(() => employeesData ?? [], [employeesData]);
   const listComplete = directory?.complete === true && !isError;
-  const employees = employeesData ?? [];
   const { isLoading: previewLoading, refetch: refetchPreview } = useQuery<{ preview: PayrollPreview[] }>({
     queryKey: companyQueryKey("/api/factory/employee-payroll-preview", selectedCompany?.id, startDate, endDate),
     queryFn: async () => {
@@ -106,17 +141,7 @@ export function useFactoryEmployeePayrollTabState() {
   const loadPreview = async () => {
     if (!selectedCompany?.id) return;
     const { data } = await refetchPreview();
-    const preview = data?.preview || [];
-    const initialAmounts: Record<number, string> = {};
-    const initialDeductions: Record<number, string> = {};
-    const rows: Record<number, PayrollPreview> = {};
-    for (const p of preview) {
-      rows[p.employeeId] = p;
-      const pay = parseFloat(p.calculatedPay);
-      const ded = parseFloat(p.deduction);
-      initialAmounts[p.employeeId] = pay > 0 ? pay.toFixed(2) : "";
-      initialDeductions[p.employeeId] = ded > 0 ? ded.toFixed(2) : "";
-    }
+    const { rows, initialAmounts, initialDeductions } = seedPayrollFromPreview(data?.preview || []);
     setPreviewRows(rows);
     setAmounts(initialAmounts);
     setDeductions(initialDeductions);
@@ -179,15 +204,7 @@ export function useFactoryEmployeePayrollTabState() {
     onError: (e: ClientErrorLike) => toast({ title: "Run failed", description: e.message, variant: "destructive" }),
   });
 
-  const grouped = useMemo(() => {
-    const map: Record<string, Employee[]> = {};
-    for (const e of employees) {
-      const dept = e.department || "No Department";
-      if (!map[dept]) map[dept] = [];
-      map[dept].push(e);
-    }
-    return map;
-  }, [employees]);
+  const grouped = useMemo(() => groupEmployeesByDepartment(employees), [employees]);
 
   const totalMonthlyBase = useMemo(
     () => employees.reduce((s, e) => s + parseFloat(e.monthlySalary || "0"), 0),

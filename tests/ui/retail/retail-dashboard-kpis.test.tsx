@@ -7,7 +7,9 @@ import { respond } from "../pageHarness";
 import { CLEAN_AUDIT, DASHBOARD, DASHBOARD_URL, openDashboard } from "./retail-dashboard-page";
 
 function tile(title: string) {
-  return screen.getByText(title, { selector: "p" }).parentElement!;
+  return screen
+    .getByText(title, { selector: "[data-responsive-stat-card] span" })
+    .closest<HTMLElement>("[data-responsive-stat-card]")!;
 }
 
 /** Body rows of the card titled `title`. */

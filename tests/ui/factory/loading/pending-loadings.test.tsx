@@ -121,6 +121,33 @@ describe("Pending loadings", () => {
     expect(screen.getByTestId("card-load-50")).toBeInTheDocument();
   });
 
+  it("orders each customer's loadings by start time or bale count", async () => {
+    const page = openPending();
+    const order = () => screen.getAllByTestId(/^card-load-4/).map((card) => card.dataset.testid);
+    await screen.findByTestId("card-load-43");
+    expect(order()).toEqual(["card-load-43", "card-load-42"]);
+    await page.user.click(screen.getByRole("combobox", { name: "Sort pending loadings" }));
+    await page.user.click(await screen.findByRole("option", { name: "Most Bales" }));
+    await waitFor(() => expect(order()).toEqual(["card-load-42", "card-load-43"]));
+    await page.user.click(screen.getByRole("combobox", { name: "Sort pending loadings" }));
+    await page.user.click(await screen.findByRole("option", { name: "Started (Oldest)" }));
+    await waitFor(() => expect(order()).toEqual(["card-load-42", "card-load-43"]));
+  });
+
+  it("reports a refused delete and a refused restore", async () => {
+    const page = openPending({
+      api: (api) => {
+        api.post(`${ORDERS}/:id/cancel`, respond(409, { message: "Loading is invoiced" }));
+        api.post(`${ORDERS}/:id/restore-loading`, respond(409, { message: "Bales were reused" }));
+      },
+    });
+    await page.user.click(await screen.findByRole("button", { name: "Delete loading 50" }));
+    await page.user.click(await screen.findByTestId("button-confirm-delete"));
+    expect(await screen.findByText("Delete failed")).toBeInTheDocument();
+    await page.user.click(await screen.findByTestId("button-undo-50"));
+    expect(await screen.findByText("Restore failed")).toBeInTheDocument();
+  });
+
   it("edits a loading's note with the exact request", async () => {
     const page = openPending({ api: (api) => api.patch(`${ORDERS}/:id/loading-note`, { ok: true }) });
     await page.user.click(await screen.findByRole("button", { name: "Edit note for loading 42" }));

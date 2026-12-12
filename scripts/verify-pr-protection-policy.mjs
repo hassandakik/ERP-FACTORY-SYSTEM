@@ -103,6 +103,12 @@ if (hasPrTrigger(releaseGovernance)) {
 }
 requireContext(releaseGovernance, "Protect main and release path", "Release Governance");
 
+const mainSmoke = workflow(".github/workflows/main-ci.yml");
+if (hasPrTrigger(mainSmoke) || !mainSmoke.on?.push?.branches?.includes("main")) {
+  failures.push("Main CI must run on main pushes and must not be a PR-required producer.");
+}
+requireContext(mainSmoke, "Main CI", "Main CI");
+
 const mainCertification = workflow(".github/workflows/main-certification.yml");
 if (hasPrTrigger(mainCertification)) {
   failures.push("Main Certification must certify merged main, not become a PR-required producer.");

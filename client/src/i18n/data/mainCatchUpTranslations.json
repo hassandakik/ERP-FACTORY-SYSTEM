@@ -7603,5 +7603,460 @@
     "en": "Closed-period corrections require the online ERP.",
     "ar": "تتطلب تصحيحات الفترات المغلقة نظام ERP متصلًا بالإنترنت.",
     "fr": "Les corrections de période clôturée nécessitent l’ERP en ligne."
+  },
+  {
+    "en": "How profit connects to Net Position",
+    "ar": "كيف يرتبط الربح بصافي المركز",
+    "fr": "Lien entre le bénéfice et la position nette"
+  },
+  {
+    "en": "Zambia Net Position comparison",
+    "ar": "مقارنة صافي المركز في زامبيا",
+    "fr": "Comparaison de la position nette de la Zambie"
+  },
+  {
+    "en": "Show the amounts behind this calculation",
+    "ar": "عرض المبالغ التي يقوم عليها هذا الحساب",
+    "fr": "Afficher les montants à l’origine de ce calcul"
+  },
+  {
+    "en": "What we have and what we owe by category",
+    "ar": "ما نملكه وما علينا حسب الفئة",
+    "fr": "Ce que nous possédons et ce que nous devons, par catégorie"
+  },
+  {
+    "en": "Sales cost profit is unavailable for this period.",
+    "ar": "ربح تكلفة المبيعات غير متاح لهذه الفترة.",
+    "fr": "Le bénéfice sur coût des ventes n’est pas disponible pour cette période."
+  },
+  {
+    "en": "Net Position shows balance-sheet balances or movements. Select a date range to compare period activity.",
+    "ar": "يعرض صافي المركز أرصدة الميزانية العمومية أو حركاتها. اختر نطاقًا زمنيًا لمقارنة نشاط الفترة.",
+    "fr": "La position nette affiche les soldes ou les mouvements du bilan. Sélectionnez une plage de dates pour comparer l’activité de la période."
+  },
+  {
+    "en": "Cost profit minus net deductions",
+    "ar": "ربح التكلفة مطروحًا منه صافي الخصومات",
+    "fr": "Bénéfice sur coût moins les déductions nettes"
+  },
+  {
+    "en": "Net opening balances",
+    "ar": "صافي الأرصدة الافتتاحية",
+    "fr": "Soldes d’ouverture nets"
+  },
+  {
+    "en": "Purchases reclassified to supplier clearing",
+    "ar": "مشتريات أعيد تصنيفها إلى حساب تسوية الموردين",
+    "fr": "Achats reclassés en compte d’attente fournisseurs"
+  },
+  {
+    "en": "Stock and purchase-cost difference",
+    "ar": "فرق المخزون وتكلفة الشراء",
+    "fr": "Écart de stock et de coût d’achat"
+  },
+  {
+    "en": "Posted sales compared with Sales Report",
+    "ar": "المبيعات المرحّلة مقارنة بتقرير المبيعات",
+    "fr": "Ventes comptabilisées comparées au rapport des ventes"
+  },
+  {
+    "en": "Access Cash (indirect income)",
+    "ar": "Access Cash (إيرادات غير مباشرة)",
+    "fr": "Access Cash (produits indirects)"
+  },
+  {
+    "en": "Unrealized FX gain or loss",
+    "ar": "ربح أو خسارة فروقات العملة غير المحققة",
+    "fr": "Gain ou perte de change latent"
+  },
+  {
+    "en": "Access Money income",
+    "ar": "إيرادات Access Money",
+    "fr": "Produits Access Money"
+  },
+  {
+    "en": "Sales returns and allowances",
+    "ar": "مردودات ومسموحات المبيعات",
+    "fr": "Retours et rabais sur ventes"
+  },
+  {
+    "en": "Recorded versus exact sales cost",
+    "ar": "تكلفة المبيعات المسجلة مقابل الفعلية",
+    "fr": "Coût des ventes enregistré par rapport au coût exact"
+  },
+  {
+    "en": "Access Cash income",
+    "ar": "إيرادات Access Cash",
+    "fr": "Produits Access Cash"
+  },
+  {
+    "en": "Historical stock difference",
+    "ar": "فرق المخزون التاريخي",
+    "fr": "Écart de stock historique"
+  },
+  {
+    "en": "Offload allocation rounding · TLLU7562412",
+    "ar": "تقريب توزيع التفريغ · TLLU7562412",
+    "fr": "Arrondi de répartition du déchargement · TLLU7562412"
+  },
+  {
+    "en": "Stock value difference · HS0173 and HS0085",
+    "ar": "فرق قيمة المخزون · HS0173 و HS0085",
+    "fr": "Écart de valeur du stock · HS0173 et HS0085"
+  },
+  {
+    "en": "Sales cost field difference · six lines",
+    "ar": "فرق حقل تكلفة المبيعات · ستة أسطر",
+    "fr": "Écart du champ coût des ventes · six lignes"
+  },
+  {
+    "en": "Supplier source",
+    "ar": "مصدر المورد",
+    "fr": "Source fournisseur"
+  },
+  {
+    "en": "Clear all column filters",
+    "ar": "مسح جميع عوامل تصفية الأعمدة",
+    "fr": "Effacer tous les filtres de colonne"
+  },
+  {
+    "en": "Closing Rate",
+    "ar": "سعر الإقفال",
+    "fr": "Taux de clôture"
+  },
+  {
+    "en": "Column configuration changed. Clear outdated filters to reload the authorized records.",
+    "ar": "تغيّر إعداد الأعمدة. امسح عوامل التصفية القديمة لإعادة تحميل السجلات المصرّح بها.",
+    "fr": "La configuration des colonnes a changé. Effacez les filtres obsolètes pour recharger les enregistrements autorisés."
+  },
+  {
+    "en": "Column filters require the complete adjustment report.",
+    "ar": "تتطلب عوامل تصفية الأعمدة تقرير التسويات الكامل.",
+    "fr": "Les filtres de colonne nécessitent le rapport d’ajustements complet."
+  },
+  {
+    "en": "Column filters unavailable until the complete report is loaded.",
+    "ar": "عوامل تصفية الأعمدة غير متاحة حتى يُحمَّل التقرير الكامل.",
+    "fr": "Filtres de colonne indisponibles tant que le rapport complet n’est pas chargé."
+  },
+  {
+    "en": "Company scope changed",
+    "ar": "تغيّر نطاق الشركة",
+    "fr": "Le périmètre de la société a changé"
+  },
+  {
+    "en": "Company scope mismatch",
+    "ar": "عدم تطابق نطاق الشركة",
+    "fr": "Périmètre de société incohérent"
+  },
+  {
+    "en": "Complete history count does not match",
+    "ar": "عدد السجل الكامل غير مطابق",
+    "fr": "Le nombre total de l’historique ne correspond pas"
+  },
+  {
+    "en": "Complete worker deductions are unavailable",
+    "ar": "خصومات العمال الكاملة غير متاحة",
+    "fr": "Les retenues complètes des ouvriers sont indisponibles"
+  },
+  {
+    "en": "Deduction company or identity mismatch",
+    "ar": "عدم تطابق شركة الخصم أو هويته",
+    "fr": "Société ou identité de la retenue incohérente"
+  },
+  {
+    "en": "Detail data is incomplete. Refresh or narrow the reporting period before exporting.",
+    "ar": "بيانات التفاصيل غير مكتملة. حدّث أو ضيّق فترة التقرير قبل التصدير.",
+    "fr": "Les données détaillées sont incomplètes. Actualisez ou réduisez la période avant d’exporter."
+  },
+  {
+    "en": "Detailed audit could not be loaded",
+    "ar": "تعذّر تحميل التدقيق المفصّل",
+    "fr": "Impossible de charger l’audit détaillé"
+  },
+  {
+    "en": "Detailed audit response is incomplete",
+    "ar": "استجابة التدقيق المفصّل غير مكتملة",
+    "fr": "La réponse de l’audit détaillé est incomplète"
+  },
+  {
+    "en": "Detailed reconciliation audit",
+    "ar": "تدقيق التسوية المفصّل",
+    "fr": "Audit détaillé du rapprochement"
+  },
+  {
+    "en": "Duplicate archive rows",
+    "ar": "صفوف أرشيف مكررة",
+    "fr": "Lignes d’archive en double"
+  },
+  {
+    "en": "Duplicate barcode rows",
+    "ar": "صفوف باركود مكررة",
+    "fr": "Lignes de code-barres en double"
+  },
+  {
+    "en": "Duplicate or invalid history row; reload the report",
+    "ar": "صف سجل مكرر أو غير صالح؛ أعد تحميل التقرير",
+    "fr": "Ligne d’historique en double ou invalide ; rechargez le rapport"
+  },
+  {
+    "en": "Financial figures in this report are restricted for your account.",
+    "ar": "الأرقام المالية في هذا التقرير مقيّدة لحسابك.",
+    "fr": "Les montants financiers de ce rapport sont restreints pour votre compte."
+  },
+  {
+    "en": "History page is incomplete or inconsistent; reload the report",
+    "ar": "صفحة السجل غير مكتملة أو غير متسقة؛ أعد تحميل التقرير",
+    "fr": "La page d’historique est incomplète ou incohérente ; rechargez le rapport"
+  },
+  {
+    "en": "History scope or snapshot changed; reload the report",
+    "ar": "تغيّر نطاق السجل أو لقطته؛ أعد تحميل التقرير",
+    "fr": "Le périmètre ou l’instantané de l’historique a changé ; rechargez le rapport"
+  },
+  {
+    "en": "Import barcode file",
+    "ar": "استيراد ملف الباركود",
+    "fr": "Importer un fichier de codes-barres"
+  },
+  {
+    "en": "Incomplete stock-flow snapshot",
+    "ar": "لقطة حركة المخزون غير مكتملة",
+    "fr": "Instantané des flux de stock incomplet"
+  },
+  {
+    "en": "Incomplete worker deductions",
+    "ar": "خصومات العمال غير مكتملة",
+    "fr": "Retenues des ouvriers incomplètes"
+  },
+  {
+    "en": "Invalid archive company or row scope",
+    "ar": "شركة الأرشيف أو نطاق الصف غير صالح",
+    "fr": "Société ou périmètre de ligne d’archive invalide"
+  },
+  {
+    "en": "Invalid barcode company or row scope",
+    "ar": "شركة الباركود أو نطاق الصف غير صالح",
+    "fr": "Société ou périmètre de ligne de code-barres invalide"
+  },
+  {
+    "en": "Invalid history endpoint",
+    "ar": "نقطة نهاية السجل غير صالحة",
+    "fr": "Point d’accès de l’historique invalide"
+  },
+  {
+    "en": "Invalid history response",
+    "ar": "استجابة السجل غير صالحة",
+    "fr": "Réponse d’historique invalide"
+  },
+  {
+    "en": "Invalid location or stock item",
+    "ar": "موقع أو صنف مخزون غير صالح",
+    "fr": "Emplacement ou article de stock invalide"
+  },
+  {
+    "en": "Invalid report date range",
+    "ar": "نطاق تاريخ التقرير غير صالح",
+    "fr": "Plage de dates du rapport invalide"
+  },
+  {
+    "en": "Invalid stock flow row",
+    "ar": "صف حركة مخزون غير صالح",
+    "fr": "Ligne de flux de stock invalide"
+  },
+  {
+    "en": "Inventory changed during loading; refresh and retry.",
+    "ar": "تغيّر المخزون أثناء التحميل؛ حدّث وأعد المحاولة.",
+    "fr": "L’inventaire a changé pendant le chargement ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory cost access changed; export again.",
+    "ar": "تغيّرت صلاحية الوصول إلى تكلفة المخزون؛ صدّر مرة أخرى.",
+    "fr": "L’accès au coût de l’inventaire a changé ; exportez à nouveau."
+  },
+  {
+    "en": "Inventory history authorization is unavailable",
+    "ar": "تفويض سجل المخزون غير متاح",
+    "fr": "L’autorisation de l’historique d’inventaire est indisponible"
+  },
+  {
+    "en": "Inventory is incomplete; refresh and retry.",
+    "ar": "المخزون غير مكتمل؛ حدّث وأعد المحاولة.",
+    "fr": "L’inventaire est incomplet ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory page is incomplete or inconsistent; refresh and retry.",
+    "ar": "صفحة المخزون غير مكتملة أو غير متسقة؛ حدّث وأعد المحاولة.",
+    "fr": "La page d’inventaire est incomplète ou incohérente ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory preview is incomplete or inconsistent; refresh and retry.",
+    "ar": "معاينة المخزون غير مكتملة أو غير متسقة؛ حدّث وأعد المحاولة.",
+    "fr": "L’aperçu de l’inventaire est incomplet ou incohérent ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory returned an invalid or repeated row; refresh and retry.",
+    "ar": "أعاد المخزون صفًا غير صالح أو مكررًا؛ حدّث وأعد المحاولة.",
+    "fr": "L’inventaire a renvoyé une ligne invalide ou répétée ; actualisez et réessayez."
+  },
+  {
+    "en": "Inventory source data is still loading or unavailable; refresh before exporting",
+    "ar": "بيانات مصدر المخزون لا تزال قيد التحميل أو غير متاحة؛ حدّث قبل التصدير",
+    "fr": "Les données source de l’inventaire sont en cours de chargement ou indisponibles ; actualisez avant d’exporter"
+  },
+  {
+    "en": "Load the complete report before exporting.",
+    "ar": "حمّل التقرير الكامل قبل التصدير.",
+    "fr": "Chargez le rapport complet avant d’exporter."
+  },
+  {
+    "en": "Location is outside your assigned scope",
+    "ar": "الموقع خارج النطاق المخصص لك",
+    "fr": "L’emplacement est hors de votre périmètre attribué"
+  },
+  {
+    "en": "No archives match these filters.",
+    "ar": "لا توجد أرشيفات تطابق عوامل التصفية هذه.",
+    "fr": "Aucune archive ne correspond à ces filtres."
+  },
+  {
+    "en": "No items match the column filters",
+    "ar": "لا توجد أصناف تطابق عوامل تصفية الأعمدة",
+    "fr": "Aucun article ne correspond aux filtres de colonne"
+  },
+  {
+    "en": "No items match the column filters.",
+    "ar": "لا توجد أصناف تطابق عوامل تصفية الأعمدة.",
+    "fr": "Aucun article ne correspond aux filtres de colonne."
+  },
+  {
+    "en": "No matching containers.",
+    "ar": "لا توجد حاويات مطابقة.",
+    "fr": "Aucun conteneur correspondant."
+  },
+  {
+    "en": "No matching months.",
+    "ar": "لا توجد أشهر مطابقة.",
+    "fr": "Aucun mois correspondant."
+  },
+  {
+    "en": "No matching revision lines.",
+    "ar": "لا توجد أسطر مراجعة مطابقة.",
+    "fr": "Aucune ligne de révision correspondante."
+  },
+  {
+    "en": "No matching stock groups",
+    "ar": "لا توجد مجموعات مخزون مطابقة",
+    "fr": "Aucun groupe de stock correspondant"
+  },
+  {
+    "en": "No matching stock items",
+    "ar": "لا توجد أصناف مخزون مطابقة",
+    "fr": "Aucun article de stock correspondant"
+  },
+  {
+    "en": "No matching transactions.",
+    "ar": "لا توجد معاملات مطابقة.",
+    "fr": "Aucune transaction correspondante."
+  },
+  {
+    "en": "No pending barcodes match.",
+    "ar": "لا توجد رموز باركود معلّقة مطابقة.",
+    "fr": "Aucun code-barres en attente ne correspond."
+  },
+  {
+    "en": "No used barcodes match.",
+    "ar": "لا توجد رموز باركود مستخدمة مطابقة.",
+    "fr": "Aucun code-barres utilisé ne correspond."
+  },
+  {
+    "en": "Period filters require the complete comparison.",
+    "ar": "تتطلب عوامل تصفية الفترة المقارنة الكاملة.",
+    "fr": "Les filtres de période nécessitent la comparaison complète."
+  },
+  {
+    "en": "Report authorization is temporarily unavailable.",
+    "ar": "تفويض التقرير غير متاح مؤقتًا.",
+    "fr": "L’autorisation du rapport est temporairement indisponible."
+  },
+  {
+    "en": "Report company changed",
+    "ar": "تغيّرت شركة التقرير",
+    "fr": "La société du rapport a changé"
+  },
+  {
+    "en": "Show more",
+    "ar": "عرض المزيد",
+    "fr": "Afficher plus"
+  },
+  {
+    "en": "Stock In Rate",
+    "ar": "سعر الوارد",
+    "fr": "Taux d’entrée de stock"
+  },
+  {
+    "en": "Stock Out Rate",
+    "ar": "سعر الصادر",
+    "fr": "Taux de sortie de stock"
+  },
+  {
+    "en": "Stock Out Value",
+    "ar": "قيمة الصادر",
+    "fr": "Valeur de sortie de stock"
+  },
+  {
+    "en": "Stock item or location not found",
+    "ar": "لم يُعثر على صنف المخزون أو الموقع",
+    "fr": "Article de stock ou emplacement introuvable"
+  },
+  {
+    "en": "Stock-flow location is outside your assigned scope",
+    "ar": "موقع حركة المخزون خارج النطاق المخصص لك",
+    "fr": "L’emplacement du flux de stock est hors de votre périmètre attribué"
+  },
+  {
+    "en": "Stock-flow section count does not match",
+    "ar": "عدد أقسام حركة المخزون غير مطابق",
+    "fr": "Le nombre de sections du flux de stock ne correspond pas"
+  },
+  {
+    "en": "Stock-flow summary missing",
+    "ar": "ملخص حركة المخزون مفقود",
+    "fr": "Résumé du flux de stock manquant"
+  },
+  {
+    "en": "Switch the active company to view its report",
+    "ar": "بدّل الشركة النشطة لعرض تقريرها",
+    "fr": "Changez de société active pour afficher son rapport"
+  },
+  {
+    "en": "The detailed audit could not be loaded. Retry or check access.",
+    "ar": "تعذّر تحميل التدقيق المفصّل. أعد المحاولة أو تحقق من الصلاحيات.",
+    "fr": "Impossible de charger l’audit détaillé. Réessayez ou vérifiez l’accès."
+  },
+  {
+    "en": "This report requires authorized company-wide or location-specific financial access.",
+    "ar": "يتطلب هذا التقرير صلاحية مالية مصرّحًا بها على مستوى الشركة أو الموقع.",
+    "fr": "Ce rapport nécessite un accès financier autorisé à l’échelle de la société ou de l’emplacement."
+  },
+  {
+    "en": "Unable to load barcodes",
+    "ar": "تعذّر تحميل رموز الباركود",
+    "fr": "Impossible de charger les codes-barres"
+  },
+  {
+    "en": "Unable to load stock archives",
+    "ar": "تعذّر تحميل أرشيفات المخزون",
+    "fr": "Impossible de charger les archives de stock"
+  },
+  {
+    "en": "Unable to resolve report field visibility",
+    "ar": "تعذّر تحديد ظهور حقول التقرير",
+    "fr": "Impossible de déterminer la visibilité des champs du rapport"
+  },
+  {
+    "en": "Inventory page ${page} failed",
+    "ar": "فشل تحميل صفحة المخزون {{0}}",
+    "fr": "Échec de la page d’inventaire {{0}}"
   }
 ]

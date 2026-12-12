@@ -74,6 +74,7 @@ async function call(route: string, req: Record<string, unknown>) {
     },
     set: () => res,
     setHeader: () => res,
+    locals: {} as Record<string, unknown>,
   };
   await handler({ params: {}, query: {}, headers: {}, body: {}, ...req }, res);
   return { statusCode, body: body as any };

@@ -6,6 +6,40 @@ import { fileURLToPath } from "node:url";
 
 const LANES = ["repo_audits", "typecheck", "lint_format", "build", "backend", "frontend", "architecture", "architecture_regression"];
 
+const GROUPS = {
+  "core-specialists": [
+    "i18n",
+    "rtl",
+    "mobile",
+    "actionlint",
+    "zizmor",
+    "source_size",
+    "migrations"
+  ],
+  "security": [
+    "dependency_audit",
+    "dependency_review",
+    "secret_scan",
+    "focused",
+    "semgrep",
+    "fuzz",
+    "codeql"
+  ],
+  "business": [
+    "offline",
+    "stock_transfer",
+    "intercompany",
+    "engineering",
+    "posting_postgres",
+    "browser"
+  ],
+  "browser": [
+    "journeys",
+    "realtime",
+    "transactional"
+  ]
+};
+
 function booleanFlag(value) {
   if (value === true || value === "true") return true;
   if (value === false || value === "false") return false;
@@ -31,12 +65,12 @@ function resultLabel(value) {
 }
 
 /** results additionally requires changes and backend_coverage conclusions. */
-export function validateGate(flags, results) {
+export function validateSelectedJobs(lanes, flags, results) {
   const errors = [];
   if (results?.changes !== "success") {
     errors.push(`changes: detection did not succeed (${resultLabel(results?.changes)})`);
   }
-  for (const lane of LANES) {
+  for (const lane of lanes) {
     const selected = booleanFlag(flags?.[lane]);
     if (selected === null) {
       errors.push(`${lane}: selection must be an explicit true or false`);
@@ -54,15 +88,27 @@ export function validateGate(flags, results) {
   return { ok: errors.length === 0, errors };
 }
 
+export function validateGate(flags, results) {
+  return validateSelectedJobs(LANES, flags, results);
+}
+
 function main() {
+  const groupArg = process.argv.find((arg) => arg.startsWith("--group="));
+  const group = groupArg?.slice("--group=".length);
+  const lanes = groupArg ? (Object.hasOwn(GROUPS, group) ? GROUPS[group] : null) : LANES;
+  if (!lanes) {
+    console.error("::error::Unknown CI gate group.");
+    process.exitCode = 1;
+    return;
+  }
   const flags = {};
   const results = { changes: process.env.CHANGES_RESULT, backend_coverage: process.env.BACKEND_COVERAGE_RESULT };
-  for (const lane of LANES) {
+  for (const lane of lanes) {
     const prefix = lane.toUpperCase();
     flags[lane] = process.env[`${prefix}_SELECTED`];
     results[lane] = process.env[`${prefix}_RESULT`];
   }
-  const verdict = validateGate(flags, results);
+  const verdict = validateSelectedJobs(lanes, flags, results);
   if (!verdict.ok) {
     for (const error of verdict.errors) console.error(`::error::${error}`);
     process.exitCode = 1;

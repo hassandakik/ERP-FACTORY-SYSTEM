@@ -1,8 +1,8 @@
 // Extracted from ./queryClient.ts to keep that module under the source-size cap.
 import { offlineError } from "./offline/offlineError";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
 import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
 import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";

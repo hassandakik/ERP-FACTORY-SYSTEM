@@ -16,6 +16,8 @@ const h = vi.hoisted(() => ({
   options: {} as Record<string, unknown>,
   exportReport: vi.fn(async () => undefined),
   hourlyProps: [] as Array<Record<string, unknown>>,
+  completeRows: 1,
+  optionsFail: false,
 }));
 
 vi.mock("@/contexts/ApplicationLanguageContext", () => ({
@@ -27,7 +29,9 @@ vi.mock("@/pages/factory/pressing-scanner/pressingReportClient", async (importOr
   ...(await importOriginal<typeof import("@/pages/factory/pressing-scanner/pressingReportClient")>()),
   exportPressingReport: h.exportReport,
 }));
-vi.mock("@/pages/factory/bale-stock-entry/PressingCorrectionReview", () => ({ default: () => <div data-testid="correction-review" /> }));
+vi.mock("@/pages/factory/bale-stock-entry/PressingCorrectionReview", () => ({
+  default: () => <div data-testid="correction-review" />,
+}));
 vi.mock("@/pages/factory/bale-stock-entry/PressingHourlyTargets", async () => {
   const { useEffect } = await import("react");
   function HourlyTargetsStub(props: {
@@ -83,7 +87,11 @@ function server(supervisor: boolean) {
     vi.fn(async (input: string) => {
       const url = new URL(input, "http://local");
       requests.push(url);
-      if (url.pathname.endsWith("/options")) return new Response(JSON.stringify(h.options), { status: 200 });
+      if (url.pathname.endsWith("/options")) {
+        return h.optionsFail
+          ? new Response(JSON.stringify({ message: "Options unavailable" }), { status: 503 })
+          : new Response(JSON.stringify(h.options), { status: 200 });
+      }
       const body = {
         rows: [
           {
@@ -108,7 +116,22 @@ function server(supervisor: boolean) {
         asOf: "2026-11-10T10:00:00Z",
       };
       const { rows, ...metadata } = body;
-      const result = url.searchParams.get("history") === "complete" ? { companyId: 7, snapshotToken: "pressing-test", offset: 0, total: rows.length, items: rows, nextOffset: null, metadata } : body;
+      const items = Array.from({ length: h.completeRows }, (_, index) => ({
+        ...rows[0],
+        articleCode: `ART-${index + 1}`,
+      }));
+      const result =
+        url.searchParams.get("history") === "complete"
+          ? {
+              companyId: 7,
+              snapshotToken: "pressing-test",
+              offset: 0,
+              total: items.length,
+              items,
+              nextOffset: null,
+              metadata: { ...metadata, total: items.length },
+            }
+          : body;
       return new Response(JSON.stringify(result), { status: 200 });
     })
   );
@@ -131,6 +154,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   h.hourlyProps.length = 0;
+  h.completeRows = 1;
+  h.optionsFail = false;
 });
 
 describe("Pressing history report", () => {
@@ -198,7 +223,10 @@ describe("Pressing history report", () => {
       expect.objectContaining({ mode: "condensed", from: "2026-11-10", to: "2026-11-10" }),
       ["productionDate", "operatorName", "productName", "bales", "weightKg", "firstScanAt", "lastScanAt"],
       undefined,
-      expect.objectContaining({ total: 1, rows: expect.arrayContaining([expect.objectContaining({ productName: "Summer shirts" })]) })
+      expect.objectContaining({
+        total: 1,
+        rows: expect.arrayContaining([expect.objectContaining({ productName: "Summer shirts" })]),
+      })
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Manage scans" }));
@@ -228,5 +256,47 @@ describe("Pressing history report", () => {
     expect(screen.getByTestId("pressing-kpi-p1")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: /Scanned Items/ }));
     expect(screen.queryByRole("button", { name: "Manage scans" })).not.toBeInTheDocument();
+  });
+
+  it("re-reads the complete history for a column filter or sort, back from the first page, and clears it", async () => {
+    server(true);
+    h.completeRows = 60;
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: /Scanned Items/ }));
+    expect(await screen.findByText(/60 groups · Page 1 \/ 2/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText(/60 groups · Page 2 \/ 2/)).toBeInTheDocument();
+
+    fireEvent.click(within(await screen.findByRole("table")).getByRole("button", { name: "Filter Product" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Z to A" }));
+    await waitFor(() =>
+      expect(
+        requests.some((url) => url.searchParams.get("history") === "complete" && url.searchParams.get("headerFilters"))
+      ).toBe(true)
+    );
+    expect(await screen.findByText(/60 groups · Page 1 \/ 2/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear column filters" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Clear column filters" })).not.toBeInTheDocument());
+  });
+
+  it("moves back to the last page when the complete history shrinks under it", async () => {
+    server(true);
+    h.completeRows = 60;
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: /Scanned Items/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+    expect(await screen.findByText(/60 groups · Page 2 \/ 2/)).toBeInTheDocument();
+    h.completeRows = 10;
+    await queryClient.invalidateQueries();
+    expect(await screen.findByText(/10 groups · Page 1 \/ 1/)).toBeInTheDocument();
+  });
+
+  it("still loads the report when its filter options cannot be read", async () => {
+    server(true);
+    h.optionsFail = true;
+    mount();
+    await waitFor(() => expect(reportRequests().length).toBeGreaterThan(0));
+    expect(requests.some((url) => url.pathname.endsWith("/options"))).toBe(true);
+    expect(screen.queryByLabelText("Pressing user filter")).not.toBeInTheDocument();
   });
 });

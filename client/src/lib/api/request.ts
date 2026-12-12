@@ -43,15 +43,26 @@ export function isApiError(error: unknown): error is ApiError & { status: number
   return error instanceof Error && typeof (error as ApiError).status === "number";
 }
 
+/** Options for a pipeline GET; `cache: "no-store"` bypasses the browser HTTP cache for complete reads. */
+export interface ApiGetOptions {
+  query?: ApiQuery;
+  signal?: AbortSignal;
+  cache?: RequestCache;
+}
+
 /** GET a JSON API path through the pipeline. */
-export async function apiGet<T>(path: string, options: { query?: ApiQuery; signal?: AbortSignal } = {}): Promise<T> {
-  return (await readApiJson(apiUrl(path, options.query), { signal: options.signal, on401: "throw" })) as T;
+export async function apiGet<T>(path: string, options: ApiGetOptions = {}): Promise<T> {
+  return (await readApiJson(apiUrl(path, options.query), {
+    signal: options.signal,
+    on401: "throw",
+    cache: options.cache,
+  })) as T;
 }
 
 /** GET a registered endpoint; the result has the endpoint's declared response type. */
 export function apiGetEndpoint<TEndpoint extends ApiEndpoint>(
   endpoint: TEndpoint,
-  options: { query?: ApiQuery; signal?: AbortSignal } = {}
+  options: ApiGetOptions = {}
 ): Promise<ApiResponse<TEndpoint>> {
   return apiGet<ApiResponse<TEndpoint>>(endpoint.path, options);
 }
@@ -66,4 +77,26 @@ export async function apiSend<T = unknown>(
   const response = await apiRequest(method, apiUrl(path, options.query), body);
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/**
+ * GET a complete read through the pipeline, bypassing the browser HTTP cache.
+ * A non-2xx answer rejects with an ApiError whose message is `failure` (a
+ * message, or one chosen from the response status) and whose `status` is the
+ * response's; aborts and network errors reject unchanged.
+ */
+export async function apiGetFresh<T = unknown>(
+  path: string,
+  failure: string | ((status: number) => string),
+  options: Omit<ApiGetOptions, "cache"> = {}
+): Promise<T> {
+  try {
+    return await apiGet<T>(path, { ...options, cache: "no-store" });
+  } catch (error) {
+    if (!isApiError(error)) throw error;
+    // Keep the status so callers can tell an authorization refusal from an outage.
+    throw Object.assign(new Error(typeof failure === "string" ? failure : failure(error.status)), {
+      status: error.status,
+    });
+  }
 }

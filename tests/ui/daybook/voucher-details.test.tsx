@@ -4,14 +4,20 @@
  * the debit/credit totals of a journal, and the multi-currency sub-amounts.
  */
 import React from "react";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { renderPage } from "../pageHarness";
 import Daybook from "@/pages/daybook/Daybook";
 import { ADMIN, daybookApi, entry, ledgerBalances, page, voucher } from "./daybookFixtures";
 
-async function openDetails(v: ReturnType<typeof voucher>, entries: unknown[], balances: Record<number, string> = {}) {
+async function openDetails(
+  v: ReturnType<typeof voucher>,
+  entries: unknown[],
+  balances: Record<number, string> = {},
+  company?: { code: string }
+) {
   const view = renderPage(<Daybook user={ADMIN} />, {
     route: "/daybook",
+    company,
     api: daybookApi(page([v]), (api) => {
       api.get("/api/vouchers/:id/view-entries", { entries });
       ledgerBalances(balances)!(api);
@@ -117,7 +123,7 @@ describe("Daybook voucher details", () => {
     expect(screen.queryByRole("dialog", { name: "Voucher Details" })).toBeNull();
   });
 
-  it("offers an automatic FX revaluation for date correction instead of editing", async () => {
+  it("opens the audited FX correction editor instead of the generic journal editor", async () => {
     const { view, dialog } = await openDetails(
       voucher(9, "Journal", "12.40", { description: "Automatic FX revaluation (2026-11-30)" }),
       [
@@ -127,8 +133,38 @@ describe("Daybook voucher details", () => {
     );
     expect(within(dialog).queryByRole("button", { name: "Edit" })).toBeNull();
     await view.user.click(within(dialog).getByRole("button", { name: "Edit / Correct FX" }));
-    expect(await screen.findByRole("dialog", { name: "Correct FX Revaluation" })).toBeInTheDocument();
+    const correction = await screen.findByRole("dialog", { name: "Correct FX Revaluation" });
     expect(screen.queryByRole("dialog", { name: "Voucher Details" })).toBeNull();
+    await view.user.click(within(correction).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Correct FX Revaluation" })).toBeNull());
+  });
+
+  it("keeps an already corrected automatic FX revaluation in the audited FX editor", async () => {
+    const { dialog } = await openDetails(
+      voucher(11, "Journal", "10.00", { description: "Corrected automatic FX revaluation for 2026-11-30" }),
+      [
+        entry(111, "Ecobank CFA", "0", "10.00", { bankAccountId: 5 }),
+        entry(112, "FX Loss", "10.00", "0", { ledgerAccountId: 6 }),
+      ]
+    );
+    expect(within(dialog).queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Edit / Correct FX" })).toBeInTheDocument();
+  });
+
+  it("corrects a Zambia automatic FX revaluation on its own date by default", async () => {
+    const fx = voucher(12, "Journal", "8.00", { description: "Automatic FX revaluation (2026-11-30)" });
+    const { view, dialog } = await openDetails(
+      fx,
+      [
+        entry(121, "Zanaco ZMW", "0", "8.00", { bankAccountId: 5 }),
+        entry(122, "FX Loss", "8.00", "0", { ledgerAccountId: 6 }),
+      ],
+      {},
+      { code: "ZM" }
+    );
+    await view.user.click(within(dialog).getByRole("button", { name: "Edit / Correct FX" }));
+    const correction = await screen.findByRole("dialog", { name: "Correct FX Revaluation" });
+    expect(within(correction).getByLabelText("Correct accounting date")).toHaveValue(fx.voucherDate.slice(0, 10));
   });
 
   it("shows a GC owner withdrawal as cash leaving GC Sales Cash, without the clearing leg", async () => {

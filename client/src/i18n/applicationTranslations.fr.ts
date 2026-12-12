@@ -372,6 +372,7 @@ export const applicationFrenchTranslations = {
   "offlineMode.recoveryHelp":
     "Une copie lisible de chaque saisie pas encore dans le cloud, à ressaisir à la main si cet ordinateur doit être remplacé. Gardez-la confidentielle.",
   "offlineMode.availableTitle": "Ce qui fonctionne hors ligne",
+  "dashboard.activityUnavailable": "Indisponible",
   "offlineMode.unavailableTitle": "Ce qui nécessite une connexion",
   "offlineMode.manage": "Gérer les saisies hors ligne",
   "offlineMode.code.PHASE9_STOCK_WOULD_GO_NEGATIVE": "Le cloud a moins de stock que cela n'en demande.",

@@ -1,18 +1,30 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { render as renderTree, screen } from "@testing-library/react";
+import type { ContextType, ReactElement } from "react";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { showsErpPositionComparison } from "@shared/erpPositionComparisonScope";
+import { CurrencyContext } from "@/contexts/CurrencyContextValueProvider";
 import { ErpNetPositionSalesProfit } from "./ErpNetPositionSalesProfit";
 
-const { getReport } = vi.hoisted(() => ({ getReport: vi.fn() }));
+// The report reads go through the app's real query function; only the network
+// answers come from getReport, keyed by the requested URL.
+const getReport = vi.fn();
+beforeAll(() =>
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    return new Response(JSON.stringify(await getReport(url)), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  })
+);
+afterAll(() => vi.unstubAllGlobals());
 
-vi.mock("@/contexts/CurrencyContext", () => ({
-  useCurrencyContext: () => ({ formatHistoricalBaseAmount: (value: number) => value.toFixed(2) }),
-}));
-
-vi.mock("@/lib/queryClient", () => ({
-  getQueryFn: () => ({ queryKey }: { queryKey: [string] }) => getReport(queryKey[0]),
-}));
+const currency = { formatHistoricalBaseAmount: (value: number) => value.toFixed(2) } as unknown as NonNullable<
+  ContextType<typeof CurrencyContext>
+>;
+const render = (tree: ReactElement) =>
+  renderTree(<CurrencyContext.Provider value={currency}>{tree}</CurrencyContext.Provider>);
 
 it("shows the signed difference using the same dates and Analytics expense adjustments", async () => {
   getReport.mockImplementation((url: string) =>
@@ -42,12 +54,10 @@ it("shows the signed difference using the same dates and Analytics expense adjus
   expect(screen.getByText("Net Position at the start")).toBeInTheDocument();
   expect(screen.getByText("Net Position at the end")).toBeInTheDocument();
   expect(screen.getByText("Other amounts still to break down")).toBeInTheDocument();
-  expect(getReport).toHaveBeenCalledWith(expect.stringContaining(
-    "indirect-expenses?startDate=2026-12-01&endDate=2026-12-11&includeStockMixing=1"
-  ));
-  expect(getReport).toHaveBeenCalledWith(expect.stringContaining(
-    "summary?startDate=2026-12-01&endDate=2026-12-11"
-  ));
+  expect(getReport).toHaveBeenCalledWith(
+    expect.stringContaining("indirect-expenses?startDate=2026-12-01&endDate=2026-12-11&includeStockMixing=1")
+  );
+  expect(getReport).toHaveBeenCalledWith(expect.stringContaining("summary?startDate=2026-12-01&endDate=2026-12-11"));
 });
 
 it.each([
@@ -122,33 +132,59 @@ it("shows Zambia's verified income, FX and posted sales bridge without a balanci
   expect(screen.queryByText("Remaining difference")).not.toBeInTheDocument();
 });
 
-it.each([[71, "0.00"], [73, "2.00"]])("keeps the Mali FX and historical amounts independent of the closing total", async (netPosition, remaining) => {
-  getReport.mockImplementation((url: string) => url.includes("/sales-report/")
-    ? { totals: { totalSales: 130, totalCost: 30, costProfit: 100 } }
-    : { total: 20, accounts: [{ id: 8, name: "FX Revaluation", code: "FX-REVALUATION", balance: 6 }], stockMixing: { voucherCount: 1, netExpense: 5 } });
+it.each([
+  [71, "0.00"],
+  [73, "2.00"],
+])("keeps the Mali FX and historical amounts independent of the closing total", async (netPosition, remaining) => {
+  getReport.mockImplementation((url: string) =>
+    url.includes("/sales-report/")
+      ? { totals: { totalSales: 130, totalCost: 30, costProfit: 100 } }
+      : {
+          total: 20,
+          accounts: [{ id: 8, name: "FX Revaluation", code: "FX-REVALUATION", balance: 6 }],
+          stockMixing: { voucherCount: 1, netExpense: 5 },
+        }
+  );
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ErpNetPositionSalesProfit companyId={9} reconciliation={{
-        whatWeHave: netPosition, whatWeOwe: 0,
-        assets: [{ name: "Inventory", value: 40 }],
-        mali: { ledgerBasis: 51 },
-      }} />
+      <ErpNetPositionSalesProfit
+        companyId={9}
+        reconciliation={{
+          whatWeHave: netPosition,
+          whatWeOwe: 0,
+          assets: [{ name: "Inventory", value: 40 }],
+          mali: { ledgerBasis: 51 },
+        }}
+      />
     </QueryClientProvider>
   );
   expect((await screen.findByText("Opening Balance Net Position")).nextElementSibling).toHaveTextContent("-4.00");
-  expect(screen.getByText("FX loss already included in indirect expenses").nextElementSibling).toHaveTextContent("6.00");
+  expect(screen.getByText("FX loss already included in indirect expenses").nextElementSibling).toHaveTextContent(
+    "6.00"
+  );
   expect(screen.getByText("Remaining difference").nextElementSibling).toHaveTextContent(remaining);
 });
 
-it.each([[undefined, 87, "0.00"], ["2026-12-01", 90, "3.00"]])("explains Jnah's posted income and returns for the selected period", async (fromDate, position, remaining) => {
-  getReport.mockImplementation((url: string) => url.includes("/sales-report/")
-    ? { totals: { totalSales: 150, totalCost: 30, costProfit: 120 } }
-    : { total: 20, accounts: [], stockMixing: { voucherCount: 1, netExpense: 6 } });
+it.each([
+  [undefined, 87, "0.00"],
+  ["2026-12-01", 90, "3.00"],
+])("explains Jnah's posted income and returns for the selected period", async (fromDate, position, remaining) => {
+  getReport.mockImplementation((url: string) =>
+    url.includes("/sales-report/")
+      ? { totals: { totalSales: 150, totalCost: 30, costProfit: 120 } }
+      : { total: 20, accounts: [], stockMixing: { voucherCount: 1, netExpense: 6 } }
+  );
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ErpNetPositionSalesProfit companyId={17} fromDate={fromDate} reconciliation={{
-        whatWeHave: position, whatWeOwe: 0, jnahIncome: { accessMoney: 3, salesReturns: -10 },
-      }} />
+      <ErpNetPositionSalesProfit
+        companyId={17}
+        fromDate={fromDate}
+        reconciliation={{
+          whatWeHave: position,
+          whatWeOwe: 0,
+          jnahIncome: { accessMoney: 3, salesReturns: -10 },
+        }}
+      />
     </QueryClientProvider>
   );
   expect((await screen.findByText("Access Money income")).nextElementSibling).toHaveTextContent("3.00");
@@ -157,14 +193,23 @@ it.each([[undefined, 87, "0.00"], ["2026-12-01", 90, "3.00"]])("explains Jnah's 
 });
 
 it("reports the outstanding Kinshasa difference after identified adjustments", async () => {
-  getReport.mockImplementation((url: string) => url.includes("/sales-report/")
-    ? { totals: { totalSales: 150, totalCost: 30, costProfit: 120 } }
-    : { total: 20, accounts: [], stockMixing: { voucherCount: 1, netExpense: 6 } });
-  render(<QueryClientProvider client={new QueryClient()}>
-    <ErpNetPositionSalesProfit companyId={8} reconciliation={{
-      whatWeHave: 130, whatWeOwe: 10, kinshasa: { accessCash: 3, salesReturns: -10, postedSales: 155, exactCost: 32 },
-    }} />
-  </QueryClientProvider>);
+  getReport.mockImplementation((url: string) =>
+    url.includes("/sales-report/")
+      ? { totals: { totalSales: 150, totalCost: 30, costProfit: 120 } }
+      : { total: 20, accounts: [], stockMixing: { voucherCount: 1, netExpense: 6 } }
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ErpNetPositionSalesProfit
+        companyId={8}
+        reconciliation={{
+          whatWeHave: 130,
+          whatWeOwe: 10,
+          kinshasa: { accessCash: 3, salesReturns: -10, postedSales: 155, exactCost: 32 },
+        }}
+      />
+    </QueryClientProvider>
+  );
   expect((await screen.findByText("Recorded versus exact sales cost")).nextElementSibling).toHaveTextContent("-2.00");
   expect(screen.getByText("Opening Net Position Balance").nextElementSibling).toHaveTextContent("30.00");
 });

@@ -5,6 +5,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { respond, type RenderedPage } from "../../pageHarness";
+import { completeReadAnswer } from "../../completeReadStubs";
 import { RETURNS, openReturns } from "./returnsFixtures";
 
 const INVOICES = [
@@ -204,22 +205,23 @@ describe("Finalized sale returns", () => {
   });
 
   it("shows the return history", async () => {
+    const returnHistory = [
+      {
+        returnBatch: "b1",
+        invoiceNumber: "INV-40",
+        containerNumber: "MSKU 1",
+        articleCode: "LT-1",
+        productName: "Ladies Tops",
+        quantity: 2,
+        baleReferences: "R-101, R-102",
+        returnedAt: "2026-11-30T10:00:00Z",
+        returnedBy: "amina",
+        reason: "Torn bales",
+      },
+    ];
+    // The page reads the whole history through the complete-history protocol.
     openReturns({
-      api: (api) =>
-        api.get(RETURNS + "/history", [
-          {
-            returnBatch: "b1",
-            invoiceNumber: "INV-40",
-            containerNumber: "MSKU 1",
-            articleCode: "LT-1",
-            productName: "Ladies Tops",
-            quantity: 2,
-            baleReferences: "R-101, R-102",
-            returnedAt: "2026-11-30T10:00:00Z",
-            returnedBy: "amina",
-            reason: "Torn bales",
-          },
-        ]),
+      api: (api) => api.get(RETURNS + "/history", (request) => completeReadAnswer(request.url, returnHistory)),
     });
     const row = (await screen.findByText("R-101, R-102")).closest("tr")!;
     expect(

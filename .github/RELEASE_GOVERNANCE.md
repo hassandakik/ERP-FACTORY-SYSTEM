@@ -23,21 +23,14 @@ The repository does not require an arbitrary approval count solely to satisfy th
 The authoritative list lives in `config/pr-protection-policy.json` and is enforced by `scripts/verify-pr-protection-policy.mjs`. Every required context must be produced by a workflow that runs on `pull_request`, otherwise no PR can ever satisfy it:
 
 - `Check / Build / Lint / Test`
-- `Secret scan`
-- `Dependency audit`
-- `Focused security readiness`
-- `Analyze JavaScript / TypeScript`
-- `Semgrep CE new-findings gate`
-- `Dependency Review`
-- `actionlint`
-- `zizmor`
-- `Classified untranslated-text audit`
+- `Security CI`
+- `Business CI`
 
-`Dependency Review` is required by the live ruleset and remains a producer backed by the dependency audit. The repository policy was reconciled with that live requirement on 2026-11-24. See `docs/operations/ci-workflow-guide.md` for current job ownership and accepted skips.
+The three aggregate contexts are the intended policy; configure the live ruleset only after the new producers pass. Existing component checks remain visible and selected failures are enforced through their aggregate. The live ruleset was observed without required status checks on 2026-12-11; the source change does not itself enable enforcement.
 
 Do **not** add these to the ruleset; they never report on a PR head and would block every merge:
 
-- `Protect main and release path` and `Main Certification` run only after merge on `main` (post-merge audits).
+- `Protect main and release path`, `Main CI` and `Main Certification` are post-merge/administrative checks, not required PR contexts.
 - `ci/circleci: *` contexts are retired; CircleCI no longer reports on this repository.
 
 A check from an older SHA never satisfies the gate for a newer PR head.
@@ -65,9 +58,9 @@ A green PR is necessary but is not the final application-certification authority
 
 `.github/workflows/main-certification.yml` is the single post-merge application certification. It verifies the exact merged SHA, installs dependencies, runs static/build contracts, provisions disposable PostgreSQL, executes startup migrations, verifies backend and frontend regression/coverage, performs the API smoke sweep, and checks the server bundle, production-readiness, observability/stabilization, bandwidth, and mobile-routing contracts.
 
-Normal `.github/workflows/pr-checks.yml` protects the pull request and does not automatically rerun its complete heavy suite on a `main` push. Security, release verification, and resilience workflows remain separate specialist authorities for guarantees Main Certification does not duplicate.
+Normal `.github/workflows/pr-checks.yml` protects the pull request. `.github/workflows/main-ci.yml` automatically verifies the merged SHA with a build, disposable database and startup proof; it is not a substitute for full Main Certification. Security, release verification, and resilience workflows remain separate specialist authorities for guarantees Main Certification does not duplicate.
 
-The intended Render Blueprint uses `checksPass`, but `render.yaml` and `docs/RUNBOOK.md` record that the last observed live service configuration differs. CI changes do not alter that external setting. Under this release policy, a release is valid only when both conditions are true:
+The intended Render Blueprint uses `checksPass`, but `render.yaml` and `docs/RUNBOOK.md` record that the last observed live service configuration differs. Because full Main Certification remains manually dispatched, the strict full-certification release procedure requires Auto-Deploy Off, followed by explicit exact-SHA deployment after certification. `scripts/ci-release-evidence.mjs` provides read-only preflight and postdeploy checks; no automatic production deployment is introduced. CI changes do not alter that external setting. Under this release policy, a release is valid only when both conditions are true:
 
 1. the change entered governed `main` through a current, green pull request; and
 2. the exact merged `main` SHA passed Main Certification plus any specialist checks applicable to the release.

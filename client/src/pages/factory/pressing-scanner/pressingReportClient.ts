@@ -1,5 +1,7 @@
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import { readCompleteHistory } from "@/lib/readCompleteHistory";
+import { API } from "@/lib/api/endpoints";
+import { apiGetFresh } from "@/lib/api/request";
 import { appendUniqueHistoryRows } from "@/lib/completeHistoryPageValidation";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import {
@@ -112,28 +114,45 @@ export function pressingParams(filters: PressingReportFilters): URLSearchParams 
   }
   return params;
 }
-export async function fetchPressingReport(filters: PressingReportFilters, signal?: AbortSignal): Promise<PressingReportResponse> {
-  const response = await fetch("/api/factory/pressing-machines/report?" + pressingParams(filters).toString(), {
-    credentials: "include",
-    cache: "no-store",
-    signal,
-  });
-  if (!response.ok) throw new Error("Could not load pressing history (" + response.status + ")");
-  return response.json() as Promise<PressingReportResponse>;
+export async function fetchPressingReport(
+  filters: PressingReportFilters,
+  signal?: AbortSignal
+): Promise<PressingReportResponse> {
+  return apiGetFresh<PressingReportResponse>(
+    API.factory.pressingReport.path + "?" + pressingParams(filters).toString(),
+    (status) => "Could not load pressing history (" + status + ")",
+    { signal }
+  );
 }
 function pressingRowKey(row: PressingDetailRow | PressingCondensedRow): string {
   if ("id" in row) {
     if (!Number.isSafeInteger(row.id) || row.id <= 0) throw new Error("Invalid pressing scan identity");
     return "scan:" + row.id;
   }
-  return JSON.stringify([row.productionDate, row.machineId, row.operatorUserId, row.shiftId, row.articleCode, row.productName, row.voided]);
+  return JSON.stringify([
+    row.productionDate,
+    row.machineId,
+    row.operatorUserId,
+    row.shiftId,
+    row.articleCode,
+    row.productName,
+    row.voided,
+  ]);
 }
-export async function fetchCompletePressingReport(filters: PressingReportFilters, companyId: number, headerFilters: string, signal?: AbortSignal): Promise<PressingReportResponse> {
+export async function fetchCompletePressingReport(
+  filters: PressingReportFilters,
+  companyId: number,
+  headerFilters: string,
+  signal?: AbortSignal
+): Promise<PressingReportResponse> {
   const params = pressingParams({ ...filters, page: 1, asOf: undefined });
   if (headerFilters) params.set("headerFilters", headerFilters);
-  const { items, metadata } = await readCompleteHistory<PressingDetailRow | PressingCondensedRow, Omit<PressingReportResponse, "rows">>(
-    "/api/factory/pressing-machines/report?" + params, companyId, pressingRowKey, signal);
-  if (!metadata || metadata.mode !== filters.mode || metadata.total !== items.length) throw new Error("Incomplete pressing report");
+  const { items, metadata } = await readCompleteHistory<
+    PressingDetailRow | PressingCondensedRow,
+    Omit<PressingReportResponse, "rows">
+  >(API.factory.pressingReport.path + "?" + params, companyId, pressingRowKey, signal);
+  if (!metadata || metadata.mode !== filters.mode || metadata.total !== items.length)
+    throw new Error("Incomplete pressing report");
   return { ...metadata, rows: items };
 }
 
@@ -200,7 +219,7 @@ export async function exportPressingReport(
 ): Promise<void> {
   const scope = captureCompanyReadSnapshot();
   // The application supplies a complete snapshot; legacy direct callers retain the cutoff protocol with strict page validation.
-  const first = completeReport ?? await fetchPressingReport({ ...filters, asOf: undefined, page: 1, limit: 250 });
+  const first = completeReport ?? (await fetchPressingReport({ ...filters, asOf: undefined, page: 1, limit: 250 }));
   if (!completeReport && first.total > PRESSING_EXPORT_LIMIT) {
     throw new Error(
       "The report has " +
@@ -210,7 +229,8 @@ export async function exportPressingReport(
         " at once."
     );
   }
-  if (first.mode !== filters.mode || !Number.isSafeInteger(first.total) || first.total < 0) throw new Error("Invalid pressing export snapshot");
+  if (first.mode !== filters.mode || !Number.isSafeInteger(first.total) || first.total < 0)
+    throw new Error("Invalid pressing export snapshot");
   const all: Array<PressingDetailRow | PressingCondensedRow> = [];
   const seen = new Set<string>();
   appendUniqueHistoryRows(all, seen, first.rows, pressingRowKey);
@@ -219,7 +239,14 @@ export async function exportPressingReport(
     onProgress?.("Downloading page " + page + " of " + pages);
     const result = await fetchPressingReport({ ...filters, asOf: first.asOf, page, limit: 250 });
     assertCompanyReadSnapshot(scope);
-    if (result.asOf !== first.asOf || result.total !== first.total || result.mode !== first.mode || result.page !== page || result.limit !== 250) throw new Error("Pressing records changed during export; refresh and try again.");
+    if (
+      result.asOf !== first.asOf ||
+      result.total !== first.total ||
+      result.mode !== first.mode ||
+      result.page !== page ||
+      result.limit !== 250
+    )
+      throw new Error("Pressing records changed during export; refresh and try again.");
     appendUniqueHistoryRows(all, seen, result.rows, pressingRowKey);
   }
   // Never silently distribute a partial workbook.

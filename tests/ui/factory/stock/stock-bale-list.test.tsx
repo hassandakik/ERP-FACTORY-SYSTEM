@@ -1,7 +1,7 @@
 /**
  * In-stock bales of one article: available / reserved / loading counts, each
  * bale's weight and date, correcting a bale weight with the exact request, the
- * way back, the Status column rule, and the empty and read-only states.
+ * way back, the Status column rule, and the empty, failed and read-only states.
  */
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -141,6 +141,26 @@ describe("Factory in-stock bale list", () => {
     expect(screen.getByTestId("row-bale-R-3")).toBeInTheDocument();
     expect(screen.getByText("1 available")).toBeInTheDocument();
     expect(screen.getByText("1 locked in loading")).toBeInTheDocument();
+  });
+
+  it("lists a bale with no reference, code or readable weight, and says when a rule hides every bale", async () => {
+    const page = openList({
+      api: (api) =>
+        api.get(URL, [...BALES, { ...BALES[0], id: 4, referenceNumber: " ", baleCode: "", weightKg: "unknown" }]),
+    });
+    await screen.findByTestId("row-bale-R-1");
+    expect(screen.getAllByRole("row")).toHaveLength(5);
+    await page.user.click(screen.getByTestId("factory-stock-bales-desktop-status"));
+    const filter = within(await screen.findByRole("dialog", { name: "Status column filter" }));
+    await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
+    await page.user.click(filter.getByRole("button", { name: "Apply", exact: true }));
+    expect(await screen.findByText("No bales match the column filters.")).toBeInTheDocument();
+    expect(screen.queryByTestId("row-bale-R-1")).not.toBeInTheDocument();
+  });
+
+  it("shows no bales when the list cannot be loaded", async () => {
+    openList({ api: (api) => api.get(URL, respond(500, { message: "down" })) });
+    expect(await screen.findByText("No in-stock bales")).toBeInTheDocument();
   });
 
   it("says when the article has no bales in stock and goes back", async () => {

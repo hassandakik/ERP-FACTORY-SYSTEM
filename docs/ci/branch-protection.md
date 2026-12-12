@@ -67,7 +67,7 @@ Files deliberately **not** merged:
 | `production-canary.yml` | `repo-maintenance.yml` | `Verify production health` |
 | `repository-janitor.yml` | `repo-maintenance.yml` | `Delete only confirmed merged branch refs`, `Read-only stale-branch audit` |
 | `architecture-drift.yml` | `repo-maintenance.yml` | `Detect dependency and repository drift` |
-| `dependency-toolchain-health.yml` | `repo-maintenance.yml` | `Production dependency / toolchain health`, `Full dependency audit including dev tooling` |
+| `dependency-toolchain-health.yml` | `repo-maintenance.yml` | `Production dependency / toolchain health` (scheduled hygiene; both vulnerability scopes on manual dispatch; scheduled scans owned by Security) |
 | `release-governance.yml` | `repo-maintenance.yml` | `Protect main and release path` **(post-merge)** |
 | `release-verification.yml` | `release.yml` | `verify` |
 | `dependabot-automerge.yml` | `bots.yml` | `Verify Dependabot update with read-only token`, `Queue authorized patch/minor update` |

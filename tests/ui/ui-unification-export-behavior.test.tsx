@@ -172,8 +172,8 @@ describe("report export menus", () => {
     await user.click(options[0]);
     expect(downloadExcel).toHaveBeenNthCalledWith(
       1,
-      "/api/stats/net-position-excel?toDate=2026-09-30",
-      "net-position_2026-09-30.xlsx"
+      "/api/stats/net-position-excel?fromDate=2026-08-01&toDate=2026-09-30",
+      "net-position_2026-08-01_2026-09-30.xlsx"
     );
     const [, monthly] = await openExportMenu(exportButton);
     await user.click(monthly);

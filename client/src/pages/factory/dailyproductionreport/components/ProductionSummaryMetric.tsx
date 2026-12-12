@@ -1,9 +1,21 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type Dispatch, type SetStateAction } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ReportData, ProductionValuationMode } from "../types";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { fmtKg, fmtMoney } from "../utils";
 
 type Formula = { label: string; formula: string; details: string[]; result: string };
+// 20rem wide, never wider than a phone screen less its margins.
+const FORMULA_POPOVER_CLASS = "w-[min(20rem,calc(100vw-2rem))] space-y-2 text-sm";
 type ActiveFormula = { id: string; mode: "hover" | "pinned" } | null;
 const FormulaContext = createContext<{
   active: ActiveFormula;
@@ -15,7 +27,27 @@ export function ProductionSummaryFormulaScope({ children }: { children: ReactNod
   return <FormulaContext.Provider value={{ active, setActive }}>{children}</FormulaContext.Provider>;
 }
 
-export function ProductionSummaryMetric({ formula, testId, className, children }: {
+function FormulaBreakdown({ formula }: { formula: Formula }) {
+  return (
+    <>
+      <div className="font-semibold">{formula.label} calculation</div>
+      <div className="rounded-md bg-muted p-2 font-medium">{formula.formula}</div>
+      <div className="max-h-48 space-y-1 overflow-y-auto text-muted-foreground">
+        {formula.details.map((detail, index) => (
+          <div key={index}>{detail}</div>
+        ))}
+      </div>
+      <div className="border-t border-border pt-2 font-semibold tabular-nums">Result: {formula.result}</div>
+    </>
+  );
+}
+
+export function ProductionSummaryMetric({
+  formula,
+  testId,
+  className,
+  children,
+}: {
   formula: Formula;
   testId: string;
   className: string;
@@ -30,43 +62,50 @@ export function ProductionSummaryMetric({ formula, testId, className, children }
     if (closeTimer.current !== null) clearTimeout(closeTimer.current);
     closeTimer.current = null;
   };
-  useEffect(() => () => {
-    if (closeTimer.current !== null) clearTimeout(closeTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) clearTimeout(closeTimer.current);
+    },
+    []
+  );
   const scheduleHoverClose = () => {
     cancelHoverClose();
     closeTimer.current = setTimeout(() => {
       closeTimer.current = null;
-      setActive(current => current?.id === testId && current.mode === "hover" ? null : current);
+      setActive((current) => (current?.id === testId && current.mode === "hover" ? null : current));
     }, 150);
   };
 
   return (
-    <Popover open={open} onOpenChange={next => {
-      if (!next) setActive(current => current?.id === testId ? null : current);
-      else setActive({ id: testId, mode: "pinned" });
-    }}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setActive((current) => (current?.id === testId ? null : current));
+        else setActive({ id: testId, mode: "pinned" });
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
           className={`${className} cursor-pointer hover:underline decoration-dotted underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`}
           data-testid={testId}
           aria-label={`${formula.label}: ${formula.result}. Show calculation`}
-          onPointerEnter={event => {
+          onPointerEnter={(event) => {
             if (event.pointerType !== "mouse") return;
             cancelHoverClose();
-            setActive(current => current?.mode === "pinned" ? current : { id: testId, mode: "hover" });
+            setActive((current) => (current?.mode === "pinned" ? current : { id: testId, mode: "hover" }));
           }}
-          onPointerLeave={event => {
+          onPointerLeave={(event) => {
             if (event.pointerType === "mouse") scheduleHoverClose();
           }}
-          onClick={event => {
+          onClick={(event) => {
             // Hover may already have opened the popover; the first click pins
             // it rather than letting Radix's default trigger toggle it shut.
             event.preventDefault();
             cancelHoverClose();
-            setActive(current => current?.id === testId && current.mode === "pinned"
-              ? null : { id: testId, mode: "pinned" });
+            setActive((current) =>
+              current?.id === testId && current.mode === "pinned" ? null : { id: testId, mode: "pinned" }
+            );
           }}
         >
           {children}
@@ -75,23 +114,47 @@ export function ProductionSummaryMetric({ formula, testId, className, children }
       <PopoverContent
         aria-label={`${formula.label} calculation`}
         data-testid={`${testId}-formula`}
-        className="w-80 max-w-[calc(100vw-2rem)] space-y-2 text-sm"
-        onOpenAutoFocus={event => event.preventDefault()}
-        onCloseAutoFocus={event => event.preventDefault()}
+        className={FORMULA_POPOVER_CLASS}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
         onPointerEnter={cancelHoverClose}
-        onPointerLeave={event => {
+        onPointerLeave={(event) => {
           if (event.pointerType === "mouse") scheduleHoverClose();
         }}
       >
-        <div className="font-semibold">{formula.label} calculation</div>
-        <div className="rounded-md bg-muted p-2 font-medium">{formula.formula}</div>
-        <div className="max-h-48 space-y-1 overflow-y-auto text-muted-foreground">
-          {formula.details.map((detail, index) => <div key={index}>{detail}</div>)}
-        </div>
-        <div className="border-t border-border pt-2 font-semibold tabular-nums">Result: {formula.result}</div>
+        <FormulaBreakdown formula={formula} />
       </PopoverContent>
     </Popover>
   );
+}
+
+/** One line per regular-bale product: quantity × price when that is the total, else the summed prices. */
+function productionValueDetails(data: ReportData | undefined | null): string[] {
+  return [
+    `Regular bales: ${data?.production.totalBales ?? 0}. Wipers and garbage excluded.`,
+    ...(data?.production.byProduct ?? []).map((row) => {
+      const breakdown =
+        Math.abs(row.qty * row.pricePerBale - row.totalValue) < 0.005
+          ? `${row.qty} × ${fmtMoney(row.pricePerBale)} = ${fmtMoney(row.totalValue)}`
+          : `${row.qty} bales, sum of individual prices = ${fmtMoney(row.totalValue)}`;
+      return `${row.articleCode} — ${row.productName}: ${breakdown}`;
+    }),
+  ];
+}
+
+function marginFormula(valueLabel: string, productionValue: number, profitValue: number, marginPct: number): Formula {
+  return {
+    label: "Margin",
+    formula: `Profit ÷ ${valueLabel} × 100`,
+    details:
+      productionValue > 0
+        ? [
+            `${fmtMoney(profitValue)} ÷ ${fmtMoney(productionValue)} × 100 ≈ ${marginPct.toFixed(1)}%`,
+            "Uses unrounded profit and production value; displayed to one decimal place.",
+          ]
+        : [`When ${valueLabel.toLowerCase()} is zero or negative, the report returns 0%.`],
+    result: `${marginPct.toFixed(1)}%`,
+  };
 }
 
 /** Describe the existing report math; do not recompute or replace the server's financial results. */
@@ -99,7 +162,7 @@ export function getProductionSummaryFormulas(
   data: ReportData | undefined | null,
   valuationMode: ProductionValuationMode,
   profitValue: number,
-  marginPct: number,
+  marginPct: number
 ) {
   const valueLabel = valuationMode === "selling" ? "Selling Value" : "Cost Value";
   const selectedPrice = valuationMode === "selling" ? "selling price" : "production cost price";
@@ -112,79 +175,66 @@ export function getProductionSummaryFormulas(
   // The balance snapshot exposes the same cumulative rate used by the
   // server's weight-cost math. Do not substitute the period or running rate.
   const cumulativeRate = data?.balanceOnTable?.costPerKg;
-  const rateLabel = cumulativeRate == null ? "Unavailable" : `$${cumulativeRate.toFixed(10).replace(/0+$/, "").replace(/\.$/, "")}/kg`;
-  const formulas: Record<"value" | "weightCost" | "profit" | "margin" | "productions" | "batches" | "total", Formula> = {
-    value: {
-      label: valueLabel,
-      formula: `Sum of catalogue ${selectedPrice} per regular bale (not per kg)`,
-      details: [
-        `Regular bales: ${data?.production.totalBales ?? 0}. Wipers and garbage excluded.`,
-        ...(data?.production.byProduct ?? []).map(row => {
-          const breakdown = Math.abs(row.qty * row.pricePerBale - row.totalValue) < 0.005
-            ? `${row.qty} × ${fmtMoney(row.pricePerBale)} = ${fmtMoney(row.totalValue)}`
-            : `${row.qty} bales, sum of individual prices = ${fmtMoney(row.totalValue)}`;
-          return `${row.articleCode} — ${row.productName}: ${breakdown}`;
-        }),
-      ],
-      result: fmtMoney(productionValue),
-    },
-    weightCost: {
-      label: "Weight Cost",
-      formula: "Total production weight × historical cumulative batch rate",
-      details: [
-        `Production weight: ${fmtKg(baleKg)} + ${fmtKg(wasteKg)} = ${fmtKg(producedKg)}`,
-        "Cumulative rate = total historical original batch cost ÷ total historical original batch weight through the report end date.",
-        `Cumulative rate: ${rateLabel}`,
-        `${fmtKg(producedKg)} × ${rateLabel} ≈ ${fmtMoney(weightCost)}`,
-        "Includes wipers and garbage. Uses the full rate before rounding the result to cents.",
-      ],
-      result: fmtMoney(weightCost),
-    },
-    profit: {
-      label: "Profit",
-      formula: `${valueLabel} − Weight Cost`,
-      details: [
-        `${valueLabel}: ${fmtMoney(productionValue)}`,
-        `Weight Cost: ${fmtMoney(weightCost)}`,
-        `${fmtMoney(productionValue)} − ${fmtMoney(weightCost)} ≈ ${fmtMoney(profitValue)}`,
-        "Calculated on the server before rounding to cents.",
-      ],
-      result: fmtMoney(profitValue),
-    },
-    margin: {
-      label: "Margin",
-      formula: `Profit ÷ ${valueLabel} × 100`,
-      details: productionValue > 0
-        ? [`${fmtMoney(profitValue)} ÷ ${fmtMoney(productionValue)} × 100 ≈ ${marginPct.toFixed(1)}%`,
-          "Uses unrounded profit and production value; displayed to one decimal place."]
-        : [`When ${valueLabel.toLowerCase()} is zero or negative, the report returns 0%.`],
-      result: `${marginPct.toFixed(1)}%`,
-    },
-    productions: {
-      label: "Productions",
-      formula: "Regular bale weight + Wipers & Garbage weight",
-      details: [
-        `Regular bales: ${fmtKg(baleKg)}`,
-        `Wipers & Garbage: ${fmtKg(wasteKg)}`,
-        `${fmtKg(baleKg)} + ${fmtKg(wasteKg)} = ${fmtKg(producedKg)}`,
-      ],
-      result: fmtKg(producedKg),
-    },
-    batches: {
-      label: "Original Batches",
-      formula: "Sum of original mix batch weights in the selected period",
-      details: [
-        `Original batches: ${data?.rawMaterial.totalBatches ?? 0}`,
-        ...(data?.rawMaterial.batches ?? []).map(batch => `${batch.batchCode}: ${fmtKg(Number(batch.totalWeightKg))}`),
-      ],
-      result: fmtKg(originalKg),
-    },
-    total: {
-      label: "Total",
-      formula: "Productions − Original Batches",
-      details: [`${fmtKg(producedKg)} − ${fmtKg(originalKg)} = ${fmtKg(producedKg - originalKg)}`],
-      result: fmtKg(producedKg - originalKg),
-    },
-  };
+  const rateLabel = cumulativeRate == null ? "Unavailable" : `${formatUsd(cumulativeRate, 0, 10)}/kg`;
+  const formulas: Record<"value" | "weightCost" | "profit" | "margin" | "productions" | "batches" | "total", Formula> =
+    {
+      value: {
+        label: valueLabel,
+        formula: `Sum of catalogue ${selectedPrice} per regular bale (not per kg)`,
+        details: productionValueDetails(data),
+        result: fmtMoney(productionValue),
+      },
+      weightCost: {
+        label: "Weight Cost",
+        formula: "Total production weight × historical cumulative batch rate",
+        details: [
+          `Production weight: ${fmtKg(baleKg)} + ${fmtKg(wasteKg)} = ${fmtKg(producedKg)}`,
+          "Cumulative rate = total historical original batch cost ÷ total historical original batch weight through the report end date.",
+          `Cumulative rate: ${rateLabel}`,
+          `${fmtKg(producedKg)} × ${rateLabel} ≈ ${fmtMoney(weightCost)}`,
+          "Includes wipers and garbage. Uses the full rate before rounding the result to cents.",
+        ],
+        result: fmtMoney(weightCost),
+      },
+      profit: {
+        label: "Profit",
+        formula: `${valueLabel} − Weight Cost`,
+        details: [
+          `${valueLabel}: ${fmtMoney(productionValue)}`,
+          `Weight Cost: ${fmtMoney(weightCost)}`,
+          `${fmtMoney(productionValue)} − ${fmtMoney(weightCost)} ≈ ${fmtMoney(profitValue)}`,
+          "Calculated on the server before rounding to cents.",
+        ],
+        result: fmtMoney(profitValue),
+      },
+      margin: marginFormula(valueLabel, productionValue, profitValue, marginPct),
+      productions: {
+        label: "Productions",
+        formula: "Regular bale weight + Wipers & Garbage weight",
+        details: [
+          `Regular bales: ${fmtKg(baleKg)}`,
+          `Wipers & Garbage: ${fmtKg(wasteKg)}`,
+          `${fmtKg(baleKg)} + ${fmtKg(wasteKg)} = ${fmtKg(producedKg)}`,
+        ],
+        result: fmtKg(producedKg),
+      },
+      batches: {
+        label: "Original Batches",
+        formula: "Sum of original mix batch weights in the selected period",
+        details: [
+          `Original batches: ${data?.rawMaterial.totalBatches ?? 0}`,
+          ...(data?.rawMaterial.batches ?? []).map(
+            (batch) => `${batch.batchCode}: ${fmtKg(Number(batch.totalWeightKg))}`
+          ),
+        ],
+        result: fmtKg(originalKg),
+      },
+      total: {
+        label: "Total",
+        formula: "Productions − Original Batches",
+        details: [`${fmtKg(producedKg)} − ${fmtKg(originalKg)} = ${fmtKg(producedKg - originalKg)}`],
+        result: fmtKg(producedKg - originalKg),
+      },
+    };
   return formulas;
 }

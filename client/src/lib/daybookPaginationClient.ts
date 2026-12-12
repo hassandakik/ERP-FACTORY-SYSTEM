@@ -151,7 +151,7 @@ if (typeof window !== "undefined" && !window.__erpDaybookPaginationInstalled) {
     autoLoadTimer = setTimeout(() => {
       autoLoadTimer = null;
       // Don't append results from a previous company, filter, deep link or route.
-      if (activeBaseKey !== expectedKey || !ROUTES.has(window.location.pathname) || hasDeepLink()) return;
+      if (typeof window === "undefined" || activeBaseKey !== expectedKey || !ROUTES.has(window.location.pathname) || hasDeepLink()) return;
       requestNextPage();
     }, 0);
   }
@@ -169,6 +169,7 @@ if (typeof window !== "undefined" && !window.__erpDaybookPaginationInstalled) {
   }
 
   function handleRouteState(): void {
+    if (typeof window === "undefined") return;
     const onRoute = ROUTES.has(window.location.pathname);
     if (!onRoute && wasOnRoute) clearProgressState();
     wasOnRoute = onRoute;
@@ -265,5 +266,11 @@ if (typeof window !== "undefined" && !window.__erpDaybookPaginationInstalled) {
     queueMicrotask(handleRouteState);
   };
 
-  setInterval(handleRouteState, 1000);
+  const routeTimer = setInterval(() => {
+    if (typeof window === "undefined") {
+      clearInterval(routeTimer);
+      return;
+    }
+    handleRouteState();
+  }, 1000);
 }

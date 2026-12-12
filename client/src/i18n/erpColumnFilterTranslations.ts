@@ -166,6 +166,18 @@ export const erpColumnFilterTranslations: readonly Entry[] = [
     ar: "لم يُرجع الخادم التقرير المحدد كاملاً.",
     fr: "Le serveur n’a pas renvoyé le rapport sélectionné complet.",
   },
+  // Column-filter result states and controls on the stock and inventory pages.
+  {
+    en: "No rows match the column filters",
+    ar: "لا توجد صفوف مطابقة لعوامل تصفية الأعمدة",
+    fr: "Aucune ligne ne correspond aux filtres de colonnes",
+  },
+  { en: "Shown", ar: "المعروض", fr: "Affiché" },
+  { en: "Expand", ar: "توسيع", fr: "Développer" },
+  { en: "Location layout", ar: "تخطيط المواقع", fr: "Disposition des sites" },
+  { en: "Grouping", ar: "التجميع", fr: "Regroupement" },
+  { en: "Item comparison metric", ar: "مقياس مقارنة الأصناف", fr: "Indicateur de comparaison des articles" },
+  { en: "Open details", ar: "فتح التفاصيل", fr: "Ouvrir les détails" },
 ];
 
 const byEnglish = new Map(erpColumnFilterTranslations.map((entry) => [entry.en, entry]));

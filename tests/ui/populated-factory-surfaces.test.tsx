@@ -102,7 +102,8 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: harness.toast })
 
 describe("Wave H populated factory surfaces", () => {
   it("renders populated V5 allocation rows and exercises filters", async () => {
-    const { default: FactoryStockAllocationV5 } = await import("@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5");
+    const { default: FactoryStockAllocationV5 } =
+      await import("@/pages/factory/factorystockallocationv5/FactoryStockAllocationV5");
     const data = {
       rows: [
         {
@@ -197,7 +198,8 @@ describe("Wave H populated factory surfaces", () => {
   });
 
   it("renders populated OTW tracking metrics and filters a container list", async () => {
-    const { default: FactoryOtwTrackingTab } = await import("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab");
+    const { default: FactoryOtwTrackingTab } =
+      await import("@/pages/factory/dailyproductionreport/FactoryOtwTrackingTab");
     const containers = [
       {
         id: 11,
@@ -259,7 +261,8 @@ describe("Wave H populated factory surfaces", () => {
   });
 
   it("renders a populated factory invoice with lines, charges, totals and dispatch metadata", async () => {
-    const { default: FactoryInvoiceDetail } = await import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail");
+    const { default: FactoryInvoiceDetail } =
+      await import("@/pages/factory/invoice-detail-bilingual/FactoryInvoiceDetail");
     const order = {
       id: 77,
       companyId: 1,
@@ -327,7 +330,7 @@ describe("Wave H populated factory surfaces", () => {
 
     renderWithProviders(<FactoryInvoiceDetail />, {
       seedQueries: [
-        [["/api/factory/customer-orders", 1, 77], order],
+        [["/api/factory/customer-orders", 1, 77, undefined], order],
         [["/api/ledger-accounts?includeHidden=true", 1], [{ id: 21, name: "Freight Expense", code: "EXP-F" }]],
         [
           ["/api/factory/my-access", 1],

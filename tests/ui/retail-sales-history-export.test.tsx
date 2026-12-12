@@ -6,6 +6,7 @@
  */
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useToast } from "@/hooks/use-toast";
 import type { RetailCustomerSummary } from "@/pages/pos/retailTypes";
 import { useRetailSalesHistoryExport, type RetailSalesExportFilters } from "@/pages/retail/useRetailSalesHistoryExport";
 
@@ -31,6 +32,8 @@ async function exportWith(filters: RetailSalesExportFilters | null, selected: Re
   return mocks.downloadFromUrl.mock.calls as unknown as Array<[string, { fileName: string }]>;
 }
 
+const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
 describe("Retail sale-history export", () => {
   beforeEach(() => mocks.downloadFromUrl.mockClear());
 
@@ -46,15 +49,47 @@ describe("Retail sale-history export", () => {
       dateFrom: "2026-11-01",
       dateTo: "2026-11-23",
       customerId: "9",
+      // The export is bucketed by the browser's time zone, like the on-screen history.
+      timeZone: browserTimeZone,
     });
     expect(options.fileName).toMatch(/^retail-sales-history.*\.csv$/);
   });
 
   it("exports a customer's whole history when no search was submitted, and nothing without either", async () => {
     const calls = await exportWith(null, customer);
-    expect(calls.map(([url]) => url)).toEqual(["/api/pos/retail/sales/export.csv?customerId=9"]);
+    expect(calls.map(([url]) => url)).toEqual([
+      `/api/pos/retail/sales/export.csv?${new URLSearchParams({ customerId: "9", timeZone: browserTimeZone })}`,
+    ]);
 
     mocks.downloadFromUrl.mockClear();
     expect(await exportWith(null, null)).toHaveLength(0);
+  });
+
+  it("carries the column filters, and exports submitted filters without a customer", async () => {
+    const { result } = renderHook(() => useRetailSalesHistoryExport(submitted, null, "receipt:R-0001"));
+    await act(() => result.current.exportFilteredSales());
+    const [[url]] = mocks.downloadFromUrl.mock.calls as unknown as Array<[string]>;
+    const params = new URL(url, "http://local").searchParams;
+    expect(params.get("headerFilters")).toBe("receipt:R-0001");
+    expect(params.has("customerId")).toBe(false);
+    expect(result.current.exporting).toBe(false);
+  });
+
+  it("reports a failed download with its reason, or a plain message when there is none", async () => {
+    const { result } = renderHook(() => ({
+      exporter: useRetailSalesHistoryExport(null, customer),
+      toasts: useToast().toasts,
+    }));
+    mocks.downloadFromUrl.mockRejectedValueOnce(new Error("Export refused"));
+    await act(() => result.current.exporter.exportFilteredSales());
+    expect(result.current.toasts[0]).toMatchObject({ description: "Export refused", variant: "destructive" });
+
+    mocks.downloadFromUrl.mockRejectedValueOnce("offline");
+    await act(() => result.current.exporter.exportFilteredSales());
+    expect(result.current.toasts[0]).toMatchObject({
+      description: "Could not export sales history",
+      variant: "destructive",
+    });
+    expect(result.current.exporter.exporting).toBe(false);
   });
 });

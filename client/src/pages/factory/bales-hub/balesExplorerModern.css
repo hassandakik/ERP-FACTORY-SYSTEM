@@ -84,9 +84,9 @@
   height: 2.85rem;
   flex: 0 0 auto;
   border-radius: 0.95rem;
-  color: #2262c8;
-  background: rgba(16, 81, 185, 0.22);
-  border: 1px solid rgba(34, 96, 197, 0.25);
+  color: hsl(var(--factory-hue) 71% 46%);
+  background: hsl(var(--factory-hue) 84% 39% / 0.22);
+  border: 1px solid hsl(var(--factory-hue) 71% 45% / 0.25);
 }
 .bales-modern-actions {
   display: flex;
@@ -111,8 +111,8 @@
   background: hsl(var(--factory-hue) 84% 65% / 0.13);
 }
 .bales-modern-kpi-icon.weight {
-  color: #0949b0;
-  background: rgba(9, 75, 180, 0.12);
+  color: hsl(var(--factory-hue) 90% 36%);
+  background: hsl(var(--factory-hue) 90% 37% / 0.12);
 }
 .bales-modern-kpi-value {
   font-size: 1.15rem;

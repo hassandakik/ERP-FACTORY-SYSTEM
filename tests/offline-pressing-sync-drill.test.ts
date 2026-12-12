@@ -379,13 +379,17 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
           {
             "pressing.confirmation.v1": {
               ...phase9PressingApplyHandler,
-              verify: async () => {
+              verify: async (tx: Pick<Client, "query">) => {
+                const { rows } = await tx.query("SELECT current_setting('app.current_company_id', true) AS scope");
+                expect(rows[0].scope).toBe("5");
                 throw new Error("power loss");
               },
             },
           }
         )
       ).rejects.toThrow("power loss");
+      const rolledBackScope = await client.query("SELECT current_setting('app.current_company_id', true) AS scope");
+      expect(rolledBackScope.rows[0].scope || "").toBe("");
       expect((await cloudAdmin.query("SELECT count(*)::int AS n FROM factory_pressing_confirmations")).rows[0].n).toBe(
         1
       );
@@ -410,6 +414,8 @@ describe.skipIf(!adminUrl)("Phase 9 pressing sync drill (disposable PostgreSQL)"
       // Lost ACK: replay returns the stored receipt and posts nothing new.
       const replay = await applyStagedEventOnce(client, { ...approval, sequence: "5" }, handlers);
       expect(replay).toMatchObject({ replayed: true, outcome: "cloud-applied", cloudRef: fifth.rows[0].cloud_ref });
+      const committedScope = await client.query("SELECT current_setting('app.current_company_id', true) AS scope");
+      expect(committedScope.rows[0].scope || "").toBe("");
       await expect(applyPendingStagedEvents(client, approval, handlers)).rejects.toThrow(
         "PHASE9_PRESSING_ALREADY_CONFIRMED"
       );

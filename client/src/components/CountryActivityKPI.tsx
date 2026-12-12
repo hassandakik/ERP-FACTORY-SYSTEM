@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/page-state";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { translateApplicationText } from "@/i18n/applicationTranslations";
 import {
   addDays,
   formatRange,
@@ -60,8 +62,74 @@ function CompanyRow({ company }: { company: CompanyActivity }) {
   );
 }
 
+// ── Data hook ─────────────────────────────────────────────────────────────────
+// A payload without a companies array is reported as unavailable rather than
+// rendered as an empty list, so a broken response is never mistaken for "no data".
+function useCountryActivity(startStr: string, endStr: string) {
+  const { data, isLoading, isError } = useQuery<ActivityResponse>({
+    queryKey: ["/api/stats/country-activity", startStr, endStr],
+    queryFn: async () => {
+      const res = await fetch(`/api/stats/country-activity?startDate=${startStr}&endDate=${endStr}`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(`Failed (${res.status})`);
+      return (await res.json()) as ActivityResponse;
+    },
+    staleTime: 60_000,
+    retry: 1,
+  });
+
+  const companies = Array.isArray(data?.companies) ? data.companies : null;
+  const activityUnavailable = isError || (data != null && companies === null);
+  const summary = useMemo(() => {
+    if (!companies) return { totalOffloads: 0, totalPurchases: 0 };
+    return companies.reduce(
+      (acc, c) => ({
+        totalOffloads: acc.totalOffloads + c.totalOffloads,
+        totalPurchases: acc.totalPurchases + c.totalPurchases,
+      }),
+      { totalOffloads: 0, totalPurchases: 0 }
+    );
+  }, [companies]);
+
+  return { isLoading, companies, activityUnavailable, summary };
+}
+
+// ── Expanded body ─────────────────────────────────────────────────────────────
+function ActivityBody({
+  isLoading,
+  activityUnavailable,
+  companies,
+}: {
+  isLoading: boolean;
+  activityUnavailable: boolean;
+  companies: CompanyActivity[] | null;
+}) {
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  if (activityUnavailable) {
+    return <p className="text-sm text-destructive text-center py-8">Failed to load activity data — please refresh.</p>;
+  }
+  if (!companies || companies.length === 0) {
+    return <EmptyState title="No ERP companies found." className="m-3 py-8" />;
+  }
+  return (
+    <div className="px-2 py-1">
+      {companies.map((c) => (
+        <CompanyRow key={c.id} company={c} />
+      ))}
+    </div>
+  );
+}
+
 // ── Main exported component ───────────────────────────────────────────────────
 export function CountryActivityKPI() {
+  const language = useApplicationLanguageCode();
   const today = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -79,29 +147,7 @@ export function CountryActivityKPI() {
 
   const canGoForward = offset > 0;
 
-  const { data, isLoading, isError } = useQuery<ActivityResponse>({
-    queryKey: ["/api/stats/country-activity", startStr, endStr],
-    queryFn: async () => {
-      const res = await fetch(`/api/stats/country-activity?startDate=${startStr}&endDate=${endStr}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error(`Failed (${res.status})`);
-      return res.json();
-    },
-    staleTime: 60_000,
-    retry: 1,
-  });
-
-  const summary = useMemo(() => {
-    if (!data) return { totalOffloads: 0, totalPurchases: 0 };
-    return data.companies.reduce(
-      (acc, c) => ({
-        totalOffloads: acc.totalOffloads + c.totalOffloads,
-        totalPurchases: acc.totalPurchases + c.totalPurchases,
-      }),
-      { totalOffloads: 0, totalPurchases: 0 }
-    );
-  }, [data]);
+  const { isLoading, companies, activityUnavailable, summary } = useCountryActivity(startStr, endStr);
 
   return (
     <Card className="overflow-hidden">
@@ -135,6 +181,10 @@ export function CountryActivityKPI() {
         {/* KPI badges */}
         {isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        ) : activityUnavailable ? (
+          <span className="text-sm text-muted-foreground">
+            {translateApplicationText("dashboard.activityUnavailable", language)}
+          </span>
         ) : (
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="gap-1 text-xs" data-testid="badge-total-offloads">
@@ -182,21 +232,7 @@ export function CountryActivityKPI() {
       {/* Expandable body */}
       {expanded && (
         <div className="border-t">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-          ) : isError ? (
-            <p className="text-sm text-destructive text-center py-8">Failed to load activity data — please refresh.</p>
-          ) : !data || data.companies.length === 0 ? (
-            <EmptyState title="No ERP companies found." className="m-3 py-8" />
-          ) : (
-            <div className="px-2 py-1">
-              {data.companies.map((c) => (
-                <CompanyRow key={c.id} company={c} />
-              ))}
-            </div>
-          )}
+          <ActivityBody isLoading={isLoading} activityUnavailable={activityUnavailable} companies={companies} />
         </div>
       )}
     </Card>

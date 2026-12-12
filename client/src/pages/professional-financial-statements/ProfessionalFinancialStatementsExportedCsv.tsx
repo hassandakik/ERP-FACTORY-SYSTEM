@@ -2,6 +2,7 @@
 import { exportErpReportCsv } from "@/erp-core";
 import { exportFileName } from "@/lib/exportFile";
 import { formatNumber } from "@/lib/format/numbers";
+import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 
 interface Line {
   kind: string;
@@ -117,8 +118,7 @@ export async function get(url: string): Promise<Package> {
   return body as Package;
 }
 
-export const number = (v: string) =>
-  formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const number = (v: string) => formatNumber(Number(v), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function exportedCsv(record: Package) {
   const rows: string[][] = [
@@ -222,7 +222,7 @@ export function SectionTable({ title, current, previous }: { title: string; curr
     <div className="space-y-1">
       <h3 className="font-semibold text-base">{title}</h3>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <MobileCardsTable className="w-full text-sm">
           <thead>
             <tr className="border-b text-start">
               <th className="p-2">Account / party</th>
@@ -258,7 +258,7 @@ export function SectionTable({ title, current, previous }: { title: string; curr
               {previous && <td className="p-2 text-end tabular-nums">{number(previous.totalUsd)}</td>}
             </tr>
           </tfoot>
-        </table>
+        </MobileCardsTable>
       </div>
     </div>
   );

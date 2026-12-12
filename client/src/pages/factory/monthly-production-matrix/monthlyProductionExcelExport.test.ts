@@ -11,29 +11,45 @@ const rows = [
 ];
 
 const bales: MonthlyProductionExportBale[] = rows.flatMap((product) =>
-  product.values.flatMap((count, monthIndex) => Array.from({ length: count }, (_, index) => {
-    const month = months[monthIndex];
-    const workerId = index % 2 === 0 ? 42 : 43;
-    const baleId = product.productId * 1000 + monthIndex * 100 + index;
-    return {
-      baleId, productId: product.productId, month,
-      workerId, workerName: workerId === 42 ? "Worker One" : "Worker Two",
-      referenceNumber: "REF" + baleId, baleCode: product.articleCode,
-      date: month + (index % 2 === 0 ? "-02" : "-03"),
-      productName: product.name, weightKg: "40", status: "IN_STOCK",
-      category: product.categoryName, grade: "A", locationName: "Main Warehouse",
-    };
-  }))
+  product.values.flatMap((count, monthIndex) =>
+    Array.from({ length: count }, (_, index) => {
+      const month = months[monthIndex];
+      const workerId = index % 2 === 0 ? 42 : 43;
+      const baleId = product.productId * 1000 + monthIndex * 100 + index;
+      return {
+        baleId,
+        productId: product.productId,
+        month,
+        workerId,
+        workerName: workerId === 42 ? "Worker One" : "Worker Two",
+        referenceNumber: "REF" + baleId,
+        baleCode: product.articleCode,
+        date: month + (index % 2 === 0 ? "-02" : "-03"),
+        productName: product.name,
+        weightKg: "40",
+        status: "IN_STOCK",
+        category: product.categoryName,
+        grade: "A",
+        locationName: "Main Warehouse",
+      };
+    })
+  )
 );
 
 const input = { months, monthLabels, rows, bales, category: "", search: "" };
 
 describe("monthly production Excel drill-down", () => {
   it("matches the on-screen per-item highest and lowest month colors", () => {
-    expect(rows[0].values.map((_, index) => productionMonthTone(rows[0].values, index)))
-      .toEqual(["normal", "lowest", "highest"]);
-    expect(rows[1].values.map((_, index) => productionMonthTone(rows[1].values, index)))
-      .toEqual(["normal", "normal", "normal"]);
+    expect(rows[0].values.map((_, index) => productionMonthTone(rows[0].values, index))).toEqual([
+      "normal",
+      "lowest",
+      "highest",
+    ]);
+    expect(rows[1].values.map((_, index) => productionMonthTone(rows[1].values, index))).toEqual([
+      "normal",
+      "normal",
+      "normal",
+    ]);
   });
 
   it("preserves the formatted landscape matrix and correct row/grand totals", () => {
@@ -53,7 +69,10 @@ describe("monthly production Excel drill-down", () => {
   it("navigates entirely within four embedded worksheets, with one detailed row per bale", () => {
     const book = buildMonthlyProductionExcelWorkbook(input, ExcelJS);
     expect(book.worksheets.map((sheet) => sheet.name)).toEqual([
-      "Monthly Production", "Worker Breakdown", "Daily Summary", "Bale References",
+      "Monthly Production",
+      "Worker Breakdown",
+      "Daily Summary",
+      "Bale References",
     ]);
     const matrix = book.getWorksheet("Monthly Production");
     const workers = book.getWorksheet("Worker Breakdown");
@@ -62,11 +81,11 @@ describe("monthly production Excel drill-down", () => {
     if (!matrix || !workers || !daily || !references) throw new Error("Missing worksheet");
 
     expect(matrix.getCell("D7").value).toMatchObject({
-      formula: expect.stringContaining('HYPERLINK("#\'Worker Breakdown\'!A'),
+      formula: expect.stringContaining("HYPERLINK(\"#'Worker Breakdown'!A"),
       result: 5,
     });
     expect(matrix.getCell("G7").value).toMatchObject({
-      formula: expect.stringContaining('HYPERLINK("#\'Worker Breakdown\'!A'),
+      formula: expect.stringContaining("HYPERLINK(\"#'Worker Breakdown'!A"),
       result: 15,
     });
 
@@ -91,23 +110,36 @@ describe("monthly production Excel drill-down", () => {
 
   it("keeps zeros unlinked and rejects incomplete bale detail snapshots", () => {
     const zeroRows = [{ ...rows[0], values: [0, 2, 8] }];
-    const zeroBales = bales.filter((bale) =>
-      bale.productId === 1533 && bale.month !== "2026-09");
-    const book = buildMonthlyProductionExcelWorkbook({
-      ...input, rows: zeroRows, bales: zeroBales,
-    }, ExcelJS);
+    const zeroBales = bales.filter((bale) => bale.productId === 1533 && bale.month !== "2026-09");
+    const book = buildMonthlyProductionExcelWorkbook(
+      {
+        ...input,
+        rows: zeroRows,
+        bales: zeroBales,
+      },
+      ExcelJS
+    );
     expect(book.getWorksheet("Monthly Production")?.getCell("D7").value).toBe(0);
-    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, bales: bales.slice(1) }, ExcelJS))
-      .toThrow("Production counts changed");
-    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, bales: [...bales, bales[0]] }, ExcelJS))
-      .toThrow("Duplicate bale");
+    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, bales: bales.slice(1) }, ExcelJS)).toThrow(
+      "Production counts changed"
+    );
+    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, bales: [...bales, bales[0]] }, ExcelJS)).toThrow(
+      "Duplicate bale"
+    );
   });
 
   it("rejects month label and column length mismatches", () => {
-    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, monthLabels: ["Sep 2026"] }, ExcelJS))
-      .toThrow("Select at least one valid month");
-    expect(() => buildMonthlyProductionExcelWorkbook({
-      ...input, rows: [{ ...rows[0], values: [5, 2] }],
-    }, ExcelJS)).toThrow("mismatched month");
+    expect(() => buildMonthlyProductionExcelWorkbook({ ...input, monthLabels: ["Sep 2026"] }, ExcelJS)).toThrow(
+      "Select at least one valid month"
+    );
+    expect(() =>
+      buildMonthlyProductionExcelWorkbook(
+        {
+          ...input,
+          rows: [{ ...rows[0], values: [5, 2] }],
+        },
+        ExcelJS
+      )
+    ).toThrow("mismatched month");
   });
 });
