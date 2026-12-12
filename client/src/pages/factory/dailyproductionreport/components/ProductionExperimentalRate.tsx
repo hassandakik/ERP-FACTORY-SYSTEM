@@ -3,32 +3,32 @@ import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ReportData } from "../types";
 
-const formula = "(Bales Produced Total Cost Value − (Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)) ÷ (Bales Produced Weight + Wipers & Garbage Weight)";
-
 const decimal = (value: number) =>
   value.toLocaleString("en-US", { maximumFractionDigits: 10 });
 const resultText = (value: number) =>
   value.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 4 });
 
-/** Display-only adjusted cost per kg; uses the report’s cost valuation regardless of selling price. */
+/** Display-only adjusted rate per kg using the active production valuation. */
 export function ProductionExperimentalRate({ data }: { data: ReportData }) {
-  // The backend sums catalogue production prices for regular bales only, independent of valuation mode.
-  const cost = data.summary.costValue;
+  // Match the Bales Produced card, whose total excludes wipers and garbage.
+  const valueLabel = data.valuationMode === "selling" ? "Selling Value" : "Cost Value";
+  const formula = "(Bales Produced Total " + valueLabel + " − (Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)) ÷ (Bales Produced Weight + Wipers & Garbage Weight)";
+  const value = data.production.totalValue;
   const baleKg = data.production.totalWeightKg;
   const wasteKg = data.wipersGarbage.totalWeightKg;
   const cumulativeRate = data.balanceOnTable.costPerKg;
   const wasteCost = wasteKg * cumulativeRate;
-  const adjustedCost = cost - wasteCost;
+  const adjustedValue = value - wasteCost;
   const totalKg = baleKg + wasteKg;
-  const result = totalKg > 0 ? adjustedCost / totalKg : NaN;
+  const result = totalKg > 0 ? adjustedValue / totalKg : NaN;
   const valid =
-    data.valuationMode === "selling" &&
+    !data.costsHidden &&
     baleKg >= 0 &&
     wasteKg >= 0 &&
     totalKg > 0 &&
-    [cost, baleKg, wasteKg, cumulativeRate, wasteCost, adjustedCost, totalKg, result].every(Number.isFinite);
+    [value, baleKg, wasteKg, cumulativeRate, wasteCost, adjustedValue, totalKg, result].every(Number.isFinite);
   const breakdown = valid
-    ? `(${decimal(cost)} − (${decimal(wasteKg)} kg × ${decimal(cumulativeRate)}/kg)) ÷ (${decimal(baleKg)} kg + ${decimal(wasteKg)} kg) = ${resultText(result)}/kg`
+    ? `(${decimal(value)} − (${decimal(wasteKg)} kg × ${decimal(cumulativeRate)}/kg)) ÷ (${decimal(baleKg)} kg + ${decimal(wasteKg)} kg) = ${resultText(result)}/kg`
     : "Calculation unavailable";
 
   return (
@@ -54,12 +54,12 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
               <p className="font-semibold">{formula}</p>
               {valid && (
                 <>
-                  <p>Bales Produced Total Cost Value: ${decimal(cost)}</p>
+                  <p>Bales Produced Total {valueLabel}: ${decimal(value)}</p>
                   <p>Bales Produced Weight (excl. Wipers &amp; Garbage): {decimal(baleKg)} kg</p>
                   <p>Total Wipers &amp; Garbage Weight: {decimal(wasteKg)} kg</p>
                   <p>Overall Balance on Table Cumulative Rate: ${decimal(cumulativeRate)}/kg</p>
                   <p>Waste Weight × Cumulative Rate: ${decimal(wasteCost)}</p>
-                  <p>Adjusted Cost: ${decimal(adjustedCost)}</p>
+                  <p>Adjusted {valueLabel}: ${decimal(adjustedValue)}</p>
                   <p>Combined Weight: {decimal(totalKg)} kg</p>
                 </>
               )}
