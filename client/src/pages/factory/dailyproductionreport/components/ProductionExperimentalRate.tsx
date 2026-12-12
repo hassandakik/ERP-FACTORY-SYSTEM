@@ -1,14 +1,15 @@
 import { Portal as TooltipPortal } from "@radix-ui/react-tooltip";
 import { Info } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { formatNumber } from "@/lib/format/numbers";
 import type { ReportData } from "../types";
 
-const formula = "(Bales Produced Selling Value ÷ Bales Produced Weight excl. Wipers & Garbage) − (Total Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)";
+const formula =
+  "(Bales Produced Selling Value ÷ Bales Produced Weight excl. Wipers & Garbage) − (Total Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)";
 
-const decimal = (value: number) =>
-  value.toLocaleString("en-US", { maximumFractionDigits: 10 });
+const decimal = (value: number) => formatNumber(value, { language: "en", maximumFractionDigits: 10 });
 const resultText = (value: number) =>
-  value.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  formatNumber(value, { language: "en", minimumFractionDigits: 4, maximumFractionDigits: 4 });
 
 /** Experimental display only: preserve the requested arithmetic, including its mixed units. */
 export function ProductionExperimentalRate({ data }: { data: ReportData }) {
@@ -29,7 +30,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
     : "Calculation unavailable";
 
   return (
-    <div className="flex flex-col items-center border-t border-blue-200 dark:border-blue-800/40 pt-2 pb-1 mt-1">
+    <div className="flex flex-col items-center border-t border-info-soft-border pt-2 pb-1 mt-1">
       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mt-1">
         Experimental Rate
       </span>
@@ -38,7 +39,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
           <TooltipTrigger asChild>
             <button
               type="button"
-              className="flex max-w-full min-w-0 items-center justify-center gap-1 rounded-sm px-1 text-xl font-bold text-blue-600 dark:text-blue-400 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex max-w-full min-w-0 items-center justify-center gap-1 rounded-sm px-1 text-xl font-bold text-info tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-testid="text-production-experimental-rate"
               aria-label={formula + ". " + breakdown}
             >
@@ -61,7 +62,8 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
               )}
               <p className="border-t pt-1 font-semibold tabular-nums">{breakdown}</p>
               <p className="text-xs text-muted-foreground">
-                Experimental only: subtracts a dollar amount from a per-kg rate; not a true $/kg rate or a posted accounting value.
+                Experimental only: subtracts a dollar amount from a per-kg rate; not a true $/kg rate or a posted
+                accounting value.
               </p>
             </TooltipContent>
           </TooltipPortal>
