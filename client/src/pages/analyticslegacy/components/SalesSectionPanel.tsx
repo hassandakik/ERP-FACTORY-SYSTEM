@@ -55,6 +55,19 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
   } = useSalesSectionPanelState(props);
   const currency = useCurrencyContext();
 
+  const openTransactionReport = (voucherDate: string) => {
+    const params = new URLSearchParams();
+    params.set("displayDate", formatDisplayDate(voucherDate));
+    params.set("grouping", "daily");
+    params.set("startDate", voucherDate);
+    params.set("endDate", voucherDate);
+    if (selectedLocationForDetails !== null && selectedLocationForDetails !== -1) {
+      params.set("locationId", String(selectedLocationForDetails));
+    }
+    setSelectedLocationForDetails(null);
+    window.open(`/sales-report/detail?${params.toString()}`, "_blank");
+  };
+
   return (
     <>
       {activeSection === "sales" && (
@@ -168,18 +181,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                                   <TableCell>
                                     <button
                                       className="text-start hover:underline text-primary cursor-pointer"
-                                      onClick={() => {
-                                        const params = new URLSearchParams();
-                                        params.set("displayDate", formatDisplayDate(transaction.voucherDate));
-                                        params.set("grouping", "daily");
-                                        params.set("startDate", transaction.voucherDate);
-                                        params.set("endDate", transaction.voucherDate);
-                                        if (selectedLocationForDetails !== null && selectedLocationForDetails !== -1) {
-                                          params.set("locationId", String(selectedLocationForDetails));
-                                        }
-                                        setSelectedLocationForDetails(null);
-                                        window.open(`/sales-report/detail?${params.toString()}`, "_blank");
-                                      }}
+                                      onClick={() => openTransactionReport(transaction.voucherDate)}
                                     >
                                       {formatDisplayDate(transaction.voucherDate)}
                                     </button>
@@ -205,18 +207,7 @@ export function SalesSectionPanel(props: { analytics: AnalyticsLegacyState }) {
                             <Card
                               key={transaction.id}
                               className="hover-elevate cursor-pointer"
-                              onClick={() => {
-                                const params = new URLSearchParams();
-                                params.set("displayDate", formatDisplayDate(transaction.voucherDate));
-                                params.set("grouping", "daily");
-                                params.set("startDate", transaction.voucherDate);
-                                params.set("endDate", transaction.voucherDate);
-                                if (selectedLocationForDetails !== null && selectedLocationForDetails !== -1) {
-                                  params.set("locationId", String(selectedLocationForDetails));
-                                }
-                                setSelectedLocationForDetails(null);
-                                window.open(`/sales-report/detail?${params.toString()}`, "_blank");
-                              }}
+                              onClick={() => openTransactionReport(transaction.voucherDate)}
                             >
                               <CardContent className="p-3 space-y-1">
                                 <div className="flex items-center justify-between gap-2">

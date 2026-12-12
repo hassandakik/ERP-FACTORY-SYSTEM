@@ -53,7 +53,6 @@ export function AssignContainersDialog({
   onAssign,
   isPending,
 }: AssignContainersDialogProps) {
-  const displayAmount = useDisplayUsdFormatter();
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [search, setSearch] = useState("");
 
@@ -125,31 +124,7 @@ export function AssignContainersDialog({
             {/* Container list */}
             <div className="overflow-y-auto flex-1 -mx-1 px-1 divide-y border rounded-md">
               {filtered.map((c) => (
-                <label
-                  key={c.id}
-                  className="flex items-start gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted/40 transition-colors"
-                >
-                  <Checkbox checked={selected.has(c.id)} onCheckedChange={() => toggle(c.id)} className="mt-0.5" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-semibold text-sm">{c.containerNumber}</span>
-                      <StatusBadge status={c.status} label={c.status} showIcon={false} className="text-[11px]" />
-                      <span className="text-[11px] text-muted-foreground">{c.currencyCode}</span>
-                    </div>
-                    <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">
-                      {c.origin && <span>{c.origin}</span>}
-                      {fmtKg(c.totalKg) && <span>{fmtKg(c.totalKg)}</span>}
-                      {fmtAmt(c.finalPayableAmount, c.currencyCode) && (
-                        <span className="font-medium text-foreground">
-                          {c.currencyCode === "USD"
-                            ? displayAmount(c.finalPayableAmount, 2)
-                            : fmtAmt(c.finalPayableAmount, c.currencyCode)}
-                        </span>
-                      )}
-                      {c.arrivalDate && <span>{c.arrivalDate}</span>}
-                    </div>
-                  </div>
-                </label>
+                <AssignableContainerRow key={c.id} container={c} selected={selected.has(c.id)} onToggle={toggle} />
               ))}
             </div>
           </>
@@ -167,5 +142,41 @@ export function AssignContainersDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AssignableContainerRow({
+  container: c,
+  selected,
+  onToggle,
+}: {
+  container: DirectContainer;
+  selected: boolean;
+  onToggle: (id: number) => void;
+}) {
+  const displayAmount = useDisplayUsdFormatter();
+  return (
+    <label className="flex items-start gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted/40 transition-colors">
+      <Checkbox checked={selected} onCheckedChange={() => onToggle(c.id)} className="mt-0.5" />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-mono font-semibold text-sm">{c.containerNumber}</span>
+          <StatusBadge status={c.status} label={c.status} showIcon={false} className="text-[11px]" />
+          <span className="text-[11px] text-muted-foreground">{c.currencyCode}</span>
+        </div>
+        <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground">
+          {c.origin && <span>{c.origin}</span>}
+          {fmtKg(c.totalKg) && <span>{fmtKg(c.totalKg)}</span>}
+          {fmtAmt(c.finalPayableAmount, c.currencyCode) && (
+            <span className="font-medium text-foreground">
+              {c.currencyCode === "USD"
+                ? displayAmount(c.finalPayableAmount, 2)
+                : fmtAmt(c.finalPayableAmount, c.currencyCode)}
+            </span>
+          )}
+          {c.arrivalDate && <span>{c.arrivalDate}</span>}
+        </div>
+      </div>
+    </label>
   );
 }

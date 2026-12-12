@@ -101,49 +101,7 @@ export function FactoryWorkerPayrollHistoryTab({
                         {p.paidAt ? model.formatDate(p.paidAt) : "—"}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => model.setDetailPayrollId(p.id)}
-                            data-testid={`button-detail-payroll-${p.id}`}
-                            title="View details"
-                          >
-                            <Eye className="h-4 w-4 text-muted-foreground" />
-                          </Button>
-                          {model.canChangeExistingRecords && p.status !== "PAID" && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                model.setPayTargetId(p.id);
-                                model.setPayCashAccountId("");
-                                model.setPayOpen(true);
-                              }}
-                              data-testid={`button-pay-payroll-${p.id}`}
-                            >
-                              Pay
-                            </Button>
-                          )}
-                          {model.canChangeExistingRecords &&
-                            model.isDeveloper &&
-                            (p.status === "PAID" || p.status === "APPROVED") &&
-                            !p.cashAccountId && (
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => {
-                                  model.setFixAcctTargetId(p.id);
-                                  model.setFixAcctCashId("");
-                                  model.setFixAcctOpen(true);
-                                }}
-                                data-testid={`button-fix-acct-${p.id}`}
-                                title="Generate missing accounting entry"
-                              >
-                                <Wrench className="h-4 w-4 text-warning-soft-foreground" />
-                              </Button>
-                            )}
-                        </div>
+                        <WorkerPayrollActions payroll={p} model={model} />
                       </TableCell>
                     </TableRow>
                   );
@@ -154,5 +112,59 @@ export function FactoryWorkerPayrollHistoryTab({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function WorkerPayrollActions({
+  payroll: p,
+  model,
+}: {
+  payroll: PayrollRow;
+  model: FactoryWorkerDetailModelProps["model"];
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={() => model.setDetailPayrollId(p.id)}
+        data-testid={`button-detail-payroll-${p.id}`}
+        title="View details"
+      >
+        <Eye className="h-4 w-4 text-muted-foreground" />
+      </Button>
+      {model.canChangeExistingRecords && p.status !== "PAID" && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            model.setPayTargetId(p.id);
+            model.setPayCashAccountId("");
+            model.setPayOpen(true);
+          }}
+          data-testid={`button-pay-payroll-${p.id}`}
+        >
+          Pay
+        </Button>
+      )}
+      {model.canChangeExistingRecords &&
+        model.isDeveloper &&
+        (p.status === "PAID" || p.status === "APPROVED") &&
+        !p.cashAccountId && (
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => {
+              model.setFixAcctTargetId(p.id);
+              model.setFixAcctCashId("");
+              model.setFixAcctOpen(true);
+            }}
+            data-testid={`button-fix-acct-${p.id}`}
+            title="Generate missing accounting entry"
+          >
+            <Wrench className="h-4 w-4 text-warning-soft-foreground" />
+          </Button>
+        )}
+    </div>
   );
 }

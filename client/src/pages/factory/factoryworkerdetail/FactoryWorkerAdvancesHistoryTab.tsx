@@ -34,7 +34,6 @@ export function FactoryWorkerAdvancesHistoryTab({
     worker: NonNullable<FactoryWorkerDetailModelProps["model"]["worker"]>;
   }["model"];
 }) {
-  const fmtNum = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
   const rules = useToolbarColumnRules(
     model.advancesLoading ? [] : (model.workerAdvances ?? []),
@@ -81,26 +80,7 @@ export function FactoryWorkerAdvancesHistoryTab({
               </TableHeader>
               <TableBody>
                 {rules.filteredRows.map((adv) => (
-                  <TableRow key={adv.id} data-testid={`row-statement-advance-${adv.id}`}>
-                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {model.formatDate(adv.advanceDate)}
-                    </TableCell>
-                    <TableCell className="text-end font-mono text-sm">{fmtNum(adv.amount)}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">{fmtNum(adv.remainingBalance)}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className="text-xs">
-                        {adv.repaymentType === "manual_repayment" ? "Loan" : "Salary Deduction"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={adv.fullyPaid ? "outline" : "default"} className="text-xs">
-                        {adv.fullyPaid ? "Repaid" : "Outstanding"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground max-w-xs truncate">
-                      {adv.notes || "—"}
-                    </TableCell>
-                  </TableRow>
+                  <WorkerAdvanceHistoryRow key={adv.id} advance={adv} formatDate={model.formatDate} />
                 ))}
               </TableBody>
             </Table>
@@ -108,5 +88,33 @@ export function FactoryWorkerAdvancesHistoryTab({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function WorkerAdvanceHistoryRow({
+  advance: adv,
+  formatDate,
+}: {
+  advance: AdvanceRow;
+  formatDate: FactoryWorkerDetailModelProps["model"]["formatDate"];
+}) {
+  const fmtNum = useDisplayUsdFormatter();
+  return (
+    <TableRow data-testid={`row-statement-advance-${adv.id}`}>
+      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(adv.advanceDate)}</TableCell>
+      <TableCell className="text-end font-mono text-sm">{fmtNum(adv.amount)}</TableCell>
+      <TableCell className="text-end font-mono text-sm">{fmtNum(adv.remainingBalance)}</TableCell>
+      <TableCell>
+        <Badge variant="secondary" className="text-xs">
+          {adv.repaymentType === "manual_repayment" ? "Loan" : "Salary Deduction"}
+        </Badge>
+      </TableCell>
+      <TableCell>
+        <Badge variant={adv.fullyPaid ? "outline" : "default"} className="text-xs">
+          {adv.fullyPaid ? "Repaid" : "Outstanding"}
+        </Badge>
+      </TableCell>
+      <TableCell className="text-xs text-muted-foreground max-w-xs truncate">{adv.notes || "—"}</TableCell>
+    </TableRow>
   );
 }

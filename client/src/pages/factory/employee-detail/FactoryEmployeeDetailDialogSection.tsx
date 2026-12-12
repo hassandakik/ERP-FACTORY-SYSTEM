@@ -157,32 +157,7 @@ export function FactoryEmployeeDetailSection({
                   </TableHeader>
                   <TableBody>
                     {shown.map((row) => (
-                      <TableRow key={row.id} data-testid={`row-stmt-${row.id}`}>
-                        <TableCell className="text-sm">{formatDate(row.voucherDate)}</TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">{row.voucherNumber}</TableCell>
-                        <TableCell className="text-sm" dir="ltr">
-                          {row.narration || row.description || "—"}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm tabular-nums">
-                          {row.credit > 0 ? (
-                            <span className="text-success-soft-foreground">{fmt(row.credit)}</span>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm tabular-nums">
-                          {row.debit > 0 ? (
-                            <span className="text-destructive-soft-foreground">{fmt(row.debit)}</span>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell
-                          className={`text-end font-mono text-sm font-semibold tabular-nums ${row.balance < 0 ? "text-destructive-soft-foreground" : ""}`}
-                        >
-                          {fmt(row.balance)}
-                        </TableCell>
-                      </TableRow>
+                      <EmployeeStatementRow key={row.id} row={row} formatDate={formatDate} />
                     ))}
                   </TableBody>
                 </Table>
@@ -239,5 +214,35 @@ export function FactoryEmployeeDetailDialogSection({
         testIdPrefix="input-edit"
       />
     </PersonFormDialog>
+  );
+}
+
+function EmployeeStatementRow({
+  row,
+  formatDate,
+}: {
+  row: StatementRow;
+  formatDate: ReturnType<typeof useFactoryEmployeeDetailState>["formatDate"];
+}) {
+  const fmt = useDisplayUsdFormatter();
+  return (
+    <TableRow data-testid={`row-stmt-${row.id}`}>
+      <TableCell className="text-sm">{formatDate(row.voucherDate)}</TableCell>
+      <TableCell className="font-mono text-xs text-muted-foreground">{row.voucherNumber}</TableCell>
+      <TableCell className="text-sm" dir="ltr">
+        {row.narration || row.description || "—"}
+      </TableCell>
+      <TableCell className="text-end font-mono text-sm tabular-nums">
+        {row.credit > 0 ? <span className="text-success-soft-foreground">{fmt(row.credit)}</span> : "—"}
+      </TableCell>
+      <TableCell className="text-end font-mono text-sm tabular-nums">
+        {row.debit > 0 ? <span className="text-destructive-soft-foreground">{fmt(row.debit)}</span> : "—"}
+      </TableCell>
+      <TableCell
+        className={`text-end font-mono text-sm font-semibold tabular-nums ${row.balance < 0 ? "text-destructive-soft-foreground" : ""}`}
+      >
+        {fmt(row.balance)}
+      </TableCell>
+    </TableRow>
   );
 }

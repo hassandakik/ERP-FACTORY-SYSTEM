@@ -20,9 +20,6 @@ import type { FactoryShippingContainersModel } from "./FactoryShippingContainers
 const deleteRowButton = (id: number) => ({ "aria-label": "Delete", "data-testid": `button-delete-row-${id}` });
 
 export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContainersModel }) {
-  const projection = useUsdReportProjection();
-  const shippingCostUsd = (value: string | number | null) =>
-    formatProjectedUsd(projection, value, 0, projection.currencyCode === "USD" ? 3 : 2);
   return (
     <Table
       mobileLayout="cards"
@@ -221,7 +218,7 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
               {m.colVis.containerCost && (
                 <TableCell className="text-xs whitespace-nowrap font-medium">
                   {r.grandTotal ? (
-                    <span className="shipping-cost">{shippingCostUsd(r.grandTotal)}</span>
+                    <ShippingCostAmount value={r.grandTotal} />
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
@@ -302,5 +299,14 @@ export function FactoryShippingContainersTable({ m }: { m: FactoryShippingContai
         )}
       </TableBody>
     </Table>
+  );
+}
+
+function ShippingCostAmount({ value }: { value: string | number | null }) {
+  const projection = useUsdReportProjection();
+  return (
+    <span className="shipping-cost">
+      {formatProjectedUsd(projection, value, 0, projection.currencyCode === "USD" ? 3 : 2)}
+    </span>
   );
 }

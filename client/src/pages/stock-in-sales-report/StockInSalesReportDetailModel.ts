@@ -1,3 +1,4 @@
+import type { UsdReportProjection } from "@/lib/usdReportProjection";
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./StockInSalesReportDetail.tsx: state, queries and handlers for StockInSalesReportDetail.
 import { formatMoneyDisplay } from "@/lib/moneyDisplay";
@@ -147,22 +148,7 @@ export function useStockInSalesReportDetailModel() {
       const stockIn = groupStockInRows(exportData.stockIn.rows);
       const sales = groupSalesRows(exportData.stockOut.rows);
       const adjustments = exportData.adjustments?.rows || [];
-      const summaryRows: Array<{ metric: string; value: string | number }> = [
-        { metric: "Period", value: periodLabel },
-        { metric: "Opening Stock Qty", value: exportData.summary.openingStockQty },
-        { metric: "Opening Stock Value", value: projection.amount(exportData.summary.openingStockValue) ?? "" },
-        { metric: "Stock In Qty", value: exportData.summary.stockInQty },
-        { metric: "Stock In Value", value: projection.amount(exportData.summary.stockInValue) ?? "" },
-        { metric: "Stock Adjustments Net Qty", value: exportData.summary.stockAdjustmentQty },
-        { metric: "Total Available Qty", value: exportData.summary.totalAvailableQty },
-        { metric: "Stock Out Qty", value: exportData.summary.stockOutQty },
-        { metric: "Closing Stock Qty", value: exportData.summary.closingStockQty },
-        { metric: "Closing Stock Value", value: projection.amount(exportData.summary.closingStockValue) ?? "" },
-        { metric: "Total Sales", value: projection.amount(exportData.summary.totalSales) ?? "" },
-        { metric: "Cost of Sales", value: projection.amount(exportData.summary.costOfSales) ?? "" },
-        { metric: "Gross Profit", value: projection.amount(exportData.summary.costProfit) ?? "" },
-        { metric: "Average Profit / Bale", value: projection.amount(exportData.summary.avgProfitPerBale) ?? "" },
-      ];
+      const summaryRows = stockFlowSummaryRows(exportData.summary, periodLabel, projection);
       const stockInRows = stockIn.map((row) => ({
         Dates: row.dates.join(", "),
         Containers: row.containers.map((entry) => entry.name + " (" + formatNumber(entry.quantity, 0) + ")").join(", "),
@@ -299,3 +285,27 @@ export function useStockInSalesReportDetailModel() {
 }
 
 export type StockInSalesReportDetailModel = ReturnType<typeof useStockInSalesReportDetailModel>;
+
+function stockFlowSummaryRows(
+  summary: DetailResponse["summary"],
+  periodLabel: string,
+  projection: UsdReportProjection
+): Array<{ metric: string; value: string | number }> {
+  const moneyRow = (metric: string, value: number) => ({ metric, value: projection.amount(value) ?? "" });
+  return [
+    { metric: "Period", value: periodLabel },
+    { metric: "Opening Stock Qty", value: summary.openingStockQty },
+    moneyRow("Opening Stock Value", summary.openingStockValue),
+    { metric: "Stock In Qty", value: summary.stockInQty },
+    moneyRow("Stock In Value", summary.stockInValue),
+    { metric: "Stock Adjustments Net Qty", value: summary.stockAdjustmentQty },
+    { metric: "Total Available Qty", value: summary.totalAvailableQty },
+    { metric: "Stock Out Qty", value: summary.stockOutQty },
+    { metric: "Closing Stock Qty", value: summary.closingStockQty },
+    moneyRow("Closing Stock Value", summary.closingStockValue),
+    moneyRow("Total Sales", summary.totalSales),
+    moneyRow("Cost of Sales", summary.costOfSales),
+    moneyRow("Gross Profit", summary.costProfit),
+    moneyRow("Average Profit / Bale", summary.avgProfitPerBale),
+  ];
+}
