@@ -1,15 +1,18 @@
 import { useEffect } from "react";
 import type { CompanyType } from "@/contracts/sessionContracts";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
+import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 
 /** Follow the authenticated company, and only run preparation while a verified
  * account has explicitly prepared/unlocked its encrypted vault. */
 export function useOfflineReadScopeLifecycle(
-  selectedCompanyId: number | null, authenticatedUserId: string,
-  companyType?: CompanyType, role?: string | null
+  selectedCompanyId: number | null,
+  authenticatedUserId: string,
+  companyType?: CompanyType,
+  role?: string | null
 ): void {
   useEffect(() => {
-    if (!OFFLINE_MODE_ENABLED) return;
+    if (!SHOW_ENCRYPTED_OFFLINE_READS && !SHOW_BROWSER_OFFLINE_CONTROLS) return;
     let stopped = false;
     let stopPreparation: (() => void) | undefined;
     void import("@/lib/offline/offlineReadCache")
@@ -17,14 +20,18 @@ export function useOfflineReadScopeLifecycle(
         if (stopped) return;
         revokeOfflineReadScope();
         if (selectedCompanyId && navigator.onLine) {
-          // Load the capture module in the verified session, before losing connectivity.
-          void import("@/lib/offline/browserCapture").catch(() => {});
+          if (SHOW_BROWSER_OFFLINE_CONTROLS) void import("@/lib/offline/browserCapture").catch(() => {});
           await verifyOfflineReadScope(selectedCompanyId);
         }
+        if (!SHOW_ENCRYPTED_OFFLINE_READS) return;
         if (stopped || !selectedCompanyId || !authenticatedUserId || !companyType) return;
         const { startOfflineBackgroundPreparation } = await import("@/lib/offline/offlineBackgroundPreparation");
-        if (!stopped) stopPreparation = startOfflineBackgroundPreparation(
-          { companyId: selectedCompanyId, userId: authenticatedUserId }, companyType, role);
+        if (!stopped)
+          stopPreparation = startOfflineBackgroundPreparation(
+            { companyId: selectedCompanyId, userId: authenticatedUserId },
+            companyType,
+            role
+          );
       })
       .catch(() => {});
 
@@ -51,13 +58,19 @@ export function useOfflineReadScopeLifecycle(
           revokeOfflineReadScope();
           await wipeColdStartAccess(authenticatedUserId, selectedCompanyId);
           if (!stopped && navigator.onLine) await restoreVerification();
-        }).catch(() => {});
+        })
+        .catch(() => {});
     };
     const onOtherTabIdentityChanged = (event: StorageEvent) => {
-      if (event.key === "erp:permissions-revalidate") { permissionDenied(); return; }
+      if (event.key === "erp:permissions-revalidate") {
+        permissionDenied();
+        return;
+      }
       if (event.key === "erp_offline_logout_broadcast" || event.key === "selectedCompanyId" || event.key === null) {
         void import("@/lib/offline/offlineReadCache")
-          .then(({ revokeOfflineReadScope }) => { if (!stopped) revokeOfflineReadScope(); })
+          .then(({ revokeOfflineReadScope }) => {
+            if (!stopped) revokeOfflineReadScope();
+          })
           .catch(() => {});
       }
     };

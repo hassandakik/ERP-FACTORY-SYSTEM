@@ -102,6 +102,18 @@ export interface BulkFxCacheEntry {
   cachedAt: number;
 }
 
+export const LEGACY_RAW_READ_CACHE_STORES = [
+  "offlineReadSnapshots",
+  "offlineReadGrants",
+  "offlineColdStartTickets",
+  "locations",
+  "ledgerAccounts",
+  "suppliers",
+  "customers",
+  "inventoryByLocation",
+  "factoryContainers",
+] as const;
+
 export class ERPDatabase extends Dexie {
   syncQueue!: Table<SyncQueueItem, number>;
   offlineOperations!: Table<OfflineOperation, string>;
@@ -250,6 +262,13 @@ export class ERPDatabase extends Dexie {
     // Phase 5: explicitly restored drafts; no automatic delivery or posting.
     this.version(12).stores({
       browserReviewDrafts: "&id, [companyId+userId], updatedAt",
+    });
+    // Both predecessor branches used v12. Reapply the draft schema and purge
+    // only raw read caches at v13 so either predecessor can upgrade safely.
+    this.version(13).stores({
+      browserReviewDrafts: "&id, [companyId+userId], updatedAt",
+    }).upgrade(async (tx) => {
+      for (const store of LEGACY_RAW_READ_CACHE_STORES) await tx.table(store).clear();
     });
   }
 }

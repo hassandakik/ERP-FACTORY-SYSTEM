@@ -5,6 +5,8 @@
  */
 import { db, type BrowserOperationRecord, type BrowserOperationState } from "../db";
 import { offlineError } from "./offlineError";
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "../featureFlags";
+import { isOfflinePosCashInput, OFFLINE_POS_SALE_KIND } from "@shared/offlinePosCashPolicy";
 import { supportedOfflineKind } from "./offlineCoverage";
 import {
   BROWSER_LOCAL_REF_BASE,
@@ -72,6 +74,10 @@ export async function saveBrowserOperation(
   if (!validActor(actor)) throw offlineError("OFFLINE_ACTOR_REQUIRED");
   guard?.();
   const owner = { companyId: actor.companyId, userId: actor.userId };
+  if (OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED &&
+      (kind !== OFFLINE_POS_SALE_KIND || !isOfflinePosCashInput(rawInput))) {
+    throw offlineError("OFFLINE_UNSAFE_PAYLOAD");
+  }
   const { json, saleId } = browserOperationJson(kind, rawInput, owner.companyId);
   const write = supportedOfflineKind(kind)!;
   const device = await browserDeviceKey(owner);

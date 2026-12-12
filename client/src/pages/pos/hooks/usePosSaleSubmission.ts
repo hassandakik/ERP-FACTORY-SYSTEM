@@ -1,10 +1,9 @@
 // Saves (or updates) a POS sale and refreshes what the sale changed. What the
 // screen shows afterwards (receipt dialog, WhatsApp sends) is the caller's
 // business: it is told through onSaved.
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
@@ -52,9 +51,9 @@ export function usePosSaleSubmission({
 
   return useMutation({
     // Run the explicit offline refusal below instead of pausing unsupported sales.
-    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
+    networkMode: SHOW_BROWSER_OFFLINE_CONTROLS ? "always" : "online",
     mutationFn: async (saleData: PosSalePayload) => {
-      if (OFFLINE_MODE_ENABLED && isKnownOffline() &&
+      if (SHOW_BROWSER_OFFLINE_CONTROLS && isKnownOffline() &&
           (editVoucherId || isSpCompany || isGoldenCoastPhase6 || saleData.shiftId != null)) {
         throw new Error("This sale requires a live connection to verify its shift, company or original receipt.");
       }

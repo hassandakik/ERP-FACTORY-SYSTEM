@@ -25,6 +25,10 @@ describe("ERP Net Position operating reconciliation", () => {
     expect(result).toEqual({
       costProfit: 17267.06,
       operatingResult: -8529.45,
+      capitalizedReceiptCharges: 0,
+      salesCostBasisDifference: 0,
+      receiptValuationDifference: 0,
+      inventoryExclusionEffect: 0,
       otherIncome: 2.01,
       otherBalanceSheetMovements: -1150.35,
       mixingPostingDifference: 0.01,

@@ -465,3 +465,82 @@ describe("Browser offline sync: device binding", () => {
     }
   });
 });
+
+describe("Production browser POS cash pilot", () => {
+  it("only accepts a new USD cash sale at the cashier's assigned till", async () => {
+    process.env.OFFLINE_BROWSER_POS_CASH_ENABLED = "1";
+    delete process.env.OFFLINE_BROWSER_SYNC_ENABLED;
+    try {
+      const call = (body: ReturnType<typeof op>, session = agent) =>
+        session.post(OPERATIONS)
+          .set("X-Offline-Company-Id", String(ctx.companyId))
+          .set("X-Offline-User-Id", String(ctx.userId))
+          .set("X-Idempotency-Key", String(body.operationId)).send(body);
+      const unsupported = await call(op("stock.quick-adjust.v1", {}));
+      expect(unsupported.status).toBe(422);
+      const id = randomUUID();
+      const input = {
+        clientSaleId: id,
+        locationId: ctx.locationId,
+        paymentAccountId: ctx.cashAccountId,
+        paymentAccountType: "cash",
+        currency: "USD",
+        voucherDate: new Date().toISOString().slice(0, 10),
+        items: [{ stockItemId: ctx.stockItemIds[0], quantity: 1, rate: 25 }],
+      };
+      const operation = op("pos.sale.v1", input, { operationId: id });
+      expect((await call(operation)).status).toBe(403);
+      await pool.query(
+        "UPDATE user_company_roles SET role='POS', assigned_location_id=$3, cash_account_id=$4, pos_station=1 WHERE user_id=$1 AND company_id=$2",
+        [ctx.userId, ctx.companyId, ctx.locationId, ctx.cashAccountId]
+      );
+      await pool.query("INSERT INTO user_locations (user_id, company_id, location_id) VALUES ($1,$2,$3)", [
+        ctx.userId,
+        ctx.companyId,
+        ctx.locationId,
+      ]);
+      await pool.query(
+        "INSERT INTO user_location_cash_accounts (user_id, company_id, location_id, cash_account_id, pos_station) VALUES ($1,$2,$3,$4,1)",
+        [ctx.userId, ctx.companyId, ctx.locationId, ctx.cashAccountId]
+      );
+      const cashier = request.agent(ctx.app);
+      await cashier.post("/api/auth/login").send({ username: `${PREFIX}_testuser`, password: "testpassword123" });
+      expect((await call({ ...operation, input: { ...input, locationId: location2 } }, cashier)).status).toBe(403);
+      expect((await call({ ...operation, input: { ...input, currency: "ZMW" } }, cashier)).status).toBe(422);
+      const before = await quantity(ctx.stockItemIds[0]);
+      const first = await call(operation, cashier);
+      expect(first.status, JSON.stringify(first.body)).toBe(200);
+      expect((await call(operation, cashier)).body).toMatchObject({ replayed: true, cloudRef: first.body.cloudRef });
+
+      const tomorrow = new Date(Date.parse(input.voucherDate) + 86_400_000).toISOString().slice(0, 10);
+      const nextDay = (body: typeof operation) =>
+        cashier.post(OPERATIONS).set("X-Client-Date", tomorrow)
+          .set("X-Offline-Company-Id", String(ctx.companyId))
+          .set("X-Offline-User-Id", String(ctx.userId))
+          .set("X-Idempotency-Key", String(body.operationId)).send(body);
+      const recovered = await nextDay(operation);
+      expect(recovered.status, JSON.stringify(recovered.body)).toBe(200);
+      expect(recovered.body).toMatchObject({ replayed: true, cloudRef: first.body.cloudRef });
+      expect(
+        (await nextDay({ ...operation, input: { ...input, items: [{ ...input.items[0], rate: 30 }] } })).status
+      ).toBe(409);
+      const freshId = randomUUID();
+      const stale = await nextDay(op("pos.sale.v1", { ...input, clientSaleId: freshId }, { operationId: freshId }));
+      expect(stale.status).toBe(422);
+      expect(await quantity(ctx.stockItemIds[0])).toBe(before - 1);
+    } finally {
+      delete process.env.OFFLINE_BROWSER_POS_CASH_ENABLED;
+      process.env.OFFLINE_BROWSER_SYNC_ENABLED = "1";
+      await pool.query("DELETE FROM user_location_cash_accounts WHERE user_id=$1 AND company_id=$2", [
+        ctx.userId,
+        ctx.companyId,
+      ]);
+      await pool.query("DELETE FROM user_locations WHERE user_id=$1 AND company_id=$2", [ctx.userId, ctx.companyId]);
+      await pool.query(
+        "UPDATE user_company_roles SET role='Admin', assigned_location_id=NULL, cash_account_id=NULL, pos_station=NULL WHERE user_id=$1 AND company_id=$2",
+        [ctx.userId, ctx.companyId]
+      );
+    }
+  });
+});
+

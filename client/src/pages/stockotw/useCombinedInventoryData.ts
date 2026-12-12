@@ -23,6 +23,17 @@ export function useCombinedInventoryData() {
   const { selectedCompany } = useCompany();
   const { toast } = useToast();
 
+  // The normal Combined view captures one complete, atomic, quantity-only
+  // representation for a disconnected restart. The live tables below retain
+  // their richer online data sources and never treat a partial page as complete.
+  useQuery({
+    queryKey: ["/api/offline-reports/combined-inventory", selectedCompany?.id],
+    enabled: !!selectedCompany?.id,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
   const { data: containers = [], isLoading: loadingContainers } = useQuery<Container[]>({
     queryKey: [API.containers.list.path],
   });

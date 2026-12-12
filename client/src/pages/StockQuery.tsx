@@ -3,16 +3,14 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useLocation, useSearch } from "wouter";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { Package, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useCompany } from "@/contexts/CompanyContext";
-import { ErpListFilters, ErpListTable, ErpListPagination, formatErpNumber, useErpServerPagination } from "@/erp-core";
+import { ErpListFilters, ErpListPagination, formatErpNumber, useErpServerPagination } from "@/erp-core";
 import { erpRequestUrl, erpCompanyDataKey } from "@/erp-core/erpData";
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { activationProps } from "@/lib/keyboardActivation";
+import { StockQueryResults } from "./stock-query/StockQueryResults";
 import { StockQueryHeaderFilter } from "./stock-query/StockQueryHeaderFilter";
 import { stockQueryDirectoryFields } from "@shared/stockQueryDirectoryHeaders";
 import { API } from "@/lib/api/endpoints";
@@ -203,100 +201,22 @@ export default function StockQuery() {
         />
       ) : (
         <>
-          {/* Desktop table */}
-          <ErpListTable
-            pageKey="stock-query"
+          <StockQueryResults
+            items={items}
             companyId={selectedCompany?.id}
             showDensityControl={!isFactory}
-            scrollLabel="Stock query results"
-            wrapperClassName="hidden md:block phone-land:hidden rounded-xl"
-          >
-            <TableHeader className="sticky top-0 z-30 bg-muted">
-              <TableRow className="h-11 bg-muted/40 border-b">
-                <TableHead className="text-start px-4 font-medium w-32">
-                  <StockQueryHeaderFilter
-                    field="code"
-                    encoded={headerFilters}
-                    setEncoded={setHeaderFilters}
-                    companyId={selectedCompany?.id}
-                    search={debouncedSearch}
-                    surface="table"
-                  />
-                </TableHead>
-                <TableHead className="text-start px-4 font-medium">
-                  <StockQueryHeaderFilter
-                    field="name"
-                    encoded={headerFilters}
-                    setEncoded={setHeaderFilters}
-                    companyId={selectedCompany?.id}
-                    search={debouncedSearch}
-                    surface="table"
-                  />
-                </TableHead>
-                <TableHead className="text-start px-4 font-medium w-24">
-                  <StockQueryHeaderFilter
-                    field="status"
-                    encoded={headerFilters}
-                    setEncoded={setHeaderFilters}
-                    companyId={selectedCompany?.id}
-                    search={debouncedSearch}
-                    surface="table"
-                  />
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => (
-                <TableRow
-                  key={item.id}
-                  className="border-t hover:bg-muted/30 transition-colors cursor-pointer"
-                  onClick={() => handleItemClick(item)}
-                  data-testid={`row-stock-item-${item.id}`}
-                >
-                  <TableCell
-                    className="px-4 py-3 text-muted-foreground font-mono text-xs"
-                    data-testid={`code-${item.id}`}
-                  >
-                    {item.code}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 font-medium" data-testid={`button-item-name-${item.id}`}>
-                    <div className="flex items-center gap-2">
-                      <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      {item.name}
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
-                    <Badge variant={item.active ? "default" : "secondary"} className="text-xs">
-                      {item.active ? "Active" : "Inactive"}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </ErpListTable>
-
-          {/* Mobile list */}
-          <div className="md:hidden phone-land:block space-y-1.5">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 border rounded-xl px-4 py-3 cursor-pointer hover:bg-muted/30 transition-colors"
-                {...activationProps(() => handleItemClick(item))}
-                data-testid={`row-stock-item-${item.id}`}
-              >
-                <Package className="h-4 w-4 text-muted-foreground shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-sm truncate" data-testid={`button-item-name-${item.id}`}>
-                    {item.name}
-                  </div>
-                  <div className="text-xs text-muted-foreground font-mono mt-0.5">{item.code}</div>
-                </div>
-                <Badge variant={item.active ? "default" : "secondary"} className="text-xs shrink-0">
-                  {item.active ? "Active" : "Inactive"}
-                </Badge>
-              </div>
-            ))}
-          </div>
+            onItemClick={handleItemClick}
+            renderHeader={(field) => (
+              <StockQueryHeaderFilter
+                field={field}
+                encoded={headerFilters}
+                setEncoded={setHeaderFilters}
+                companyId={selectedCompany?.id}
+                search={debouncedSearch}
+                surface="table"
+              />
+            )}
+          />
           {!isFactory && pagedStockItems ? (
             <ErpListPagination
               page={currentPage}

@@ -1,4 +1,7 @@
 import { COMPANY_ROLE_NAMES, hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "../featureFlags";
+import { isOfflinePosCashInput, OFFLINE_POS_SALE_KIND } from "@shared/offlinePosCashPolicy";
+import { getAppDate } from "../queryClientGetAppDate";
 import { captureCompanyMutationSnapshot, assertCompanyMutationSnapshot, captureCompanyReadSnapshot } from "../companyCacheScope";
 import { isCreateOnlyClientWriteBlocked } from "../createOnlyRequestGuard";
 import type { BrowserActor } from "./browserOutbox";
@@ -89,6 +92,30 @@ export async function prepareBrowserWrite(
 ): Promise<() => void> {
   const write = supportedOfflineKind(kind);
   if (!write) throw offlineError("OFFLINE_WRITE_NOT_SUPPORTED");
+  // The qualified, independent POS cash pilot does not require the saved-page
+  // vault. It still requires a fresh live identity, exact till and company,
+  // and the same encrypted operation envelope and server-side rechecks.
+  if (OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED) {
+    const snapshot = captureCompanyMutationSnapshot(write.method, write.path);
+    const version = verificationVersion;
+    const authorize = () => {
+      if (offlineWritesBlocked() || version !== verificationVersion ||
+          !snapshot || snapshot.companyId !== actor.companyId ||
+          !isSameOfflineReadActor(getVerifiedOfflineReadScope(), actor)) {
+        throw offlineError("OFFLINE_SCOPE_MISMATCH");
+      }
+      assertCompanyMutationSnapshot(snapshot);
+      const identity = verifiedTransactionIdentity(actor);
+      const user = fields(identity?.["/api/auth/me"]);
+      if (kind !== OFFLINE_POS_SALE_KIND || !isOfflinePosCashInput(input, getAppDate()) ||
+          !hasRolePermission(user.currentRole ?? user.role, "pos.terminal")) {
+        throw offlineError("OFFLINE_BROWSER_ACCESS_DENIED");
+      }
+      requireBrowserKindAccess(actor, kind, input);
+    };
+    authorize();
+    return authorize;
+  }
   return prepareLocalStorageScope(actor, write.method, write.path, () => requireBrowserKindAccess(actor, kind, input));
 }
 

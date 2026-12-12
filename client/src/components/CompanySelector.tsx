@@ -13,6 +13,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
+import { OFFLINE_PAGE_READS_ENABLED } from "@/lib/offlineReadFeature";
 import { enqueueRequest } from "@/lib/offlineQueue";
 import { getTypeMeta, CompanyAvatar, getErrorMessage } from "./CompanySelectorParts";
 
@@ -37,6 +38,13 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
 
   const handleCompanyChange = async (company: Company) => {
     if (company.id === selectedCompany?.id || isLoading) return;
+    if (OFFLINE_PAGE_READS_ENABLED && (!isOnline || navigator.onLine === false)) {
+      toast({
+        title: "Reconnect to switch companies",
+        description: "While offline, open a prepared company from the read-only saved workspace instead.",
+      });
+      return;
+    }
 
     try {
       const switched = await selectCompany(company, isOnline ? undefined : { offline: true });
@@ -229,9 +237,7 @@ export function CompanySelector({ showMobileName = false }: { showMobileName?: b
           className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-2.5 pb-2.5 pt-2.5 [scrollbar-color:#a8b8de_transparent] [scrollbar-width:thin] dark:[scrollbar-color:#576489_transparent] sm:px-3"
         >
           {filteredCompanies.length === 0 && (
-            <div className="px-3 py-8 text-center text-sm text-muted-foreground">
-              No matching workspaces
-            </div>
+            <div className="px-3 py-8 text-center text-sm text-muted-foreground">No matching workspaces</div>
           )}
           {filteredCompanies.map((company, index) => {
             const { color, label } = getTypeMeta(company.companyType);

@@ -32,7 +32,7 @@ import { PC_ENVELOPE_KINDS } from "./pcEnvelopeKinds";
 export { PC_ENVELOPE_KINDS };
 import { PHASE9_HANDLERS } from "../../edge/eventStreamOperatorApply";
 import { BrowserOperationRefusal, type BrowserActor } from "./browserOperationKinds";
-import { inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
+import { checkPosCashReplayAccess, inTenantTransaction, lockDevice, reviewerRole } from "./browserSyncApplyDb";
 import { assertBrowserPostingAccess, verifyRecoveredSale } from "./browserPostingAccess";
 import { verifyBrowserJournal } from "./browserJournalAccess";
 import { PHASE9_RECEIVING_KIND } from "../../edge/receivingEnvelope.mjs";
@@ -176,6 +176,17 @@ export async function applyBrowserOperation(
       const prior = await priorReceipt(client, actor, deviceId, prepared, !pcRoute);
       if (prior) return { status: "applied" as const, receipt: prior };
       if (access) await assertBrowserPostingAccess(client, access, prepared.event);
+      // An exact receipt may be recovered after midnight; new postings must
+      // still match the verified business date and the cashier's live till.
+      if (options.posCashBusinessDate !== undefined) {
+        const voucherDate = request.input && typeof request.input === "object" && !Array.isArray(request.input)
+          ? (request.input as Record<string, unknown>).voucherDate : undefined;
+        if (voucherDate !== options.posCashBusinessDate) {
+          throw new BrowserSyncRefusal("OFFLINE_BROWSER_KIND_NOT_SUPPORTED", 422);
+        }
+        await checkPosCashReplayAccess(client, actor, prepared.event.payload.locationId,
+          prepared.event.payload.paymentAccountId);
+      }
 
       const override = typeof request.override === "string" && request.override ? request.override : null;
       const extras = pcRequestExtras(request, { pcRoute, deviceId, kind: prepared.event.kind, override });

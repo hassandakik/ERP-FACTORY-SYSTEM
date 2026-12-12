@@ -1,13 +1,29 @@
 import type { CompanyType } from "@/contracts/sessionContracts";
-import { OFFLINE_MODE_ENABLED } from "../featureFlags";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "../offlineReadFeature";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "../companyCacheScope";
 import { getAppDate } from "../queryClientGetAppDate";
 import { getOfflineBackgroundTransport } from "./offlineBackgroundTransport";
-import { offlineSeedReads, validateOfflineRecipe, type OfflineReadRecipe } from "./offlineBackgroundCatalog";
-import { getVerifiedOfflineReadScope, unlockedVault, isColdStartReadOnly,
-  reverifyUnlockedOfflineScope, verificationVersion } from "./saveVerifiedOfflineReadBatch";
+import {
+  offlineSeedReads,
+  summarizePreparedPageReads,
+  validateOfflineRecipe,
+  type OfflineReadRecipe,
+} from "./offlineBackgroundCatalog";
+import {
+  getVerifiedOfflineReadScope,
+  unlockedVault,
+  isColdStartReadOnly,
+  reverifyUnlockedOfflineScope,
+  verificationVersion,
+} from "./saveVerifiedOfflineReadBatch";
 import { getOfflineReadGrant, type OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
-import { pageReadContext, mayCapturePage, savePageResponse, discardPageResponse, listOfflineRefreshRecipes } from "./offlinePageSnapshots";
+import {
+  pageReadContext,
+  mayCapturePage,
+  savePageResponse,
+  discardPageResponse,
+  listOfflineRefreshRecipes,
+} from "./offlinePageSnapshots";
 import { refreshPreparedCore } from "./offlineCoreRefresh";
 
 export const BACKGROUND_STATUS_EVENT = "erp:offline-background-status";
@@ -29,7 +45,9 @@ export interface OfflineBackgroundStatus {
   detail: string;
 }
 let status: OfflineBackgroundStatus | null = null;
-export function getOfflineBackgroundStatus(): OfflineBackgroundStatus | null { return status; }
+export function getOfflineBackgroundStatus(): OfflineBackgroundStatus | null {
+  return status;
+}
 
 function publish(value: OfflineBackgroundStatus | null) {
   status = value;
@@ -40,17 +58,23 @@ function preferenceKey(actor: OfflineReadActor) {
   return "erp:offline-auto:" + JSON.stringify([actor.companyId, actor.userId]);
 }
 export function isOfflineAutoPreparationEnabled(actor: OfflineReadActor): boolean {
-  try { return localStorage.getItem(preferenceKey(actor)) !== "off"; }
-  catch { return false; }
+  try {
+    return localStorage.getItem(preferenceKey(actor)) !== "off";
+  } catch {
+    return false;
+  }
 }
 export function setOfflineAutoPreparationEnabled(actor: OfflineReadActor, enabled: boolean): void {
-  try { localStorage.setItem(preferenceKey(actor), enabled ? "on" : "off"); }
-  catch { return; }
+  try {
+    localStorage.setItem(preferenceKey(actor), enabled ? "on" : "off");
+  } catch {
+    return;
+  }
   window.dispatchEvent(new Event(BACKGROUND_PREFERENCE_EVENT));
 }
 
 function seedRecipe(page: string, url: string): OfflineReadRecipe {
-  const headers: [string,string][] = [["x-client-date", getAppDate()]];
+  const headers: [string, string][] = [["x-client-date", getAppDate()]];
   if (page.startsWith("/factory/")) headers.push(["x-app-mode", "factory"], ["x-factory-page", page]);
   return { page, url, headers };
 }
@@ -58,11 +82,18 @@ function seedRecipe(page: string, url: string): OfflineReadRecipe {
 /** The scheduler is scoped to the current company, never switches the shared
  * session, and never stores a passphrase. Foreground/browser connectivity and
  * an unlocked, unexpired encrypted grant are mandatory. */
-export function startOfflineBackgroundPreparation(actor: OfflineReadActor, type: CompanyType, role?: string | null): () => void {
-  if (!OFFLINE_MODE_ENABLED) return () => {};
-  let stopped = false, running = false, controller: AbortController | null = null;
+export function startOfflineBackgroundPreparation(
+  actor: OfflineReadActor,
+  type: CompanyType,
+  role?: string | null
+): () => void {
+  if (!SHOW_ENCRYPTED_OFFLINE_READS) return () => {};
+  let stopped = false,
+    running = false,
+    controller: AbortController | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let lastStart = 0, lastUpdatedAt: number | null = null;
+  let lastStart = 0,
+    lastUpdatedAt: number | null = null;
   const seeds = offlineSeedReads(type, role);
   const notify = (state: OfflineBackgroundStatus["state"], detail: string, completed = 0, total = 0) => {
     if (!stopped) publish({ ...actor, state, completed, total, lastUpdatedAt, detail });
@@ -70,18 +101,31 @@ export function startOfflineBackgroundPreparation(actor: OfflineReadActor, type:
   const schedule = (delay: number) => {
     if (stopped) return;
     if (timer !== null) clearTimeout(timer);
-    timer = setTimeout(() => { timer = null; void run(); }, delay);
+    timer = setTimeout(() => {
+      timer = null;
+      void run();
+    }, delay);
   };
-  const cancel = () => { controller?.abort(); };
+  const cancel = () => {
+    controller?.abort();
+  };
   const foreground = () => navigator.onLine && document.visibilityState === "visible";
   const hasScope = () => {
     const verified = getVerifiedOfflineReadScope();
-    return verified?.companyId === actor.companyId && verified.userId === actor.userId &&
-      unlockedVault?.companyId === actor.companyId && unlockedVault.userId === actor.userId && !isColdStartReadOnly();
+    return (
+      verified?.companyId === actor.companyId &&
+      verified.userId === actor.userId &&
+      unlockedVault?.companyId === actor.companyId &&
+      unlockedVault.userId === actor.userId &&
+      !isColdStartReadOnly()
+    );
   };
   async function run(force = false) {
     if (stopped || running) return;
-    if (!isOfflineAutoPreparationEnabled(actor)) { notify("paused", "Automatic preparation paused."); return; }
+    if (!isOfflineAutoPreparationEnabled(actor)) {
+      notify("paused", "Automatic preparation paused.");
+      return;
+    }
     if (!foreground() || !hasScope()) {
       notify("waiting", "Connect and unlock this company's offline vault to refresh data.");
       schedule(FAILURE_DELAY);
@@ -92,7 +136,11 @@ export function startOfflineBackgroundPreparation(actor: OfflineReadActor, type:
       return;
     }
     const transport = getOfflineBackgroundTransport();
-    if (!transport) { notify("waiting", "Live transport unavailable."); schedule(FAILURE_DELAY); return; }
+    if (!transport) {
+      notify("waiting", "Live transport unavailable.");
+      schedule(FAILURE_DELAY);
+      return;
+    }
     running = true;
     lastStart = Date.now();
     const abort = new AbortController();
@@ -103,22 +151,38 @@ export function startOfflineBackgroundPreparation(actor: OfflineReadActor, type:
     const current = () => {
       try {
         assertCompanyReadSnapshot(company);
-        return !stopped && !abort.signal.aborted && foreground() && hasScope() &&
-          company.companyId === actor.companyId && version === verificationVersion;
-      } catch { return false; }
+        return (
+          !stopped &&
+          !abort.signal.aborted &&
+          foreground() &&
+          hasScope() &&
+          company.companyId === actor.companyId &&
+          version === verificationVersion
+        );
+      } catch {
+        return false;
+      }
     };
-    let completed = 0, total = 0, partial = false;
+    let completed = 0,
+      total = 0,
+      known = 0,
+      partial = false;
     const execute = async () => {
       if (!current() || !(await reverifyUnlockedOfflineScope(actor, transport, abort.signal)) || !current()) {
-        partial = true; return;
+        partial = true;
+        return;
       }
       const grant = await getOfflineReadGrant(actor);
       if (!grant || grant.expiresAt <= Date.now() || grant.vaultSalt !== unlockedVault?.vault.salt) {
-        partial = true; return;
+        partial = true;
+        return;
       }
       notify("refreshing", "Updating prepared core data…");
       const core = await refreshPreparedCore(actor, company, transport, abort.signal, force);
-      if (core === "revoked" || !current()) { partial = true; return; }
+      if (core === "revoked" || !current()) {
+        partial = true;
+        return;
+      }
       if (core === "deferred") partial = true;
       // Prefer reviewed default screen requests, then previously seen exact
       // date/filter variants that pass the same catalog's validation.
@@ -127,7 +191,8 @@ export function startOfflineBackgroundPreparation(actor: OfflineReadActor, type:
       if (anchor) {
         for (const raw of await listOfflineRefreshRecipes(anchor)) {
           const recipe = validateOfflineRecipe(raw, seeds);
-          if (recipe && !recipe.headers.some(([k,v]) => k === "x-client-date" && v !== getAppDate())) recipes.push(recipe);
+          if (recipe && !recipe.headers.some(([k, v]) => k === "x-client-date" && v !== getAppDate()))
+            recipes.push(recipe);
         }
       }
       const unique = new Map<string, OfflineReadRecipe>();
@@ -138,56 +203,113 @@ export function startOfflineBackgroundPreparation(actor: OfflineReadActor, type:
       }
       const work = [...unique.values()].slice(0, MAX_PAGE_REQUESTS);
       total = work.length;
+      known = unique.size;
       for (const recipe of work) {
-        if (!current()) { partial = true; break; }
+        if (!current()) {
+          partial = true;
+          break;
+        }
         const headers = new Headers(recipe.headers);
         const context = pageReadContext(recipe.url, { headers, signal: abort.signal }, company, recipe.page);
-        if (!context || !mayCapturePage(context)) { partial = true; break; }
+        if (!context || !mayCapturePage(context)) {
+          partial = true;
+          break;
+        }
         headers.set("X-ERP-Offline-Read", "1");
         notify("refreshing", "Downloading authorized screen data…", completed, total);
         try {
-          const response = await transport(recipe.url, { method: "GET", headers, credentials: "include",
-            redirect: "error", cache: "no-store", signal: abort.signal });
-          if (!current()) { void response.body?.cancel().catch(() => {}); partial = true; break; }
-          if (response.status === 401 || response.status === 403 || response.status === 404 || response.status === 410) {
+          const response = await transport(recipe.url, {
+            method: "GET",
+            headers,
+            credentials: "include",
+            redirect: "error",
+            cache: "no-store",
+            signal: abort.signal,
+          });
+          if (!current()) {
+            void response.body?.cancel().catch(() => {});
+            partial = true;
+            break;
+          }
+          if (
+            response.status === 401 ||
+            response.status === 403 ||
+            response.status === 404 ||
+            response.status === 410
+          ) {
             await discardPageResponse(context, response.status === 401 || response.status === 403);
             void response.body?.cancel().catch(() => {});
             partial = true;
           } else if (await savePageResponse(context, response)) {
             completed++;
-          } else { partial = true; }
-        } catch { partial = true; if (abort.signal.aborted) break; }
+          } else {
+            partial = true;
+          }
+        } catch {
+          partial = true;
+          if (abort.signal.aborted) break;
+        }
       }
     };
     try {
       notify("refreshing", "Verifying online access…");
       if (navigator.locks?.request) {
-        await navigator.locks.request("erp-offline-preparation:" + JSON.stringify([actor.companyId, actor.userId]),
-          { ifAvailable: true }, async (lock) => { if (lock) await execute(); else partial = true; });
-      } else { await execute(); }
+        await navigator.locks.request(
+          "erp-offline-preparation:" + JSON.stringify([actor.companyId, actor.userId]),
+          { ifAvailable: true },
+          async (lock) => {
+            if (lock) await execute();
+            else partial = true;
+          }
+        );
+      } else {
+        await execute();
+      }
       if (!current()) partial = true;
       if (completed > 0) lastUpdatedAt = Date.now();
-      notify(partial ? "partial" : "ready", partial
-        ? "Some reads could not be saved; previous valid copies are retained."
-        : "Reviewed page reads refreshed.", completed, total);
-    } catch { partial = true; notify("partial", "Refresh interrupted; previous valid copies are retained.", completed, total); }
-    finally {
+      const summary = summarizePreparedPageReads({ completed, attempted: total, known, partial });
+      notify(summary.state, summary.detail, completed, known);
+    } catch {
+      partial = true;
+      notify("partial", "Refresh interrupted; previous valid copies are retained.", completed, total);
+    } finally {
       clearTimeout(timeout);
       if (controller === abort) controller = null;
       running = false;
       if (!stopped) schedule(partial ? FAILURE_DELAY : PERIOD);
     }
   }
-  const wake = () => { if (!running) schedule(Math.max(1500, lastStart + PERIOD - Date.now())); };
-  const reconnect = () => { if (!running) schedule(1500); };
-  const refresh = () => { if (!running) { if (timer !== null) clearTimeout(timer); timer = null; void run(true); } };
-  const onVisibility = () => { if (!foreground()) cancel(); else wake(); };
+  const wake = () => {
+    if (!running) schedule(Math.max(1500, lastStart + PERIOD - Date.now()));
+  };
+  const reconnect = () => {
+    if (!running) schedule(1500);
+  };
+  const refresh = () => {
+    if (!running) {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      void run(true);
+    }
+  };
+  const onVisibility = () => {
+    if (!foreground()) cancel();
+    else wake();
+  };
   const onPreference = () => {
-    if (!isOfflineAutoPreparationEnabled(actor)) { cancel(); if (timer !== null) clearTimeout(timer); notify("paused", "Automatic preparation paused."); }
+    if (!isOfflineAutoPreparationEnabled(actor)) {
+      cancel();
+      if (timer !== null) clearTimeout(timer);
+      notify("paused", "Automatic preparation paused.");
+    } else reconnect();
+  };
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === preferenceKey(actor)) onPreference();
+  };
+  const onVaultState = () => {
+    if (!hasScope()) cancel();
     else reconnect();
   };
-  const onStorage = (event: StorageEvent) => { if (event.key === preferenceKey(actor)) onPreference(); };
-  const onVaultState = () => { if (!hasScope()) cancel(); else reconnect(); };
   window.addEventListener("online", reconnect);
   window.addEventListener("offline", cancel);
   window.addEventListener("focus", wake);
@@ -198,7 +320,8 @@ export function startOfflineBackgroundPreparation(actor: OfflineReadActor, type:
   document.addEventListener("visibilitychange", onVisibility);
   schedule(1500);
   return () => {
-    stopped = true; cancel();
+    stopped = true;
+    cancel();
     if (timer !== null) clearTimeout(timer);
     window.removeEventListener("online", reconnect);
     window.removeEventListener("offline", cancel);

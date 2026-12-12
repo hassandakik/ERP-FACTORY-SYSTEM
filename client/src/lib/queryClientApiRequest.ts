@@ -3,7 +3,10 @@ import { offlineError } from "./offline/offlineError";
 import { assertPreparedCompanyMutationStillCurrent } from "./companyCacheScope";
 import { getErrorDetails } from "@shared/errorUtils";
 import { assertCompanyMutationSnapshot, captureCompanyMutationSnapshot } from "./companyCacheScope";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
+import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { isOfflinePosCashInput, OFFLINE_POS_SALE_ROUTE } from "@shared/offlinePosCashPolicy";
 import { offlineWritesBlocked } from "./offline/coldStartState";
 import { isKnownOffline } from "./offline/connectivityState";
 import {
@@ -25,12 +28,18 @@ export async function apiRequest(
 ): Promise<Response> {
   assertCreateOnlyRequestAllowed(method, url);
   const changing = !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
-  if (OFFLINE_MODE_ENABLED && changing && offlineWritesBlocked() &&
+  if ((SHOW_ENCRYPTED_OFFLINE_READS || OFFLINE_POS_CASH_ENABLED) && changing && offlineWritesBlocked() &&
       !["/api/auth/login", "/api/auth/logout", "/api/csrf-token"].includes(url)) {
     throw offlineError("OFFLINE_COLD_START_READ_ONLY");
   }
   const actionScope = captureCompanyMutationSnapshot(method, new URL(url, "http://localhost").pathname);
-  if (OFFLINE_MODE_ENABLED && changing && isKnownOffline()) {
+  const posCashCapture = OFFLINE_POS_CASH_ENABLED && method.toUpperCase() === "POST" && url === OFFLINE_POS_SALE_ROUTE;
+  if ((OFFLINE_MODE_ENABLED && changing || posCashCapture) && isKnownOffline()) {
+    if (OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED &&
+        (!posCashCapture || !hasRolePermission(queryClient.getQueryData<{ role?: string }>([API.auth.me.path])?.role, "pos.terminal") ||
+         !isOfflinePosCashInput(data, getAppDate()))) {
+      throw offlineError("OFFLINE_WRITE_NOT_AVAILABLE");
+    }
     // Never convert a transport retry into a new offline transaction. Pin
     // identity before loading the module, even on a very slow connection.
     if (_isRetry) throw offlineError("OFFLINE_CONNECTION_CHANGED");

@@ -14,6 +14,7 @@ import {
   runDaybookChunkQuery,
   runDaybookPageQuery,
   runDaybookFacetQuery,
+  runOfflineDaybookPagesQuery,
   type DaybookBind,
   type DaybookScope,
 } from "./daybookPaginationQueries";
@@ -137,6 +138,13 @@ async function handleDaybook(req: Request, res: Response) {
     direction,
     headerOrder,
   } as const;
+
+  if (req.query.profile === "offline-pages") {
+    const allowed = new Set(["profile", "pageSize", "startDate", "endDate", "sort", "sortOrder", "hideHistoricalOtw"]);
+    if ([...Object.keys(req.query)].some((key) => !allowed.has(key)) || req.query.sort !== req.query.sortOrder)
+      return res.status(400).json({ message: "Unsupported offline Daybook scope" });
+    return runOfflineDaybookPagesQuery(input);
+  }
 
   if (daybookColumnContract.isField(headerField)) {
     return runDaybookFacetQuery(input, {

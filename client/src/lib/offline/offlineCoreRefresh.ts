@@ -1,13 +1,32 @@
 import { db } from "../db";
 import { assertCompanyReadSnapshot, type CompanyReadSnapshot } from "../companyCacheScope";
-import { getOfflineReadGrant, COLD_START_WINDOW_MS, VAULT_CHECK_VALUE, type OfflineReadActor } from "./offlineReadCacheFindColdStartTicket";
-import { getVerifiedOfflineReadScope, isColdStartReadOnly, unlockedVault, verificationVersion,
-  reverifyUnlockedOfflineScope, issueColdStartTicket, revokeOfflineReadScope, wipeColdStartAccess } from "./saveVerifiedOfflineReadBatch";
+import {
+  getOfflineReadGrant,
+  COLD_START_WINDOW_MS,
+  VAULT_CHECK_VALUE,
+  type OfflineReadActor,
+} from "./offlineReadCacheFindColdStartTicket";
+import {
+  getVerifiedOfflineReadScope,
+  isColdStartReadOnly,
+  unlockedVault,
+  verificationVersion,
+  reverifyUnlockedOfflineScope,
+  issueColdStartTicket,
+  revokeOfflineReadScope,
+  wipeColdStartAccess,
+} from "./saveVerifiedOfflineReadBatch";
 import { buildOfflineReadRows, buildOfflineReadGrant } from "./saveVerifiedOfflineReadBatchHelpers";
-import { OFFLINE_VAULT_SCHEME, openOfflineVaultBody, sealOfflineVaultBody, vaultCheckScope } from "./secureSnapshotVault";
+import {
+  OFFLINE_VAULT_SCHEME,
+  openOfflineVaultBody,
+  sealOfflineVaultBody,
+  vaultCheckScope,
+} from "./secureSnapshotVault";
 import { normalizeOfflineReadUrl } from "./offlineReadPolicy";
 import { downloadCompleteOfflineDataset } from "./scopedOfflinePrep";
 import { buildPacks } from "../offlinePrepBuildPacks";
+import { sanitizeOfflineSnapshotBody } from "./sanitizeOfflineSnapshot";
 
 const CORE_REFRESH_INTERVAL = 60 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
@@ -35,15 +54,20 @@ async function boundedJsonResponse(response: Response, limit: number): Promise<{
     }
     text += decoder.decode();
     return { response: new Response(text, { status: response.status, headers: response.headers }), bytes: size };
-  } finally { reader.releaseLock(); }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 /** Renew the existing complete prepared generation using the unlocked key.
  * The original generation remains available if any download fails. No cached
  * body can extend its own expiry. All pages require a live company/user stamp. */
 export async function refreshPreparedCore(
-  actor: OfflineReadActor, company: CompanyReadSnapshot, transport: typeof fetch,
-  signal: AbortSignal, force = false
+  actor: OfflineReadActor,
+  company: CompanyReadSnapshot,
+  transport: typeof fetch,
+  signal: AbortSignal,
+  force = false
 ): Promise<CoreRefreshResult> {
   const vault = unlockedVault;
   const version = verificationVersion;
@@ -51,9 +75,17 @@ export async function refreshPreparedCore(
     try {
       assertCompanyReadSnapshot(company);
       const verified = getVerifiedOfflineReadScope();
-      return !signal.aborted && !isColdStartReadOnly() && verificationVersion === version &&
-        unlockedVault === vault && verified?.userId === actor.userId && verified.companyId === actor.companyId;
-    } catch { return false; }
+      return (
+        !signal.aborted &&
+        !isColdStartReadOnly() &&
+        verificationVersion === version &&
+        unlockedVault === vault &&
+        verified?.userId === actor.userId &&
+        verified.companyId === actor.companyId
+      );
+    } catch {
+      return false;
+    }
   };
   const revoke = async () => {
     if (!current()) return;
@@ -63,29 +95,53 @@ export async function refreshPreparedCore(
   try {
     if (!vault || vault.userId !== actor.userId || vault.companyId !== actor.companyId || !current()) return "deferred";
     const grant = await getOfflineReadGrant(actor);
-    if (!grant || grant.status !== "ready" || grant.protection !== OFFLINE_VAULT_SCHEME ||
-        grant.vaultSalt !== vault.vault.salt || grant.expiresAt <= Date.now()) return "deferred";
+    if (
+      !grant ||
+      grant.status !== "ready" ||
+      grant.protection !== OFFLINE_VAULT_SCHEME ||
+      grant.vaultSalt !== vault.vault.salt ||
+      grant.expiresAt <= Date.now()
+    )
+      return "deferred";
     if (!force && Date.now() - grant.preparedAt < CORE_REFRESH_INTERVAL) return "fresh";
 
-    const stored = await db.offlineReadSnapshots.where("[companyId+userId]")
+    const stored = await db.offlineReadSnapshots
+      .where("[companyId+userId]")
       .equals([actor.companyId, actor.userId])
-      .filter((row) => normalizeOfflineReadUrl(row.url) === row.url &&
-        row.cachedAt === grant.preparedAt && row.expiresAt === grant.expiresAt).toArray();
+      .filter(
+        (row) =>
+          normalizeOfflineReadUrl(row.url) === row.url &&
+          row.cachedAt === grant.preparedAt &&
+          row.expiresAt === grant.expiresAt
+      )
+      .toArray();
     if (stored.length !== grant.total || stored.length === 0 || !current()) return "deferred";
     const startedAt = Date.now();
-    let requests = 0, totalBytes = 0;
+    let requests = 0,
+      totalBytes = 0;
     let denied = false;
     const expected = `${actor.companyId}:${encodeURIComponent(actor.userId)}`;
     const fetchCore: typeof fetch = async (input, init) => {
       if (typeof input !== "string" || !input.startsWith("/api/") || !current() || ++requests > MAX_REQUESTS) {
         throw new Error("OFFLINE_REFRESH_REQUEST_LIMIT");
       }
-      const response = await transport(input, { ...init, method: "GET", credentials: "include", cache: "no-store",
-        redirect: "error", signal, headers: { "X-ERP-Offline-Core-Read": "1" } });
+      const response = await transport(input, {
+        ...init,
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        redirect: "error",
+        signal,
+        headers: { "X-ERP-Offline-Core-Read": "1" },
+      });
       if (response.status === 401 || response.status === 403) denied = true;
-      if (!response.ok || response.redirected || response.headers.has("X-ERP-Offline-Snapshot") ||
-          response.headers.get("X-ERP-Offline-Core-Scope") !== expected ||
-          !response.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+      if (
+        !response.ok ||
+        response.redirected ||
+        response.headers.has("X-ERP-Offline-Snapshot") ||
+        response.headers.get("X-ERP-Offline-Core-Scope") !== expected ||
+        !response.headers.get("content-type")?.toLowerCase().includes("application/json")
+      ) {
         void response.body?.cancel().catch(() => {});
         throw new Error("OFFLINE_REFRESH_SCOPE_OR_NETWORK");
       }
@@ -98,7 +154,7 @@ export async function refreshPreparedCore(
       // Download each existing authorized core dataset, including every page.
       for (const row of stored) {
         if (!current()) return "deferred";
-        const body = await downloadCompleteOfflineDataset(row.url, fetchCore);
+        const body = sanitizeOfflineSnapshotBody(row.url, await downloadCompleteOfflineDataset(row.url, fetchCore));
         // A changed page-permission set invalidates the old broad page cache.
         // Require new explicit preparation instead of preserving old access.
         if (row.url === "/api/my-erp-pages") {
@@ -111,7 +167,10 @@ export async function refreshPreparedCore(
         snapshots.push({ url: row.url, body });
       }
     } catch {
-      if (denied) { await revoke(); return "revoked"; }
+      if (denied) {
+        await revoke();
+        return "revoked";
+      }
       return "deferred";
     }
     if (!current() || !(await reverifyUnlockedOfflineScope(actor, transport, signal)) || !current()) return "deferred";
@@ -130,16 +189,29 @@ export async function refreshPreparedCore(
     const batch = { ...actor, snapshots, total: snapshots.length, packSummary };
     const rows = buildOfflineReadRows(batch, startedAt, COLD_START_WINDOW_MS);
     for (const row of rows) row.body = await sealOfflineVaultBody(row.body, vault.vault, row);
-    const vaultCheck = await sealOfflineVaultBody(VAULT_CHECK_VALUE, vault.vault,
-      vaultCheckScope(actor, startedAt, startedAt + COLD_START_WINDOW_MS));
-    const next = buildOfflineReadGrant(batch, rows, { vault: vault.vault, vaultCheck }, startedAt, COLD_START_WINDOW_MS);
+    const vaultCheck = await sealOfflineVaultBody(
+      VAULT_CHECK_VALUE,
+      vault.vault,
+      vaultCheckScope(actor, startedAt, startedAt + COLD_START_WINDOW_MS)
+    );
+    const next = buildOfflineReadGrant(
+      batch,
+      rows,
+      { vault: vault.vault, vaultCheck },
+      startedAt,
+      COLD_START_WINDOW_MS
+    );
     if (!current()) return "deferred";
     // Compare-and-swap so two tabs, logout, or a manual new preparation cannot
     // cause the old background job to overwrite a newer generation.
     await db.transaction("rw", db.offlineReadSnapshots, db.offlineReadGrants, async () => {
       const latest = await getOfflineReadGrant(actor);
-      if (!current() || latest?.preparedAt !== grant.preparedAt ||
-          latest?.vaultSalt !== grant.vaultSalt || latest?.expiresAt !== grant.expiresAt) {
+      if (
+        !current() ||
+        latest?.preparedAt !== grant.preparedAt ||
+        latest?.vaultSalt !== grant.vaultSalt ||
+        latest?.expiresAt !== grant.expiresAt
+      ) {
         throw new Error("OFFLINE_REFRESH_GENERATION_CHANGED");
       }
       await db.offlineReadSnapshots.bulkPut(rows);
@@ -150,5 +222,7 @@ export async function refreshPreparedCore(
     await issueColdStartTicket();
     window.dispatchEvent(new Event("erp:offline-core-refreshed"));
     return "updated";
-  } catch { return "deferred"; }
+  } catch {
+    return "deferred";
+  }
 }

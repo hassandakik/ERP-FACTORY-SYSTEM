@@ -126,7 +126,7 @@ export function erpStockReportAndAdminRoutes({
       {/* The combined view lives behind the toggle on Inventory → On The Way. */}
       {canAccess("stock_otw") ? (
         <Route path="/combined-inventory">
-          <Redirect replace to="/inventory?tab=on-the-way" />
+          <Redirect replace to="/inventory?tab=on-the-way&view=combined" />
         </Route>
       ) : canAccess("stock_items") ? (
         <Route path="/combined-inventory">

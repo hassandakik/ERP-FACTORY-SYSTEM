@@ -8,7 +8,8 @@ import {
   useMemo,
   type MutableRefObject,
 } from "react";
-import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
+import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
+import { SHOW_ENCRYPTED_OFFLINE_READS } from "@/lib/offlineReadFeature";
 import { offlineWritesBlocked } from "@/lib/offline/coldStartState";
 import { isKnownOffline, setKnownOffline } from "@/lib/offline/connectivityState";
 import { queryClient } from "@/lib/queryClient";
@@ -260,7 +261,7 @@ function FullConnectivityProvider({ children }: Props) {
   }, []);
 
   const triggerSync = useCallback(() => {
-    if (offlineWritesBlocked() || isKnownOffline()) return;
+    if (!SHOW_BROWSER_OFFLINE_CONTROLS || offlineWritesBlocked() || isKnownOffline()) return;
     import("@/lib/syncEngine").then(({ runSync }) => runSync()).catch(() => {});
   }, []);
 
@@ -315,6 +316,7 @@ function FullConnectivityProvider({ children }: Props) {
 }
 
 export function ConnectivityProvider({ children }: Props) {
-  if (!OFFLINE_MODE_ENABLED) return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
+  if (!SHOW_BROWSER_OFFLINE_CONTROLS && !SHOW_ENCRYPTED_OFFLINE_READS)
+    return <StubConnectivityProvider>{children}</StubConnectivityProvider>;
   return <FullConnectivityProvider>{children}</FullConnectivityProvider>;
 }

@@ -2,6 +2,7 @@
 import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Request, Response } from "express";
 import { pool } from "../../db";
+import { createHash } from "node:crypto";
 import { parseMoneyInput } from "../../lib/money";
 import { parsePositiveInt } from "../../lib/listPagination";
 import {
@@ -301,6 +302,102 @@ export async function runDaybookPageQuery(input: DaybookQueryInput) {
 
   const result = await pool.query(query, values);
   return sendDaybookPage(req, res, { companyId, page, limit, row: result.rows[0] });
+}
+
+const OFFLINE_DAYBOOK_MAX_ROWS = 5_000;
+
+function offlineDaybookRow(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as { _type?: unknown; data?: unknown };
+  if (!row.data || typeof row.data !== "object" || Array.isArray(row.data)) return null;
+  const data = row.data as Record<string, unknown>;
+  if (row._type === "voucher") {
+    return {
+      _type: "voucher",
+      data: Object.fromEntries(
+        ["id", "voucherNumber", "voucherDate", "voucherType", "description", "optional", "totalAmount", "currency", "locationName"]
+          .filter((key) => data[key] !== undefined)
+          .map((key) => [key, data[key]])
+      ),
+    };
+  }
+  if (row._type === "offload") {
+    return {
+      _type: "offload",
+      data: Object.fromEntries(
+        ["id", "containerNumber", "offloadedAt", "locationName", "suspended"]
+          .filter((key) => data[key] !== undefined)
+          .map((key) => [key, data[key]])
+      ),
+    };
+  }
+  return null;
+}
+
+/**
+ * One bounded, atomic Daybook capture used only by Prepare for Offline. The
+ * existing request builder has already applied the normal company, date,
+ * filter, role and POS-location predicates. A single SQL statement fixes the
+ * count, summary and ordered rows at one database snapshot; clients never
+ * reconcile independently captured numbered pages.
+ */
+export async function runOfflineDaybookPagesQuery(input: DaybookQueryInput) {
+  const { req, res, companyId, values, baseCtes } = input;
+  const order = input.direction === "ASC" ? "ASC" : "DESC";
+  const pageSize = Number(req.query.pageSize);
+  if (![100, 250].includes(pageSize) || input.headerOrder)
+    return res.status(400).json({ message: "Unsupported offline Daybook page scope" });
+  const limitParam = placeholder(values.push(OFFLINE_DAYBOOK_MAX_ROWS + 1));
+  const query = `
+    WITH ${baseCtes}, bounded_rows AS (
+      SELECT * FROM filtered
+      ORDER BY sort_date ${order}, type_rank ASC, sort_id ${order}
+      LIMIT ${limitParam}
+    )
+    SELECT
+      (SELECT COUNT(*)::int FROM filtered) AS total,
+      (SELECT jsonb_build_object(
+        'total', COUNT(*)::int,
+        'active', COUNT(*) FILTER (WHERE COALESCE((payload->>'optional')::boolean, false) = false)::int,
+        'optional', COUNT(*) FILTER (WHERE COALESCE((payload->>'optional')::boolean, false) = true)::int,
+        'totalAmount', COALESCE(SUM((payload->>'totalAmount')::numeric), 0)
+      ) FROM combined WHERE row_type = 'voucher') AS summary,
+      COALESCE((SELECT jsonb_agg(
+        jsonb_build_object('_type', row_type, 'data', payload)
+        ORDER BY sort_date ${order}, type_rank ASC, sort_id ${order}
+      ) FROM bounded_rows), '[]'::jsonb) AS items
+  `;
+  const result = await pool.query(query, values);
+  const record = result.rows[0] ?? {};
+  const total = Number(record.total ?? 0);
+  if (!Number.isSafeInteger(total) || total < 0 || total > OFFLINE_DAYBOOK_MAX_ROWS)
+    return res.status(413).json({ message: "Daybook scope exceeds the offline preparation limit" });
+  const items = (Array.isArray(record.items) ? record.items : []).map(offlineDaybookRow);
+  if (items.some((row) => row === null) || items.length !== total)
+    return res.status(500).json({ message: "Daybook capture is incomplete" });
+  const summary = record.summary ?? null;
+  const capturedAt = new Date().toISOString();
+  const revision = createHash("sha256")
+    .update(JSON.stringify({ companyId, capturedAt, items, summary }))
+    .digest("hex");
+  const totalPages = Math.ceil(total / pageSize);
+  const pages = Array.from({ length: Math.max(1, totalPages) }, (_, index) => ({
+    page: index + 1,
+    limit: pageSize,
+    total,
+    totalPages,
+    summary,
+    revision,
+    items: items.slice(index * pageSize, (index + 1) * pageSize),
+  }));
+  return res.json({
+    basisVersion: "offline-daybook-pages-v1",
+    companyId,
+    capturedAt,
+    revision,
+    complete: true,
+    pages,
+  });
 }
 
 export async function runDaybookFacetQuery(

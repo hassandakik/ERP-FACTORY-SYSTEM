@@ -9,10 +9,9 @@ import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { db } from "../../db";
-import { requireAuth } from "../../auth";
+import { requireAuth, requireNonPOS } from "../../auth";
 import { inventory, locations, stockCategories, stockGroups, stockItems } from "@shared/schema";
 import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
-import { requireNonPOS } from "../../auth";
 import { stockQueryDirectoryContract } from "@shared/stockQueryDirectoryHeaders";
 import {
   stockQueryDirectoryConditions,
@@ -20,6 +19,8 @@ import {
   stockQueryDirectoryOrder,
 } from "../../services/inventory/stockQueryDirectoryQuery";
 import { apiError } from "@shared/i18n/serverMessages";
+import { createHash } from "node:crypto";
+import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
 
 function parsePage(value: unknown): number {
   return Math.max(1, Number.parseInt(String(value), 10) || 1);
@@ -37,6 +38,54 @@ function parseInventoryPageSize(value: unknown): number {
 }
 
 export function registerCommonInventoryPerformanceRoutes(app: Express): void {
+  app.get(
+    "/api/offline-reports/stock-query-page",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_inventory"),
+    requirePageAccess("page_stock_query"),
+    async (req: Request, res: Response) => {
+      try {
+        const allowed = new Set(["page", "pageSize", "search", "headerFilters"]);
+        if (Object.keys(req.query).some((key) => !allowed.has(key)))
+          return res.status(400).json({ message: "Unsupported offline Stock Query scope" });
+        const companyId = req.session.currentCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const pageRaw = req.query.page;
+        const pageSizeRaw = req.query.pageSize;
+        if (typeof pageRaw !== "string" || !/^[1-9]\d*$/.test(pageRaw) || Number(pageRaw) > 100_000)
+          return res.status(400).json({ message: "Invalid Stock Query page" });
+        if (typeof pageSizeRaw !== "string" || ![25, 50, 100].includes(Number(pageSizeRaw)))
+          return res.status(400).json({ message: "Unsupported Stock Query page size" });
+        const page = Number(pageRaw);
+        const pageSize = Number(pageSizeRaw);
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        if (search.length > 100 || search.includes("\0"))
+          return res.status(400).json({ message: "Invalid Stock Query search" });
+        const headers = stockQueryDirectoryContract.parse(req.query.headerFilters);
+        if (!headers) return res.status(400).json({ message: "Invalid Stock Query column filters" });
+        const baseConditions: (SQL | undefined)[] = [eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)];
+        if (search) baseConditions.push(or(punctuationInsensitiveSearch(stockItems.name, search), punctuationInsensitiveSearch(stockItems.code, search)));
+        const where = and(...baseConditions, ...stockQueryDirectoryConditions(headers));
+        const [countRows, data] = await Promise.all([
+          db.select({ total: sql<number>`count(*)::int` }).from(stockItems).where(where),
+          db.select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, active: stockItems.active })
+            .from(stockItems).where(where).orderBy(...stockQueryDirectoryOrder(headers))
+            .limit(pageSize).offset((page - 1) * pageSize),
+        ]);
+        const total = countRows[0]?.total ?? 0;
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json({
+          basisVersion: "offline-stock-query-page-v1", companyId, capturedAt: new Date().toISOString(), completePage: true,
+          scope: { page, pageSize, search, headerFilters: req.query.headerFilters ?? null }, data, page, pageSize, total,
+          totalPages: Math.ceil(total / pageSize),
+        });
+      } catch (error: unknown) {
+        return res.status(500).json({ message: getErrorMessage(error) });
+      }
+    }
+  );
+
   app.get("/api/stock-query/directory", requireAuth, requireNonPOS, async (req: Request, res: Response) => {
     try {
       const companyId = req.session.currentCompanyId;
@@ -104,6 +153,67 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
   });
 
   app.get("/api/stock-items", requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+    if (req.query.profile === "offline-pages") {
+      try {
+        let nonPos = false;
+        requireNonPOS(req, res, () => { nonPos = true; });
+        if (!nonPos) return;
+        const allowed = new Set([
+          "profile", "pageSize", "search", "stockGroupId", "gradeId", "categoryId", "active", "headerFilters",
+        ]);
+        if (Object.keys(req.query).some((key) => !allowed.has(key)))
+          return res.status(400).json({ message: "Unsupported offline Stock Items scope" });
+        const companyId = req.session.currentCompanyId || req.session.factoryCompanyId;
+        if (!companyId) return res.status(400).json({ message: "No company selected" });
+        const pageSize = Number(req.query.pageSize);
+        if (![100, 250].includes(pageSize))
+          return res.status(400).json({ message: "Unsupported offline Stock Items page size" });
+        const conditions: (SQL | undefined)[] = [eq(stockItems.companyId, companyId), isNull(stockItems.deletedAt)];
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        if (search.length > 100) return res.status(400).json({ message: "Stock Items search is too long" });
+        if (search) conditions.push(or(punctuationInsensitiveSearch(stockItems.name, search), punctuationInsensitiveSearch(stockItems.code, search)));
+        const exactId = (value: unknown) => typeof value === "string" && /^\d+$/.test(value) && Number(value) > 0;
+        if (req.query.stockGroupId && req.query.stockGroupId !== "all") {
+          if (!exactId(req.query.stockGroupId)) return res.status(400).json({ message: "Invalid stock group" });
+          conditions.push(eq(stockItems.stockGroupId, Number(req.query.stockGroupId)));
+        }
+        for (const [value, column, label] of [
+          [req.query.gradeId, stockItems.gradeId, "grade"],
+          [req.query.categoryId, stockItems.categoryId, "category"],
+        ] as const) {
+          if (value === "none") conditions.push(isNull(column));
+          else if (value && value !== "all") {
+            if (!exactId(value)) return res.status(400).json({ message: `Invalid ${label}` });
+            conditions.push(eq(column, Number(value)));
+          }
+        }
+        if (req.query.active === "true") conditions.push(eq(stockItems.active, true));
+        else if (req.query.active === "false") conditions.push(eq(stockItems.active, false));
+        else if (req.query.active !== undefined && req.query.active !== "all")
+          return res.status(400).json({ message: "Invalid active filter" });
+        const headers = parseStockItemHeaders(req.query.headerFilters);
+        if (!headers) return res.status(400).json({ message: "Invalid stock item column filters" });
+        const where = and(...conditions, ...stockItemHeaderConditions(headers));
+        const rows = await db
+          .select({ id: stockItems.id, code: stockItems.code, name: stockItems.name, uom: stockItems.uom, active: stockItems.active })
+          .from(stockItems)
+          .where(where)
+          .orderBy(...stockItemHeaderOrder(headers))
+          .limit(5_001);
+        if (rows.length > 5_000) return res.status(413).json({ message: "Stock Items scope exceeds the offline preparation limit" });
+        const capturedAt = new Date().toISOString();
+        const revision = createHash("sha256").update(JSON.stringify({ companyId, capturedAt, rows })).digest("hex");
+        const totalPages = Math.ceil(rows.length / pageSize);
+        const pages = Array.from({ length: Math.max(1, totalPages) }, (_, index) => ({
+          page: index + 1, pageSize, total: rows.length, totalPages, revision,
+          data: rows.slice(index * pageSize, (index + 1) * pageSize),
+        }));
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json({ basisVersion: "offline-stock-items-pages-v1", companyId, capturedAt, revision, complete: true, pages });
+      } catch (error: unknown) {
+        return res.status(500).json({ message: getErrorMessage(error) });
+      }
+    }
     if (!req.query.page) return next();
 
     try {

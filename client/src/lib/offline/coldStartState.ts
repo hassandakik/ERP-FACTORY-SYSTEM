@@ -1,31 +1,32 @@
 /**
  * Plan batch 5 (decision 10): a synchronous view of the read-only cold-start
  * state, so the global fetch interceptor can refuse every write without
- * loading the offline read cache. A separate viewer lock covers the saved workspace.
+ * loading the offline read cache. Only offlineReadCache sets it.
  */
 import { translateApplicationText } from "@/i18n/applicationTranslations";
 
 let readOnlyUntil: number | null = null;
-let savedViewers = 0;
+const savedWorkspaceLocks = new Set<symbol>();
 
-// The saved viewer stays read-only while locked, between companies and after
-// its ticket expires. Its lifetime is independent of the ticket timer.
-export function enterSavedWorkspace(): () => void {
-  savedViewers++;
-  let active = true;
+/** A mounted saved workspace is never a live session, even if its grant expires. */
+export function enterOfflineSavedWorkspace(): () => void {
+  const lock = Symbol();
+  savedWorkspaceLocks.add(lock);
   return () => {
-    if (active) savedViewers--;
-    active = false;
+    savedWorkspaceLocks.delete(lock);
   };
 }
 
-export function isSavedWorkspaceOpen(): boolean {
-  return savedViewers > 0;
+export function offlineBusinessWritesBlocked(): boolean {
+  return savedWorkspaceLocks.size > 0 || coldStartReadOnlyActive();
 }
 
-export function offlineWritesBlocked(): boolean {
-  return isSavedWorkspaceOpen() || coldStartReadOnlyActive();
+// Keep the phase 5 callers on the very same saved-workspace lock.
+export const enterSavedWorkspace = enterOfflineSavedWorkspace;
+export function isSavedWorkspaceOpen(): boolean {
+  return savedWorkspaceLocks.size > 0;
 }
+export const offlineWritesBlocked = offlineBusinessWritesBlocked;
 
 export function setColdStartReadOnlyUntil(until: number | null): void {
   readOnlyUntil = until;

@@ -1,0 +1,106 @@
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ErpListTable } from "@/erp-core/ErpListTable";
+import { parseCompleteSavedInventoryGeneration } from "@/pages/location-inventory/savedLocationDirectory";
+import type { SavedStockQueryRead } from "@/pages/stock-query/savedStockQuery";
+
+export function parseOfflineClosingStockDetailRoute(path: string, search: string) {
+  const match = /^\/closing-stock\/(\d+)$/.exec(path);
+  if (!match) return null;
+  const groupId = Number(match[1]);
+  if (!Number.isSafeInteger(groupId) || groupId <= 0) return null;
+  const params = new URLSearchParams(search);
+  if ([...params.keys()].some((key) => key !== "name") || params.getAll("name").length > 1) return null;
+  const requestedName = params.get("name")?.trim() ?? "";
+  return { groupId, requestedName };
+}
+
+export function OfflineClosingStockDetail({
+  companyId,
+  reads,
+  now,
+  groupId,
+  requestedName,
+}: {
+  companyId: number;
+  reads: readonly SavedStockQueryRead[];
+  now: number;
+  groupId: number;
+  requestedName: string;
+}) {
+  const saved = parseCompleteSavedInventoryGeneration(reads, now);
+  const groupRows = saved?.rows.filter((row) => row.stockGroupId === groupId) ?? [];
+  const groupNames = new Set(groupRows.map((row) => row.stockGroupName).filter((name): name is string => !!name));
+  const groupName = groupNames.size === 1 ? [...groupNames][0] : "";
+  const exactGroup = !!saved && !!groupName && (!requestedName || requestedName === groupName);
+  const items = new Map<
+    number,
+    { code: string; name: string; quantity: number; unit: string; category: string | null }
+  >();
+  if (exactGroup) {
+    for (const row of groupRows) {
+      const existing = items.get(row.stockItemId);
+      if (
+        existing &&
+        (existing.code !== row.stockItemCode ||
+          existing.name !== row.stockItemName ||
+          existing.unit !== row.stockItemUom ||
+          existing.category !== row.categoryName)
+      ) {
+        items.clear();
+        break;
+      }
+      items.set(row.stockItemId, {
+        code: row.stockItemCode,
+        name: row.stockItemName,
+        quantity: (existing?.quantity ?? 0) + Number(row.quantity),
+        unit: row.stockItemUom,
+        category: row.categoryName,
+      });
+    }
+  }
+  const available = exactGroup && items.size > 0;
+  return (
+    <section className="space-y-4 sm:p-4 md:p-6" aria-labelledby="offline-closing-stock-detail-heading">
+      <h2 id="offline-closing-stock-detail-heading" className="text-xl font-semibold">
+        {available ? groupName : "Closing Stock Items"}
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Saved quantity-only item detail from one complete authorized inventory capture. Rates, values, totals across
+        mixed units, exports, carry-forward, and edits require a connection.
+      </p>
+      {!available ? (
+        <p role="status">This stock group wasn’t saved with an exact group identifier for this company.</p>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            As of saved capture {new Date(saved.cachedAt).toLocaleString()}. No other snapshot is combined.
+          </p>
+          <ErpListTable companyId={companyId} pageKey="offline-closing-stock-detail" scrollLabel="Saved stock items">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Item</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Quantity</TableHead>
+                <TableHead>Unit</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {[...items.entries()]
+                .sort(([, a], [, b]) => a.name.localeCompare(b.name))
+                .map(([id, item]) => (
+                  <TableRow key={id}>
+                    <TableCell>{item.code}</TableCell>
+                    <TableCell>{item.name}</TableCell>
+                    <TableCell>{item.category ?? "—"}</TableCell>
+                    <TableCell>{item.quantity}</TableCell>
+                    <TableCell>{item.unit}</TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </ErpListTable>
+        </>
+      )}
+    </section>
+  );
+}

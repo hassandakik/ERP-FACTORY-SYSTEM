@@ -3,7 +3,10 @@ import type { CompanyType } from "@/contracts/sessionContracts";
 /** Reviewed business list/report GETs only. Never enumerate the route manifest
  * or replay arbitrary observed URLs: some GET routes trigger external actions.
  * Keep the actual screen path in the key and in Factory access headers. */
-export interface OfflineSeedRead { page: string; url: string }
+export interface OfflineSeedRead {
+  page: string;
+  url: string;
+}
 
 const ERP: OfflineSeedRead[] = [
   { page: "/inventory", url: "/api/inventory" },
@@ -61,54 +64,146 @@ const PROPERTIES: OfflineSeedRead[] = [
   { page: "/properties/rentals", url: "/api/properties/rental/payments/scheduled" },
   { page: "/properties/net-position-details", url: "/api/stats/net-profit?stockAdjustments=1" },
 ];
+/** Report only the reviewed requests for this run, not the application's total coverage. */
+export function summarizePreparedPageReads({
+  completed,
+  attempted,
+  known,
+  partial,
+}: {
+  completed: number;
+  attempted: number;
+  known: number;
+  partial: boolean;
+}): { state: "ready" | "partial"; detail: string } {
+  if (known === 0) return { state: "partial", detail: "No reviewed screen downloads were prepared for this company." };
+  const deferred = known - attempted;
+  if (deferred > 0) {
+    return {
+      state: "partial",
+      detail: `Saved ${completed} of ${known} reviewed downloads. ${deferred} were outside this run's limit.`,
+    };
+  }
+  if (partial || completed < known) {
+    return { state: "partial", detail: "Some reads could not be saved; previous valid copies are retained." };
+  }
+  return { state: "ready", detail: "Reviewed screen downloads refreshed. Other screens may still need a connection." };
+}
+
 export function offlineSeedReads(type: CompanyType, role?: string | null): readonly OfflineSeedRead[] {
   if (role === "POS") return type === "retail" ? RETAIL.filter((x) => x.page === "/retail/pos") : POS;
   switch (type) {
-    case "erp": return ERP;
+    case "erp":
+      return ERP;
     case "factory":
-    case "factory_v2": return FACTORY;
-    case "retail": return RETAIL;
-    case "properties": return PROPERTIES;
-    default: return [];
+    case "factory_v2":
+      return FACTORY;
+    case "retail":
+      return RETAIL;
+    case "properties":
+      return PROPERTIES;
+    default:
+      return [];
   }
 }
 
 /** Only allow previously observed filters on reviewed list/report endpoints.
  * Each replay retains its exact page, query and explicit header variant. */
 const FILTER_KEYS = new Set([
-  "page", "pagesize", "limit", "offset", "search", "q", "sort", "sortby", "sortorder",
-  "order", "direction", "fromdate", "todate", "startdate", "enddate", "asof",
-  "date", "year", "month", "status", "locationid", "categoryid", "stockgroupid",
-  "supplierid", "customerid", "stockitemid", "groupid", "brand", "style", "color", "size",
-  "stockadjustments", "reconcile", "type", "voucherType".toLowerCase(),
+  "page",
+  "pagesize",
+  "limit",
+  "offset",
+  "search",
+  "q",
+  "sort",
+  "sortby",
+  "sortorder",
+  "order",
+  "direction",
+  "fromdate",
+  "todate",
+  "startdate",
+  "enddate",
+  "asof",
+  "date",
+  "year",
+  "month",
+  "status",
+  "locationid",
+  "categoryid",
+  "stockgroupid",
+  "supplierid",
+  "customerid",
+  "stockitemid",
+  "groupid",
+  "brand",
+  "style",
+  "color",
+  "size",
+  "stockadjustments",
+  "reconcile",
+  "type",
+  "voucherType".toLowerCase(),
 ]);
 const REPLAY_HEADER_NAMES = new Set([
-  "accept", "x-client-date", "x-app-mode", "x-factory-page", "x-erp-page", "x-factory-catalog-language",
+  "accept",
+  "x-client-date",
+  "x-app-mode",
+  "x-factory-page",
+  "x-erp-page",
+  "x-factory-catalog-language",
 ]);
-export interface OfflineReadRecipe extends OfflineSeedRead { headers: [string, string][] }
+export interface OfflineReadRecipe extends OfflineSeedRead {
+  headers: [string, string][];
+}
 export function validateOfflineRecipe(value: unknown, seeds: readonly OfflineSeedRead[]): OfflineReadRecipe | null {
   if (!Array.isArray(value) || value.length !== 3) return null;
   const [page, raw, headers] = value;
-  if (typeof page !== "string" || typeof raw !== "string" || !raw.startsWith("/api/") ||
-      raw.length > 4096 || !Array.isArray(headers) || headers.length > 8) return null;
+  if (
+    typeof page !== "string" ||
+    typeof raw !== "string" ||
+    !raw.startsWith("/api/") ||
+    raw.length > 4096 ||
+    !Array.isArray(headers) ||
+    headers.length > 8
+  )
+    return null;
   try {
     const url = new URL(raw, window.location.origin);
-    if (url.origin !== window.location.origin || url.hash || url.pathname.includes("%") ||
-        !seeds.some((seed) => seed.page === page && seed.url.split("?")[0] === url.pathname)) return null;
+    if (
+      url.origin !== window.location.origin ||
+      url.hash ||
+      url.pathname.includes("%") ||
+      !seeds.some((seed) => seed.page === page && seed.url.split("?")[0] === url.pathname)
+    )
+      return null;
     let valid = true;
     url.searchParams.forEach((val, key) => {
       if (!FILTER_KEYS.has(key.toLowerCase()) || val.length > 512) valid = false;
     });
     if (!valid) return null;
     for (const header of headers) {
-      if (!Array.isArray(header) || header.length !== 2 ||
-          typeof header[0] !== "string" || typeof header[1] !== "string" ||
-          !REPLAY_HEADER_NAMES.has(header[0]) || header[1].length > 256) return null;
+      if (
+        !Array.isArray(header) ||
+        header.length !== 2 ||
+        typeof header[0] !== "string" ||
+        typeof header[1] !== "string" ||
+        !REPLAY_HEADER_NAMES.has(header[0]) ||
+        header[1].length > 256
+      )
+        return null;
       if (header[0] === "x-factory-page" && header[1] !== page) return null;
       if (header[0] === "x-app-mode" && (header[1] !== "factory" || !page.startsWith("/factory/"))) return null;
     }
-    if (page.startsWith("/factory/") && (!headers.some(([k,v]) => k === "x-app-mode" && v === "factory") ||
-        !headers.some(([k,v]) => k === "x-factory-page" && v === page))) return null;
+    if (
+      page.startsWith("/factory/") &&
+      (!headers.some(([k, v]) => k === "x-app-mode" && v === "factory") ||
+        !headers.some(([k, v]) => k === "x-factory-page" && v === page))
+    )
+      return null;
     return { page, url: raw, headers };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }

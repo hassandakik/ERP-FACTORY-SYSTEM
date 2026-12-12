@@ -9,8 +9,10 @@ import { ledgerAccounts, locations, suppliers, voucherEntries, vouchers } from "
 import { monthlyStatementAccountIds } from "./reportsLedgerRoutesMonthlyStatementAccountIds";
 import { ledgerVoucherDateRange } from "./ledgerVoucherDateRange";
 import { registerLedgerMonthlySummaryRoutes } from "./registerLedgerMonthlySummaryRoutes";
+import { registerOfflineLedgerPosReportRoutes } from "./offlineLedgerPosReportRoutes";
 
 export function registerReportsLedgerRoutes(app: Express) {
+  registerOfflineLedgerPosReportRoutes(app);
   registerLedgerMonthlySummaryRoutes(app);
 
   app.get("/api/reports/ledger-vouchers/:accountId/:year/:month", requireAuth, async (req, res) => {

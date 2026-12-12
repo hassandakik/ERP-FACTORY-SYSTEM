@@ -1,7 +1,7 @@
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
 import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";
-import type { Express, Response } from "express";
+import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -9,10 +9,46 @@ import { type NetPositionAccount } from "../../netPositionHelper";
 
 import { _setCached } from "../../services/shared/ttlCache";
 import { getSupplierPartnerPosProfit } from "./realizedProfit";
+import { expenseCategory } from "../../services/accounting/account/accountClassification";
 import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
 import { isRentalRateRequiredError } from "../../services/rental/rentalPaymentRate";
+import { requirePageAccess, requirePermission } from "../../lib/permissionMiddleware";
+
+// #3868 changed the canonical ERP period/reconciliation result. Keep the
+// persisted basis explicit so a pre-3868 encrypted summary cannot be shown as
+// though it were calculated by the current accounting rules.
+export const OFFLINE_NET_POSITION_BASIS = "net-position-canonical-v3-3868" as const;
+
+export function parseOfflineNetPositionSummaryQuery(query: Record<string, unknown>) {
+  if (Object.keys(query).some((key) => !["currency", "toDate"].includes(key)) || query.currency !== "USD") return null;
+  if (query.toDate === undefined) return { currency: "USD" as const };
+  if (typeof query.toDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(query.toDate)) return null;
+  const parsed = new Date(`${query.toDate}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== query.toDate) return null;
+  return { currency: "USD" as const, toDate: query.toDate };
+}
+
+export function projectOfflineNetPositionSummary(
+  result: Record<string, unknown>,
+  meta: { companyId: number; asOf: string },
+  capturedAt = new Date().toISOString()
+) {
+  return {
+    basisVersion: OFFLINE_NET_POSITION_BASIS,
+    companyId: meta.companyId,
+    currency: "USD" as const,
+    asOf: meta.asOf,
+    forUsTotal: result.forUsTotal,
+    onUsTotal: result.onUsTotal,
+    netPosition: result.netPosition,
+    netPositionLabel: result.netPositionLabel,
+    capturedAt,
+  };
+}
+
+type NetPositionProjector = typeof projectOfflineNetPositionSummary;
 
 /**
  * Missing FX for a non-zero rental balance returns its structured rate error;
@@ -33,7 +69,22 @@ function sendNetProfitError(res: Response, error: unknown): void {
 }
 
 export function registerStatsNetProfitRoutes(app: Express) {
-  app.get("/api/stats/net-profit", requireAuth, requireNonPOS, async (req, res) => {
+  app.get("/api/stats/net-profit", requireAuth, requireNonPOS, (req, res) => sendNetPositionResult(req, res));
+  app.get(
+    "/api/offline-reports/net-position-summary",
+    requireAuth,
+    requireNonPOS,
+    requirePermission("mod_analytics"),
+    requirePageAccess("page_dashboard"),
+    (req, res) => {
+      if (!parseOfflineNetPositionSummaryQuery(req.query))
+        return res.status(400).json({ message: "Use currency=USD and an optional ISO toDate" });
+      return sendNetPositionResult(req, res, projectOfflineNetPositionSummary);
+    }
+  );
+}
+
+async function sendNetPositionResult(req: Request, res: Response, project?: NetPositionProjector) {
     try {
       if (req.query.inventoryReconciliation === "1") {
         try {
@@ -43,7 +94,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
           return res.status(503).json({ message: "Inventory reconciliation unavailable" });
         }
       }
-      const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res);
+      const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res, project);
       if (netProfitIncomeStatementResult.done) return netProfitIncomeStatementResult.value;
       const {
         snp1,
@@ -71,6 +122,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
         onUsBreakdown,
         expensesBreakdown,
         incomeBreakdown,
+        inventoryExcludedAnomalyValue,
       } = netProfitIncomeStatementResult;
 
       const netProfitBalancesResult = await computeNetProfitBalances({
@@ -111,7 +163,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
           for (let i = forUsAccounts.length - 1; i >= 0; i--) {
             if (isStockEntry(forUsAccounts[i])) forUsAccounts.splice(i, 1);
           }
-          if (combined > 0) {
+          if (combined !== 0) {
             forUsAccounts.push({
               name: "Stock In Hand / Stock on Floor",
               code: "COMPUTED",
@@ -127,6 +179,20 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // Net Position remains Assets - Liabilities for regular companies.
       // Supplier-partner companies also include signed partner equity directly:
       // debit equity increases the position, while credit equity reduces it.
+      // The rows are rounded at the accounting display boundary. The totals
+      // must sum those same rows, not a separately rounded accumulator.
+      if (companyRecord?.companyType === "erp") {
+        snp1.forUsTotal = round2(forUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
+        snp1.onUsTotal = round2(onUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
+        // Use the same final rows in dashboard breakdowns and exported subtotals.
+        const rebuild = (accounts: NetPositionAccount[], breakdown: { name: string; value: number }[]) => {
+          const sums = new Map<string, number>();
+          for (const row of accounts) sums.set(row.category, plusMoney(sums.get(row.category) ?? 0, row.value));
+          breakdown.splice(0, breakdown.length, ...[...sums].filter(([,value]) => value !== 0).map(([name,value]) => ({ name, value: round2(value) })).sort((a,b) => b.value-a.value));
+        };
+        rebuild(forUsAccounts, forUsBreakdown);
+        rebuild(onUsAccounts, onUsBreakdown);
+      }
       const equityNetPositionContribution = equityIncludedInNetPosition ? equity.total : 0;
       const netPosition = round2(toMoney(snp1.forUsTotal).minus(snp1.onUsTotal).plus(equityNetPositionContribution));
 
@@ -136,7 +202,9 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // inventory adjustment to the balance sheet.
       const erpReconciliation =
         req.query.reconcile === "1" && companyRecord?.companyType === "erp"
-          ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate)
+          ? { ...await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate,
+              companyAccounts.filter(acc => expenseCategory(acc.accountType, acc.subType) && !snp1.excludedFromExpenses.has(acc.id)).map(acc => acc.id)),
+              inventoryExcludedAnomalyValue: toDate ? inventoryExcludedAnomalyValue : undefined }
           : undefined;
 
       const stockAdjustmentNet =
@@ -258,11 +326,8 @@ export function registerStatsNetProfitRoutes(app: Express) {
         },
       };
       if (toDate && req.query.stockAdjustments !== "1") _setCached(_cacheKey, _result);
-      res.json(_result);
+      res.json(project ? project(_result, { companyId, asOf: toDate || businessToday }) : _result);
     } catch (error: unknown) {
       sendNetProfitError(res, error);
     }
-  });
-
-  // Net Position Excel Export
 }

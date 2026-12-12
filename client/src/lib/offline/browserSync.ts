@@ -4,6 +4,8 @@
  * a pending acknowledgement or an active lease in a second tab.
  */
 import type { BrowserOperationRecord } from "../db";
+import { OFFLINE_POS_SALE_KIND } from "@shared/offlinePosCashPolicy";
+import { getAppDate } from "../queryClientGetAppDate";
 import {
   getBrowserOperation,
   isLegacyBrowserOperation,
@@ -112,7 +114,7 @@ function decide(
 }
 
 /** Only a matching receipt can release the next operation in the stream. */
-export async function syncBrowserOperations(transport: typeof fetch = fetch): Promise<BrowserSyncSummary> {
+export async function syncBrowserOperations(transport: typeof fetch = fetch, posOnly = false): Promise<BrowserSyncSummary> {
   const summary: BrowserSyncSummary = { synced: 0, conflicts: 0, rejected: 0, waiting: 0, retried: 0, stopped: null };
   if (running) return { ...summary, stopped: "busy" };
   const scope = browserSyncScope();
@@ -121,9 +123,9 @@ export async function syncBrowserOperations(transport: typeof fetch = fetch): Pr
   running = true;
   try {
     if (isBrowserSyncPaused(actor)) return { ...summary, stopped: "paused" };
-    const records = await listBrowserOperations(actor, [
+    const records = (await listBrowserOperations(actor, [
       "saved", "pending", "waiting", "sending", "conflict", "rejected", "needs_review",
-    ]);
+    ])).filter(record => !posOnly || record.kind === OFFLINE_POS_SALE_KIND);
     // Do not poll the session and CSRF endpoint for records blocked behind a hold.
     const seen = new Set<string>();
     if (!records.some((record) => {
@@ -170,10 +172,13 @@ export async function syncBrowserOperations(transport: typeof fetch = fetch): Pr
       }
       let decision: Decision;
       try {
-        const res = await transport(
-          "/api/offline/browser-sync/operations",
-          browserOperationRequest(record, input, token)
-        );
+        const init = browserOperationRequest(record, input, token);
+        if (posOnly) {
+          const headers = new Headers(init.headers);
+          headers.set("X-Client-Date", getAppDate());
+          init.headers = headers;
+        }
+        const res = await transport("/api/offline/browser-sync/operations", init);
         const body = res.redirected || res.headers.has("X-ERP-Offline-Snapshot") ? {} : await readJson(res);
         decision = decide(candidate, res.status, body);
       } catch {

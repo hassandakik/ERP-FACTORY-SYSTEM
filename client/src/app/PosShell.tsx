@@ -9,7 +9,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { PhoneSheetDialogs } from "@/components/ui/phone-sheet";
 import { AppTopBar } from "@/components/AppTopBar";
 import { DailyRateModal } from "@/components/DailyRateModal";
-import { OfflineBanner } from "@/components/OfflineBanner";
+import { LazyOfflineBanner as OfflineBanner } from "@/components/LazyOfflineBanner";
 import { RealtimeStatusIndicator } from "@/components/RealtimeStatusIndicator";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ModuleIdentity } from "@/components/navigation/module-identity";
@@ -174,7 +174,7 @@ export function PosShell({
             }
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <OfflineBanner />
+            <OfflineBanner allowPosCashPilot />
             <RealtimeStatusIndicator />
             <AppTopBar
               accentColor={MODULE_ACCENT.pos}

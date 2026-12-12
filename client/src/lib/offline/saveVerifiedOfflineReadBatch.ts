@@ -207,7 +207,31 @@ export async function saveVerifiedOfflineReadBatch(input: ReadBatchInput, passph
   // An encrypted cache may serve a read-only cold start for 24 hours (decision 10).
   const lifetime = passphrase !== undefined ? COLD_START_WINDOW_MS : MAX_OFFLINE_READ_AGE;
   const rows = buildOfflineReadRows(input, now, lifetime);
-  const sealed = await sealOfflineReadRows(rows, passphrase, input, now, lifetime);
+  let reusableVaultSalt: string | undefined;
+  if (passphrase !== undefined) {
+    const previous = await getOfflineReadGrant(input);
+    if (
+      previous?.status === "ready" &&
+      previous.protection === OFFLINE_VAULT_SCHEME &&
+      typeof previous.vaultSalt === "string" &&
+      typeof previous.vaultCheck === "string" &&
+      previous.expiresAt > now
+    ) {
+      try {
+        const candidate = await deriveOfflineVaultKey(passphrase, previous.vaultSalt);
+        const check = await openOfflineVaultBody(
+          previous.vaultCheck,
+          candidate,
+          vaultCheckScope(input, previous.preparedAt, previous.expiresAt)
+        );
+        if (check === VAULT_CHECK_VALUE) reusableVaultSalt = previous.vaultSalt;
+      } catch {
+        // A changed passphrase starts a new vault generation. Old page
+        // snapshots stay sealed under their prior salt and cannot reappear.
+      }
+    }
+  }
+  const sealed = await sealOfflineReadRows(rows, passphrase, input, now, lifetime, reusableVaultSalt);
   const { vault } = sealed;
   const stillVerified = getVerifiedOfflineReadScope();
   if (verificationVersion !== currentVersion || !isSameOfflineReadActor(stillVerified, input)) {
@@ -290,29 +314,51 @@ export async function wipeColdStartAccess(userId: string, companyId?: number): P
  * unlocked key on a transient network failure. It never restores a logged-out
  * session or renews a cold-start ticket from a cached identity response. */
 export async function reverifyUnlockedOfflineScope(
-  actor: OfflineReadActor, transport: typeof fetch, signal: AbortSignal
+  actor: OfflineReadActor,
+  transport: typeof fetch,
+  signal: AbortSignal
 ): Promise<boolean> {
   const scope = verifiedScope;
   const vault = unlockedVault;
   const version = verificationVersion;
-  if (!scope || scope.coldStart || !vault || !isSameOfflineReadActor(scope, actor) ||
-      !isSameOfflineReadActor(vault, actor) || scope.expiresAt <= Date.now() || signal.aborted) return false;
-  const same = () => verificationVersion === version && verifiedScope === scope && unlockedVault === vault &&
-    !signal.aborted && scope.expiresAt > Date.now();
+  if (
+    !scope ||
+    scope.coldStart ||
+    !vault ||
+    !isSameOfflineReadActor(scope, actor) ||
+    !isSameOfflineReadActor(vault, actor) ||
+    scope.expiresAt <= Date.now() ||
+    signal.aborted
+  )
+    return false;
+  const same = () =>
+    verificationVersion === version &&
+    verifiedScope === scope &&
+    unlockedVault === vault &&
+    !signal.aborted &&
+    scope.expiresAt > Date.now();
   const invalidate = async () => {
     if (!same()) return;
     revokeOfflineReadScope();
     await wipeColdStartAccess(actor.userId, actor.companyId);
   };
   try {
-    const responses = await Promise.all(COLD_IDENTITY_PATHS.map((url) =>
-      transport(url, { method: "GET", credentials: "include", cache: "no-store", redirect: "error", signal })));
+    const responses = await Promise.all(
+      COLD_IDENTITY_PATHS.map((url) =>
+        transport(url, { method: "GET", credentials: "include", cache: "no-store", redirect: "error", signal })
+      )
+    );
     if (!same()) return false;
     if (responses.some((response) => response.status === 401 || response.status === 403)) {
       await invalidate();
       return false;
     }
-    if (responses.some((response) => !response.ok || response.redirected || response.headers.has("X-ERP-Offline-Snapshot"))) return false;
+    if (
+      responses.some(
+        (response) => !response.ok || response.redirected || response.headers.has("X-ERP-Offline-Snapshot")
+      )
+    )
+      return false;
     const [user, selected, assignments]: unknown[] = await Promise.all(responses.map((response) => response.json()));
     if (!same()) return false;
     const facts = parseVerifiedIdentityResponses(user, selected, assignments, actor.companyId);
@@ -324,9 +370,16 @@ export async function reverifyUnlockedOfflineScope(
     // location, station or other access-bearing identity changed, require fresh
     // preparation rather than retaining responses downloaded under the old role.
     const previous = lastVerifiedIdentity?.identity;
-    const identity = { "/api/auth/me": user, "/api/auth/session-company": selected, "/api/user/companies": assignments };
-    if (!previous || identityFingerprint(previous["/api/auth/me"], previous["/api/user/companies"], actor.companyId) !==
-        identityFingerprint(user, assignments, actor.companyId)) {
+    const identity = {
+      "/api/auth/me": user,
+      "/api/auth/session-company": selected,
+      "/api/user/companies": assignments,
+    };
+    if (
+      !previous ||
+      identityFingerprint(previous["/api/auth/me"], previous["/api/user/companies"], actor.companyId) !==
+        identityFingerprint(user, assignments, actor.companyId)
+    ) {
       await invalidate();
       return false;
     }
@@ -335,25 +388,56 @@ export async function reverifyUnlockedOfflineScope(
     scope.verifiedAt = now;
     scope.expiresAt = now + MAX_OFFLINE_READ_AGE;
     lastVerifiedIdentity = { ...actor, identity };
-    if (typeof window !== "undefined") window.dispatchEvent(new Event("erp:offline-read-scope-verified"));
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 const COLD_IDENTITY_PATHS = [API.auth.me.path, "/api/auth/session-company", "/api/user/companies"] as const;
 function identityFingerprint(user: unknown, assignments: unknown, companyId: number): string {
-  const u = user && typeof user === "object" ? user as Record<string, unknown> : {};
-  const fields = ["id", "active", "role", "currentRole", "currentCompanyId", "assignedLocationId",
-    "currentLocationId", "cashAccountId", "posStation", "currentPOSStation", "posViewOnly",
-    "canSellNegativeStock", "canAccessCustomers", "canDeleteRecords", "daybookEditDays"];
-  const assignment = Array.isArray(assignments) ? assignments.find((row) =>
-    row && typeof row === "object" && Number((row as Record<string, unknown>).companyId) === companyId) : null;
-  const a = assignment && typeof assignment === "object" ? assignment as Record<string, unknown> : {};
+  const u = user && typeof user === "object" ? (user as Record<string, unknown>) : {};
+  const fields = [
+    "id",
+    "active",
+    "role",
+    "currentRole",
+    "currentCompanyId",
+    "assignedLocationId",
+    "currentLocationId",
+    "cashAccountId",
+    "posStation",
+    "currentPOSStation",
+    "posViewOnly",
+    "canSellNegativeStock",
+    "canAccessCustomers",
+    "canDeleteRecords",
+    "daybookEditDays",
+  ];
+  const assignment = Array.isArray(assignments)
+    ? assignments.find(
+        (row) => row && typeof row === "object" && Number((row as Record<string, unknown>).companyId) === companyId
+      )
+    : null;
+  const a = assignment && typeof assignment === "object" ? (assignment as Record<string, unknown>) : {};
   // Developer assignments synthesize createdAt on every GET. Compare only
   // authorization-bearing fields, not incidental timestamps or names.
-  const membershipFields = ["id", "userId", "companyId", "companyActive", "companyType", "role", "assignedLocationId",
-    "cashAccountId", "posStation", "canSellNegativeStock", "daybookEditDays", "canAccessCustomers",
-    "canDeleteRecords", "posViewOnly"];
+  const membershipFields = [
+    "id",
+    "userId",
+    "companyId",
+    "companyActive",
+    "companyType",
+    "role",
+    "assignedLocationId",
+    "cashAccountId",
+    "posStation",
+    "canSellNegativeStock",
+    "daybookEditDays",
+    "canAccessCustomers",
+    "canDeleteRecords",
+    "posViewOnly",
+  ];
   const membership = membershipFields.map((key) => a[key]);
   return JSON.stringify([fields.map((key) => u[key]), membership]);
 }

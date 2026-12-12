@@ -13,19 +13,32 @@ import { notFiscalClosingVoucherSql } from "../../services/accounting/balances/p
 import type { Request, Response } from "express";
 
 export async function computeNetProfitExcelFigures(req: Request, res: Response) {
+  return computeNetProfitFigures(req, res);
+}
+
+export type FixedNetProfitScope = {
+  companyId: number;
+  startDate: Date | null;
+  endDate: Date | null;
+  periodLabel: string;
+};
+
+/** Reuse the workbook loader with a company and period already verified by a caller. */
+export async function computeNetProfitFigures(req: Request, res: Response, fixedScope?: FixedNetProfitScope) {
   const role = req.user?.role;
   const isAdminOrDev = hasRolePermission(role, "system.admin");
   const requestedCompanyId = req.query.companyId ? parseInt(req.query.companyId as string) : null;
-  const companyId = isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId;
+  const companyId =
+    fixedScope?.companyId ?? (isAdminOrDev && requestedCompanyId ? requestedCompanyId : req.session.currentCompanyId);
   if (!companyId) return { done: true as const, value: res.status(400).json({ message: "No company selected" }) };
 
   const allCompanies = await storage.getAllCompanies();
   const company = allCompanies.find((c) => c.id === companyId);
   const companyName = company?.name || "Company";
 
-  const startDate = req.query.startDate ? new Date(req.query.startDate as string) : null;
-  const endDate = req.query.endDate ? new Date(req.query.endDate as string) : null;
-  const periodLabel = (req.query.periodLabel as string) || "All Time";
+  const startDate = fixedScope?.startDate ?? (req.query.startDate ? new Date(req.query.startDate as string) : null);
+  const endDate = fixedScope?.endDate ?? (req.query.endDate ? new Date(req.query.endDate as string) : null);
+  const periodLabel = fixedScope?.periodLabel ?? ((req.query.periodLabel as string) || "All Time");
   // Perpetual inventory (wave 8.5): when the ledger carries the stock as of the
   // period end, cost of sales is in the ledger (COGS) and the periodic opening
   // and closing stock terms, and the computed stock in net position, drop out.

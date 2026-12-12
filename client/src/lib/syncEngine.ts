@@ -1,6 +1,6 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { offlineWritesBlocked } from "./offline/coldStartState";
-import { OFFLINE_MODE_ENABLED } from "./featureFlags";
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "./featureFlags";
 import { db, appendSyncLog, upsertGlobalSyncState, type SyncQueueItem } from "./db";
 import { getQueue, removeFromQueue, updateItemStatus as updateLegacyStatus, setLastSynced } from "./offlineQueue";
 import { processIdbItem } from "./syncEngineHelpers";
@@ -96,7 +96,7 @@ export async function deduplicateQueue(): Promise<void> {
 
 export async function runSync(): Promise<void> {
   if (offlineWritesBlocked()) return;
-  if (OFFLINE_MODE_ENABLED) {
+  if (OFFLINE_MODE_ENABLED || OFFLINE_POS_CASH_ENABLED) {
     if (syncInProgress) return;
     syncInProgress = true;
     emitSyncEvent({ syncing: true });
@@ -109,11 +109,11 @@ export async function runSync(): Promise<void> {
         emitSyncEvent({ syncing: false });
         return;
       }
-      const result = await deliverOfflineOperations();
+      const result = OFFLINE_MODE_ENABLED ? await deliverOfflineOperations() : { conflicts: 0 };
       // Standalone browser offline mode: operations saved on this laptop go
       // straight to the cloud, each confirmed by its own receipt.
       const { syncBrowserOperations } = await import("./offline/browserSync");
-      const browser = await syncBrowserOperations();
+      const browser = await syncBrowserOperations(fetch, !OFFLINE_MODE_ENABLED);
       if (browser.synced > 0) {
         // Refresh active business reads only after a verified cloud receipt.
         // Cache refresh errors cannot change the posting decision.

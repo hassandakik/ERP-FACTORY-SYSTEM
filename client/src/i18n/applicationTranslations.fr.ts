@@ -276,8 +276,7 @@ export const applicationFrenchTranslations = {
   "offline.legacy.markReentered": "Marquer comme ressaisi",
   "offline.legacy.notRecorded":
     "Votre choix n'a pas pu être enregistré. Rien n'a changé ; réessayez une fois connecté.",
-  "offline.coldStart.banner":
-    "Hors ligne : les saisies possibles hors ligne sont enregistrées sur cet ordinateur et envoyées au retour de la connexion",
+  "offline.coldStart.banner": "Les données enregistrées sont en lecture seule. Reconnectez-vous pour les modifier.",
   "offline.coldStart.until": "Les données en cache restent consultables jusqu'au",
   "export.download.empty": "Le serveur a renvoyé un export vide (0 octet). Veuillez réessayer ou contacter le support.",
   "export.download.invalidPdf": "Le serveur n’a pas retourné de fichier PDF. Veuillez réessayer.",
@@ -397,10 +396,11 @@ export const applicationFrenchTranslations = {
   "offlineMode.queued.duplicate": "Déjà enregistré sur cet ordinateur il y a un instant ; pas enregistré deux fois.",
   "offlineMode.unavailable": "Non disponible hors ligne",
   "offlineMode.kind.voucher.payment-receipt.v1": "Paiement / Encaissement",
-  "offlineMode.kind.voucher.journal.v1": "Journal (comptes généraux en USD)",
   "offlineMode.kind.stock.quick-adjust.v1": "Ajustement de stock",
   "offlineMode.kind.stock.transfer.v1": "Transfert de stock",
   "offlineMode.kind.stock.item-create.v1": "Nouvel article",
+  "offlineMode.kind.voucher.journal.v1": "Journal (comptes généraux en USD)",
+  "offlineMode.kind.posCashPilot": "Nouvelles ventes au comptant en USD, le jour même et sans session de caisse",
   "offlineMode.kind.pos.sale.v1": "Vente au point de vente",
   "offlineMode.unavailable.existing-record":
     "Modifier ou supprimer des enregistrements existants : la version actuelle du cloud est nécessaire pour ne rien écraser.",
