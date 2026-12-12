@@ -83,6 +83,44 @@ describe("change customer on financially posted closed dispatches", () => {
       expect(await histories()).toEqual(history);
     }));
 
+  it("links the new customer's active proforma after reassignment without rewriting posted dispatches", () =>
+    withFactoryWorld(async (w) => {
+      const { orderId, customerId, bales } = await loadingWithBales(w, ["40.00"]);
+      const target = await newCustomer(w);
+      const proforma = async (owner: number) => {
+        const id = await w.one(
+          "INSERT INTO customer_proformas (company_id,customer_id,name,is_active) VALUES ($1,$2,'New plan',true) RETURNING id",
+          [w.companyId, owner]
+        );
+        await w.q(
+          "INSERT INTO customer_proforma_lines (proforma_id,article_code,product_name,quantity,price_per_bale) VALUES ($1,'ART-A','Mixed Rags',5,99)",
+          [id]
+        );
+        return id;
+      };
+      const oldPlan = await proforma(customerId);
+      const newPlan = await proforma(target);
+      const link = (proformaId: number) =>
+        w.agent.patch(`/api/factory/customer-orders/${orderId}/link-proforma`).send({ proformaId });
+      expect((await link(oldPlan)).status).toBe(200);
+      await postedTrip(w, orderId, [bales[0].reference]);
+      const changed = await change(w, orderId, target);
+      expect(changed.status, changed.text).toBe(200);
+      expect(changed.body.proformaIdUsed).toBeNull();
+      const before = await physical(w, orderId);
+      const postings = () => w.q("SELECT * FROM factory_dispatch_trip_postings WHERE order_id=$1 ORDER BY id", [orderId]);
+      const beforePostings = await postings();
+      expect((await link(oldPlan)).status).toBe(400);
+      const linked = await link(newPlan);
+      expect(linked.status, linked.text).toBe(200);
+      expect(linked.body.linked.proformaId).toBe(newPlan);
+      expect((await w.q("SELECT proforma_id_used FROM customer_orders WHERE id=$1", [orderId]))[0].proforma_id_used).toBe(newPlan);
+      expect(await physical(w, orderId)).toEqual(before);
+      expect(await postings()).toEqual(beforePostings);
+      expect(await balance(w, customerId)).toBe(0);
+      expect(await balance(w, target)).toBe(40);
+    }));
+
   it("rolls back the customer and journal when a posted trip is in a closed accounting period", () =>
     withFactoryWorld(async w => {
       const {orderId, customerId, bales} = await loadingWithBales(w, ["40.00"]);
