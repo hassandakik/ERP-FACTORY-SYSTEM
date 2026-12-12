@@ -1,6 +1,6 @@
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { logAudit } from "../helpers/_helpers";
@@ -19,8 +19,7 @@ import { readNetProfitStockValues } from "./readNetProfitStockValues";
 export function registerNetProfitExcelRoute(app: Express) {
   app.get("/api/reports/net-profit-excel", requireAuth, async (req, res) => {
     try {
-      const netProfitExcelFiguresResult = await computeNetProfitExcelFigures(req, res);
-      if (netProfitExcelFiguresResult.done) return netProfitExcelFiguresResult.value;
+      const netProfitExcelFiguresResult = await computeNetProfitExcelFigures(req);
       const {
         companyId,
         companyName,
@@ -141,7 +140,7 @@ export function registerNetProfitExcelRoute(app: Express) {
       res.end(xlsBuffer);
     } catch (error: unknown) {
       logger.error("Net profit Excel export error:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
     }
   });
 

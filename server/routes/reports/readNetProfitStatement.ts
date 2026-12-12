@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
+import { errorStatus, getErrorMessage } from "../../lib/httpHandlers";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { computeNetProfitExcelFigures } from "../net-profit-excel/computeNetProfitExcelFigures";
 import { readNetProfitStockValues } from "../net-profit-excel/readNetProfitStockValues";
@@ -26,8 +26,7 @@ export async function readNetProfitStatement(req: Request, res: Response) {
     // Resolve both financial grants before any workbook or ledger reads.
     if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
     if (!(await requireErpFinancialReportAccess(req, res, "stock", true))) return;
-    const figures = await computeNetProfitExcelFigures(req, res);
-    if (figures.done) return figures.value;
+    const figures = await computeNetProfitExcelFigures(req);
     if (figures.companyId !== companyId) return res.status(403).json({ message: "Company scope changed" });
     const { openingStockValue, closingStockValue } = await readNetProfitStockValues(figures);
     const context = { companyName: figures.companyName, companyAccounts: figures.companyAccounts, importChargesIds: figures.importChargesIds };
@@ -52,6 +51,6 @@ export async function readNetProfitStatement(req: Request, res: Response) {
       },
     });
   } catch (error: unknown) {
-    return res.status(500).json({ message: getErrorMessage(error) });
+    return res.status(errorStatus(error)).json({ message: getErrorMessage(error) });
   }
 }
