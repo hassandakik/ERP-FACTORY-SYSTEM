@@ -1,5 +1,5 @@
 // Extracted from ./PayrollPreviewDialog.tsx
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -15,7 +15,6 @@ export function PayrollPreviewAdvancesSection({
   r: PreviewWorkerRow;
   isExpanded: boolean;
 }) {
-  const formatUsd = useDisplayUsdFormatter();
   return (
     <div className="border-t bg-muted/30 px-3 py-2 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -35,7 +34,7 @@ export function PayrollPreviewAdvancesSection({
         >
           {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3 rtl:-scale-x-100" />}
           {r.pendingAdvances.length} outstanding advance{r.pendingAdvances.length !== 1 ? "s" : ""} · Total:{" "}
-          {formatUsd(r.totalAdvanceBalance, 2)}
+          <ViewUsd value={r.totalAdvanceBalance} />
         </Button>
         <div className="flex items-center gap-2 ms-auto">
           <span className="text-xs text-muted-foreground">Deduct:</span>
@@ -81,11 +80,11 @@ export function PayrollPreviewAdvancesSection({
             <div key={adv.id} className="flex flex-wrap items-center gap-2 text-xs py-1 border-t border-border/50">
               <span className="font-mono text-muted-foreground">{adv.advanceDate}</span>
               <span className="text-muted-foreground">
-                Original: <span className="font-mono">{formatUsd(parseFloat(adv.amount), 2)}</span>
+                Original: <span className="font-mono"><ViewUsd value={parseFloat(adv.amount)} /></span>
               </span>
               <span>
                 Remaining:{" "}
-                <span className="font-mono font-medium">{formatUsd(parseFloat(adv.remainingBalance), 2)}</span>
+                <span className="font-mono font-medium"><ViewUsd value={parseFloat(adv.remainingBalance)} /></span>
               </span>
               {adv.notes && <span className="text-muted-foreground italic truncate max-w-[200px]">{adv.notes}</span>}
             </div>

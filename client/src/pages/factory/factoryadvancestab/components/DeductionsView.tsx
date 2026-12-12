@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 /**
  * DeductionsView — extracted sub-component.
  *
@@ -28,7 +28,6 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { useDeductionsViewState } from "./useDeductionsViewState";
 
 export function DeductionsView() {
-  const fmt = useDisplayUsdFormatter();
   const {
     recordChanges,
     formatDate,
@@ -66,7 +65,7 @@ export function DeductionsView() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Pending Deductions</p>
-            <p className="text-xl font-bold font-mono text-destructive">{fmt(pendingTotal)}</p>
+            <p className="text-xl font-bold font-mono text-destructive"><ViewUsd value={pendingTotal} /></p>
             <p className="text-xs text-muted-foreground">{pendingCount} item(s) — applied at next payroll run</p>
           </CardContent>
         </Card>
@@ -162,7 +161,7 @@ export function DeductionsView() {
                         className="text-end font-mono text-destructive"
                         data-testid={`text-deduction-amount-${d.id}`}
                       >
-                        {fmt(d.amount)}
+                        <ViewUsd value={d.amount} />
                       </TableCell>
                       <TableCell>
                         <Badge variant={d.applied ? "secondary" : "outline"} className="text-xs">
@@ -272,7 +271,7 @@ export function DeductionsView() {
           <DialogHeader>
             <DialogTitle>Delete Deduction</DialogTitle>
             <DialogDescription>
-              Delete the {fmt(deleteTarget?.amount)} deduction for {deleteTarget?.workerName}? This cannot be undone.
+              Delete the <ViewUsd value={deleteTarget?.amount} /> deduction for {deleteTarget?.workerName}? This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

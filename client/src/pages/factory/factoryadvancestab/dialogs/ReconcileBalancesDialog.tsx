@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 /**
  * ReconcileBalancesDialog — extracted from AdvancesView.tsx during the Phase 4 split.
  *
@@ -35,7 +35,6 @@ export function ReconcileBalancesDialog({
   reconcilePreviewLoading: AdvancesModel["reconcilePreviewLoading"];
   setReconcileOpen: AdvancesModel["setReconcileOpen"];
 }) {
-  const fmt = useDisplayUsdFormatter();
   const recordChanges = useExistingRecordChangeAccess();
   return (
     <Dialog open={reconcileOpen} onOpenChange={setReconcileOpen}>
@@ -99,14 +98,14 @@ export function ReconcileBalancesDialog({
                           <span className="text-muted-foreground text-end font-mono text-xs">
                             {c.advanceDate ? formatDate(c.advanceDate) : "—"}
                           </span>
-                          <span className="font-mono text-end text-muted-foreground">{fmt(c.originalAmount)}</span>
+                          <span className="font-mono text-end text-muted-foreground"><ViewUsd value={c.originalAmount} /></span>
                           <span className="font-mono text-end text-warning-soft-foreground">
-                            {fmt(c.currentBalance)}
+                            <ViewUsd value={c.currentBalance} />
                           </span>
                           <span
                             className={`font-mono text-end font-semibold ${parseFloat(c.newBalance) === 0 ? "text-success-soft-foreground" : "text-foreground"}`}
                           >
-                            {fmt(c.newBalance)}
+                            <ViewUsd value={c.newBalance} />
                             {c.newFullyPaid && !c.currentFullyPaid && (
                               <span className="ms-1 text-xs text-success-soft-foreground">(paid)</span>
                             )}

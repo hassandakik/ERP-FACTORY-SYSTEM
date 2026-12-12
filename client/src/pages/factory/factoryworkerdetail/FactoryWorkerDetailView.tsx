@@ -5,7 +5,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { getAvatarColor, getInitials } from "./utils";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { EndContractDialog } from "../factory-worker-detail/dialogs/EndContractDialog";
 import { GenerateMissingAccountingEntryDialog } from "../factory-worker-detail/dialogs/GenerateMissingAccountingEntryDialog";
 import { MarkPayrollPaidDialog } from "../factory-worker-detail/dialogs/MarkPayrollPaidDialog";
@@ -22,7 +22,6 @@ import {
 export type { FactoryWorkerDetailModelProps } from "./FactoryWorkerDeleteDocumentDialog";
 
 export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps) {
-  const fmt = useDisplayUsdFormatter();
   const tabs = useFactoryWorkerDetailViewTabs(model);
 
   if (!model.workerId)
@@ -140,7 +139,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                   <div className="flex items-center gap-2 text-sm">
                     <DollarSign className="h-3 w-3 text-muted-foreground shrink-0" />
                     <span className="text-xs ms-auto">
-                      {model.worker.salaryType} — {fmt(model.worker.baseSalary)}
+                      {model.worker.salaryType} — <ViewUsd value={model.worker.baseSalary} />
                     </span>
                   </div>
                 )}
@@ -215,7 +214,7 @@ export function FactoryWorkerDetailView({ model }: FactoryWorkerDetailModelProps
                   </div>
                   <div>
                     <p className="font-semibold text-sm" data-testid="text-stat-paid">
-                      {fmt(model.stats.totalPaid)}
+                      <ViewUsd value={model.stats.totalPaid} />
                     </p>
                     <p className="text-xs text-muted-foreground">Paid</p>
                   </div>

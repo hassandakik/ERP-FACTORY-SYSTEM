@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 /**
  * RepaymentsView — extracted sub-component.
  *
@@ -20,7 +20,6 @@ import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { API } from "@/lib/api/endpoints";
 
 export function RepaymentsView() {
-  const fmt = useDisplayUsdFormatter();
   const { formatDisplayDate } = useDateFormat();
   const [filterWorker, setFilterWorker] = useState("all");
 
@@ -99,7 +98,7 @@ export function RepaymentsView() {
             <div>
               <p className="text-xs text-muted-foreground">Total Repaid</p>
               <p className="text-lg font-bold" data-testid="text-repayments-total">
-                {fmt(stats.totalRepaid)}
+                <ViewUsd value={stats.totalRepaid} />
               </p>
             </div>
           </CardContent>
@@ -182,7 +181,7 @@ export function RepaymentsView() {
                       </TableCell>
                       <TableCell data-testid={`text-repayment-date-${r.id}`}>{formatDate(r.repaymentDate)}</TableCell>
                       <TableCell className="text-end font-mono" data-testid={`text-repayment-amount-${r.id}`}>
-                        {fmt(r.amount)}
+                        <ViewUsd value={r.amount} />
                       </TableCell>
                       <TableCell
                         className="text-sm text-muted-foreground"
