@@ -22,36 +22,19 @@ export function EditMixBatchTotals({ belowUsed, blendedCostPerKg, currentUsedKg,
           <p className="text-xs text-destructive mt-1">Below already-used {formatNumber(currentUsedKg)} kg</p>
         )}
       </div>
-      <div>
-        <p className="text-sm text-muted-foreground">
-          {historicalSourcesLocked ? "Recorded total cost" : "Estimated total cost if saved"}
-        </p>
-        <p className="text-2xl font-bold font-mono">
-          {hasMissingCurrentRates ? (
-            "Unavailable"
-          ) : (
-            <ViewUsd
-              value={historicalSourcesLocked ? recordedBatchCost.totalCost : totalCost}
-              precision={[0, 4]}
-            />
-          )}
-        </p>
-      </div>
-      <div>
-        <p className="text-sm text-muted-foreground">
-          {historicalSourcesLocked ? "Recorded blended cost/kg" : "Estimated blended cost/kg if saved"}
-        </p>
-        <p className="text-2xl font-bold font-mono" data-testid="text-edit-current-estimate">
-          {hasMissingCurrentRates ? (
-            "Unavailable"
-          ) : (
-            <ViewUsd
-              value={historicalSourcesLocked ? recordedBatchCost.costPerKg : blendedCostPerKg}
-              precision={4}
-            />
-          )}
-        </p>
-      </div>
+      <MixBatchCostStat
+        label={historicalSourcesLocked ? "Recorded total cost" : "Estimated total cost if saved"}
+        value={historicalSourcesLocked ? recordedBatchCost.totalCost : totalCost}
+        unavailable={hasMissingCurrentRates}
+        precision={[0, 4]}
+      />
+      <MixBatchCostStat
+        label={historicalSourcesLocked ? "Recorded blended cost/kg" : "Estimated blended cost/kg if saved"}
+        value={historicalSourcesLocked ? recordedBatchCost.costPerKg : blendedCostPerKg}
+        unavailable={hasMissingCurrentRates}
+        precision={4}
+        testId="text-edit-current-estimate"
+      />
     </div>
 
     {hasMissingCurrentRates && (
@@ -66,5 +49,28 @@ export function EditMixBatchTotals({ belowUsed, blendedCostPerKg, currentUsedKg,
         : "The estimate uses current supplier rates for proposed edits and is not a correction to recorded historical costs. Source changes require a server review and approval."}
     </p>
     </>
+  );
+}
+
+function MixBatchCostStat({
+  label,
+  value,
+  unavailable,
+  precision,
+  testId,
+}: {
+  label: string;
+  value: number | string | null | undefined;
+  unavailable: boolean;
+  precision: number | readonly [number, number];
+  testId?: string;
+}) {
+  return (
+    <div>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-2xl font-bold font-mono" data-testid={testId}>
+        {unavailable ? "Unavailable" : <ViewUsd value={value} precision={precision} />}
+      </p>
+    </div>
   );
 }

@@ -5,37 +5,45 @@ import { useOtwViewingAmount } from "./useOtwViewingAmount";
 
 type Props = { container: FactoryOtwTrackingTabModel["filtered"][number]; detailedView: boolean };
 
-export function OtwCostCells({ container: c, detailedView }: Props) {
+function OtwAmountCell({
+  amount,
+  currency,
+  symbol,
+  className = "py-3 text-end tabular-nums text-muted-foreground",
+}: {
+  amount: number;
+  currency: string | null | undefined;
+  symbol: string;
+  className?: string;
+}) {
   const displayNative = useOtwViewingAmount();
-  const cost = containerCost(c);
-  const frSym = ccySym(c.freightCurrencyCode || c.currencyCode);
-  const commSym = ccySym(c.commissionCurrencyCode || "USD");
-  const dutySym = ccySym(c.currencyCode);
+  return <TableCell className={className}>{amount > 0 ? displayNative(currency, symbol, amount) : "—"}</TableCell>;
+}
+
+function OtwDetailCostCells({ container: c }: Pick<Props, "container">) {
+  const commissionCurrency = c.commissionCurrencyCode || "USD";
   return (
     <>
-      <TableCell className="py-3 text-end font-semibold tabular-nums">
-        {cost.amount > 0 ? displayNative(c.currencyCode, cost.symbol, cost.amount) : "—"}
-      </TableCell>
-      <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-        {num(c.freight) > 0
-          ? displayNative(c.freightCurrencyCode || c.currencyCode, frSym, num(c.freight))
-          : "—"}
-      </TableCell>
-      {detailedView && (
-        <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-          {num(c.commissionAmount) > 0
-            ? displayNative(c.commissionCurrencyCode || "USD", commSym, num(c.commissionAmount))
-            : "—"}
-        </TableCell>
-      )}
-      {detailedView && (
-        <TableCell className="py-3 text-end tabular-nums text-muted-foreground">
-          {num(c.dutyAmount) > 0 ? displayNative(c.currencyCode, dutySym, num(c.dutyAmount)) : "—"}
-        </TableCell>
-      )}
-      {detailedView && (
-        <TableCell className="py-3 text-muted-foreground">{c.destination || "—"}</TableCell>
-      )}
+      <OtwAmountCell amount={num(c.commissionAmount)} currency={commissionCurrency} symbol={ccySym(commissionCurrency)} />
+      <OtwAmountCell amount={num(c.dutyAmount)} currency={c.currencyCode} symbol={ccySym(c.currencyCode)} />
+      <TableCell className="py-3 text-muted-foreground">{c.destination || "—"}</TableCell>
+    </>
+  );
+}
+
+export function OtwCostCells({ container: c, detailedView }: Props) {
+  const cost = containerCost(c);
+  const freightCurrency = c.freightCurrencyCode || c.currencyCode;
+  return (
+    <>
+      <OtwAmountCell
+        amount={cost.amount}
+        currency={c.currencyCode}
+        symbol={cost.symbol}
+        className="py-3 text-end font-semibold tabular-nums"
+      />
+      <OtwAmountCell amount={num(c.freight)} currency={freightCurrency} symbol={ccySym(freightCurrency)} />
+      {detailedView && <OtwDetailCostCells container={c} />}
     </>
   );
 }

@@ -68,25 +68,34 @@ export async function loadFinancialSalesLocationNativeTotals(conditions: SQL[]) 
     if (id == null || id === 0) continue;
     const group = totals.get(id) ?? emptyLocationDisplaySales();
     totals.set(id, group);
-    if (row.currency !== "ZMW" && row.currency !== "CFA") {
-      addLocationUsdSales(group, row.lineUsdTotal);
-      continue;
-    }
-    const native = resolveNativeSaleAmount(row);
-    if (native == null) {
-      group.unresolvedLocalSales[row.currency] = (group.unresolvedLocalSales[row.currency] ?? 0) + 1;
-      addLocationUsdSales(group, row.lineUsdTotal, row.currency);
-      continue;
-    }
-    addLocationUsdSales(group, row.lineUsdTotal, row.currency);
-    const previous = group.nativeSales[row.currency];
-    // Sum the same displayed precision as the individual POS rows.
-    group.nativeSales[row.currency] = {
-      amount: toMoney(previous?.amount)
-        .plus(native.toDecimalPlaces(row.currency === "CFA" ? 0 : 2))
-        .toString(),
-      usdCovered: toMoney(previous?.usdCovered).plus(row.lineUsdTotal).toString(),
-    };
+    accumulateLocationSale(group, row);
   }
   return totals;
+}
+
+type LocationSaleEvidence = Parameters<typeof resolveNativeSaleAmount>[0] & {
+  currency: string | null;
+  lineUsdTotal: string;
+};
+
+function accumulateLocationSale(group: LocationDisplaySales, row: LocationSaleEvidence) {
+  if (row.currency !== "ZMW" && row.currency !== "CFA") {
+    addLocationUsdSales(group, row.lineUsdTotal);
+    return;
+  }
+  const native = resolveNativeSaleAmount(row);
+  if (native == null) {
+    group.unresolvedLocalSales[row.currency] = (group.unresolvedLocalSales[row.currency] ?? 0) + 1;
+    addLocationUsdSales(group, row.lineUsdTotal, row.currency);
+    return;
+  }
+  addLocationUsdSales(group, row.lineUsdTotal, row.currency);
+  const previous = group.nativeSales[row.currency];
+  // Sum the same displayed precision as the individual POS rows.
+  group.nativeSales[row.currency] = {
+    amount: toMoney(previous?.amount)
+      .plus(native.toDecimalPlaces(row.currency === "CFA" ? 0 : 2))
+      .toString(),
+    usdCovered: toMoney(previous?.usdCovered).plus(row.lineUsdTotal).toString(),
+  };
 }
