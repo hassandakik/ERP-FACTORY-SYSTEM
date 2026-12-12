@@ -125,7 +125,10 @@ export function FactoryEmployeeAdvancesTabSection({
             </TableRow>
           ) : (
             shown.map((adv) => (
-              <EmployeeAdvanceRow key={adv.id} {...{ adv, recordChanges, setRepayOpen, setRepayForm, setDeleteConfirm }} />
+              <EmployeeAdvanceRow
+                key={adv.id}
+                {...{ adv, recordChanges, setRepayOpen, setRepayForm, setDeleteConfirm }}
+              />
             ))
           )}
         </TableBody>
@@ -171,42 +174,51 @@ function EmployeeAdvanceRow({
           {adv.fullyPaid ? "Paid" : "Open"}
         </Badge>
       </TableCell>
-      <TableCell className="py-3 text-sm text-muted-foreground max-w-32 truncate">
-        {adv.notes || "—"}
-      </TableCell>
+      <TableCell className="py-3 text-sm text-muted-foreground max-w-32 truncate">{adv.notes || "—"}</TableCell>
       <TableCell className="py-3">
-        {recordChanges.allowed && (
-          <div className="flex gap-1 justify-end">
-            {!adv.fullyPaid && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setRepayOpen(adv);
-                  setRepayForm({
-                    repaymentDate: today(),
-                    amount: adv.remainingBalance,
-                    cashAccountId: "",
-                    notes: "",
-                  });
-                }}
-                data-testid={`button-repay-${adv.id}`}
-              >
-                <RotateCcw className="h-3 w-3 me-1" /> Repay
-              </Button>
-            )}
-            <Button
-              aria-label="Delete"
-              size="icon"
-              variant="ghost"
-              onClick={() => setDeleteConfirm(adv)}
-              data-testid={`button-delete-advance-${adv.id}`}
-            >
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
-          </div>
-        )}
+        <EmployeeAdvanceActions {...{ adv, recordChanges, setRepayOpen, setRepayForm, setDeleteConfirm }} />
       </TableCell>
     </TableRow>
+  );
+}
+
+function EmployeeAdvanceActions({
+  adv,
+  recordChanges,
+  setRepayOpen,
+  setRepayForm,
+  setDeleteConfirm,
+}: Parameters<typeof EmployeeAdvanceRow>[0]) {
+  if (!recordChanges.allowed) return null;
+  return (
+    <div className="flex gap-1 justify-end">
+      {!adv.fullyPaid && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setRepayOpen(adv);
+            setRepayForm({
+              repaymentDate: today(),
+              amount: adv.remainingBalance,
+              cashAccountId: "",
+              notes: "",
+            });
+          }}
+          data-testid={`button-repay-${adv.id}`}
+        >
+          <RotateCcw className="h-3 w-3 me-1" /> Repay
+        </Button>
+      )}
+      <Button
+        aria-label="Delete"
+        size="icon"
+        variant="ghost"
+        onClick={() => setDeleteConfirm(adv)}
+        data-testid={`button-delete-advance-${adv.id}`}
+      >
+        <Trash2 className="h-4 w-4 text-destructive" />
+      </Button>
+    </div>
   );
 }
