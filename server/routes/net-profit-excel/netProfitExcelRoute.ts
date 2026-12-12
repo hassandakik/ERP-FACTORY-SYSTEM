@@ -23,10 +23,8 @@ export function registerNetProfitExcelRoute(app: Express) {
       const {
         companyId,
         companyName,
-        startDate,
         endDate,
         periodLabel,
-        ledgerStock,
         companyAccounts,
         vouchersByMonth,
         sortedMonths,

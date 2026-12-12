@@ -77,7 +77,10 @@ vi.mock("@tanstack/react-query", () => ({
     return { isPending: false, mutate: vi.fn((value: any) => void run(value)), mutateAsync: vi.fn(run) };
   },
 }));
-vi.mock("@/contexts/CompanyContext", () => ({ useCompany: () => ({ selectedCompany: { id: 4, name: "GC Lshi" } }) }));
+vi.mock("@/contexts/CompanyContext", () => {
+  const company = { selectedCompany: { id: 4, name: "GC Lshi" } };
+  return { useCompany: () => company, useOptionalCompany: () => company };
+});
 vi.mock("@/contexts/CurrencyContext", () => ({
   useCurrencyContext: () => ({ formatAmount: (v: number) => `$${Number(v).toFixed(2)}` }),
 }));
