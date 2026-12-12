@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import type { VoucherNoteItem } from "@shared/voucherNoteItems";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable } from "@/components/ui/data-table";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { voucherNoteLabels as labels } from "@/i18n/voucherKpiTranslations";
 import { formatQuantity } from "@/lib/formatNumber";
 import { companyDataKey } from "@/lib/frontendDataArchitecture";
 
@@ -20,6 +22,7 @@ export function LocalVoucherNoteItems({
   voucherId: number;
   voucherType: string;
 }) {
+  const language = useApplicationLanguageCode();
   const query = useQuery<NoteResponse>({
     queryKey: companyDataKey(`/api/credit-notes/${voucherId}?view=items`, companyId),
     // An edit can replace every line while the dialog is closed.
@@ -30,7 +33,7 @@ export function LocalVoucherNoteItems({
   if (query.isLoading)
     return (
       <p role="status" className="text-sm">
-        Loading note items…
+        {labels.loading[language]}
       </p>
     );
   const data = query.data;
@@ -42,9 +45,9 @@ export function LocalVoucherNoteItems({
   ) {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
-        <span>Could not load the items for this note.</span>
+        <span>{labels.error[language]}</span>
         <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-          Try again
+          {labels.retry[language]}
         </Button>
       </div>
     );
@@ -53,43 +56,52 @@ export function LocalVoucherNoteItems({
 }
 
 export function VoucherNoteItems({ voucherType, items }: { voucherType: string; items: VoucherNoteItem[] }) {
+  const language = useApplicationLanguageCode();
   const incoming = voucherType === "Credit Note";
-  const heading = incoming ? "Items returned" : "Items issued";
+  const heading = (incoming ? labels.returned : labels.issued)[language];
   return (
     <section className="min-w-0 space-y-2">
       <h3 className="text-lg font-semibold">{heading}</h3>
-      {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No items were recorded for this note.</p>
-      ) : (
-        <Table mobileLayout="cards" aria-label={heading} scrollLabel={heading}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Item</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead className="text-end">{incoming ? "Quantity returned" : "Quantity issued"}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell data-no-translate className="[overflow-wrap:anywhere]">
-                  <div className="font-medium text-sm">
-                    {item.stockItemName || item.stockItemCode || `#${item.stockItemId}`}
-                  </div>
-                  {item.stockItemName && item.stockItemCode && (
-                    <div className="text-xs text-muted-foreground">{item.stockItemCode}</div>
-                  )}
-                </TableCell>
-                <TableCell data-no-translate>{item.locationName || "—"}</TableCell>
-                <TableCell className="text-end text-sm font-semibold tabular-nums whitespace-nowrap" data-no-translate>
-                  {formatQuantity(item.quantity)}
-                  {item.uom && ` ${item.uom}`}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <DataTable
+        rows={items}
+        rowKey={(item) => item.id}
+        aria-label={heading}
+        scrollLabel={heading}
+        emptyMessage={labels.empty[language]}
+        columns={[
+          {
+            id: "item",
+            header: labels.item[language],
+            phone: "title",
+            cell: (item) => (
+              <span data-no-translate className="[overflow-wrap:anywhere]">
+                <span className="block text-sm font-medium">
+                  {item.stockItemName || item.stockItemCode || `#${item.stockItemId}`}
+                </span>
+                {item.stockItemName && item.stockItemCode && (
+                  <span className="block text-xs text-muted-foreground">{item.stockItemCode}</span>
+                )}
+              </span>
+            ),
+          },
+          {
+            id: "location",
+            header: labels.location[language],
+            cell: (item) => <span data-no-translate>{item.locationName || "—"}</span>,
+          },
+          {
+            id: "quantity",
+            header: (incoming ? labels.quantityReturned : labels.quantityIssued)[language],
+            numeric: true,
+            cell: (item) => (
+              <span className="text-sm font-semibold tabular-nums" data-no-translate>
+                {formatQuantity(item.quantity)}
+                {item.uom && ` ${item.uom}`}
+              </span>
+            ),
+          },
+        ]}
+      />
     </section>
   );
 }

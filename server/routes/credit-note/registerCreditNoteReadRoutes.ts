@@ -1,6 +1,6 @@
 // Extracted from ./creditNoteRoutes.ts to keep that module under the source-size cap.
 import type { Express } from "express";
-import { loadVoucherNoteItems } from "./loadVoucherNoteItems";
+import { loadVoucherNoteItems } from "../../services/inventory/loadVoucherNoteItems";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { toInventoryDecimal } from "../../lib/inventoryMath";

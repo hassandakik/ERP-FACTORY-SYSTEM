@@ -10,6 +10,8 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { showVoucherNoteItems } from "@shared/voucherNoteItems";
 import { useState } from "react";
 import { FxRevaluationCorrectionDialog } from "./FxRevaluationCorrectionDialog";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { voucherNoteLabels } from "@/i18n/voucherKpiTranslations";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { VoucherCostCenters } from "@/components/financial/VoucherCostCenters";
@@ -70,6 +72,7 @@ export function VoucherDetailsDialog({
   bankAccounts = [],
 }: VoucherDetailsDialogProps) {
   const appMode = useAppMode();
+  const language = useApplicationLanguageCode();
   const company = useOptionalCompany()?.selectedCompany;
   const [correctFxOpen, setCorrectFxOpen] = useState(false);
   const isStockTransferType =
@@ -107,7 +110,7 @@ export function VoucherDetailsDialog({
     showNoteItems &&
     selectedVoucher.voucherType === "Debit Note" &&
     selectedVoucher.description === "Debit Note for customer return"
-      ? "Debit Note for stock issued"
+      ? voucherNoteLabels.stockIssued[language]
       : selectedVoucher.description;
   const isPOSUser = !user || hasRolePermission(user?.role, "pos.terminal");
   const isAutomaticFx =
@@ -199,7 +202,11 @@ export function VoucherDetailsDialog({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-lg flex items-center gap-2">
-                  {isRetailSale || showNoteItems ? "Accounting entries" : "Entries"}
+                  {showNoteItems
+                    ? voucherNoteLabels.accounting[language]
+                    : isRetailSale
+                      ? "Accounting entries"
+                      : "Entries"}
                   {viewEntriesLoading && <Skeleton className="h-4 w-4 rounded-full" />}
                 </h3>
                 {isSalesLike && !isPOSUser && (

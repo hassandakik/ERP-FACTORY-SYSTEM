@@ -2,6 +2,33 @@ import type { ApplicationLanguage } from "@shared/applicationLanguageContract";
 
 type Entry = Record<ApplicationLanguage, string>;
 
+export const voucherNoteLabels = {
+  stockIssued: {
+    en: "Debit Note for stock issued",
+    ar: "إشعار مدين لصرف المخزون",
+    fr: "Note de débit pour sortie de stock",
+  },
+  returned: { en: "Items returned", ar: "الأصناف المرتجعة", fr: "Articles retournés" },
+  issued: { en: "Items issued", ar: "الأصناف المصروفة", fr: "Articles sortis" },
+  quantityReturned: { en: "Quantity returned", ar: "الكمية المرتجعة", fr: "Quantité retournée" },
+  quantityIssued: { en: "Quantity issued", ar: "الكمية المصروفة", fr: "Quantité sortie" },
+  accounting: { en: "Accounting entries", ar: "القيود المحاسبية", fr: "Écritures comptables" },
+  loading: { en: "Loading note items…", ar: "جارٍ تحميل أصناف الإشعار…", fr: "Chargement des articles de la note…" },
+  empty: {
+    en: "No items were recorded for this note.",
+    ar: "لم تُسجّل أي أصناف لهذا الإشعار.",
+    fr: "Aucun article enregistré pour cette note.",
+  },
+  error: {
+    en: "Could not load the items for this note.",
+    ar: "تعذّر تحميل أصناف هذا الإشعار.",
+    fr: "Impossible de charger les articles de cette note.",
+  },
+  retry: { en: "Try again", ar: "حاول مرة أخرى", fr: "Réessayer" },
+  item: { en: "Item", ar: "الصنف", fr: "Article" },
+  location: { en: "Location", ar: "الموقع", fr: "Emplacement" },
+} satisfies Record<string, Entry>;
+
 const entries: Entry[] = [
   // Voucher details and voucher editing
   { en: "Voucher Details", ar: "تفاصيل السند", fr: "Détails de la pièce" },
@@ -11,23 +38,6 @@ const entries: Entry[] = [
   { en: "Description", ar: "الوصف", fr: "Description" },
   { en: "Created At", ar: "تاريخ الإنشاء", fr: "Créé le" },
   { en: "Entries", ar: "القيود", fr: "Écritures" },
-  { en: "Debit Note for stock issued", ar: "إشعار مدين لصرف المخزون", fr: "Note de débit pour sortie de stock" },
-  { en: "Items returned", ar: "الأصناف المرتجعة", fr: "Articles retournés" },
-  { en: "Items issued", ar: "الأصناف المصروفة", fr: "Articles sortis" },
-  { en: "Quantity returned", ar: "الكمية المرتجعة", fr: "Quantité retournée" },
-  { en: "Quantity issued", ar: "الكمية المصروفة", fr: "Quantité sortie" },
-  { en: "Accounting entries", ar: "القيود المحاسبية", fr: "Écritures comptables" },
-  { en: "Loading note items…", ar: "جارٍ تحميل أصناف الإشعار…", fr: "Chargement des articles de la note…" },
-  {
-    en: "No items were recorded for this note.",
-    ar: "لم تُسجّل أي أصناف لهذا الإشعار.",
-    fr: "Aucun article enregistré pour cette note.",
-  },
-  {
-    en: "Could not load the items for this note.",
-    ar: "تعذّر تحميل أصناف هذا الإشعار.",
-    fr: "Impossible de charger les articles de cette note.",
-  },
   { en: "Paid From", ar: "مدفوع من", fr: "Payé depuis" },
   { en: "Received In", ar: "مستلم في", fr: "Reçu dans" },
   { en: "Balance", ar: "الرصيد", fr: "Solde" },
