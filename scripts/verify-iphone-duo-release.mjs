@@ -78,7 +78,9 @@ const testFiles = [
 ];
 const violations = [];
 for (const [relative, snippets] of requirements) {
-  const source = await readModuleFamily(path.join(root, relative));
+  const raw = await readModuleFamily(path.join(root, relative));
+  // JSON is compared in its compact form, so re-indenting a config file does not hide or fake an entry.
+  const source = relative.endsWith(".json") ? JSON.stringify(JSON.parse(raw)) : raw;
   for (const snippet of snippets) {
     if (!source.includes(snippet)) violations.push(relative + ": missing " + snippet);
   }
