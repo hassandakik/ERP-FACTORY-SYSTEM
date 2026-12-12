@@ -17,32 +17,7 @@ export function SpOffloadDialogPostingPreview({
   return (
     <>
       {sp.freshStartOtw ? (
-        <div
-          className="rounded-md border border-border bg-muted/20 p-3 space-y-2"
-          data-testid="fresh-start-phase8-offload-preview"
-        >
-          <p className="text-sm font-medium">Golden Coast Phase 8 — Accounting Preview</p>
-          <p className="text-xs text-muted-foreground">
-            One balanced journal transfers the existing Goods OTW amount into stock. Invoice freight and discount are
-            already included; no supplier or clearing charge is created again.
-          </p>
-          <div className="flex justify-between text-sm">
-            <span>Dr Stock on Floor</span>
-            <ViewUsdText as="strong" value={costs.totalFinalCost} />
-          </div>
-          <div className="flex justify-between text-sm">
-            <span>Cr Goods OTW</span>
-            <ViewUsdText as="strong" value={costs.invoiceTotal} />
-          </div>
-          {costs.activeCharges.length > 0 && (
-            <div className="flex justify-between text-sm">
-              <span>Cr selected bank — additional charges only</span>
-              <strong>
-                <ViewUsd value={costs.activeCharges.reduce((sum, charge) => sum + Number(charge.amountUsd), 0)} />
-              </strong>
-            </div>
-          )}
-        </div>
+        <FreshStartOffloadPreview costs={costs} />
       ) : (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
@@ -212,5 +187,36 @@ export function SpOffloadDialogPostingPreview({
         </div>
       )}
     </>
+  );
+}
+
+function FreshStartOffloadPreview({ costs }: { costs: SpOffloadDialogView }) {
+  return (
+    <div
+      className="rounded-md border border-border bg-muted/20 p-3 space-y-2"
+      data-testid="fresh-start-phase8-offload-preview"
+    >
+      <p className="text-sm font-medium">Golden Coast Phase 8 — Accounting Preview</p>
+      <p className="text-xs text-muted-foreground">
+        One balanced journal transfers the existing Goods OTW amount into stock. Invoice freight and discount are
+        already included; no supplier or clearing charge is created again.
+      </p>
+      <div className="flex justify-between text-sm">
+        <span>Dr Stock on Floor</span>
+        <ViewUsdText as="strong" value={costs.totalFinalCost} />
+      </div>
+      <div className="flex justify-between text-sm">
+        <span>Cr Goods OTW</span>
+        <ViewUsdText as="strong" value={costs.invoiceTotal} />
+      </div>
+      {costs.activeCharges.length > 0 && (
+        <div className="flex justify-between text-sm">
+          <span>Cr selected bank — additional charges only</span>
+          <strong>
+            <ViewUsd value={costs.activeCharges.reduce((sum, charge) => sum + Number(charge.amountUsd), 0)} />
+          </strong>
+        </div>
+      )}
+    </div>
   );
 }

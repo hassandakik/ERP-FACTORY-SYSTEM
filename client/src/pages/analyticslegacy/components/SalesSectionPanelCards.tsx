@@ -262,34 +262,41 @@ export function SalesByLocationCard({
                 </Card>
               ))}
             {/* Mobile totals card */}
-            <Card className="bg-muted/40">
-              <CardContent className="p-4">
-                <div className="font-semibold mb-2">Total</div>
-                <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere text-sm gap-2">
-                  <span className="text-muted-foreground">
-                    Bales:{" "}
-                    <span className="font-mono text-foreground font-semibold">
-                      {formatNumber(salesData.reduce((s, l) => s + (l.totalQuantity ?? 0), 0))}
-                    </span>
-                  </span>
-                  <span className="text-muted-foreground">
-                    Sales:{" "}
-                    <span className="font-mono text-foreground font-semibold">
-                      {formatLocationSalesTotal(salesData, currency)}
-                    </span>
-                  </span>
-                  <span className="text-muted-foreground text-end">
-                    Txns:{" "}
-                    <span className="text-foreground font-semibold">
-                      {salesData.reduce((s, l) => s + l.totalTransactions, 0)}
-                    </span>
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
+            <LocationSalesMobileTotals salesData={salesData} />
           </div>
         </>
       )}
+    </Card>
+  );
+}
+
+function LocationSalesMobileTotals({ salesData }: Pick<ReturnType<typeof useSalesSectionPanelState>, "salesData">) {
+  const currency = useCurrencyContext();
+  return (
+    <Card className="bg-muted/40">
+      <CardContent className="p-4">
+        <div className="font-semibold mb-2">Total</div>
+        <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere text-sm gap-2">
+          <span className="text-muted-foreground">
+            Bales:{" "}
+            <span className="font-mono text-foreground font-semibold">
+              {formatNumber(salesData.reduce((s, l) => s + (l.totalQuantity ?? 0), 0))}
+            </span>
+          </span>
+          <span className="text-muted-foreground">
+            Sales:{" "}
+            <span className="font-mono text-foreground font-semibold">
+              {formatLocationSalesTotal(salesData, currency)}
+            </span>
+          </span>
+          <span className="text-muted-foreground text-end">
+            Txns:{" "}
+            <span className="text-foreground font-semibold">
+              {salesData.reduce((s, l) => s + l.totalTransactions, 0)}
+            </span>
+          </span>
+        </div>
+      </CardContent>
     </Card>
   );
 }

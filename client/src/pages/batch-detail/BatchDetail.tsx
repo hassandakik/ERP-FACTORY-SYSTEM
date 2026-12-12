@@ -186,22 +186,7 @@ export default function BatchDetail(props: BatchDetailProps) {
                 </Table>
               </div>
 
-              <div
-                className="flex items-center gap-6 flex-wrap mt-4 pt-4 border-t text-sm text-muted-foreground"
-                data-testid="summary-footer"
-              >
-                <span>
-                  Total Bales: <span className="font-mono font-medium text-foreground">{totalBalesCount}</span>
-                </span>
-                <span>
-                  Total Weight:{" "}
-                  <span className="font-mono font-medium text-foreground">{formatNumber(totalBalesWeight)} kg</span>
-                </span>
-                <span>
-                  Avg Cost/kg:{" "}
-                  <ViewUsdText className="font-mono font-medium text-foreground" value={avgCost} precision={4} />
-                </span>
-              </div>
+              <BatchBalesSummary {...{ totalBalesCount, totalBalesWeight, avgCost }} />
             </>
           )}
         </CardContent>
@@ -256,6 +241,33 @@ export default function BatchDetail(props: BatchDetailProps) {
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function BatchBalesSummary({
+  totalBalesCount,
+  totalBalesWeight,
+  avgCost,
+}: {
+  totalBalesCount: number;
+  totalBalesWeight: number;
+  avgCost: number;
+}) {
+  return (
+    <div
+      className="flex items-center gap-6 flex-wrap mt-4 pt-4 border-t text-sm text-muted-foreground"
+      data-testid="summary-footer"
+    >
+      <span>
+        Total Bales: <span className="font-mono font-medium text-foreground">{totalBalesCount}</span>
+      </span>
+      <span>
+        Total Weight: <span className="font-mono font-medium text-foreground">{formatNumber(totalBalesWeight)} kg</span>
+      </span>
+      <span>
+        Avg Cost/kg: <ViewUsdText className="font-mono font-medium text-foreground" value={avgCost} precision={4} />
+      </span>
     </div>
   );
 }

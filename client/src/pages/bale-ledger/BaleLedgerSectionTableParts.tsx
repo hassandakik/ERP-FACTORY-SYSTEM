@@ -154,29 +154,51 @@ export function BaleDetailRows({
             </thead>
             <tbody>
               {menus.filteredRows.map((d, di) => (
-                <tr key={d.id ?? di} className="border-b border-border/20 last:border-0">
-                  <td className="py-1 pe-4 font-mono">{d.ref || "—"}</td>
-                  <td className="py-1 pe-4 text-end text-muted-foreground">{fmtKg(d.weightKg)}</td>
-                  <td className="py-1 pe-4 text-end text-muted-foreground">1</td>
-                  <td className="py-1 pe-4 text-end text-muted-foreground">
-                    {d.totalCost > 0 ? <ViewUsd value={d.totalCost} /> : "—"}
-                  </td>
-                  <ViewUsdText as="td" className="py-1 text-end font-medium" value={d.totalCost} positiveOnly />
-                </tr>
+                <BaleDetailTableRow key={d.id ?? di} detail={d} />
               ))}
               {baleDetails.length > 1 && (
-                <tr className="font-semibold border-t border-border/50">
-                  <td className="py-1 pe-4 text-muted-foreground">Total</td>
-                  <td className="py-1 pe-4 text-end">{fmtKg(totalWeightKg)}</td>
-                  <td className="py-1 pe-4 text-end">{baleCount}</td>
-                  <td className="py-1 pe-4 text-end">{rowAvgRate > 0 ? <ViewUsd value={rowAvgRate} /> : "—"}</td>
-                  <td className="py-1 text-end">{totalCost > 0 ? <ViewUsd value={totalCost} /> : "—"}</td>
-                </tr>
+                <BaleDetailsTotalRow {...{ totalWeightKg, baleCount, rowAvgRate, totalCost }} />
               )}
             </tbody>
           </MobileCardsTable>
         </div>
       </TableCell>
     </TableRow>
+  );
+}
+
+function BaleDetailsTotalRow({
+  totalWeightKg,
+  baleCount,
+  rowAvgRate,
+  totalCost,
+}: {
+  totalWeightKg: number;
+  baleCount: number;
+  rowAvgRate: number;
+  totalCost: number;
+}) {
+  return (
+    <tr className="font-semibold border-t border-border/50">
+      <td className="py-1 pe-4 text-muted-foreground">Total</td>
+      <td className="py-1 pe-4 text-end">{fmtKg(totalWeightKg)}</td>
+      <td className="py-1 pe-4 text-end">{baleCount}</td>
+      <td className="py-1 pe-4 text-end">{rowAvgRate > 0 ? <ViewUsd value={rowAvgRate} /> : "—"}</td>
+      <td className="py-1 text-end">{totalCost > 0 ? <ViewUsd value={totalCost} /> : "—"}</td>
+    </tr>
+  );
+}
+
+function BaleDetailTableRow({ detail: d }: { detail: BaleDetail }) {
+  return (
+    <tr className="border-b border-border/20 last:border-0">
+      <td className="py-1 pe-4 font-mono">{d.ref || "—"}</td>
+      <td className="py-1 pe-4 text-end text-muted-foreground">{fmtKg(d.weightKg)}</td>
+      <td className="py-1 pe-4 text-end text-muted-foreground">1</td>
+      <td className="py-1 pe-4 text-end text-muted-foreground">
+        {d.totalCost > 0 ? <ViewUsd value={d.totalCost} /> : "—"}
+      </td>
+      <ViewUsdText as="td" className="py-1 text-end font-medium" value={d.totalCost} positiveOnly />
+    </tr>
   );
 }
