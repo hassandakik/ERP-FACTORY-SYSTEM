@@ -11,6 +11,7 @@ import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { transactionsIncludingCustomerMemo } from "./agentStatementMath";
 import type { Account, Transaction } from "./agentStatementMath";
 import { API } from "@/lib/api/endpoints";
+import { readCompleteHistory } from "@/lib/readCompleteHistory";
 
 /** The toast callable shape used by the mutation callbacks. */
 type ToastFn = (props: { title?: string; description?: string; variant?: "default" | "destructive" }) => void;
@@ -79,46 +80,36 @@ export function useAgentLedger(
       ? "fixed-asset"
       : (selectedAccount.type || "").toLowerCase().replace(/[\s_]+/g, "-")
     : null;
-  const transactionsQuery = useQuery<Transaction[]>({
-    queryKey: selectedAccount
-      ? [
-          `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions`,
-          { startDate: periodFilter.fromDate, endDate: periodFilter.toDate },
-        ]
-      : [],
-    queryFn: async () => {
-      if (!selectedAccount) return [];
+  const completeStatement = useQuery<{ transactions: Transaction[]; opening: { balance: number; notInLedgerBefore?: string } }>({
+    queryKey: selectedAccount ? [
+      `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions`,
+      { companyId: selectedCompany?.id, startDate: periodFilter.fromDate, endDate: periodFilter.toDate, history: "complete" },
+    ] : [],
+    queryFn: async ({ signal }) => {
+      if (!selectedAccount || !selectedCompany?.id) throw new Error("Select an account and company");
       const params = new URLSearchParams();
-      if (periodFilter.fromDate) params.append("startDate", periodFilter.fromDate);
-      if (periodFilter.toDate) params.append("endDate", periodFilter.toDate);
-      const url = `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions${params.toString() ? `?${params.toString()}` : ""}`;
-      const res = await fetch(url, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch transactions");
-      const data: unknown = await res.json();
-      return transactionsIncludingCustomerMemo(data);
+      if (periodFilter.fromDate) params.set("startDate", periodFilter.fromDate);
+      if (periodFilter.toDate) params.set("endDate", periodFilter.toDate);
+      const url = `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/transactions?${params}`;
+      type Row = { kind: "posted" | "memo"; row: Transaction; memoIndex: number | null };
+      type Metadata = { opening: { balance: number; notInLedgerBefore?: string }; postedCount: number; memoCount: number };
+      const { items, metadata } = await readCompleteHistory<Row, Metadata>(url, selectedCompany.id, entry => {
+        if (entry.kind === "memo" && Number.isSafeInteger(entry.memoIndex) && entry.memoIndex! >= 0) return "memo:" + entry.memoIndex;
+        if (entry.kind === "posted" && Number.isSafeInteger(Number(entry.row?.entryId)) && Number(entry.row.entryId) !== 0) return "posted:" + entry.row.entryId;
+        throw new Error("Invalid statement row");
+      }, signal);
+      const posted = items.filter(entry => entry.kind === "posted").map(entry => entry.row);
+      const memo = items.filter(entry => entry.kind === "memo").map(entry => entry.row);
+      if (!metadata || !Number.isFinite(metadata.opening?.balance) || metadata.postedCount !== posted.length || metadata.memoCount !== memo.length)
+        throw new Error("Incomplete statement totals");
+      return { transactions: transactionsIncludingCustomerMemo({ transactions: posted, notInLedger: { rows: memo } }), opening: metadata.opening };
     },
-    enabled: !!selectedAccount,
+    enabled: !!selectedAccount && !!selectedCompany?.id,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
-
-  const openingBalanceQuery = useQuery<{ balance: number; notInLedgerBefore?: string }>({
-    queryKey:
-      selectedAccount && periodFilter.fromDate
-        ? [
-            `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/pre-period-balance`,
-            { endDate: periodFilter.fromDate },
-          ]
-        : [],
-    queryFn: async () => {
-      if (!selectedAccount || !periodFilter.fromDate) throw new Error("An account and start date are required");
-      const res = await fetch(
-        `${statementPrefix}/${accountTypeUrl}/${selectedAccount.accountId}/pre-period-balance?endDate=${encodeURIComponent(periodFilter.fromDate)}`,
-        { credentials: "include" }
-      );
-      if (!res.ok) throw new Error("Failed to fetch the opening balance");
-      return res.json();
-    },
-    enabled: !!selectedAccount && !!periodFilter.fromDate,
-  });
+  const transactionsQuery = { ...completeStatement, data: completeStatement.isError ? undefined : completeStatement.data?.transactions };
+  const openingBalanceQuery = { ...completeStatement, data: completeStatement.isError ? undefined : completeStatement.data?.opening };
 
   const addMutation = useMutation({
     mutationFn: async (account: Account) => {

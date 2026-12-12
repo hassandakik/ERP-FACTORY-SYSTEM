@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { PressingReportColumn, PressingReportFilters } from "@shared/pressingReportContracts";
 import {
   fetchPressingReport,
+  fetchCompletePressingReport,
   type PressingCondensedRow,
   type PressingDetailRow,
   pressingKpiWorkers,
@@ -66,6 +67,9 @@ export function usePressingHistoryReportState({
     limit: 50,
   });
   const [search, setSearch] = useState("");
+  const [headerScope, setHeaderScope] = useState({ companyId, userId, mode: filters.mode, value: "" });
+  const headerFilters = headerScope.companyId === companyId && headerScope.userId === userId && headerScope.mode === filters.mode ? headerScope.value : "";
+  const setHeaderFilters = (value: string) => { setHeaderScope({ companyId, userId, mode: filters.mode, value }); setFilters(current => ({ ...current, page: 1 })); };
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [showCorrections, setShowCorrections] = useState(false);
@@ -107,17 +111,35 @@ export function usePressingHistoryReportState({
     if (options.data?.serverToday) setHourlyDay(options.data.serverToday);
   }, [companyId, options.data?.serverToday]);
 
-  const report = useQuery({
-    queryKey: [...key, filters],
+  const baseReport = useQuery({
+    queryKey: [...key, { ...filters, page: 1 }],
     enabled: active && !invalidDates,
-    queryFn: () => fetchPressingReport(filters),
+    queryFn: () => fetchPressingReport({ ...filters, page: 1 }),
     staleTime: 0,
     refetchInterval: active ? 30000 : false,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });
-  const update = (value: Partial<PressingReportFilters>) =>
+  const history = useQuery({
+    queryKey: [...key, "complete-history", { ...filters, page: 1 }, headerFilters],
+    enabled: active && historyExpanded && !invalidDates,
+    queryFn: ({ signal }) => fetchCompletePressingReport(filters, companyId, headerFilters, signal),
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  });
+  const fullReport = history.isError || invalidDates ? undefined : history.data;
+  const actualPage = Math.min(filters.page, Math.max(1, Math.ceil((fullReport?.total ?? 0) / filters.limit)));
+  const report = historyExpanded ? {
+    ...history,
+    data: fullReport ? { ...fullReport, page: actualPage, rows: fullReport.rows.slice((actualPage - 1) * filters.limit, actualPage * filters.limit) } : undefined,
+  } : baseReport;
+  useEffect(() => {
+    if (historyExpanded && fullReport && actualPage !== filters.page) setFilters(current => ({ ...current, page: actualPage }));
+  }, [historyExpanded, fullReport, actualPage, filters.page]);
+  const update = (value: Partial<PressingReportFilters>) => {
+    if (value.mode && value.mode !== filters.mode) setHeaderScope({ companyId, userId, mode: value.mode, value: "" });
     setFilters((current) => ({ ...current, ...value, asOf: undefined, page: 1 }));
+  };
   const canSeeEveryone = options.data?.canViewAll === true;
   const canCorrect = options.data?.canCorrect === true;
   const productionDay = hourlyDay || options.data?.serverToday;
@@ -136,7 +158,7 @@ export function usePressingHistoryReportState({
     refetchOnReconnect: true,
   });
   const summary = report.data?.summary;
-  const kpiSummary = report.data?.overview || summary;
+  const kpiSummary = baseReport.data?.overview || baseReport.data?.summary;
   // The four daily KPI cards are the sum of the exact same 07:00–17:00
   // server-confirmed hourly rows displayed underneath, for the same Beirut date.
   // History filters below remain independent and can cover larger periods.
@@ -174,6 +196,9 @@ export function usePressingHistoryReportState({
     detail,
     exporting,
     filters,
+    fullReport,
+    headerFilters,
+    setHeaderFilters,
     historyExpanded,
     hourlyDay,
     invalidDates,

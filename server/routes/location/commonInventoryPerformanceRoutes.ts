@@ -262,7 +262,7 @@ export function registerCommonInventoryPerformanceRoutes(app: Express): void {
         )
         .innerJoin(locations, eq(inventory.locationId, locations.id))
         .where(where)
-        .orderBy(asc(stockItems.code), asc(locations.name))
+        .orderBy(asc(stockItems.code), asc(locations.name), asc(inventory.id))
         .limit(pageSize)
         .offset(offset);
 

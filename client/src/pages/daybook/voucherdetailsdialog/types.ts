@@ -3,6 +3,7 @@
  *
  * Extracted from VoucherDetailsDialog.tsx during the Phase 4 god-file split.
  */
+import type { VoucherNoteItem } from "@shared/voucherNoteItems";
 import { Voucher, ViewVoucherEntry, Employee, LedgerAccount, BankAccount, DaybookUser } from ".././types";
 
 export type VoucherRevisionItem = {
@@ -46,7 +47,11 @@ export interface VoucherDetailsDialogProps {
   onCloseForFxCorrection?: () => void;
   onFxCorrectionClosed?: () => void;
   /** A server-authorized read-only owner snapshot; do not query the active company's related panels. */
-  crossCompanyPreview?: { transferData: import("../types").TransferDetailData | null; onOpenOwnerDaybook: () => void };
+  crossCompanyPreview?: {
+    transferData: import("../types").TransferDetailData | null;
+    noteItems?: VoucherNoteItem[];
+    onOpenOwnerDaybook: () => void;
+  };
   selectedVoucher: Voucher | null;
   viewEntriesLoading: boolean;
   viewVoucherEntries: ViewVoucherEntry[];

@@ -6,6 +6,7 @@ import { fmtKg, fmtMoney, fmtRate } from "../utils";
 import { StatRow } from "./StatRow";
 import { BalanceOnTableCostRows } from "./BalanceOnTableCostRows";
 import { SkeletonBox } from "./SkeletonBox";
+import { ProductionExperimentalRate } from "./ProductionExperimentalRate";
 import { useProductionTabPanelState } from "./useProductionTabPanelState";
 export { useProductionTabPanelState } from "./useProductionTabPanelState";
 
@@ -107,6 +108,9 @@ export function ProductionTabPanelSection({
                       </div>
                     );
                   })()}
+                  {data && data.valuationMode === valuationMode && (
+                    <ProductionExperimentalRate data={data} />
+                  )}
                 </>
               )}
             </>

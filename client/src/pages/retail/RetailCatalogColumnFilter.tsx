@@ -14,6 +14,8 @@ const labels: Record<RetailCatalogHeaderField, string> = {
   variants: "Variants",
   units: "Units",
   location: "Location",
+  minSellingPrice: "Min selling price",
+  maxSellingPrice: "Max selling price",
 };
 
 export function RetailCatalogColumnFilter({
@@ -47,6 +49,7 @@ export function RetailCatalogColumnFilter({
       selection={headers.filters[field]}
       condition={{
         kind: retailCatalogHeaderKinds[field],
+        strictComparisons: true,
         current: headers.conditions?.[field],
         save: (condition) => {
           const next = {

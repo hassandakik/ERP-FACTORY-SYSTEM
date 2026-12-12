@@ -50,6 +50,7 @@ export function RetailStockCountHistoryFilter({
       selection={headers.filters[field]}
       condition={{
         kind: retailStockCountHistoryKinds[field],
+        strictComparisons: true,
         current: headers.conditions?.[field],
         save: (condition) => {
           const next = {

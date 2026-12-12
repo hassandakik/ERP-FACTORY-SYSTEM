@@ -1,3 +1,5 @@
+import { maskCatalogPrices } from "../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 // Extracted from ./factoryBilingualCatalogRoutes.ts
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../../../db";
@@ -32,6 +34,8 @@ export async function sendProductDetail(
   companyId: number,
   id: number
 ) {
+  const reportAccess = await requireFactoryReportReadAccess(req, res, companyId);
+  if (!reportAccess) return;
   const language = getRequestLanguage(req);
   const [row] = await db
     .select({
@@ -57,7 +61,7 @@ export async function sendProductDetail(
     language
   );
   return res.json({
-    ...row.product,
+    ...maskCatalogPrices(row.product, reportAccess.visibility),
     nameEn: row.product.name,
     nameAr: row.product.nameAr,
     descriptionEn: row.product.description,

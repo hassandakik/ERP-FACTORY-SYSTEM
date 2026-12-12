@@ -112,6 +112,9 @@ describe("Phase 10 conflict decisions on the cloud operator console", () => {
   });
 
   it("needs the password again and a real reason", async () => {
+    const omitted = await decide({ password: undefined, stream: "stock", sequence: "1", decision: "approve-override", reason: "omitted password must be refused" });
+    expect(omitted.status).toBe(401);
+    expect(omitted.body.code).toBe("EDGE_OPERATOR_PASSWORD_INVALID");
     const wrong = await decide({
       password: "wrong-password",
       stream: "stock",

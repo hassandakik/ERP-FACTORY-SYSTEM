@@ -24,6 +24,7 @@ import { registerCloudEdgeSyncReceiver } from "./edgeSyncReceiver";
 import { registerPhase10OperatorRoutes } from "./operatorRoutes";
 import { edgeStatusRateLimit } from "./edgeRateLimit";
 import { summarizeLanEvidence } from "./handover.mjs";
+import { canOperateLanSite } from "./siteOperatorScope.mjs";
 import {
   ActiveCompanyPermissionContextError,
   getActiveCompanyPermissionContext,
@@ -94,7 +95,7 @@ export function registerFactoryEdgeBoundary(app: Express): void {
   // Staging-only, HMAC-authenticated cloud receiver. No posted business effects.
   // Phase 10: read-only operator view of LAN evidence and relay state, so a
   // shift lead can see pending / staged / applied / conflicts before handover
-  // without database access. Admin/Owner of the active company only.
+  // without database access. Only Admin/Owner of the explicitly approved site operator company.
   if (config.mode === "lan") {
     app.get("/api/edge/operator/status", edgeStatusRateLimit, requireAuth, async (req, res) => {
       res.setHeader("Cache-Control", "no-store");
@@ -106,6 +107,9 @@ export function registerFactoryEdgeBoundary(app: Express): void {
           ctx.posViewOnly
         ) {
           return res.status(403).json({ code: "EDGE_OPERATOR_ROLE_REQUIRED" });
+        }
+        if (!canOperateLanSite(config, ctx.companyId, req.session.currentCompanyId)) {
+          return res.status(403).json({ code: "EDGE_SITE_OPERATOR_SCOPE_REQUIRED" });
         }
         return res.json(await summarizeLanEvidence(pool, config.siteId));
       } catch (error) {

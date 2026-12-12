@@ -4,6 +4,8 @@ import { logger } from "../../lib/logger";
 import { pool } from "../../db";
 import { requireAuth } from "../../auth";
 import { loadCountryActivityCompanies } from "./loadCountryActivityCompanies";
+import { getActiveCompanyPermissionContext } from "../../services/security/activeCompanyPermissionContext";
+import { createTenantDatabaseScope, runWithDatabaseScopeRuntimeContext } from "../../services/security/databaseScopeRuntimeContext";
 
 export function registerStatsCountryActivityRoutes(app: Express) {
   app.get("/api/stats/country-activity", requireAuth, async (_req, res) => {
@@ -16,6 +18,9 @@ export function registerStatsCountryActivityRoutes(app: Express) {
         return res.json({ companies: [], days, startDate: startDateStr, endDate: endDateStr, dateSeries: [] });
       }
 
+      const context = await getActiveCompanyPermissionContext(_req);
+      res.setHeader("Cache-Control", "private, no-store");
+      return await runWithDatabaseScopeRuntimeContext(createTenantDatabaseScope(context.companyId, companyIds, "authorized-companies"), async () => {
       // Helper: normalize any date value from pg to a YYYY-MM-DD string
       const toDateKey = (raw: unknown): string => {
         if (!raw) return "";
@@ -267,7 +272,8 @@ export function registerStatsCountryActivityRoutes(app: Express) {
         return a.name.localeCompare(b.name);
       });
 
-      res.json({ companies: result, days, startDate: startDateStr, endDate: endDateStr, dateSeries });
+      return res.json({ companies: result, days, startDate: startDateStr, endDate: endDateStr, dateSeries });
+      });
     } catch (err: unknown) {
       logger.error("GET /api/stats/country-activity error:", { error: err });
       res.status(500).json({ message: getErrorMessage(err) || "Failed to fetch country activity" });

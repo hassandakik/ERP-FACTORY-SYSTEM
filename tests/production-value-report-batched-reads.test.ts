@@ -61,6 +61,11 @@ describe("production value report reads", () => {
         for (const name of names) expect(text, name).toContain(name);
         // No per-id supplier lookups: names come from one ANY($1) read.
         expect(issued.filter((sql) => /FROM factory_suppliers WHERE id = \$1\b/.test(sql))).toEqual([]);
+        // The IDs are derived from selected-company batches, but must not be
+        // trusted as authorization for names referenced by malformed legacy rows.
+        const nameReads = issued.filter((sql) => /SELECT id, name FROM factory_suppliers WHERE id = ANY\(\$1\)/i.test(sql));
+        expect(nameReads).toHaveLength(1);
+        expect(nameReads[0]).toContain("AND company_id = $2");
         statements.push(issued.length);
       });
     }

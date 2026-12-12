@@ -125,6 +125,7 @@ export default function StockItemHistory() {
           handleMonthClick={handleMonthClick}
           filterScope={[
             selectedCompany?.id ?? "none",
+            selectedCompany?.role,
             data?.stockItem.id ?? "none",
             selectedYear,
             periodFilter.fromDate,

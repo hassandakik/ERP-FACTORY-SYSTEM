@@ -143,6 +143,7 @@
     "docs/README.md": "reference",
     "docs/RUNBOOK.md": "reference",
     "docs/accounting/accounting-flow.md": "reference",
+    "docs/accounting/closed-pos-period-rollout.md": "reference",
     "docs/accounting/company12-october-payroll-overpayment-reporting-exclusion-20261103.md": "reference",
     "docs/accounting/factory-fx-agent-wallets.md": "reference",
     "docs/accounting/factory-net-position-historical.md": "reference",

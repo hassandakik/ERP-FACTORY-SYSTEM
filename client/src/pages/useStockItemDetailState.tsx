@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute, useSearch } from "wouter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import type { DatePreset, StockItem, Sale, StockItemDetails } from "./useStockItemDetailStateTypes";
@@ -71,6 +72,7 @@ export const formatSmartNumber = (value: string | number) => {
 };
 
 export function useStockItemDetailState() {
+  const company = useOptionalCompany()?.selectedCompany;
   const { formatDisplayDate } = useDateFormat();
   const { formatAmount } = useCurrencyContext();
   const [, erpParams] = useRoute("/stock-query/:id");
@@ -110,7 +112,7 @@ export function useStockItemDetailState() {
     error: detailsError,
     refetch: refetchDetails,
   } = useQuery<StockItemDetails | null>({
-    queryKey: [API.stockItems.list.path, itemId, "details", fromDate, toDate],
+    queryKey: [API.stockItems.list.path, itemId, "details", fromDate, toDate, company?.id, company?.role],
     queryFn: async () => {
       const query = new URLSearchParams();
       if (fromDate) query.set("from", fromDate);

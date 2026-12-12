@@ -59,7 +59,7 @@ export default function OpeningStockSummary() {
   const groups = useLoadedTableColumnMenus(
     allGroups,
     openingClosingColumns,
-    String(selectedCompany?.id ?? "none"),
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role]),
     "opening-stock-groups"
   );
 

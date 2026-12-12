@@ -19,8 +19,8 @@ function parseRows(rows: AdvanceRow[]): ManagedEmployeeAdvance[] {
 
 function postedAdvanceSql(baseColumns: boolean, historical: boolean): string {
   const postedDebit = baseColumns ? "COALESCE(ve.base_debit_amount, ve.debit_amount)" : "ve.debit_amount";
-  const advanceDateClause = historical ? "AND sa.advance_date <= $3" : "";
-  const voucherDateClause = historical ? "AND v.voucher_date <= $3" : "";
+  const advanceDateClause = historical ? "AND sa.advance_date <= $2" : "";
+  const voucherDateClause = historical ? "AND v.voucher_date <= $2" : "";
 
   if (!historical) {
     return `
@@ -57,11 +57,10 @@ function postedAdvanceSql(baseColumns: boolean, historical: boolean): string {
         salary_advance_id,
         COALESCE(SUM(deduction_amount::numeric), 0) AS deduction_total
       FROM salary_advance_deductions
-      WHERE payroll_month < $2
-         OR (
-           payroll_month = $2
-           AND $3::date = (date_trunc('month', $3::date) + interval '1 month - 1 day')::date
-         )
+      -- Same dated evidence as the canonical Worker Advances line
+      -- (readErpWorkerAdvanceBalance): a deduction counts from the day it was
+      -- recorded. Dated corrections are recorded in the open period.
+      WHERE created_at::date <= $2::date
       GROUP BY salary_advance_id
     ),
     posted AS (
@@ -103,17 +102,15 @@ function postedAdvanceSql(baseColumns: boolean, historical: boolean): string {
  *
  * For current snapshots, remaining_balance is authoritative.
  * For historical snapshots, reconstruct remaining balance from the original
- * advance. Because legacy deductions store only YYYY-MM (no exact deduction
- * date), deductions in the snapshot's own month become effective at month-end;
- * earlier-month deductions are always included. This avoids applying a later
- * monthly deduction to an earlier day in the same month.
+ * advance minus the deductions recorded on or before the snapshot date, the
+ * same cutoff as the canonical Worker Advances balance.
  */
 export async function loadSalaryAdvanceNetPositionAdjustments(
   companyId: number,
   toDate?: string | null
 ): Promise<ManagedEmployeeAdvance[]> {
   const historical = Boolean(toDate);
-  const params = historical ? [companyId, String(toDate).slice(0, 7), toDate] : [companyId];
+  const params = historical ? [companyId, toDate] : [companyId];
 
   try {
     const result = await pool.query<AdvanceRow>(postedAdvanceSql(true, historical), params);

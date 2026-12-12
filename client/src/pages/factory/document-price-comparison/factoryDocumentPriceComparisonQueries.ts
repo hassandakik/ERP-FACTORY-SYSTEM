@@ -44,15 +44,16 @@ async function loadComparisonReport(
   signal: AbortSignal
 ) {
   const path = kind === "proforma" ? "customer-proformas" : "customer-orders";
+  const profile = `?profile=price-comparison&comparisonKind=${kind}`;
   const [document, catalog] = await Promise.all([
-    readComparisonJson<Proforma | OrderDetail>(`/api/factory/${path}/${id}`, signal),
-    readComparisonJson<CatalogPrice[]>("/api/factory/bale-products?profile=picker", signal),
+    readComparisonJson<Proforma | OrderDetail>(`/api/factory/${path}/${id}${profile}`, signal),
+    readComparisonJson<CatalogPrice[]>(`/api/factory/bale-products${profile}`, signal),
   ]);
   if (
     document.companyId !== companyId ||
     document.id !== id ||
     !Array.isArray(document.lines) ||
-    !Array.isArray(catalog)
+    !Array.isArray(catalog) || catalog.some(row => row.companyId !== companyId)
   ) {
     throw new Error("Comparison data does not match the selected company or document.");
   }
@@ -104,8 +105,8 @@ async function refreshComparison(
 }
 
 const SNAPSHOT_QUERY = {
-  staleTime: 60_000,
-  refetchOnMount: true,
+  staleTime: 0,
+  refetchOnMount: "always",
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
   refetchInterval: false,

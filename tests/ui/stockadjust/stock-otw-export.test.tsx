@@ -69,6 +69,9 @@ describe("Stock on the way export", () => {
         }),
     });
     await screen.findByTestId("text-containers-count");
+    expect(screen.queryByTestId("stock-otw-desktop-cost")).toBeNull();
+    expect(screen.queryByTestId("text-summary-value")).toBeNull();
+    expect(screen.queryByText("$ 1,600")).toBeNull();
     await page.user.click(screen.getByTestId("button-export-excel"));
 
     await waitFor(() => expect(exported.calls).toHaveLength(1));

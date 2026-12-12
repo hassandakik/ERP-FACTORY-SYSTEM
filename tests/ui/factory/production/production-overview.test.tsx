@@ -107,6 +107,72 @@ describe("Production overview figures", () => {
     expect(within(screen.getByTestId("card-category-pie")).getByText("62.1%")).toBeInTheDocument();
   });
 
+  it("reveals the live production formulas on hover and pins them on click", async () => {
+    const page = openOverview();
+    const production = await screen.findByTestId("text-weight-productions");
+    await page.user.hover(production);
+    const hoverFormula = await screen.findByTestId("text-weight-productions-formula");
+    expect(hoverFormula).toHaveTextContent("Regular bale weight + Wipers & Garbage weight");
+    expect(hoverFormula).toHaveTextContent("2,700 kg + 200.5 kg = 2,900.5 kg");
+    await page.user.unhover(production);
+    await waitFor(() => expect(screen.queryByTestId("text-weight-productions-formula")).not.toBeInTheDocument());
+
+    const metrics = [
+      ["text-production-value", "Sum of catalogue production cost price per regular bale"],
+      ["text-weight-cost", "Total production weight × historical cumulative batch rate"],
+      ["text-profit-value", "Cost Value − Weight Cost"],
+      ["text-profit-margin", "Profit ÷ Cost Value × 100"],
+      ["text-weight-productions", "Regular bale weight + Wipers & Garbage weight"],
+      ["text-weight-batches", "Sum of original mix batch weights in the selected period"],
+      ["text-weight-total", "Productions − Original Batches"],
+    ] as const;
+    for (const [id, formula] of metrics) {
+      const metric = screen.getByTestId(id);
+      await page.user.click(metric);
+      expect(await screen.findByTestId(`${id}-formula`)).toHaveTextContent(formula);
+      await page.user.unhover(metric);
+      expect(screen.getByTestId(`${id}-formula`)).toBeInTheDocument();
+      await page.user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByTestId(`${id}-formula`)).not.toBeInTheDocument());
+    }
+  });
+
+  it("reveals the actual rolling balance rate calculation on hover and click", async () => {
+    const page = openOverview({
+      report: { ...REPORT, runningTableBalance: { weightKg: 400, value: 208.89, costPerKg: 0.5222222222 } },
+    });
+    const rate = await screen.findByTestId("text-running-rate");
+    expect(rate).toHaveTextContent(/0\.5222/);
+    await page.user.hover(rate);
+    const formula = await screen.findByTestId("text-running-rate-formula");
+    expect(formula).toHaveTextContent("Remaining rolling value ÷ Remaining rolling weight");
+    expect(formula).toHaveTextContent("$208.89 ÷ 400 kg");
+    expect(formula).toHaveTextContent("$0.5222222222/kg");
+    expect(formula).toHaveTextContent("Daily blended rate");
+    expect(formula).toHaveTextContent("Remaining rolling value = Remaining kg × Daily blended rate");
+    await page.user.unhover(rate);
+    await waitFor(() => expect(screen.queryByTestId("text-running-rate-formula")).not.toBeInTheDocument());
+    await page.user.click(rate);
+    await page.user.unhover(rate);
+    expect(await screen.findByTestId("text-running-rate-formula")).toBeInTheDocument();
+    await page.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByTestId("text-running-rate-formula")).not.toBeInTheDocument());
+  });
+
+  it("uses the selected selling valuation in the formula and retains cost permission guards", async () => {
+    const page = openOverview({
+      report: query => query.get("valuationMode") === "selling"
+        ? { ...REPORT, valuationMode: "selling", summary: { ...REPORT.summary, productionValue: 6100 } }
+        : REPORT,
+    });
+    await screen.findByTestId("text-production-value");
+    await page.user.click(screen.getByTestId("button-valuation-selling"));
+    await waitFor(() => expect(screen.getByTestId("text-production-value")).toHaveTextContent("$6,100"));
+    await page.user.click(screen.getByTestId("text-production-value"));
+    expect(await screen.findByTestId("text-production-value-formula")).toHaveTextContent("catalogue selling price");
+    expect(screen.getByTestId("text-production-value-formula")).toHaveTextContent("Result: $6,100");
+  });
+
   it("shows a loss in the profit figure", async () => {
     openOverview({
       report: { ...REPORT, summary: { ...REPORT.summary, profitValue: -120.25, profitMarginPct: -4.5 } },
@@ -136,10 +202,13 @@ describe("Production overview figures", () => {
   });
 
   it("hides money when the server hides costs", async () => {
-    openOverview({ report: { ...REPORT, costsHidden: true } });
+    const page = openOverview({ report: { ...REPORT, costsHidden: true } });
     expect(await screen.findByTestId("text-weight-total")).toHaveTextContent("-99.5 kg");
     expect(screen.queryByTestId("text-production-value")).toBeNull();
     expect(screen.queryByTestId("production-valuation-toggle")).toBeNull();
+    await page.user.click(screen.getByTestId("text-weight-total"));
+    expect(await screen.findByTestId("text-weight-total-formula")).toHaveTextContent("Productions − Original Batches");
+    expect(screen.queryByTestId("text-weight-cost-formula")).toBeNull();
   });
 
   it("shows an Owner the cost value but not weight cost or profit", async () => {

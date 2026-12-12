@@ -5,8 +5,31 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { useOrphanedRecordsPageModel } from "./OrphanedRecordsPageModel";
+import type { StockGroupArchive } from "./orphanedRecordsTypes";
+import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import { useErpCostFields } from "@/hooks/useErpCostFields";
+import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
 
 export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<typeof useOrphanedRecordsPageModel> }) {
+  const costFields = useErpCostFields();
+  const costsAllowed = costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates");
+  const definitions: StockReportColumn<StockGroupArchive>[] = [
+    { id: "group", label: "Stock Group", kind: "text", value: (r) => r.stockGroupName },
+    { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
+    { id: "items", label: "Items", kind: "number", value: (r) => r.itemCount },
+    { id: "qty", label: "Total Qty", kind: "number", value: (r) => r.totalQuantity },
+    ...(costsAllowed
+      ? [{ id: "value", label: "Total Value", kind: "number" as const, value: (r: StockGroupArchive) => r.totalValue }]
+      : []),
+    { id: "date", label: "Archived Date", kind: "date", value: (r) => String(r.archivedAt ?? "").slice(0, 10) || null },
+  ];
+  const menus = useStockReportColumnMenus(
+    orp.archivesLoading || orp.archivesError ? [] : orp.stockGroupArchives,
+    definitions, JSON.stringify(["stock-group-archives", orp.archivesLoading, orp.archivesError]), "archived-stock-group"
+  );
+  const visible = orp.archivesError ? orp.stockGroupArchives : menus.filteredRows;
+  const header = (field: string, label: string) =>
+    !orp.archivesError && menus.fields.includes(field) ? menus.render(field, "desktop") : label;
   return (
     <Card className="p-4 md:p-6">
       <div className="flex items-center gap-3 mb-4">
@@ -34,21 +57,23 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
         />
       ) : (
         <>
+          {!orp.archivesError && <StockReportColumnControls menus={menus} note="Filters affect only displayed archives; restore and delete remain individual-record actions." />}
+          {visible.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No archives match these filters.</p>}
           <div className="hidden md:block phone-land:hidden">
             <Table mobileLayout="cards">
               <TableHeader className="sticky top-0 z-30 bg-background">
                 <TableRow>
-                  <TableHead>Stock Group</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead className="text-end">Items</TableHead>
-                  <TableHead className="text-end">Total Qty</TableHead>
-                  <TableHead className="text-end">Total Value</TableHead>
-                  <TableHead>Archived Date</TableHead>
+                  <TableHead>{header("group", "Stock Group")}</TableHead>
+                  <TableHead>{header("location", "Location")}</TableHead>
+                  <TableHead className="text-end">{header("items", "Items")}</TableHead>
+                  <TableHead className="text-end">{header("qty", "Total Qty")}</TableHead>
+                  {costsAllowed && <TableHead className="text-end">{header("value", "Total Value")}</TableHead>}
+                  <TableHead>{header("date", "Archived Date")}</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {orp.stockGroupArchives.map((archive) => (
+                {visible.map((archive) => (
                   <TableRow key={archive.id} data-testid={`row-archive-${archive.id}`}>
                     <TableCell className="font-medium" data-testid={`text-archive-group-${archive.id}`}>
                       {archive.stockGroupName}
@@ -60,9 +85,9 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                     <TableCell className="text-end font-mono" data-testid={`text-archive-qty-${archive.id}`}>
                       {parseFloat(archive.totalQuantity).toFixed(3)}
                     </TableCell>
-                    <TableCell className="text-end font-mono" data-testid={`text-archive-value-${archive.id}`}>
+{costsAllowed && <TableCell className="text-end font-mono" data-testid={`text-archive-value-${archive.id}`}>
                       {orp.formatAmount(archive.totalValue)}
-                    </TableCell>
+                    </TableCell>}
                     <TableCell data-testid={`text-archive-date-${archive.id}`}>
                       {orp.formatDisplayDate(archive.archivedAt)}
                     </TableCell>
@@ -96,7 +121,7 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
             </Table>
           </div>
           <div className="md:hidden phone-land:block space-y-3">
-            {orp.stockGroupArchives.map((archive) => (
+            {visible.map((archive) => (
               <Card key={archive.id} className="p-3" data-testid={`card-archive-${archive.id}`}>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="font-medium text-sm">{archive.stockGroupName}</span>
@@ -111,10 +136,10 @@ export function OrphanedArchivedStockGroupsSection({ orp }: { orp: ReturnType<ty
                     <p className="text-xs text-muted-foreground">Qty</p>
                     <p className="font-mono">{parseFloat(archive.totalQuantity).toFixed(3)}</p>
                   </div>
-                  <div>
+                  {costsAllowed && <div>
                     <p className="text-xs text-muted-foreground">Value</p>
                     <p className="font-mono">{orp.formatAmount(archive.totalValue)}</p>
-                  </div>
+                  </div>}
                 </div>
                 <p className="text-xs text-muted-foreground mb-2">{orp.formatDisplayDate(archive.archivedAt)}</p>
                 <div className="flex flex-wrap gap-2">

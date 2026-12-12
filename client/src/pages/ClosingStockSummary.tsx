@@ -118,7 +118,7 @@ export default function ClosingStockSummary() {
   const groups = useLoadedTableColumnMenus(
     allGroups,
     closingGroupColumns,
-    [selectedCompany?.id ?? "none", periodFilter.fromDate, periodFilter.toDate].join("|"),
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, periodFilter.fromDate, periodFilter.toDate]),
     "closing-stock-groups"
   );
 

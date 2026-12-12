@@ -232,15 +232,17 @@ export function useStockOTWContentState({
     );
   });
 
+  const columnFiltersReady = hasLoadedSources && !hasErrors && !isLoading && !fetchingContainers && !fetchingOtwItems && !(isSupplierPartner && fetchingSpContainers);
+  const columnFilterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, selectedGrade, selectedCategory, selectedSupplier, searchTerm, columnFiltersReady, canExportCosts]);
   const columnRules = useToolbarColumnRules(
-    hasLoadedSources ? toolbarItems : [],
-    stockOtwColumns,
-    `stock-otw:${selectedCompany?.id ?? "none"}`,
+    columnFiltersReady ? toolbarItems : [],
+    stockOtwColumns(canExportCosts),
+    columnFilterScope,
     "stock-otw",
     "Stock on the way column filters"
   );
   // Footer and export follow the visible items, as they followed the toolbar before.
-  const filteredItems = hasLoadedSources ? columnRules.filteredRows : toolbarItems;
+  const filteredItems = columnFiltersReady ? columnRules.filteredRows : toolbarItems;
 
   const toggleItemExpanded = (itemName: string) => {
     setExpandedItems((prev) => {
@@ -277,7 +279,7 @@ export function useStockOTWContentState({
   };
 
   const exportToExcel = async () => {
-    if (isExporting || filteredItems.length === 0) return;
+    if (isExporting || !columnFiltersReady || filteredItems.length === 0) return;
     setIsExporting(true);
     try {
       await exportStockOtwExcel({
@@ -305,6 +307,9 @@ export function useStockOTWContentState({
   return {
     categoryOptions,
     clearFilters,
+    columnFiltersReady,
+    columnCostFieldsAllowed: canExportCosts,
+    columnFilterScope,
     columnRules,
     containerGrandTotal,
     containersFailed,

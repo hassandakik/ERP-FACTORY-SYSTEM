@@ -19,6 +19,8 @@ export interface CatalogQuery extends RetailReceiptFilters {
   size: string;
   category: string;
   locationId?: number;
+  /** Server-derived scope only; never populated from request query values. */
+  allowedLocationIds?: number[] | null;
   archived: "exclude" | "include" | "only";
   stockStatus: "all" | "in" | "low" | "out";
   photoStatus?: "all" | "with" | "without";
@@ -151,6 +153,9 @@ export function buildCatalogVariantPredicate(query: CatalogQuery, add: (value: u
     );
   if (query.color) clauses.push(`LOWER(BTRIM(match_variant.color)) = ${add(query.color)}`);
   if (query.size) clauses.push(`LOWER(BTRIM(match_variant.size)) = ${add(query.size)}`);
+  if (query.allowedLocationIds != null) {
+    clauses.push(`EXISTS (SELECT 1 FROM retail_variant_inventory scoped_inventory WHERE scoped_inventory.company_id = match_variant.company_id AND scoped_inventory.variant_id = match_variant.id AND scoped_inventory.location_id = ANY(${add(query.allowedLocationIds)}::int[]))`);
+  }
   if (query.locationId) {
     clauses.push(`EXISTS (
       SELECT 1 FROM retail_variant_inventory assigned_inventory
@@ -160,7 +165,7 @@ export function buildCatalogVariantPredicate(query: CatalogQuery, add: (value: u
     )`);
   }
   if (query.stockStatus === "low") {
-    const locationClause = query.locationId ? `AND low_inventory.location_id = ${add(query.locationId)}` : "";
+    const locationClause = query.locationId ? `AND low_inventory.location_id = ${add(query.locationId)}` : query.allowedLocationIds != null ? `AND low_inventory.location_id = ANY(${add(query.allowedLocationIds)}::int[])` : "";
     clauses.push(`EXISTS (
       SELECT 1 FROM retail_variant_inventory low_inventory
       WHERE low_inventory.company_id = match_variant.company_id
@@ -169,7 +174,7 @@ export function buildCatalogVariantPredicate(query: CatalogQuery, add: (value: u
         AND low_inventory.quantity <= match_variant.low_stock_threshold
     )`);
   } else if (query.stockStatus === "in" || query.stockStatus === "out") {
-    const locationClause = query.locationId ? `AND stock_inventory.location_id = ${add(query.locationId)}` : "";
+    const locationClause = query.locationId ? `AND stock_inventory.location_id = ${add(query.locationId)}` : query.allowedLocationIds != null ? `AND stock_inventory.location_id = ANY(${add(query.allowedLocationIds)}::int[])` : "";
     const comparator = query.stockStatus === "in" ? "> 0" : "<= 0";
     clauses.push(`COALESCE((
       SELECT SUM(stock_inventory.quantity) FROM retail_variant_inventory stock_inventory
@@ -219,6 +224,7 @@ export function buildCatalogWhere(companyId: number, query: CatalogQuery, matchV
     query.color ||
     query.size ||
     query.locationId ||
+    query.allowedLocationIds != null ||
     query.stockStatus !== "all" ||
     photoFiltered ||
     hasRetailReceiptFilters(query)

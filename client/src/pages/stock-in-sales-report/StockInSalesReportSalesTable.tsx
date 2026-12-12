@@ -1,3 +1,4 @@
+import { completeStockFlowRows } from "./stockFlowColumnScope";
 // Extracted from ./StockInSalesReportDetail.tsx
 import { PackageMinus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,11 +13,11 @@ import { salesDetailColumns } from "./stockInSalesColumns";
 
 export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useStockInSalesReportDetailModel> }) {
   const { selectedCompany } = useCompany();
-  const complete = !m.isLoading && !m.data?.stockOut.truncated;
+  const complete = completeStockFlowRows(m.data?.stockOut) && !m.isLoading && !m.isFetching && !m.isError;
   const rules = useToolbarColumnRules(
     complete ? m.groupedSales : [],
     salesDetailColumns,
-    `stock-out-detail:${selectedCompany?.id ?? "none"}:${m.detailScopeKey}`,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, m.detailScopeKey, complete]),
     "stock-out-detail",
     "Sales column filters"
   );
@@ -28,6 +29,7 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
         <span className="text-xs text-muted-foreground">{formatNumber(m.groupedSales.length, 0)} item/day totals</span>
       </div>
       {rules.controls}
+      {!complete && !m.isLoading && <p className="text-xs text-muted-foreground">Column filters unavailable until the complete report is loaded.</p>}
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[520px] overflow-auto max-sm:max-h-none max-sm:overflow-visible">
           <Table className="min-w-[1100px]" mobileLayout="cards">
@@ -61,7 +63,7 @@ export function StockInSalesReportSalesTable({ m }: { m: ReturnType<typeof useSt
               ) : (
                 <>
                   {rules.noMatches && <NoMatches colSpan={8} />}
-                  {rules.filteredRows.map((row) => (
+                  {(complete ? rules.filteredRows : m.groupedSales).map((row) => (
                     <TableRow key={row.key}>
                       <TableCell>{m.displayDate(row.activityDate)}</TableCell>
                       <TableCell

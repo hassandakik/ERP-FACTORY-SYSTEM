@@ -14,6 +14,7 @@ import { plusMoney, toMoney } from "../../lib/money";
 import { fetchSpGitContainers } from "../../lib/spGitTracking";
 import { fetchActiveContainers, type RawContainerRow } from "../../lib/gitHelpers";
 import { OFFLOADED_STATUSES } from "./_helpersFifoAllocate";
+import { loadLinkedPostedAgentDuties } from "./loadLinkedPostedAgentDuties";
 
 export async function loadAgentDutyContainers(cid: number, activeRows?: RawContainerRow[]) {
   // Preserve the existing company-owned, offloaded inputs to the duty ledger
@@ -77,11 +78,9 @@ export async function loadAgentDutyContainers(cid: number, activeRows?: RawConta
     (row) => (row.companyId === cid || row.linkedDestinationCompanyIds?.includes(cid)) && hasDuty(row)
   );
   const trackingOnlyIds = new Set(transit.filter((row) => row.companyId !== cid).map((row) => row.id));
-  const allAgentContainers = [...rawContainers, ...spContainers, ...transit.map(project)];
-  if (allAgentContainers.length === 0) return { done: true as const, value: [] };
-
-  // ── 2. Unique agent names ──
-  const uniqueAgents = [...new Set(allAgentContainers.map((r) => r.agent!.trim()).filter(Boolean))];
+  const baseAgentContainers = [...rawContainers, ...spContainers, ...transit.map(project)];
+  const linkedPostedDuties = await loadLinkedPostedAgentDuties(cid);
+  if (baseAgentContainers.length === 0 && linkedPostedDuties.length === 0) return { done: true as const, value: [] };
 
   // ── 3. Active mappings for this company + global (company_id IS NULL) ──
   const allMappings = await db
@@ -221,5 +220,19 @@ export async function loadAgentDutyContainers(cid: number, activeRows?: RawConta
 
     return balance;
   }
+  // Include only posted duties credited to the very account used for the
+  // agent's FIFO balance. Cash-paid or unrelated duties must not inflate it.
+  const baseIds = new Set(baseAgentContainers.map((row) => row.id));
+  const linkedById = new Map<number, (typeof baseAgentContainers)[number]>();
+  for (const { dutyAccountId, ...row } of linkedPostedDuties) {
+    if (baseIds.has(row.id) || !row.agent || dutyAccountId === null ||
+        resolveAgent(row.agent).accountId !== dutyAccountId) continue;
+    const previous = linkedById.get(row.id);
+    linkedById.set(row.id, previous
+      ? { ...previous, dutyFee: toMoney(previous.dutyFee).plus(toMoney(row.dutyFee)).toFixed(2) }
+      : row);
+  }
+  const allAgentContainers = [...baseAgentContainers, ...linkedById.values()];
+  const uniqueAgents = [...new Set(allAgentContainers.map((row) => row.agent!.trim()).filter(Boolean))];
   return { done: false as const, allAgentContainers, uniqueAgents, resolveAgent, getLedgerBalance, trackingOnlyIds };
 }

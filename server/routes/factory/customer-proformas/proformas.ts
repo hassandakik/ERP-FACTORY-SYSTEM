@@ -1,3 +1,5 @@
+import { maskReportFields } from "../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 /**
  * factoryCustomerProformaRoutes: FactoryCustomerProformaCrud endpoints.
  *
@@ -87,6 +89,8 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
       if (!companyId) return res.status(400).json({ message: "No company selected" });
       const id = parseId(req.params.id);
       if (id === null) return res.status(400).json({ message: "Invalid id" });
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId, { comparisonKind: "proforma" });
+      if (!reportAccess) return;
       const rawProformaRes = await db.execute(
         sql`SELECT * FROM customer_proformas WHERE id = ${id} AND company_id = ${companyId} AND deleted_at IS NULL LIMIT 1`
       );
@@ -149,7 +153,7 @@ export function registerFactoryCustomerProformaCrudRoutes(app: Express) {
         productName: nameMap.get(l.articleCode) || l.productName,
       }));
       res.set("Cache-Control", "private, no-store");
-      res.json({ ...proforma, lines: enrichedLines });
+      res.json({ ...proforma, lines: enrichedLines.map(line => maskReportFields(maskReportFields(line, reportAccess.visibility.costs, ["productionPricePerBale"]), reportAccess.visibility.documents, ["pricePerBale", "pricePerKg"])) });
     } catch (error: unknown) {
       res.status(500).json({ message: getErrorMessage(error) });
     }
