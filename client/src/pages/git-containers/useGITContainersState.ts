@@ -247,7 +247,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   };
 }
 
-function useGITColumnVisibility(userId: number | undefined) {
+function useGITColumnVisibility(userId: string | number | undefined) {
   // ── Column visibility (per-user, persisted to localStorage) ──────────────────
   const [colVis, setColVis] = useState<Record<OtwColId, boolean>>(DEFAULT_OTW_COL_VIS);
   useEffect(() => {

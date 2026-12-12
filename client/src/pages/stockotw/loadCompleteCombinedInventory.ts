@@ -1,3 +1,4 @@
+import { apiGet } from "@/lib/api/request";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import type { InventoryRow } from "./CombinedInventoryTypes";
 
@@ -13,9 +14,7 @@ export interface CompleteInventoryPage {
 export async function loadCompleteCombinedInventory(
   signal: AbortSignal,
   loadPage: (page: number, pageSize: number, signal: AbortSignal) => Promise<unknown> = async (page, pageSize, signal) => {
-    const response = await fetch(`/api/inventory?page=${page}&pageSize=${pageSize}`, { credentials: "include", cache: "no-store", signal });
-    if (!response.ok) throw new Error(`Inventory page ${page} failed`);
-    return response.json();
+    return apiGet<unknown>("/api/inventory", { query: { page, pageSize }, cache: "no-store", signal });
   }
 ): Promise<CompleteInventoryPage> {
   const snapshot = captureCompanyReadSnapshot();

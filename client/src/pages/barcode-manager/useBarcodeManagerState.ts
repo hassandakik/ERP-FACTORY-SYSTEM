@@ -1,3 +1,4 @@
+import { apiGet } from "@/lib/api/request";
 // Extracted from ./BarcodeManager.tsx
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef } from "react";
@@ -54,9 +55,7 @@ export function useBarcodeManagerState() {
     enabled: scopeReady,
     queryFn: async ({ signal }) => {
       const snapshot = captureCompanyReadSnapshot();
-      const response = await fetch("/api/pending-barcodes", { credentials: "include", cache: "no-store", signal });
-      if (!response.ok) throw new Error("Unable to load barcodes");
-      const payload = await response.json();
+      const payload = await apiGet<unknown>("/api/pending-barcodes", { cache: "no-store", signal });
       assertCompanyReadSnapshot(snapshot);
       if (!Array.isArray(payload) || payload.some((row) => !row || row.companyId !== selectedCompany?.id ||
           !Number.isSafeInteger(row.id) || typeof row.barcode !== "string" ||

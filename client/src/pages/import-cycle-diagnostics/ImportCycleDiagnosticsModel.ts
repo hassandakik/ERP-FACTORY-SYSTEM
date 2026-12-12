@@ -1,3 +1,4 @@
+import { apiGet } from "@/lib/api/request";
 // Extracted from ./ImportCycleDiagnostics.tsx: state, queries and handlers for ImportCycleDiagnostics.
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -46,11 +47,11 @@ export function useImportCycleDiagnosticsModel() {
     queryFn: async ({ signal }) => {
       if (!canLoadDetailedAudit) throw new Error("Admin access required");
       const snapshot = captureCompanyReadSnapshot();
-      const response = await fetch("/api/debug/import-cycle", { credentials: "include", signal });
-      if (!response.ok) throw new Error("Detailed audit could not be loaded");
-      const result = await response.json();
+      const result = await apiGet<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>("/api/debug/import-cycle", {
+        signal,
+      });
       assertCompanyReadSnapshot(snapshot);
-      if (!Array.isArray(result.containerAudit) || !Array.isArray(result.reconciliation?.buckets))
+      if (!Array.isArray(result?.containerAudit) || !Array.isArray(result.reconciliation?.buckets))
         throw new Error("Detailed audit response is incomplete");
       return result;
     },

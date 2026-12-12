@@ -188,7 +188,11 @@ export const getQueryFn: <T>(options: { on401: UnauthorizedBehavior }) => QueryF
  */
 export async function readApiJson(
   url: string,
-  { signal: querySignal, on401: unauthorizedBehavior }: { signal?: AbortSignal; on401: UnauthorizedBehavior }
+  { signal: querySignal, on401: unauthorizedBehavior, cache }: {
+    signal?: AbortSignal;
+    on401: UnauthorizedBehavior;
+    cache?: RequestCache;
+  }
 ) {
   // Callers that genuinely need hidden system accounts request
   // ?includeHidden=true explicitly. Do not globally upgrade every Factory
@@ -216,6 +220,7 @@ export async function readApiJson(
       _CAPACITOR_API_BASE && requestUrl.startsWith("/") ? `${_CAPACITOR_API_BASE}${requestUrl}` : requestUrl;
     const res = await fetch(_apiUrl, {
       credentials: "include",
+      cache,
       signal: controller.signal,
       headers: { "X-Client-Date": getAppDate() },
     });

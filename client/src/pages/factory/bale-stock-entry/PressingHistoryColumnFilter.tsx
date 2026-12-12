@@ -1,3 +1,4 @@
+import { apiGet } from "@/lib/api/request";
 import { ColumnFilterMenu, type ColumnFilterOptionsPage } from "@/components/ui/column-filter-menu";
 import { pressingHistoryContract, pressingHistoryKinds, pressingHistoryLabels, type PressingHistoryField } from "@shared/pressingHistoryColumnFilters";
 import type { HeaderSelection } from "@shared/columnHeaderFilters";
@@ -33,9 +34,10 @@ export function PressingHistoryColumnFilter({ field, filters, companyId, userId,
       params.set("history", "complete"); params.set("historyCompanyId", String(companyId));
       params.set("headerField", field); params.set("headerSearch", search); params.set("headerOffset", String(offset));
       if (headerFilters) params.set("headerFilters", headerFilters);
-      const response = await fetch("/api/factory/pressing-machines/report?" + params, { credentials: "include", cache: "no-store", signal });
-      if (!response.ok) throw new Error("Could not load complete pressing column values.");
-      return response.json();
+      return apiGet<ColumnFilterOptionsPage>("/api/factory/pressing-machines/report?" + params, {
+        cache: "no-store",
+        signal,
+      });
     }}
   />;
 }

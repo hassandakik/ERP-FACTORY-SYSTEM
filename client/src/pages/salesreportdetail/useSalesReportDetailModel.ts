@@ -1,3 +1,4 @@
+import { apiGet, isApiError } from "@/lib/api/request";
 import { searchAny } from "@shared/searchNormalization";
 import { useMemo, useState } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -87,9 +88,12 @@ export function useSalesReportDetailModel() {
     queryKey: [apiUrl, { companyId: selectedCompany?.id, role: selectedCompany?.role }],
     queryFn: async ({ signal }) => {
       const scope = captureCompanyReadSnapshot();
-      const res = await fetch(apiUrl, { credentials: "include", cache: "no-store", signal });
-      if (!res.ok) throw new Error(res.status === 403 ? "Sales financial report is restricted for your account or location." : "Failed to load sales report");
-      const result = await res.json();
+      const result = await apiGet<unknown>(apiUrl, { cache: "no-store", signal }).catch((error: unknown) => {
+        if (isApiError(error) && error.status === 403) {
+          throw new Error("Sales financial report is restricted for your account or location.", { cause: error });
+        }
+        throw error;
+      });
       assertCompanyReadSnapshot(scope);
       if (!Array.isArray(result)) throw new Error("Invalid sales report response");
       return result;

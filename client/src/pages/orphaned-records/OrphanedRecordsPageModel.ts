@@ -1,3 +1,4 @@
+import { apiGet } from "@/lib/api/request";
 // Extracted from ./OrphanedRecords.tsx: state, queries and handlers for OrphanedRecordsPage.
 import type { ClientErrorLike } from "@/lib/clientError";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -47,9 +48,7 @@ export function useOrphanedRecordsPageModel() {
     enabled: archivesScopeReady,
     queryFn: async ({ signal }) => {
       const snapshot = captureCompanyReadSnapshot();
-      const response = await fetch("/api/stock-group-archives", { credentials: "include", cache: "no-store", signal });
-      if (!response.ok) throw new Error("Unable to load stock archives");
-      const payload = await response.json();
+      const payload = await apiGet<unknown>("/api/stock-group-archives", { cache: "no-store", signal });
       assertCompanyReadSnapshot(snapshot);
       if (!Array.isArray(payload) || payload.some((row) => !row || row.companyId !== company?.id ||
           !Number.isSafeInteger(row.id) || row.restoredAt != null || row.deletedAt != null)) {

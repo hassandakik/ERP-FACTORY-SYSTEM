@@ -1,3 +1,4 @@
+import { apiGet } from "@/lib/api/request";
 // Extracted from ./useBaleProductsModel.tsx to keep that module under the source-size cap.
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -24,9 +25,7 @@ type CatalogView = { language: FactoryCatalogLanguage; search: string; translati
 
 async function fetchLanguageCatalog<T>(path: string, language: FactoryCatalogLanguage, signal: AbortSignal): Promise<T[]> {
   const scope = captureCompanyReadSnapshot();
-  const response = await fetch(`${path}?lang=${encodeURIComponent(language)}`, { credentials: "include", signal });
-  if (!response.ok) throw new Error("Could not load catalog");
-  const data: unknown = await response.json();
+  const data = await apiGet<unknown>(path, { query: { lang: language }, signal });
   assertCompanyReadSnapshot(scope);
   if (!Array.isArray(data)) throw new Error("Invalid catalog response");
   return data as T[];

@@ -1,4 +1,5 @@
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
+import type { ExcelJS } from "@/lib/excelHelper";
 import type { UsdReportProjection } from "@/lib/usdReportProjection";
 // Extracted from ./itemMarketAnalysisExport.ts
 import type { MarketRow, ProfitDirectionFilter } from "./itemMarketAnalysisParts";
@@ -188,7 +189,7 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
 }
 
 function writeMarketOverview(
-  workbook: import("exceljs").Workbook,
+  workbook: ExcelJS.Workbook,
   options: ItemMarketExportOptions,
   currencyCode: string,
   numberFormat: string
