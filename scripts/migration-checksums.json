@@ -312,6 +312,10 @@
     {
       "id": "0078_management_lock_coverage_and_deduction_sources",
       "checksum": "8d391da8d71a17c986ea187acdf49e922380c3a77b4abca43b4e417adeaa813a"
+    },
+    {
+      "id": "0079_portable_management_guard_scope",
+      "checksum": "96b3d81992a2df5beea1ec6bfd3424fd93410791479c2404f8cc2e043ddefc6b"
     }
   ]
 }
