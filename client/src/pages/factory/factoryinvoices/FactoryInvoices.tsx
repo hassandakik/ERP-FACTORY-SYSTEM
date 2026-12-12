@@ -88,7 +88,7 @@ export default function FactoryInvoices() {
             <DialogTitle>Change loading customer</DialogTitle>
             <DialogDescription>
               Keep all existing loaded bales and container information. The current customer's proforma will be
-              unlinked; select a new proforma afterward if needed.
+              unlinked; select a new proforma afterward if needed. Eligible posted dispatches will be corrected in accounting automatically.
             </DialogDescription>
           </DialogHeader>
           <Select value={newCustomerId} onValueChange={setNewCustomerId}>

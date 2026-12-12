@@ -3,6 +3,10 @@ import { logAudit } from "../../../helpers/auditHelpers";
 import { orderAuditIdentifier } from "./orderAuditIdentifier";
 import { getErrorMessage, HttpError, sendHttpError } from "../../../../lib/httpHandlers";
 import { logger } from "../../../../lib/logger";
+import { reassignPostedDispatchesTx } from "../../../../services/factory/reassignPostedDispatchesTx";
+import { TripFinancialPostingError } from "../../../../services/factory/dispatchTripFinancialPosting";
+import { DispatchFinancialSourceError } from "../../../../services/factory/dispatchTripFinancialSource";
+import { closedPeriodErrorResponse } from "../../../../lib/closedPeriodError";
 import { parseId, parseOptionalId } from "../../../../lib/parseId";
 import type { Express, Request, Response } from "express";
 import { db } from "../../../../db";
@@ -28,9 +32,9 @@ const changeCustomerInput = {
 } satisfies RequestSchemas;
 
 export function registerOrderListAndCustomerChangeRoutes(app: Express) {
-  // Reassign an unfinalized loading without touching its bales or creating
-  // accounting entries. A proforma belongs to the original customer and
-  // must be explicitly replaced after this move.
+  // Reassign a loading without touching physical bales or reopening trucks.
+  // Posted trips are reversed and reposted atomically under the new customer.
+  // The old customer proforma must be explicitly replaced after this move.
   app.patch(
     "/api/factory/customer-orders/:id/change-customer",
     requireAuth,
@@ -61,41 +65,56 @@ export function registerOrderListAndCustomerChangeRoutes(app: Express) {
             .from(customers)
             .where(and(eq(customers.id, customerId), eq(customers.companyId, companyId)));
           if (!target) throw new HttpError(404, "Target customer not found in this company");
-          await tx.execute(
-            sql`DELETE FROM customer_order_expected_lines WHERE company_id = ${companyId} AND order_id = ${orderId}`
-          );
-          // Extras are priced for the old customer; never carry them to a new one.
-          await tx.execute(sql`DELETE FROM customer_order_extra_expected_lines
-          WHERE company_id = ${companyId} AND order_id = ${orderId}`);
-          const [written] = await tx
-            .update(customerOrders)
-            .set({
-              customerId,
-              proformaIdUsed: null,
-              updatedAt: new Date(),
-            })
-            .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
-            .returning();
-          await logAudit(
-            {
-              userId: req.session.userId!,
-              username: req.session.username || req.session.userId!,
-              companyId,
-              action: "update",
-              tableName: "factory_customer_orders",
-              recordId: orderId,
-              recordIdentifier: orderAuditIdentifier(order, orderId),
-              changes: {
-                customerId: { old: order.customerId, new: customerId },
-                proformaIdUsed: { old: order.proformaIdUsed, new: null },
+          return reassignPostedDispatchesTx(tx, {
+            companyId,
+            orderId,
+            userId: req.session.userId!,
+            username: req.session.username || req.session.userId!,
+          }, order.customerId, customerId, async () => {
+            await tx.execute(
+              sql`DELETE FROM customer_order_expected_lines WHERE company_id = ${companyId} AND order_id = ${orderId}`
+            );
+            // Extras are priced for the old customer; never carry them to a new one.
+            await tx.execute(sql`DELETE FROM customer_order_extra_expected_lines
+            WHERE company_id = ${companyId} AND order_id = ${orderId}`);
+            const [written] = await tx
+              .update(customerOrders)
+              .set({
+                customerId,
+                proformaIdUsed: null,
+                updatedAt: new Date(),
+              })
+              .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
+              .returning();
+            await logAudit(
+              {
+                userId: req.session.userId!,
+                username: req.session.username || req.session.userId!,
+                companyId,
+                action: "update",
+                tableName: "factory_customer_orders",
+                recordId: orderId,
+                recordIdentifier: orderAuditIdentifier(order, orderId),
+                changes: {
+                  customerId: { old: order.customerId, new: customerId },
+                  proformaIdUsed: { old: order.proformaIdUsed, new: null },
+                },
               },
-            },
-            tx
-          );
-          return written;
+              tx
+            );
+            return written;
+          });
         });
         res.json(updated);
       } catch (error: unknown) {
+        if (error instanceof TripFinancialPostingError) {
+          return res.status(error.status).json({ code: error.code, message: error.message });
+        }
+        if (error instanceof DispatchFinancialSourceError) {
+          return res.status(409).json({ code: error.code, message: error.message });
+        }
+        const period = closedPeriodErrorResponse(error);
+        if (period) return res.status(period.status).json(period.body);
         logger.error("Error reassigning loading customer:", { error });
         sendHttpError(res, error);
       }
