@@ -225,12 +225,18 @@ export async function loadAgentDutyContainers(cid: number, activeRows?: RawConta
   const baseIds = new Set(baseAgentContainers.map((row) => row.id));
   const linkedById = new Map<number, (typeof baseAgentContainers)[number]>();
   for (const { dutyAccountId, ...row } of linkedPostedDuties) {
-    if (baseIds.has(row.id) || !row.agent || dutyAccountId === null ||
-        resolveAgent(row.agent).accountId !== dutyAccountId) continue;
+    if (
+      baseIds.has(row.id) ||
+      !row.agent ||
+      dutyAccountId === null ||
+      resolveAgent(row.agent).accountId !== dutyAccountId
+    )
+      continue;
     const previous = linkedById.get(row.id);
-    linkedById.set(row.id, previous
-      ? { ...previous, dutyFee: toMoney(previous.dutyFee).plus(toMoney(row.dutyFee)).toFixed(2) }
-      : row);
+    linkedById.set(
+      row.id,
+      previous ? { ...previous, dutyFee: toMoney(previous.dutyFee).plus(toMoney(row.dutyFee)).toFixed(2) } : row
+    );
   }
   const allAgentContainers = [...baseAgentContainers, ...linkedById.values()];
   const uniqueAgents = [...new Set(allAgentContainers.map((row) => row.agent!.trim()).filter(Boolean))];
