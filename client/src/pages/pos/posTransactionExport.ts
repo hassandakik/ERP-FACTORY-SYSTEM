@@ -1,4 +1,5 @@
 // Extracted from ./POS.tsx: the single-transaction Excel export.
+import type { ExcelJS } from "@/lib/excelHelper";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
@@ -37,39 +38,7 @@ export async function exportPosTransaction({
     const ws = wb.addWorksheet("Transaction");
     const profitCurrency = posProfitCurrency(currencyCode, exchangeRate);
 
-    // ── Header row ──────────────────────────────────────────────────────────
-    const headerRow = ws.addRow([
-      "#",
-      "Item",
-      "Code",
-      "Qty",
-      `Rate (${currencyCode})`,
-      `Amt (${currencyCode})`,
-      `P/L (${profitCurrency})`,
-      `T.P/L (${profitCurrency})`,
-    ]);
-    headerRow.font = { bold: true };
-    headerRow.eachCell((cell) => {
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
-      cell.border = {
-        bottom: { style: "thin", color: { argb: "FF94A3B8" } },
-      };
-      cell.alignment = { horizontal: "center" };
-    });
-
-    // ── Column widths ────────────────────────────────────────────────────────
-    ws.getColumn(1).width = 5; // #
-    ws.getColumn(2).width = 30; // Item
-    ws.getColumn(3).width = 14; // Code
-    ws.getColumn(4).width = 8; // Qty
-    ws.getColumn(5).width = 10; // Rate
-    ws.getColumn(6).width = 12; // Amt
-    ws.getColumn(7).width = 10; // P/L
-    ws.getColumn(8).width = 18; // T.P/L
-    ws.getColumn(5).numFmt = excelNumberFormat("unit-price", { currencyCode });
-    ws.getColumn(6).numFmt = excelNumberFormat("money", { currencyCode });
-    ws.getColumn(7).numFmt = excelNumberFormat("money", { currencyCode: profitCurrency });
-    ws.getColumn(8).numFmt = excelNumberFormat("money", { currencyCode: profitCurrency });
+    writePosTransactionHeader(ws, currencyCode, profitCurrency);
 
     // ── Data rows ────────────────────────────────────────────────────────────
     validRows.forEach((row, i) => {
@@ -124,4 +93,40 @@ export async function exportPosTransaction({
       variant: "destructive",
     });
   }
+}
+
+function writePosTransactionHeader(ws: ExcelJS.Worksheet, currencyCode: string, profitCurrency: string) {
+  // ── Header row ──────────────────────────────────────────────────────────
+  const headerRow = ws.addRow([
+    "#",
+    "Item",
+    "Code",
+    "Qty",
+    `Rate (${currencyCode})`,
+    `Amt (${currencyCode})`,
+    `P/L (${profitCurrency})`,
+    `T.P/L (${profitCurrency})`,
+  ]);
+  headerRow.font = { bold: true };
+  headerRow.eachCell((cell) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+    cell.border = {
+      bottom: { style: "thin", color: { argb: "FF94A3B8" } },
+    };
+    cell.alignment = { horizontal: "center" };
+  });
+
+  // ── Column widths ────────────────────────────────────────────────────────
+  ws.getColumn(1).width = 5; // #
+  ws.getColumn(2).width = 30; // Item
+  ws.getColumn(3).width = 14; // Code
+  ws.getColumn(4).width = 8; // Qty
+  ws.getColumn(5).width = 10; // Rate
+  ws.getColumn(6).width = 12; // Amt
+  ws.getColumn(7).width = 10; // P/L
+  ws.getColumn(8).width = 18; // T.P/L
+  ws.getColumn(5).numFmt = excelNumberFormat("unit-price", { currencyCode });
+  ws.getColumn(6).numFmt = excelNumberFormat("money", { currencyCode });
+  ws.getColumn(7).numFmt = excelNumberFormat("money", { currencyCode: profitCurrency });
+  ws.getColumn(8).numFmt = excelNumberFormat("money", { currencyCode: profitCurrency });
 }

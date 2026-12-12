@@ -66,60 +66,83 @@ export function StockInSalesReportComparisonExport({
           type: "number",
         },
       ]}
-      extraSheets={[
-        {
-          name: "Period comparison",
-          rows: data.rows.flatMap((row) => METRICS.map((metric) => ({ row, metric }))),
-          columns: [
-            { header: "Period", value: ({ row }) => formatPeriod(row) },
-            { header: "Metric", value: ({ metric }) => metric.label },
-            { header: "Unit", value: ({ metric }) => unit(metric.kind) },
-            {
-              header: sideALabel,
-              value: ({ row, metric }) => numericMetric(metric.kind, row.sideA[metric.key]),
-              type: "number",
-            },
-            {
-              header: sideBLabel,
-              value: ({ row, metric }) => numericMetric(metric.kind, row.sideB[metric.key]),
-              type: "number",
-            },
-            {
-              header: "Difference (A − B)",
-              value: ({ row, metric }) => numericMetric(metric.kind, row.difference[metric.key]),
-              type: "number",
-            },
-          ],
-        } satisfies RowsExportSheet<{ row: ComparisonRow; metric: (typeof METRICS)[number] }>,
-        {
-          // Every matching item, not only the page on screen.
-          name: `Items - ${selectedItemMetric.label}`,
-          rows: data.itemRows,
-          columns: [
-            { header: "Item", value: (row) => row.stockItemName },
-            { header: "Code", value: (row) => row.stockItemCode },
-            { header: "Stock Group", value: (row) => row.stockGroupName },
-            { header: "Unit", value: () => unit(selectedItemMetric.kind) },
-            {
-              header: sideALabel,
-              value: (row) => numericMetric(selectedItemMetric.kind, row.sideA[itemMetric]),
-              type: "number",
-            },
-            {
-              header: sideBLabel,
-              value: (row) => numericMetric(selectedItemMetric.kind, row.sideB[itemMetric]),
-              type: "number",
-            },
-            {
-              header: "Difference (A − B)",
-              value: (row) => numericMetric(selectedItemMetric.kind, row.difference[itemMetric]),
-              type: "number",
-            },
-          ],
-        } satisfies RowsExportSheet<ItemComparisonRow>,
-      ]}
+      extraSheets={comparisonDetailSheets(
+        { data, formatPeriod, itemMetric, selectedItemMetric, sideALabel, sideBLabel },
+        { numericMetric, unit }
+      )}
       resource="erp.inventory"
       data-testid="button-export-stock-sales-comparison"
     />
   );
+}
+
+type ComparisonFormatters = {
+  numericMetric: (kind: "qty" | "money" | "rate", value: number) => number | null;
+  unit: (kind: "qty" | "money" | "rate") => string;
+};
+function comparisonDetailSheets(
+  {
+    data,
+    formatPeriod,
+    itemMetric,
+    selectedItemMetric,
+    sideALabel,
+    sideBLabel,
+  }: Pick<ComparisonState, "formatPeriod" | "itemMetric" | "selectedItemMetric" | "sideALabel" | "sideBLabel"> & {
+    data: NonNullable<ComparisonState["data"]>;
+  },
+  { numericMetric, unit }: ComparisonFormatters
+) {
+  return [
+    {
+      name: "Period comparison",
+      rows: data.rows.flatMap((row) => METRICS.map((metric) => ({ row, metric }))),
+      columns: [
+        { header: "Period", value: ({ row }) => formatPeriod(row) },
+        { header: "Metric", value: ({ metric }) => metric.label },
+        { header: "Unit", value: ({ metric }) => unit(metric.kind) },
+        {
+          header: sideALabel,
+          value: ({ row, metric }) => numericMetric(metric.kind, row.sideA[metric.key]),
+          type: "number",
+        },
+        {
+          header: sideBLabel,
+          value: ({ row, metric }) => numericMetric(metric.kind, row.sideB[metric.key]),
+          type: "number",
+        },
+        {
+          header: "Difference (A − B)",
+          value: ({ row, metric }) => numericMetric(metric.kind, row.difference[metric.key]),
+          type: "number",
+        },
+      ],
+    } satisfies RowsExportSheet<{ row: ComparisonRow; metric: (typeof METRICS)[number] }>,
+    {
+      // Every matching item, not only the page on screen.
+      name: `Items - ${selectedItemMetric.label}`,
+      rows: data.itemRows,
+      columns: [
+        { header: "Item", value: (row) => row.stockItemName },
+        { header: "Code", value: (row) => row.stockItemCode },
+        { header: "Stock Group", value: (row) => row.stockGroupName },
+        { header: "Unit", value: () => unit(selectedItemMetric.kind) },
+        {
+          header: sideALabel,
+          value: (row) => numericMetric(selectedItemMetric.kind, row.sideA[itemMetric]),
+          type: "number",
+        },
+        {
+          header: sideBLabel,
+          value: (row) => numericMetric(selectedItemMetric.kind, row.sideB[itemMetric]),
+          type: "number",
+        },
+        {
+          header: "Difference (A − B)",
+          value: (row) => numericMetric(selectedItemMetric.kind, row.difference[itemMetric]),
+          type: "number",
+        },
+      ],
+    } satisfies RowsExportSheet<ItemComparisonRow>,
+  ];
 }
