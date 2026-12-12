@@ -16,6 +16,8 @@ import {
   resolveTransferIdByVoucher,
 } from "../../services/immutable-stock-transfer-revision-lifecycle/immutableStockTransferRevisionLifecycle";
 import { loadVoucherRelatedData } from "../vouchers/voucherDetailBatching";
+import { showVoucherNoteItems } from "@shared/voucherNoteItems";
+import { loadVoucherNoteItems } from "../credit-note/loadVoucherNoteItems";
 import { sendCanonicalVoucherView } from "../voucher-entries/sendCanonicalVoucherView";
 import type { VoucherViewResponder } from "../voucher-entries/loadVoucherViewEntries";
 
@@ -108,6 +110,9 @@ export async function sendGlobalDaybookVoucherPreview(
         locationName: voucher.locationName,
       },
       entries,
+      noteItems: showVoucherNoteItems(owner.code, voucher.voucherType)
+        ? await loadVoucherNoteItems(ownerId, voucherId)
+        : undefined,
       purchaseOrder,
       transferData: related?.transferData ?? null,
       revisions,
