@@ -320,6 +320,10 @@
     {
       "id": "0080_factory_attendance_devices",
       "checksum": "7c308cc9fe0edccb1b0c0b6bfac1a9e7ef90e96c4b2a3355a366d92e746ba12b"
+    },
+    {
+      "id": "0081_factory_attendance_shift_days",
+      "checksum": "56e32081f7aa23d5a63d891ead13484c344dda03199a8e90a883e5b5ee39ff7e"
     }
   ]
 }

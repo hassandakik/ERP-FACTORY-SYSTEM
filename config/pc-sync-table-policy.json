@@ -35,7 +35,8 @@
     "whatsapp_settings": "Holds the WhatsApp API token.",
     "factory_attendance_devices": "Factory attendance machine integration is cloud-only; never replicate credentials or attendance scan data to offline PCs.",
     "factory_attendance_device_people": "Factory attendance machine integration is cloud-only; never replicate credentials or attendance scan data to offline PCs.",
-    "factory_attendance_scan_events": "Factory attendance machine integration is cloud-only; never replicate credentials or attendance scan data to offline PCs."
+    "factory_attendance_scan_events": "Factory attendance machine integration is cloud-only; never replicate credentials or attendance scan data to offline PCs.",
+    "factory_attendance_shift_days": "Factory machine attendance schedules and review evidence are cloud-only and not replicated to offline PCs."
   },
   "self": {
     "companies": "id"
