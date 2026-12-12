@@ -222,9 +222,7 @@ export default function BaleLedger() {
                       </div>
                       {grand.baleCount > 0 && grand.totalCost > 0 && (
                         <div className="text-center">
-                          <p className="text-xl font-bold">
-                            <ViewUsd value={grand.totalCost / grand.baleCount} />
-                          </p>
+                          <ViewUsdText as="p" className="text-xl font-bold" value={grand.totalCost / grand.baleCount} />
                           <p className="text-xs text-muted-foreground">avg/bale</p>
                         </div>
                       )}

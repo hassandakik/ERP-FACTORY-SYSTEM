@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeftRight, ArrowRight, Check } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
+import { ViewUsdText } from "@/components/ViewUsd";
 import { AccountCombobox } from "./AccountCombobox";
 import { useAccountTransferState } from "./useAccountTransferState";
 import { AccountTransferCard } from "./AccountTransferCard";
@@ -155,9 +155,7 @@ export default function AccountTransfer() {
                   {totalCredit > 0 && (
                     <span>
                       Credit:{" "}
-                      <span className="font-medium text-foreground">
-                        <ViewUsd value={totalCredit} precision={[2, 3]} />
-                      </span>
+                      <ViewUsdText className="font-medium text-foreground" value={totalCredit} precision={[2, 3]} />
                     </span>
                   )}
                 </div>

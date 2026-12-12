@@ -1,6 +1,6 @@
 import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
-import { ViewUsd } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
 // Extracted from ./BaleLedgerSectionTable.tsx
 import { useQuery } from "@tanstack/react-query";
 import { TableCell, TableRow } from "@/components/ui/table";
@@ -148,9 +148,7 @@ export function BaleDetailRows({
                   <td className="py-1 pe-4 text-end text-muted-foreground">
                     {d.totalCost > 0 ? <ViewUsd value={d.totalCost} /> : "—"}
                   </td>
-                  <td className="py-1 text-end font-medium">
-                    {d.totalCost > 0 ? <ViewUsd value={d.totalCost} /> : "—"}
-                  </td>
+                  <ViewUsdText as="td" className="py-1 text-end font-medium" value={d.totalCost} positiveOnly />
                 </tr>
               ))}
               {baleDetails.length > 1 && (

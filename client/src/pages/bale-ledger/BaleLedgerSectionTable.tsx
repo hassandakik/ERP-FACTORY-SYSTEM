@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtKg, BaleDetailRows, type BucketRow, type SectionProps } from "./BaleLedgerSectionTableParts";
-import { ViewUsd, ViewUsdText } from "@/components/ViewUsd";
+import { ViewUsd, ViewUsdCell, ViewUsdText } from "@/components/ViewUsd";
 import { formatNumber } from "@/lib/format/numbers";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -250,9 +250,7 @@ export function SectionTable({
                     <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">
                       {avgRate > 0 ? <ViewUsd value={avgRate} /> : "—"}
                     </TableCell>
-                    <TableCell className="text-end text-xs py-2 px-3">
-                      {total.totalCost > 0 ? <ViewUsd value={total.totalCost} /> : "—"}
-                    </TableCell>
+                    <ViewUsdCell className="text-end text-xs py-2 px-3" value={total.totalCost} positiveOnly />
                     {showSoldPrice && (
                       <>
                         <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
