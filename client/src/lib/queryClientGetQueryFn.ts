@@ -188,7 +188,11 @@ export const getQueryFn: <T>(options: { on401: UnauthorizedBehavior }) => QueryF
  */
 export async function readApiJson(
   url: string,
-  { signal: querySignal, on401: unauthorizedBehavior, cache }: {
+  {
+    signal: querySignal,
+    on401: unauthorizedBehavior,
+    cache,
+  }: {
     signal?: AbortSignal;
     on401: UnauthorizedBehavior;
     cache?: RequestCache;

@@ -47,9 +47,12 @@ export function useImportCycleDiagnosticsModel() {
     queryFn: async ({ signal }) => {
       if (!canLoadDetailedAudit) throw new Error("Admin access required");
       const snapshot = captureCompanyReadSnapshot();
-      const result = await apiGet<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>("/api/debug/import-cycle", {
-        signal,
-      });
+      const result = await apiGet<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>(
+        "/api/debug/import-cycle",
+        {
+          signal,
+        }
+      );
       assertCompanyReadSnapshot(snapshot);
       if (!Array.isArray(result?.containerAudit) || !Array.isArray(result.reconciliation?.buckets))
         throw new Error("Detailed audit response is incomplete");
@@ -74,7 +77,22 @@ export function useImportCycleDiagnosticsModel() {
     onError: (e: Error) => toast({ title: "Recalculation failed", description: e.message, variant: "destructive" }),
   });
 
-  return { formatAmount, data, isLoading, error, refetch, diagnosticsData, diagnosticsLoading, recalculateMutation, auditData, canLoadDetailedAudit, auditLoading: audit.isFetching, auditError: audit.isError, loadDetailedAudit: audit.refetch, auditUpdatedAt: audit.dataUpdatedAt };
+  return {
+    formatAmount,
+    data,
+    isLoading,
+    error,
+    refetch,
+    diagnosticsData,
+    diagnosticsLoading,
+    recalculateMutation,
+    auditData,
+    canLoadDetailedAudit,
+    auditLoading: audit.isFetching,
+    auditError: audit.isError,
+    loadDetailedAudit: audit.refetch,
+    auditUpdatedAt: audit.dataUpdatedAt,
+  };
 }
 
 export type ImportCycleDiagnosticsModel = ReturnType<typeof useImportCycleDiagnosticsModel>;

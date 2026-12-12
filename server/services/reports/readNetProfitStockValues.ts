@@ -4,8 +4,16 @@ import { sumMoney, toMoney } from "../../lib/money";
 import { companyStockValue } from "../inventory/stock-valuation/stockValuation";
 
 /** Identical stock valuation basis for the statement and workbook. */
-export async function readNetProfitStockValues({ companyId, startDate, endDate, ledgerStock }: {
-  companyId: number; startDate: Date | null; endDate: Date | null; ledgerStock: boolean;
+export async function readNetProfitStockValues({
+  companyId,
+  startDate,
+  endDate,
+  ledgerStock,
+}: {
+  companyId: number;
+  startDate: Date | null;
+  endDate: Date | null;
+  ledgerStock: boolean;
 }) {
   // Opening and closing stock (wave 11): the one stock valuation
   // (stockValuation.ts, SUM(total_value), negative stock not subtracting).

@@ -128,9 +128,13 @@ describe("FactoryEdgeOperatorPanel", () => {
 
   it("clears site evidence during company switching and ignores a late response from the old scope", async () => {
     let finishOld!: (response: Response) => void;
-    const oldResponse = new Promise<Response>((resolve) => { finishOld = resolve; });
-    const response = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const oldResponse = new Promise<Response>((resolve) => {
+      finishOld = resolve;
+    });
+    const response = (status: number, body: unknown) =>
+      new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
       .mockImplementationOnce(() => oldResponse)
       .mockImplementation(async () => response(403, { code: "EDGE_SITE_OPERATOR_SCOPE_REQUIRED" }));
     const { rerender } = render(<FactoryEdgeOperatorPanel />);
@@ -142,7 +146,10 @@ describe("FactoryEdgeOperatorPanel", () => {
     companyScope.switching = false;
     rerender(<FactoryEdgeOperatorPanel />);
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
-    await act(async () => { finishOld(response(200, report())); await oldResponse; });
+    await act(async () => {
+      finishOld(response(200, report()));
+      await oldResponse;
+    });
     expect(screen.queryByTestId("factory-edge-operator-panel")).toBeNull();
     expect((fetchSpy.mock.calls[0][1]?.signal as AbortSignal).aborted).toBe(true);
   });

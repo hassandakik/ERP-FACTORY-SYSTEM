@@ -10,7 +10,12 @@ import { projectCustomerStatementLines } from "../../factory/heldUnfinalizedCust
 import { bankAccounts, customers, employees, fixedAssets, ledgerAccounts, voucherEntries } from "@shared/schema";
 
 /** Shared opening calculation for both ordinary and snapshot statements. */
-export async function loadAgentOpeningBalance(companyId: number, accountType: string, accountId: number, endDate?: string): Promise<{ balance: number; notInLedgerBefore?: string }> {
+export async function loadAgentOpeningBalance(
+  companyId: number,
+  accountType: string,
+  accountId: number,
+  endDate?: string
+): Promise<{ balance: number; notInLedgerBefore?: string }> {
   const typeToColumn: Record<string, PgColumn> = {
     ledger: voucherEntries.ledgerAccountId,
     bank: voucherEntries.bankAccountId,
@@ -51,9 +56,7 @@ export async function loadAgentOpeningBalance(companyId: number, accountType: st
       getPartyBalance(db, { companyId, kind: "customer", id: customerOwnerId, from: endDate ?? null }),
       loadCustomerNotInLedger(db, window),
     ]);
-    const held = endDate
-      ? await projectCustomerStatementLines(companyId, customerOwnerId, [], endDate, null)
-      : null;
+    const held = endDate ? await projectCustomerStatementLines(companyId, customerOwnerId, [], endDate, null) : null;
     return {
       balance: toMoney(party?.opening)
         .minus(held?.heldBefore ?? 0)
@@ -78,9 +81,9 @@ export async function loadAgentOpeningBalance(companyId: number, accountType: st
   // engine's (ledger > bank > fixed asset > employee): a line naming both a
   // ledger account and a bank is the ledger account's, so it is no longer
   // counted on the bank as well.
-  const engineKind = (
-    { ledger: "ledger", bank: "bank", "fixed-asset": "fixedAsset", employee: "employee" } as const
-  )[accountType as "ledger" | "bank" | "fixed-asset" | "employee"];
+  const engineKind = ({ ledger: "ledger", bank: "bank", "fixed-asset": "fixedAsset", employee: "employee" } as const)[
+    accountType as "ledger" | "bank" | "fixed-asset" | "employee"
+  ];
   if (!engineKind) return { balance: 0 };
   const masterTable = {
     ledger: { table: ledgerAccounts, id: ledgerAccounts.id, company: ledgerAccounts.companyId },

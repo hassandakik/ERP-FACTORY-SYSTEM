@@ -16,7 +16,11 @@ describe("JNAH historical supplier opening", () => {
     expect(sql).toContain("JNAH-17-SETTLEMENT-20261201");
     expect(sql).toContain("COALESCE(purchase.effective_date,purchase.voucher_date)='2026-12-01'");
 
-    for (const [company, day] of [[17, "2026-12-01"], [17, null], [18, "2026-11-30"]] as const) {
+    for (const [company, day] of [
+      [17, "2026-12-01"],
+      [17, null],
+      [18, "2026-11-30"],
+    ] as const) {
       expect(await readJnahHistoricalSupplierOpening(company, day, execute)).toBe(0);
     }
     expect(execute).toHaveBeenCalledTimes(1);

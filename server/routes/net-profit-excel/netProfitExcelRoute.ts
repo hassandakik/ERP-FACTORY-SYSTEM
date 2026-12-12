@@ -38,7 +38,12 @@ export function registerNetProfitExcelRoute(app: Express) {
         importChargesIds,
       } = netProfitExcelFiguresResult;
 
-      const { openingStockValue, closingStockValue } = await readNetProfitStockValues({ companyId, startDate, endDate, ledgerStock });
+      const { openingStockValue, closingStockValue } = await readNetProfitStockValues({
+        companyId,
+        startDate,
+        endDate,
+        ledgerStock,
+      });
       const isoDate = (date: Date) => date.toISOString().split("T")[0];
       const today = isoDate(new Date());
 

@@ -23,7 +23,11 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/com
 
 type CatalogView = { language: FactoryCatalogLanguage; search: string; translationFilter: TranslationFilter };
 
-async function fetchLanguageCatalog<T>(path: string, language: FactoryCatalogLanguage, signal: AbortSignal): Promise<T[]> {
+async function fetchLanguageCatalog<T>(
+  path: string,
+  language: FactoryCatalogLanguage,
+  signal: AbortSignal
+): Promise<T[]> {
   const scope = captureCompanyReadSnapshot();
   const data = await apiGet<unknown>(path, { query: { lang: language }, signal });
   assertCompanyReadSnapshot(scope);
@@ -133,19 +137,40 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     perUserHiddenBP.includes("hide_export_selling_price");
 
   const { data: products, isLoading } = useQuery<FactoryBaleProduct[]>({
-    queryKey: companyQueryKey(API.factory.baleProducts.path, selectedCompany?.id, ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])),
-    ...(catalogView ? { queryFn: ({ signal }: { signal: AbortSignal }) => fetchLanguageCatalog<FactoryBaleProduct>(API.factory.baleProducts.path, catalogView.language, signal) } : {}),
+    queryKey: companyQueryKey(
+      API.factory.baleProducts.path,
+      selectedCompany?.id,
+      ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])
+    ),
+    ...(catalogView
+      ? {
+          queryFn: ({ signal }: { signal: AbortSignal }) =>
+            fetchLanguageCatalog<FactoryBaleProduct>(API.factory.baleProducts.path, catalogView.language, signal),
+        }
+      : {}),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const { data: categories } = useQuery<FactoryCategory[]>({
-    queryKey: companyQueryKey(API.factory.categories.path, selectedCompany?.id, ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])),
-    ...(catalogView ? { queryFn: ({ signal }: { signal: AbortSignal }) => fetchLanguageCatalog<FactoryCategory>(API.factory.categories.path, catalogView.language, signal) } : {}),
+    queryKey: companyQueryKey(
+      API.factory.categories.path,
+      selectedCompany?.id,
+      ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])
+    ),
+    ...(catalogView
+      ? {
+          queryFn: ({ signal }: { signal: AbortSignal }) =>
+            fetchLanguageCatalog<FactoryCategory>(API.factory.categories.path, catalogView.language, signal),
+        }
+      : {}),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const scopedProducts = accessReady ? products : undefined;
-  const visibleCatalog = catalogView && scopedProducts ? filterCatalog(scopedProducts, catalogView.search, catalogView.translationFilter) : scopedProducts;
+  const visibleCatalog =
+    catalogView && scopedProducts
+      ? filterCatalog(scopedProducts, catalogView.search, catalogView.translationFilter)
+      : scopedProducts;
   const sources = productSourceOptions(scopedProducts ?? []);
   const categoryMap = new Map<number, string>();
   categories?.forEach((c) => categoryMap.set(c.id, c.name));

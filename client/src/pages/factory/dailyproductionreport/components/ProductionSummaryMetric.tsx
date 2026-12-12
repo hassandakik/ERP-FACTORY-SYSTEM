@@ -125,7 +125,8 @@ type SummaryMoneyFormatters = {
 
 const nativeSummaryFormatters: SummaryMoneyFormatters = {
   money: fmtMoney,
-  rate: (amount) => formatMoneyDisplay(amount, { currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 10 }),
+  rate: (amount) =>
+    formatMoneyDisplay(amount, { currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 10 }),
 };
 
 /** Describe the existing report math; do not recompute or replace the server's financial results. */
