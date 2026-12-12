@@ -103,27 +103,11 @@ export function useWasteDispatchModel() {
     submitMutation,
   } = wasteDispatchSelection;
 
-  const deleteDispatchMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const response = await apiRequest("DELETE", `/api/factory/waste-dispatch/${id}`);
-      return response.json();
-    },
-    onSuccess: (result, id) => {
-      invalidateWasteReads();
-      queryClient.removeQueries({ queryKey: ["/api/factory/waste-dispatch/history-bales", id] });
-      setDeleteDispatchId(null);
-      setExpandedHistoryIds((previous) => {
-        const next = new Set(previous);
-        next.delete(id);
-        return next;
-      });
-      toast({ title: "Dispatch deleted", description: `${result.restoredBales} bale(s) restored to stock.` });
-    },
-    onError: (error: unknown) => {
-      if (isGloballyHandled(error)) return;
-      toast({ title: "Delete failed", description: errorMessage(error), variant: "destructive" });
-      setDeleteDispatchId(null);
-    },
+  const deleteDispatchMutation = useDeleteWasteDispatch({
+    toast,
+    setDeleteDispatchId,
+    setExpandedHistoryIds,
+    invalidateWasteReads,
   });
 
   const toggleHistoryItem = (id: number) => {
@@ -205,4 +189,36 @@ export function useWasteDispatchModel() {
     toggleHistoryItem,
     handleHistoryPrint,
   };
+}
+
+function useDeleteWasteDispatch({
+  toast,
+  setDeleteDispatchId,
+  setExpandedHistoryIds,
+  invalidateWasteReads,
+}: Pick<ReturnType<typeof useWasteDispatchPageState>, "toast" | "setDeleteDispatchId" | "setExpandedHistoryIds"> &
+  Pick<ReturnType<typeof useWasteDispatchSelection>, "invalidateWasteReads">) {
+  const deleteDispatchMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest("DELETE", `/api/factory/waste-dispatch/${id}`);
+      return response.json();
+    },
+    onSuccess: (result, id) => {
+      invalidateWasteReads();
+      queryClient.removeQueries({ queryKey: ["/api/factory/waste-dispatch/history-bales", id] });
+      setDeleteDispatchId(null);
+      setExpandedHistoryIds((previous) => {
+        const next = new Set(previous);
+        next.delete(id);
+        return next;
+      });
+      toast({ title: "Dispatch deleted", description: `${result.restoredBales} bale(s) restored to stock.` });
+    },
+    onError: (error: unknown) => {
+      if (isGloballyHandled(error)) return;
+      toast({ title: "Delete failed", description: errorMessage(error), variant: "destructive" });
+      setDeleteDispatchId(null);
+    },
+  });
+  return deleteDispatchMutation;
 }

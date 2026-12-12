@@ -183,6 +183,19 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
     return sheet;
   }
 
+  writeMarketOverview(workbook, options, currencyCode, numberFormat);
+  return { writeFile, workbook, addDataSheet };
+}
+
+function writeMarketOverview(
+  workbook: import("exceljs").Workbook,
+  options: ItemMarketExportOptions,
+  currencyCode: string,
+  numberFormat: string
+) {
+  const projection = options.viewingProjection;
+  const navy = "17324D";
+  const pale = "F4F7FA";
   const overview = workbook.addWorksheet("Overview", {
     views: [{ state: "frozen", ySplit: 3 }],
   });
@@ -241,5 +254,4 @@ export async function createItemMarketAnalysisWorkbook(options: ItemMarketExport
   overview.mergeCells("A26:D27");
   overview.getCell("A26").alignment = { wrapText: true, vertical: "top" };
   overview.getCell("A26").font = { italic: true, color: { argb: "FF555F6B" }, size: 10 };
-  return { writeFile, workbook, addDataSheet };
 }

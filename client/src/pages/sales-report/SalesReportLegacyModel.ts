@@ -175,42 +175,15 @@ export function useSalesReportLegacyModel() {
 
   const handleRowClick = (summary: DailySummary) => {
     setSelectedRowDate(summary.date);
-    const params = new URLSearchParams();
-    params.set("displayDate", summary.displayDate);
-    params.set("grouping", grouping);
-    // Always use the clean dateKey (not the compound group key) for API date params
-    const dk = summary.dateKey;
-    if (grouping === "daily") {
-      params.set("startDate", dk);
-      params.set("endDate", dk);
-    } else if (grouping === "monthly") {
-      const [y, m] = dk.split("-").map(Number);
-      const start = `${dk}-01`;
-      const lastDay = new Date(y, m, 0).getDate();
-      const end = `${dk}-${String(lastDay).padStart(2, "0")}`;
-      params.set("startDate", start);
-      params.set("endDate", end);
-    } else {
-      params.set("startDate", `${dk}-01-01`);
-      params.set("endDate", `${dk}-12-31`);
-    }
-    if (selectedLocations.length === 1) params.set("locationId", selectedLocations[0]);
-    if (selectedStockGroups.length === 1) {
-      if (isMultiCompanyMode && selectedStockGroupNames.length === 1) {
-        params.set("stockGroupName", selectedStockGroupNames[0]);
-      } else {
-        params.set("stockGroupId", selectedStockGroups[0]);
-      }
-    }
-    if (searchTerm) params.set("searchTerm", searchTerm);
-    // Merged rows contain both credit and cash — omit the param so detail shows all
-    if (!summary.hasMixedSales) {
-      params.set("isCreditSale", summary.isCreditSale ? "true" : "false");
-    }
-    if (isMultiCompanyMode) {
-      params.set("allCompanies", "true");
-      if (selectedCompanies.length > 0) params.set("companyFilter", selectedCompanies.join(","));
-    }
+    const params = salesReportDetailParams(summary, {
+      grouping,
+      selectedLocations,
+      selectedStockGroups,
+      isMultiCompanyMode,
+      selectedStockGroupNames,
+      searchTerm,
+      selectedCompanies,
+    });
     window.open(`/sales-report/detail?${params.toString()}`, "_blank");
   };
 
@@ -264,3 +237,63 @@ export function useSalesReportLegacyModel() {
 }
 
 export type SalesReportLegacyModel = ReturnType<typeof useSalesReportLegacyModel>;
+
+function salesReportDetailParams(
+  summary: DailySummary,
+  {
+    grouping,
+    selectedLocations,
+    selectedStockGroups,
+    isMultiCompanyMode,
+    selectedStockGroupNames,
+    searchTerm,
+    selectedCompanies,
+  }: Pick<
+    ReturnType<typeof useSalesReportLegacyData>,
+    | "grouping"
+    | "selectedLocations"
+    | "selectedStockGroups"
+    | "isMultiCompanyMode"
+    | "selectedStockGroupNames"
+    | "searchTerm"
+    | "selectedCompanies"
+  >
+) {
+  const params = new URLSearchParams();
+  params.set("displayDate", summary.displayDate);
+  params.set("grouping", grouping);
+  // Always use the clean dateKey (not the compound group key) for API date params
+  const dk = summary.dateKey;
+  if (grouping === "daily") {
+    params.set("startDate", dk);
+    params.set("endDate", dk);
+  } else if (grouping === "monthly") {
+    const [y, m] = dk.split("-").map(Number);
+    const start = `${dk}-01`;
+    const lastDay = new Date(y, m, 0).getDate();
+    const end = `${dk}-${String(lastDay).padStart(2, "0")}`;
+    params.set("startDate", start);
+    params.set("endDate", end);
+  } else {
+    params.set("startDate", `${dk}-01-01`);
+    params.set("endDate", `${dk}-12-31`);
+  }
+  if (selectedLocations.length === 1) params.set("locationId", selectedLocations[0]);
+  if (selectedStockGroups.length === 1) {
+    if (isMultiCompanyMode && selectedStockGroupNames.length === 1) {
+      params.set("stockGroupName", selectedStockGroupNames[0]);
+    } else {
+      params.set("stockGroupId", selectedStockGroups[0]);
+    }
+  }
+  if (searchTerm) params.set("searchTerm", searchTerm);
+  // Merged rows contain both credit and cash — omit the param so detail shows all
+  if (!summary.hasMixedSales) {
+    params.set("isCreditSale", summary.isCreditSale ? "true" : "false");
+  }
+  if (isMultiCompanyMode) {
+    params.set("allCompanies", "true");
+    if (selectedCompanies.length > 0) params.set("companyFilter", selectedCompanies.join(","));
+  }
+  return params;
+}

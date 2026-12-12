@@ -65,29 +65,7 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
   const fileInputRef = useRef<HTMLInputElement>(null);
   const printRef = useRef<HTMLDivElement>(null);
 
-  // ── Column visibility (per-user, persisted to localStorage) ──────────────────
-  const [colVis, setColVis] = useState<Record<OtwColId, boolean>>(DEFAULT_OTW_COL_VIS);
-  useEffect(() => {
-    if (!user?.id) return;
-    try {
-      const saved = localStorage.getItem(`otw_col_vis_${user.id}`);
-      if (saved) setColVis({ ...DEFAULT_OTW_COL_VIS, ...JSON.parse(saved) });
-    } catch {
-      // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
-    }
-  }, [user?.id]);
-  function toggleOtwCol(id: OtwColId) {
-    setColVis((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      try {
-        if (user?.id) localStorage.setItem(`otw_col_vis_${user.id}`, JSON.stringify(next));
-      } catch {
-        // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
-      }
-      return next;
-    });
-  }
-  const otwHiddenCount = OTW_COLS.filter((c) => !colVis[c.id]).length;
+  const { colVis, toggleOtwCol, otwHiddenCount } = useGITColumnVisibility(user?.id);
 
   const allowedRoles = ["Admin", "Developer", "Owner", "ERP Tester", "View Only", "Create Only"];
   const isAllowed = allowedRoles.includes(effectiveRole);
@@ -267,4 +245,31 @@ export function useGITContainersState({ embedded = false }: { embedded?: boolean
     userLoading,
     waSending,
   };
+}
+
+function useGITColumnVisibility(userId: number | undefined) {
+  // ── Column visibility (per-user, persisted to localStorage) ──────────────────
+  const [colVis, setColVis] = useState<Record<OtwColId, boolean>>(DEFAULT_OTW_COL_VIS);
+  useEffect(() => {
+    if (!userId) return;
+    try {
+      const saved = localStorage.getItem(`otw_col_vis_${userId}`);
+      if (saved) setColVis({ ...DEFAULT_OTW_COL_VIS, ...JSON.parse(saved) });
+    } catch {
+      // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
+    }
+  }, [userId]);
+  function toggleOtwCol(id: OtwColId) {
+    setColVis((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        if (userId) localStorage.setItem(`otw_col_vis_${userId}`, JSON.stringify(next));
+      } catch {
+        // Storage is unavailable in private mode and can throw on quota; the value is a convenience, not state we need.
+      }
+      return next;
+    });
+  }
+  const otwHiddenCount = OTW_COLS.filter((c) => !colVis[c.id]).length;
+  return { colVis, toggleOtwCol, otwHiddenCount };
 }

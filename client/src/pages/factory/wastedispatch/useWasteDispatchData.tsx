@@ -177,56 +177,7 @@ export function useWasteDispatchData() {
     });
   };
 
-  const handleHistoryPrint = (d: WasteDispatchHistoryEntry) => {
-    const dispatchBales = d.bales || [];
-    const totalW = dispatchBales.reduce(
-      (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.weightKg || 0)),
-      0
-    );
-    const totalC = dispatchBales.reduce(
-      (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.totalCost || 0)),
-      0
-    );
-    const baleRows = dispatchBales
-      .map(
-        (b: WasteDispatchHistoryBale) =>
-          `<tr>
-          <td style="border:1px solid #ccc;padding:5px 8px;font-family:monospace">${b.referenceNumber}</td>
-          <td style="border:1px solid #ccc;padding:5px 8px">${b.productName || ""}</td>
-          <td style="border:1px solid #ccc;padding:5px 8px;text-align:right">${fmtKg(parseFloat(String(b.weightKg || 0)))}</td>
-          <td style="border:1px solid #ccc;padding:5px 8px;text-align:right">${fmt(parseFloat(String(b.totalCost || 0)))}</td>
-        </tr>`
-      )
-      .join("");
-    const win = window.open("", "_blank");
-    if (!win) return;
-    win.document.write(`<html><head><title>Waste Disposal — ${d.dispatchNumber}</title>
-      <style>body{font-family:Arial,sans-serif;font-size:12px;margin:20px}
-      h1{font-size:18px;margin-bottom:4px}.sub{color:#555;font-size:11px;margin-bottom:16px}
-      table{width:100%;border-collapse:collapse;margin-top:12px}
-      th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}
-      th{background:#f3f4f6;font-weight:bold}.footer{margin-top:24px;font-size:10px;color:#777}</style>
-      </head><body>
-      <h1>Waste Disposal Record</h1>
-      <p class="sub">Dispatch No: ${d.dispatchNumber}&nbsp;|&nbsp;Date: ${d.dispatchDate}${d.notes ? `&nbsp;|&nbsp;Note: ${d.notes}` : ""}</p>
-      <MobileCardsTable><thead><tr>
-        <th>Reference</th><th>Product</th>
-        <th style="text-align:right">Weight (kg)</th>
-        <th style="text-align:right">Cost Written Off</th>
-      </tr></thead>
-      <tbody>${baleRows}</tbody>
-      <tfoot><tr>
-        <td style="border:1px solid #ccc;padding:6px 8px;font-weight:bold" colspan="2">TOTAL — ${dispatchBales.length} bale(s)</td>
-        <td style="border:1px solid #ccc;padding:6px 8px;text-align:right;font-weight:bold">${fmtKg(totalW)}</td>
-        <td style="border:1px solid #ccc;padding:6px 8px;text-align:right;font-weight:bold;color:#dc2626">${fmt(totalC)}</td>
-      </tr></tfoot></MobileCardsTable>
-      <p class="footer">This document confirms the waste disposal of factory bales. A daybook expense entry has been created automatically.</p>
-      </body></html>`);
-    win.document.close();
-    win.focus();
-    win.print();
-    win.close();
-  };
+  const handleHistoryPrint = (d: WasteDispatchHistoryEntry) => printWasteDispatchHistory(d, fmt);
   return {
     data,
     isError,
@@ -269,4 +220,55 @@ export function useWasteDispatchData() {
     totalCost,
     totalWeight,
   };
+}
+
+function printWasteDispatchHistory(d: WasteDispatchHistoryEntry, fmt: ReturnType<typeof useWasteDispatchMoney>) {
+  const dispatchBales = d.bales || [];
+  const totalW = dispatchBales.reduce(
+    (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.weightKg || 0)),
+    0
+  );
+  const totalC = dispatchBales.reduce(
+    (s: number, b: WasteDispatchHistoryBale) => s + parseFloat(String(b.totalCost || 0)),
+    0
+  );
+  const baleRows = dispatchBales
+    .map(
+      (b: WasteDispatchHistoryBale) =>
+        `<tr>
+        <td style="border:1px solid #ccc;padding:5px 8px;font-family:monospace">${b.referenceNumber}</td>
+        <td style="border:1px solid #ccc;padding:5px 8px">${b.productName || ""}</td>
+        <td style="border:1px solid #ccc;padding:5px 8px;text-align:right">${fmtKg(parseFloat(String(b.weightKg || 0)))}</td>
+        <td style="border:1px solid #ccc;padding:5px 8px;text-align:right">${fmt(parseFloat(String(b.totalCost || 0)))}</td>
+      </tr>`
+    )
+    .join("");
+  const win = window.open("", "_blank");
+  if (!win) return;
+  win.document.write(`<html><head><title>Waste Disposal — ${d.dispatchNumber}</title>
+    <style>body{font-family:Arial,sans-serif;font-size:12px;margin:20px}
+    h1{font-size:18px;margin-bottom:4px}.sub{color:#555;font-size:11px;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}
+    th{background:#f3f4f6;font-weight:bold}.footer{margin-top:24px;font-size:10px;color:#777}</style>
+    </head><body>
+    <h1>Waste Disposal Record</h1>
+    <p class="sub">Dispatch No: ${d.dispatchNumber}&nbsp;|&nbsp;Date: ${d.dispatchDate}${d.notes ? `&nbsp;|&nbsp;Note: ${d.notes}` : ""}</p>
+    <MobileCardsTable><thead><tr>
+      <th>Reference</th><th>Product</th>
+      <th style="text-align:right">Weight (kg)</th>
+      <th style="text-align:right">Cost Written Off</th>
+    </tr></thead>
+    <tbody>${baleRows}</tbody>
+    <tfoot><tr>
+      <td style="border:1px solid #ccc;padding:6px 8px;font-weight:bold" colspan="2">TOTAL — ${dispatchBales.length} bale(s)</td>
+      <td style="border:1px solid #ccc;padding:6px 8px;text-align:right;font-weight:bold">${fmtKg(totalW)}</td>
+      <td style="border:1px solid #ccc;padding:6px 8px;text-align:right;font-weight:bold;color:#dc2626">${fmt(totalC)}</td>
+    </tr></tfoot></MobileCardsTable>
+    <p class="footer">This document confirms the waste disposal of factory bales. A daybook expense entry has been created automatically.</p>
+    </body></html>`);
+  win.document.close();
+  win.focus();
+  win.print();
+  win.close();
 }
