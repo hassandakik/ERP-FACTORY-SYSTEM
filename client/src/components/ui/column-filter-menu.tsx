@@ -27,6 +27,73 @@ type ColumnFilterMenuProps = {
 const isChecked = (selection: HeaderSelection, value: HeaderValue) =>
   selection.mode === "include" ? selection.values.includes(value) : !selection.values.includes(value);
 
+/** The trigger's state for its accessible name, e.g. "(filtered) (sorted ascending)". */
+function triggerState(active: boolean, sort?: "asc" | "desc"): string {
+  const parts = active ? ["(filtered)"] : [];
+  if (sort) parts.push(`(sorted ${sort === "asc" ? "ascending" : "descending"})`);
+  return parts.join(" ");
+}
+
+const SORT_LABELS = {
+  number: ["Smallest first", "Largest first"],
+  date: ["Oldest first", "Newest first"],
+  text: ["A to Z", "Z to A"],
+} as const;
+
+/** Ascending / descending toggles, labelled for the column's kind, and Clear sort. */
+function SortControls({
+  label,
+  kind,
+  sort,
+  onSort,
+}: {
+  label: string;
+  kind?: string;
+  sort?: "asc" | "desc";
+  onSort: (direction?: "asc" | "desc") => void;
+}) {
+  const [ascending, descending] = SORT_LABELS[kind === "number" || kind === "date" ? kind : "text"];
+  return (
+    <>
+      <ToggleGroup aria-label={`Sort ${label}`}>
+        <ToggleGroupItem pressed={sort === "asc"} onClick={() => onSort("asc")}>
+          <ArrowDownUp size={14} aria-hidden="true" /> {ascending}
+        </ToggleGroupItem>
+        <ToggleGroupItem pressed={sort === "desc"} onClick={() => onSort("desc")}>
+          {descending}
+        </ToggleGroupItem>
+      </ToggleGroup>
+      {sort && (
+        <Button type="button" size="sm" variant="ghost" onClick={() => onSort()}>
+          Clear sort
+        </Button>
+      )}
+    </>
+  );
+}
+
+/** Select / deselect the values matching the search; "loaded" while more pages remain. */
+function MatchControls({
+  disabled,
+  partial,
+  select,
+}: {
+  disabled: boolean;
+  partial: boolean;
+  select: (include: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => select(true)}>
+        {partial ? "Select loaded matches" : "Select matching values"}
+      </Button>
+      <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => select(false)}>
+        {partial ? "Deselect loaded matches" : "Deselect matching values"}
+      </Button>
+    </div>
+  );
+}
+
 export function ColumnFilterMenu({
   label,
   selection,
@@ -99,11 +166,7 @@ export function ColumnFilterMenu({
         >
           <span className="sr-only">Filter</span> {trigger ?? label}
           {(active || sort) && " "}
-          <span className="sr-only">
-            {[active && "(filtered)", sort && `(sorted ${sort === "asc" ? "ascending" : "descending"})`]
-              .filter(Boolean)
-              .join(" ")}
-          </span>
+          <span className="sr-only">{triggerState(active, sort)}</span>
           <Icon size={15} aria-hidden="true" />
         </Button>
       </PopoverTrigger>
@@ -113,20 +176,12 @@ export function ColumnFilterMenu({
         className="w-72 max-w-[calc(100vw-1rem)] space-y-2"
       >
         <div className="flex flex-wrap items-center gap-1">
-          <ToggleGroup aria-label={`Sort ${label}`}>
-            <ToggleGroupItem pressed={sort === "asc"} onClick={() => commit(onSort("asc"))}>
-              <ArrowDownUp size={14} aria-hidden="true" />{" "}
-              {condition?.kind === "number" ? "Smallest first" : condition?.kind === "date" ? "Oldest first" : "A to Z"}
-            </ToggleGroupItem>
-            <ToggleGroupItem pressed={sort === "desc"} onClick={() => commit(onSort("desc"))}>
-              {condition?.kind === "number" ? "Largest first" : condition?.kind === "date" ? "Newest first" : "Z to A"}
-            </ToggleGroupItem>
-          </ToggleGroup>
-          {sort && (
-            <Button type="button" size="sm" variant="ghost" onClick={() => commit(onSort())}>
-              Clear sort
-            </Button>
-          )}
+          <SortControls
+            label={label}
+            kind={condition?.kind}
+            sort={sort}
+            onSort={(direction) => commit(onSort(direction))}
+          />
         </div>
         {open && condition && (
           <ColumnFilterCondition
@@ -153,26 +208,11 @@ export function ColumnFilterMenu({
           </Button>
         </div>
         {search.trim() && (
-          <div className="flex flex-wrap gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={!canSelectMatches}
-              onClick={() => setDraft((old) => updateHeaderSelectionValues(old, values, true))}
-            >
-              {options.hasNextPage ? "Select loaded matches" : "Select matching values"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={!canSelectMatches}
-              onClick={() => setDraft((old) => updateHeaderSelectionValues(old, values, false))}
-            >
-              {options.hasNextPage ? "Deselect loaded matches" : "Deselect matching values"}
-            </Button>
-          </div>
+          <MatchControls
+            disabled={!canSelectMatches}
+            partial={Boolean(options.hasNextPage)}
+            select={(include) => setDraft((old) => updateHeaderSelectionValues(old, values, include))}
+          />
         )}
         <div
           className="max-h-52 overflow-auto rounded border p-1"

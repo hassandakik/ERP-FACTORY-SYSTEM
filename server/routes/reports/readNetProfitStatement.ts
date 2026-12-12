@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
-import { HttpError } from "../../lib/httpError";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { computeNetProfitExcelFigures } from "../net-profit-excel/computeNetProfitExcelFigures";
 import { readNetProfitStockValues } from "../../services/inventory/stock-valuation/readNetProfitStockValues";
@@ -70,7 +69,6 @@ export async function readNetProfitStatement(req: Request, res: Response) {
       },
     });
   } catch (error: unknown) {
-    if (error instanceof HttpError) return res.status(error.statusCode).json({ message: error.message });
-    return res.status(500).json({ message: getErrorMessage(error) });
+    return sendHttpError(res, error);
   }
 }

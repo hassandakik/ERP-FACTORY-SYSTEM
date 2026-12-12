@@ -13,8 +13,7 @@ import type {
   ViewMode,
 } from "./CombinedInventoryTypes";
 import { API } from "@/lib/api/endpoints";
-import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
-import { loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
+import { loadCombinedInventoryPreview, loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
 
 export function useCombinedInventoryData() {
   const [search, setSearch] = useState("");
@@ -67,36 +66,7 @@ export function useCombinedInventoryData() {
     // Include company ID so each company's data is cached separately and
     // cross-company cache reuse is impossible when switching companies.
     queryKey: [API.inventory.root.path, selectedCompany?.id, selectedCompany?.role, "combined-preview"],
-    queryFn: async ({ signal }) => {
-      const snapshot = captureCompanyReadSnapshot();
-      assertCompanyReadSnapshot(snapshot);
-      const res = await fetch("/api/inventory?page=1&pageSize=100", {
-        credentials: "include",
-        cache: "no-store",
-        signal,
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const payload = await res.json();
-      assertCompanyReadSnapshot(snapshot);
-      if (
-        !payload ||
-        !Array.isArray(payload.data) ||
-        !Number.isSafeInteger(payload.total) ||
-        payload.total < 0 ||
-        payload.page !== 1 ||
-        payload.pageSize !== 100 ||
-        payload.totalPages !== Math.ceil(payload.total / 100) ||
-        payload.data.length !== Math.min(payload.total, 100) ||
-        payload.data.some(
-          (row: { inventoryId?: number } | null) =>
-            !row || !Number.isSafeInteger(row.inventoryId) || Number(row.inventoryId) <= 0
-        ) ||
-        new Set(payload.data.map((row: { inventoryId: number }) => row.inventoryId)).size !== payload.data.length
-      ) {
-        throw new Error("Inventory preview is incomplete or inconsistent; refresh and retry.");
-      }
-      return payload;
-    },
+    queryFn: ({ signal }) => loadCombinedInventoryPreview(signal),
     enabled: scopeReady,
     // Long stale time — combined inventory is large; only re-download when the
     // user explicitly clicks Refresh, not on focus / mount / reconnect.

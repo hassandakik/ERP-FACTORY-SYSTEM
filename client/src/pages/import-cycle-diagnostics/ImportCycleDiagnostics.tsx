@@ -13,6 +13,33 @@ import { ImportCycleReconciliationCard } from "./ImportCycleReconciliationCard";
 import { ImportCycleDiagnosticsIssuesCard } from "./ImportCycleDiagnosticsIssuesCard";
 import { formatDateTime } from "@/lib/format";
 
+/** The admin-only detailed reconciliation audit, loaded on request. */
+function DetailedAuditCard({ m }: { m: ReturnType<typeof useImportCycleDiagnosticsModel> }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Detailed reconciliation audit</CardTitle>
+        <CardDescription>
+          Admin-only snapshot; separate from the summary above. Uncategorized account examples may be limited by the
+          server.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <Button variant="outline" disabled={m.auditLoading} onClick={() => void m.loadDetailedAudit()}>
+          {m.auditLoading ? "Loading audit…" : "Load detailed audit"}
+        </Button>
+        {m.auditError && <p role="alert">The detailed audit could not be loaded. Retry or check access.</p>}
+        {m.auditData && (
+          <p className="text-xs text-muted-foreground">
+            Audit loaded {formatDateTime(m.auditUpdatedAt)}.{" "}
+            {m.auditData.containerAudit?.length === 0 ? "No offloaded containers in the audit." : ""}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function ImportCycleDiagnostics() {
   const m = useImportCycleDiagnosticsModel();
 
@@ -241,29 +268,7 @@ export default function ImportCycleDiagnostics() {
         </Card>
       )}
 
-      {m.canLoadDetailedAudit && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Detailed reconciliation audit</CardTitle>
-            <CardDescription>
-              Admin-only snapshot; separate from the summary above. Uncategorized account examples may be limited by the
-              server.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Button variant="outline" disabled={m.auditLoading} onClick={() => void m.loadDetailedAudit()}>
-              {m.auditLoading ? "Loading audit…" : "Load detailed audit"}
-            </Button>
-            {m.auditError && <p role="alert">The detailed audit could not be loaded. Retry or check access.</p>}
-            {m.auditData && (
-              <p className="text-xs text-muted-foreground">
-                Audit loaded {formatDateTime(m.auditUpdatedAt)}.{" "}
-                {m.auditData.containerAudit?.length === 0 ? "No offloaded containers in the audit." : ""}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      {m.canLoadDetailedAudit && <DetailedAuditCard m={m} />}
 
       {/* ── Reconciliation ── */}
       <ImportCycleReconciliationCard m={m} />

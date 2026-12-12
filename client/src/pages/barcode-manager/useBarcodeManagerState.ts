@@ -34,6 +34,28 @@ const usedColumns: StockReportColumn<PendingBarcode>[] = [
   pendingColumns[2],
 ];
 
+const isPendingBarcodeRow = (row: PendingBarcode | null, companyId: number) =>
+  !!row &&
+  row.companyId === companyId &&
+  Number.isSafeInteger(row.id) &&
+  typeof row.barcode === "string" &&
+  typeof row.printed === "boolean" &&
+  typeof row.used === "boolean";
+
+/** The company's pending barcodes; refuses rows of another company, malformed rows and repeated ids. */
+async function loadPendingBarcodes(companyId: number, signal: AbortSignal): Promise<PendingBarcode[]> {
+  const snapshot = captureCompanyReadSnapshot();
+  const payload = await apiGetFresh<PendingBarcode[]>(API.pendingBarcodes.root.path, "Unable to load barcodes", {
+    signal,
+  });
+  assertCompanyReadSnapshot(snapshot);
+  if (!Array.isArray(payload) || !payload.every((row) => isPendingBarcodeRow(row, companyId))) {
+    throw new Error("Invalid barcode company or row scope");
+  }
+  if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate barcode rows");
+  return payload;
+}
+
 export function useBarcodeManagerState() {
   const {
     selectedCompany,
@@ -61,29 +83,7 @@ export function useBarcodeManagerState() {
   const list = useQuery<PendingBarcode[]>({
     queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id, selectedCompany?.role],
     enabled: scopeReady,
-    queryFn: async ({ signal }) => {
-      const snapshot = captureCompanyReadSnapshot();
-      const payload = await apiGetFresh<PendingBarcode[]>(API.pendingBarcodes.root.path, "Unable to load barcodes", {
-        signal,
-      });
-      assertCompanyReadSnapshot(snapshot);
-      if (
-        !Array.isArray(payload) ||
-        payload.some(
-          (row) =>
-            !row ||
-            row.companyId !== selectedCompany?.id ||
-            !Number.isSafeInteger(row.id) ||
-            typeof row.barcode !== "string" ||
-            typeof row.printed !== "boolean" ||
-            typeof row.used !== "boolean"
-        )
-      ) {
-        throw new Error("Invalid barcode company or row scope");
-      }
-      if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate barcode rows");
-      return payload;
-    },
+    queryFn: ({ signal }) => loadPendingBarcodes(Number(selectedCompany?.id), signal),
   });
   const ready = scopeReady && list.isSuccess && !list.isFetching && !list.isError && !list.isPlaceholderData;
   const barcodes = ready ? list.data : [];

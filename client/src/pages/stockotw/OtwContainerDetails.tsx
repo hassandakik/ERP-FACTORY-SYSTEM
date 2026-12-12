@@ -10,6 +10,50 @@ import { formatCount } from "@/lib/format";
 
 type ContainerRow = GroupedStockItem["containers"][number];
 
+function ContainerTableHead({ costFieldsAllowed }: { costFieldsAllowed: boolean }) {
+  return (
+    <thead>
+      <tr>
+        <th>Container</th>
+        <th className="text-end">Quantity</th>
+        <th>Supplier</th>
+        {costFieldsAllowed && (
+          <>
+            <th className="text-end">Rate</th>
+            <th className="text-end">Total Cost</th>
+          </>
+        )}
+      </tr>
+    </thead>
+  );
+}
+
+function ContainerTableRow({
+  row,
+  testId,
+  costFieldsAllowed,
+  formatAmount,
+}: {
+  row: ContainerRow;
+  testId: string;
+  costFieldsAllowed: boolean;
+  formatAmount: (amount: number) => string;
+}) {
+  return (
+    <tr data-testid={testId}>
+      <td className="font-mono p-2">{row.containerNumber}</td>
+      <td className="text-end font-mono p-2">{formatCount(Math.round(row.quantity))}</td>
+      <td className="p-2">{row.supplierName}</td>
+      {costFieldsAllowed && (
+        <>
+          <td className="text-end font-mono p-2">{formatAmount(row.rate)}</td>
+          <td className="text-end font-mono p-2">{formatAmount(row.cost)}</td>
+        </>
+      )}
+    </tr>
+  );
+}
+
 export function OtwContainerDetails({
   item,
   itemIndex,
@@ -54,19 +98,7 @@ export function OtwContainerDetails({
         <StockReportColumnControls menus={menus} allSurfaces note="Container filters affect this expanded item only." />
       )}
       <MobileCardsTable className="w-full text-xs">
-        <thead>
-          <tr>
-            <th>Container</th>
-            <th className="text-end">Quantity</th>
-            <th>Supplier</th>
-            {costFieldsAllowed && (
-              <>
-                <th className="text-end">Rate</th>
-                <th className="text-end">Total Cost</th>
-              </>
-            )}
-          </tr>
-        </thead>
+        <ContainerTableHead costFieldsAllowed={costFieldsAllowed} />
         <tbody>
           {!visible.length && (
             <tr>
@@ -76,17 +108,13 @@ export function OtwContainerDetails({
             </tr>
           )}
           {visible.map((row) => (
-            <tr key={indexes.get(row)} data-testid={`row-container-${itemIndex}-${indexes.get(row)}`}>
-              <td className="font-mono p-2">{row.containerNumber}</td>
-              <td className="text-end font-mono p-2">{formatCount(Math.round(row.quantity))}</td>
-              <td className="p-2">{row.supplierName}</td>
-              {costFieldsAllowed && (
-                <>
-                  <td className="text-end font-mono p-2">{formatAmount(row.rate)}</td>
-                  <td className="text-end font-mono p-2">{formatAmount(row.cost)}</td>
-                </>
-              )}
-            </tr>
+            <ContainerTableRow
+              key={indexes.get(row)}
+              row={row}
+              testId={`row-container-${itemIndex}-${indexes.get(row)}`}
+              costFieldsAllowed={costFieldsAllowed}
+              formatAmount={formatAmount}
+            />
           ))}
         </tbody>
       </MobileCardsTable>

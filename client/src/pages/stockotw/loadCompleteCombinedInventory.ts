@@ -1,7 +1,7 @@
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import type { InventoryRow } from "./CombinedInventoryTypes";
 import { API } from "@/lib/api/endpoints";
-import { apiGetFresh } from "@/lib/api/request";
+import { apiGet, apiGetFresh } from "@/lib/api/request";
 
 export interface CompleteInventoryPage {
   data: InventoryRow[];
@@ -62,4 +62,33 @@ export async function loadCompleteCombinedInventory(
   }
   if (total === undefined || rows.length !== total) throw new Error("Inventory is incomplete; refresh and retry.");
   return { data: rows, total, page: 1, pageSize: rows.length, totalPages: 1 };
+}
+
+const PREVIEW_SIZE = 100;
+
+/** True when `payload` is exactly the first preview page: consistent counts and unique positive inventory ids. */
+function isCompletePreviewPage(payload: Partial<CompleteInventoryPage> | null | undefined): boolean {
+  if (!payload || !Array.isArray(payload.data) || !Number.isSafeInteger(payload.total)) return false;
+  const total = payload.total as number;
+  if (total < 0 || payload.page !== 1 || payload.pageSize !== PREVIEW_SIZE) return false;
+  if (payload.totalPages !== Math.ceil(total / PREVIEW_SIZE)) return false;
+  if (payload.data.length !== Math.min(total, PREVIEW_SIZE)) return false;
+  const ids = payload.data.map((row) => (row as (InventoryRow & { inventoryId?: number }) | null)?.inventoryId);
+  return ids.every((id) => Number.isSafeInteger(id) && Number(id) > 0) && new Set(ids).size === ids.length;
+}
+
+/** The first page of combined inventory, shown before the complete set is requested. */
+export async function loadCombinedInventoryPreview(signal: AbortSignal): Promise<CompleteInventoryPage> {
+  const snapshot = captureCompanyReadSnapshot();
+  assertCompanyReadSnapshot(snapshot);
+  const payload = await apiGet<Partial<CompleteInventoryPage> | null>(API.inventory.root.path, {
+    query: { page: 1, pageSize: PREVIEW_SIZE },
+    signal,
+    cache: "no-store",
+  });
+  assertCompanyReadSnapshot(snapshot);
+  if (!isCompletePreviewPage(payload)) {
+    throw new Error("Inventory preview is incomplete or inconsistent; refresh and retry.");
+  }
+  return payload as CompleteInventoryPage;
 }

@@ -22,10 +22,23 @@ import { ErpCustomNetPositionView } from "./ErpCustomNetPositionView";
 import { useRefreshSalesProfitReports } from "./useErpNetPositionSalesProfitReports";
 import { useNetProfitReportAccess } from "./useNetProfitReportAccess";
 import { beiraStockEvidence } from "./beiraStockEvidence";
+import type { NetProfitData } from "./NetProfitDetailsTypes";
 
 const GC_DETAILS_LOADING = "Loading GC–LSHI voucher details.";
 const GC_DETAILS_UNAVAILABLE =
   "GC–LSHI voucher details unavailable; the server report already includes the posted payable.";
+
+/** Zambia's profit bridge inputs: access cash, posted sales and the reported unrealized FX (gain less loss). */
+function zambiaReconciliation(report: NetProfitData) {
+  return {
+    accessCash: report.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
+    postedSales: report.income.accounts.find(({ code }) => code === "SALES")?.value,
+    unrealizedFx: differencePositionMoney(
+      report.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,
+      report.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0
+    ),
+  };
+}
 
 export default function NetProfitDetails() {
   const { selectedCompany, isDeveloperMode, roleReady } = useNetProfitReportAccess();
@@ -119,17 +132,9 @@ export default function NetProfitDetails() {
       accounts: [...data.onUs.accounts, ...rows],
     },
   };
-  const reportedFx = differencePositionMoney(
-    adjustedReport.forUs.accounts.find(({ code }) => code === "FX_UNREALIZED_GAIN")?.value ?? 0,
-    adjustedReport.onUs.accounts.find(({ code }) => code === "FX_UNREALIZED_LOSS")?.value ?? 0
-  );
   const zambiaAdjustments =
     selectedCompany?.id === 19 && selectedCompany.companyType === "erp"
-      ? {
-          accessCash: data.income.accounts.find(({ code }) => code === "ACCCAS")?.value ?? 0,
-          postedSales: data.income.accounts.find(({ code }) => code === "SALES")?.value,
-          unrealizedFx: reportedFx,
-        }
+      ? zambiaReconciliation(adjustedReport)
       : undefined;
   const grandTotal = forUsTotal + onUsTotal;
   const assetPct = grandTotal > 0 ? (forUsTotal / grandTotal) * 100 : 50;

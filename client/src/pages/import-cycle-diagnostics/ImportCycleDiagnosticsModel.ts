@@ -12,6 +12,21 @@ import { useToast } from "@/hooks/use-toast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ImportCycleData, DiagnosticsData } from "./importCycleDiagnosticsTypes";
 
+type DetailedAudit = Pick<DiagnosticsData, "reconciliation" | "containerAudit">;
+
+/** The privileged per-container audit, for company admins only, checked for both of its sections. */
+async function loadDetailedAudit(allowed: boolean, signal: AbortSignal): Promise<DetailedAudit> {
+  if (!allowed) throw new Error("Admin access required");
+  const snapshot = captureCompanyReadSnapshot();
+  const result = await apiGetFresh<DetailedAudit>(API.debug.importCycle.path, "Detailed audit could not be loaded", {
+    signal,
+  });
+  assertCompanyReadSnapshot(snapshot);
+  if (!Array.isArray(result.containerAudit) || !Array.isArray(result.reconciliation?.buckets))
+    throw new Error("Detailed audit response is incomplete");
+  return result;
+}
+
 export function useImportCycleDiagnosticsModel() {
   const { formatAmount } = useCurrencyContext();
   const { selectedCompany } = useCompany();
@@ -41,23 +56,11 @@ export function useImportCycleDiagnosticsModel() {
 
   // Keep the expensive, privileged audit separate from the regular diagnostics summary.
   const canLoadDetailedAudit = hasRolePermission(selectedCompany?.role, "company.admin");
-  const audit = useQuery<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>({
+  const audit = useQuery<DetailedAudit>({
     queryKey: [API.debug.importCycle.path, selectedCompany?.id, selectedCompany?.role, appMode],
     enabled: false,
     retry: false,
-    queryFn: async ({ signal }) => {
-      if (!canLoadDetailedAudit) throw new Error("Admin access required");
-      const snapshot = captureCompanyReadSnapshot();
-      const result = await apiGetFresh<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>(
-        API.debug.importCycle.path,
-        "Detailed audit could not be loaded",
-        { signal }
-      );
-      assertCompanyReadSnapshot(snapshot);
-      if (!Array.isArray(result.containerAudit) || !Array.isArray(result.reconciliation?.buckets))
-        throw new Error("Detailed audit response is incomplete");
-      return result;
-    },
+    queryFn: ({ signal }) => loadDetailedAudit(canLoadDetailedAudit, signal),
   });
   const auditData = canLoadDetailedAudit && !audit.isError && !audit.isFetching ? audit.data : undefined;
 

@@ -13,6 +13,31 @@ import { apiGetFresh } from "@/lib/api/request";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 
+const isOpenArchiveRow = (row: StockGroupArchive | null, companyId: number) =>
+  !!row &&
+  row.companyId === companyId &&
+  Number.isSafeInteger(row.id) &&
+  row.restoredAt == null &&
+  row.deletedAt == null;
+
+/** The company's open stock-group archives; refuses rows of another company, restored or deleted rows and repeated ids. */
+async function loadStockGroupArchives(companyId: number, signal: AbortSignal): Promise<StockGroupArchive[]> {
+  const snapshot = captureCompanyReadSnapshot();
+  const payload = await apiGetFresh<StockGroupArchive[]>(
+    API.stockGroupArchives.root.path,
+    "Unable to load stock archives",
+    {
+      signal,
+    }
+  );
+  assertCompanyReadSnapshot(snapshot);
+  if (!Array.isArray(payload) || !payload.every((row) => isOpenArchiveRow(row, companyId))) {
+    throw new Error("Invalid archive company or row scope");
+  }
+  if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate archive rows");
+  return payload;
+}
+
 export function useOrphanedRecordsPageModel() {
   const appMode = useAppMode();
   const companyContext = useOptionalCompany();
@@ -50,30 +75,7 @@ export function useOrphanedRecordsPageModel() {
   const archiveQuery = useQuery<StockGroupArchive[]>({
     queryKey: [API.stockGroupArchives.root.path, company?.id, company?.role, appMode],
     enabled: archivesScopeReady,
-    queryFn: async ({ signal }) => {
-      const snapshot = captureCompanyReadSnapshot();
-      const payload = await apiGetFresh<StockGroupArchive[]>(
-        API.stockGroupArchives.root.path,
-        "Unable to load stock archives",
-        { signal }
-      );
-      assertCompanyReadSnapshot(snapshot);
-      if (
-        !Array.isArray(payload) ||
-        payload.some(
-          (row) =>
-            !row ||
-            row.companyId !== company?.id ||
-            !Number.isSafeInteger(row.id) ||
-            row.restoredAt != null ||
-            row.deletedAt != null
-        )
-      ) {
-        throw new Error("Invalid archive company or row scope");
-      }
-      if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate archive rows");
-      return payload;
-    },
+    queryFn: ({ signal }) => loadStockGroupArchives(Number(company?.id), signal),
   });
   const archivesLoading = !archivesScopeReady || archiveQuery.isLoading || archiveQuery.isFetching;
   const archivesError = archiveQuery.isError;

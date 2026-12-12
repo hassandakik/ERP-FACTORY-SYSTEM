@@ -1,7 +1,6 @@
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Express } from "express";
-import { getErrorMessage } from "../../lib/httpHandlers";
-import { HttpError } from "../../lib/httpError";
+import { sendHttpError } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { logAudit } from "../helpers/_helpers";
@@ -145,12 +144,8 @@ export function registerNetProfitExcelRoute(app: Express) {
       res.setHeader("Content-Length", xlsBuffer.byteLength);
       res.end(xlsBuffer);
     } catch (error: unknown) {
-      if (error instanceof HttpError) {
-        if (!res.headersSent) res.status(error.statusCode).json({ message: error.message });
-        return;
-      }
       logger.error("Net profit Excel export error:", { error: error });
-      if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
+      if (!res.headersSent) sendHttpError(res, error);
     }
   });
 

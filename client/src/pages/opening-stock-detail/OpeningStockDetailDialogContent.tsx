@@ -27,6 +27,29 @@ const INVENTORY_COLUMNS: StockReportColumn<DebugData["inventoryRecords"][number]
   { id: "updated", label: "Last Updated", kind: "text", value: (r) => formatDateTime(r.lastUpdated) },
 ];
 
+function StockItemMasterData({ stockItem }: { stockItem: DebugData["stockItem"] }) {
+  return (
+    <div className="bg-muted/50 p-4 rounded-lg">
+      <h3 className="font-semibold mb-2">Stock Item Master Data</h3>
+      <div className="grid grid-cols-2 gap-2 text-sm">
+        <div>
+          Code: <span className="font-mono">{stockItem.code}</span>
+        </div>
+        <div>Name: {stockItem.name}</div>
+        <div>
+          Opening Qty: <span className="font-mono">{stockItem.openingQty}</span>
+        </div>
+        <div>
+          Opening Rate: <span className="font-mono">{stockItem.openingRate}</span>
+        </div>
+        <div>
+          Opening Value: <span className="font-mono">{stockItem.openingValue}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function OpeningStockDetailDialogContent({
   debugData,
   debugLoading,
@@ -55,25 +78,7 @@ export function OpeningStockDetailDialogContent({
         </div>
       ) : debugData ? (
         <div className="space-y-4">
-          {/* Stock Item Info */}
-          <div className="bg-muted/50 p-4 rounded-lg">
-            <h3 className="font-semibold mb-2">Stock Item Master Data</h3>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div>
-                Code: <span className="font-mono">{debugData.stockItem.code}</span>
-              </div>
-              <div>Name: {debugData.stockItem.name}</div>
-              <div>
-                Opening Qty: <span className="font-mono">{debugData.stockItem.openingQty}</span>
-              </div>
-              <div>
-                Opening Rate: <span className="font-mono">{debugData.stockItem.openingRate}</span>
-              </div>
-              <div>
-                Opening Value: <span className="font-mono">{debugData.stockItem.openingValue}</span>
-              </div>
-            </div>
-          </div>
+          <StockItemMasterData stockItem={debugData.stockItem} />
 
           {/* Inventory Records */}
           <div>
