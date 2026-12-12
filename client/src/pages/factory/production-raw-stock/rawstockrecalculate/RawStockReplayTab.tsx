@@ -202,16 +202,16 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                             <TableCell>
                               {s.safeToRepair ? (
                                 <Badge
-                                  variant="outline"
-                                  className="text-success-soft-foreground border-success-soft-border bg-success-soft text-[11px]"
+                                  variant="success"
+                                  className="text-[11px]"
                                 >
                                   Safe
                                 </Badge>
                               ) : isForceAppliable ? (
                                 <div className="flex flex-col gap-0.5">
                                   <Badge
-                                    variant="outline"
-                                    className="text-warning-soft-foreground border-warning-soft-border bg-warning-soft text-[11px]"
+                                    variant="warning"
+                                    className="text-[11px]"
                                   >
                                     {s.reasons[0]}
                                   </Badge>
@@ -219,8 +219,8 @@ export function RawStockReplayTab({ m }: { m: RawStockReplayPanelModel }) {
                                 </div>
                               ) : (
                                 <Badge
-                                  variant="outline"
-                                  className="text-destructive-soft-foreground border-destructive-soft-border bg-destructive-soft text-[11px]"
+                                  variant="destructive"
+                                  className="bg-destructive-soft text-destructive-soft-foreground border-transparent text-[11px]"
                                 >
                                   {s.reasons[0] || "Manual review"}
                                 </Badge>

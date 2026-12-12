@@ -184,13 +184,12 @@ export function RawStockOperationsPanel(props: RawStockOperationsPanelProps) {
                         <TableCell className="text-xs" title={r.reason}>
                           {r.fixable ? (
                             <Badge
-                              variant="outline"
-                              className="text-success-soft-foreground border-success-soft-border bg-success-soft"
+                              variant="success"
                             >
                               Ready
                             </Badge>
                           ) : r.containerId == null ? (
-                            <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border bg-warning-soft">
+                            <Badge variant="warning">
                               Needs manual rate
                             </Badge>
                           ) : (

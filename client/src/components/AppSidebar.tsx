@@ -246,8 +246,8 @@ export function AppSidebar({ user, onLogout }: { user?: SidebarUser; onLogout: (
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />
               <span className="flex-1 leading-tight">Conflicts</span>
               <Badge
-                variant="outline"
-                className="text-xs min-w-5 justify-center border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
+                variant="warning"
+                className="text-xs min-w-5 justify-center"
                 data-testid="badge-conflict-count"
               >
                 {conflictCount}

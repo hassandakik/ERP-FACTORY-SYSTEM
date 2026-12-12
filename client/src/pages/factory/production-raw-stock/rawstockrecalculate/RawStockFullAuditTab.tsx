@@ -111,7 +111,7 @@ export function RawStockFullAuditTab({
                       <TableCell>{r.codes.map(codeBadge)}</TableCell>
                       <TableCell className="text-end">
                         {r.safeToRepair ? (
-                          <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border bg-success-soft">
+                          <Badge variant="success">
                             Yes
                           </Badge>
                         ) : r.codes.includes("MANUAL_REVIEW_REQUIRED") ? (
@@ -125,7 +125,7 @@ export function RawStockFullAuditTab({
                             >
                               Apply rate from FX table
                             </Button>
-                            <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border bg-warning-soft">
+                            <Badge variant="warning">
                               Manual review
                             </Badge>
                           </div>

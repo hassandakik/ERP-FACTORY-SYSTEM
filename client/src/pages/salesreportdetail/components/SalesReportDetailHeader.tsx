@@ -87,8 +87,7 @@ export function SalesReportDetailHeader(props: SalesReportDetailHeaderProps) {
           <>
             {isCreditSaleParam === "true" && (
               <Badge
-                variant="outline"
-                className="text-warning-soft-foreground border-warning"
+                variant="warning"
               >
                 Credit Sales{creditCustomerLabel ? ` · ${creditCustomerLabel}` : ""}
               </Badge>

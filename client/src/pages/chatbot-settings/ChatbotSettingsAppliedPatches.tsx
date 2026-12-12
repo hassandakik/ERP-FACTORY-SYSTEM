@@ -92,8 +92,8 @@ export function ChatbotSettingsAppliedPatches({
                           </Badge>
                         ) : (
                           <Badge
-                            variant="outline"
-                            className="text-xs bg-success-soft text-success-soft-foreground border-success-soft-border"
+                            variant="success"
+                            className="text-xs"
                           >
                             <Check className="h-3 w-3 me-1" />
                             Applied

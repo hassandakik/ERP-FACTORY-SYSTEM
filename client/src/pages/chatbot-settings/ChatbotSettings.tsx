@@ -105,7 +105,7 @@ export default function ChatbotSettings() {
               </Select>
               {providerMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {chatStatus?.hasApiKey && (
-                <Badge variant="outline" className="bg-success-soft text-success-soft-foreground border-success-soft-border">
+                <Badge variant="success">
                   <Check className="h-3 w-3 me-1" />
                   API Key Configured
                 </Badge>

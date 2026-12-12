@@ -49,11 +49,11 @@ export default function SpSetupPanel() {
               </CardDescription>
             </div>
             {status?.isConfigured ? (
-              <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border">
+              <Badge variant="success">
                 <CheckCircle2 className="h-3 w-3 me-1" /> Configured
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
+              <Badge variant="warning">
                 <AlertCircle className="h-3 w-3 me-1" /> Not set up
               </Badge>
             )}
@@ -144,11 +144,11 @@ export default function SpSetupPanel() {
               </CardDescription>
             </div>
             {goldenCoastReady ? (
-              <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border">
+              <Badge variant="success">
                 <CheckCircle2 className="h-3 w-3 me-1" /> Ready
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-warning-soft-foreground border-warning-soft-border">
+              <Badge variant="warning">
                 <AlertCircle className="h-3 w-3 me-1" /> Action needed
               </Badge>
             )}
@@ -263,7 +263,7 @@ export default function SpSetupPanel() {
                 The dedicated Supplier Partner sales flow applies this entry automatically.
               </CardDescription>
             </div>
-            <Badge variant="outline" className="text-success-soft-foreground border-success-soft-border">
+            <Badge variant="success">
               <ShieldCheck className="h-3 w-3 me-1" /> Automatic
             </Badge>
           </div>

@@ -26,8 +26,8 @@ export function AttendanceLegend() {
       </span>
       <span className="flex items-center gap-1.5">
         <Badge
-          variant="outline"
-          className="text-[11px] text-warning-soft-foreground border-warning-soft-border px-1 py-0 h-auto"
+          variant="warning"
+          className="text-[11px] px-1 py-0 h-auto"
         >
           Sa/Su
         </Badge>

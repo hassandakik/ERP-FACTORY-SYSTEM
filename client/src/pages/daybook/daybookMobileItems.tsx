@@ -130,7 +130,7 @@ export function buildDaybookMobileItems({
           className="flex items-center gap-3 px-3 py-2.5 border-b active:bg-muted/30"
         >
           <div className="flex-1 min-w-0">
-            <Badge className="bg-warning-soft text-warning-soft-foreground border-warning-soft-border mb-1">
+            <Badge variant="warning" className="mb-1">
               <Package className="w-3 h-3 me-1" />
               Offload
             </Badge>
@@ -198,7 +198,7 @@ export function buildDaybookMobileItems({
             <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
               <Badge {...getVoucherTypeBadge(voucher.voucherType)}>{voucher.voucherType}</Badge>
               {isDvPendingSync && (
-                <Badge variant="outline" className="text-xs text-warning-soft-foreground border-warning">
+                <Badge variant="warning" className="text-xs">
                   Pending
                 </Badge>
               )}

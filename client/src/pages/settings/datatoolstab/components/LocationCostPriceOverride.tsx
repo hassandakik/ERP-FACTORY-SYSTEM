@@ -53,8 +53,8 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
               <AlertTriangle className="h-5 w-5" />
             </div>
             <Badge
-              variant="secondary"
-              className="border border-warning-soft-border bg-warning-soft text-warning-soft-foreground"
+              variant="warning"
+              className="border"
             >
               Developer
             </Badge>

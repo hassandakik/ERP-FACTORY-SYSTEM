@@ -69,7 +69,7 @@ export function LedgerViewSection({
                       <span className="text-[11px] text-success-soft-foreground font-medium">+credit</span>
                     )}
                     {statusLabel === "SCHEDULED" && (
-                      <Badge variant="outline" className="text-[11px] border-warning text-warning-soft-foreground">
+                      <Badge variant="warning" className="text-[11px]">
                         Scheduled
                       </Badge>
                     )}
