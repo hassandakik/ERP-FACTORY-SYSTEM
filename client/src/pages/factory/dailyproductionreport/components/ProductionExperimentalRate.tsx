@@ -15,13 +15,13 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
   const formula =
     "(Bales Produced Total " +
     valueLabel +
-    " − (Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)) ÷ (Bales Produced Weight + Wipers & Garbage Weight)";
+    " + (Wipers & Garbage Weight × Overall Balance on Table Cumulative Rate)) ÷ (Bales Produced Weight + Wipers & Garbage Weight)";
   const value = data.production.totalValue;
   const baleKg = data.production.totalWeightKg;
   const wasteKg = data.wipersGarbage.totalWeightKg;
   const cumulativeRate = data.balanceOnTable.costPerKg;
   const wasteCost = wasteKg * cumulativeRate;
-  const adjustedValue = value - wasteCost;
+  const adjustedValue = value + wasteCost;
   const totalKg = baleKg + wasteKg;
   const result = totalKg > 0 ? adjustedValue / totalKg : NaN;
   const valid =
@@ -31,7 +31,7 @@ export function ProductionExperimentalRate({ data }: { data: ReportData }) {
     totalKg > 0 &&
     [value, baleKg, wasteKg, cumulativeRate, wasteCost, adjustedValue, totalKg, result].every(Number.isFinite);
   const breakdown = valid
-    ? `($${decimal(value)} − (${decimal(wasteKg)} kg × $${decimal(cumulativeRate)}/kg)) ÷ (${decimal(baleKg)} kg + ${decimal(wasteKg)} kg) = ${resultText(result)}/kg`
+    ? `($${decimal(value)} + (${decimal(wasteKg)} kg × $${decimal(cumulativeRate)}/kg)) ÷ (${decimal(baleKg)} kg + ${decimal(wasteKg)} kg) = ${resultText(result)}/kg`
     : "Calculation unavailable";
 
   return (
