@@ -14,6 +14,13 @@ export { buildReadMicrocacheKey } from "./buildReadMicrocacheKey";
 
 let activeStatsReader: () => ReadMicrocacheStats = () => ({ ...EMPTY_STATS });
 
+let publishCommittedInvalidation: (invalidation: ReadMicrocacheInvalidation) => void = () => undefined;
+
+/** Successful writes registered before the HTTP cache middleware can notify it explicitly. */
+export function invalidateCommittedReadCaches(invalidation: ReadMicrocacheInvalidation): void {
+  publishCommittedInvalidation(invalidation);
+}
+
 export function getReadMicrocacheStats(): ReadMicrocacheStats {
   return activeStatsReader();
 }
@@ -48,6 +55,10 @@ export function registerPerformanceReadMicrocache(app: { use: (handler: RequestH
     publishInvalidation: coordinator.publishInvalidation,
   });
   invalidateLocalCache = controller.invalidate;
+  publishCommittedInvalidation = (invalidation) => {
+    controller.invalidate(invalidation);
+    void coordinator.publishInvalidation(invalidation);
+  };
 
   app.use(createReadMicrocacheAuthGate(controller));
 }

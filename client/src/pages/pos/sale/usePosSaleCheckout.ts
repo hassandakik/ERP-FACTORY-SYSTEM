@@ -52,7 +52,7 @@ export function usePosSaleCheckout(input: {
     writesDisabled: session.writesDisabled,
     toast,
     onSaved: input.onSaved,
-    onQueued: input.onQueued,
+    onQueued: input.onQueued ?? cart.reset,
   });
 
   const save = () => {

@@ -183,6 +183,14 @@ export async function syncBrowserOperations(transport: typeof fetch = fetch): Pr
       const saved = await updateBrowserOperation(actor, record.id, decision.patch, record);
       if (saved) {
         if (decision.counter) summary[decision.counter]++;
+        if (saved.state === "synced" && record.kind === "pos.sale.v1" && current()) {
+          const locationId = Number(input.locationId);
+          if (Number.isSafeInteger(locationId) && locationId > 0) {
+            window.dispatchEvent(new CustomEvent("erp:browser-pos-sale-synced", {
+              detail: { companyId: actor.companyId, locationId },
+            }));
+          }
+        }
         if (saved.state === "synced" || saved.state === "discarded") blocked.delete(candidate.stream);
       }
       if (decision.stop) return { ...summary, stopped: decision.stop };

@@ -12,6 +12,9 @@ import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { offlineWritesBlocked } from "@/lib/offline/coldStartState";
 import { isKnownOffline, setKnownOffline } from "@/lib/offline/connectivityState";
 import { queryClient } from "@/lib/queryClient";
+import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
+import { captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import { invalidateBandwidthReadCaches } from "@/lib/bandwidthInvalidationPolicy";
 import {
   getBrowserConnection,
   getConnectivityPollDelay,
@@ -200,12 +203,23 @@ function watchSyncEvents({ isMountedRef, setIsSyncing, setLastSyncedAt, refreshC
     }
     void refreshCounts();
   };
+  // A durable sale receipt can arrive before the socket reconnects. Refresh
+  // this till ourselves rather than depending on the WebSocket echo.
+  const onPosSaleSynced = (event: Event) => {
+    const detail = (event as CustomEvent<{ companyId: number; locationId: number }>).detail;
+    const scope = captureCompanyReadSnapshot();
+    if (!isMountedRef.current || scope.transitioning || scope.companyId !== detail?.companyId) return;
+    invalidateBandwidthReadCaches("live");
+    void invalidateLocationInventoryQueries(detail.locationId);
+  };
+  window.addEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
   // Records saved on, or delivered from, this laptop change the counters.
   const browserChanged = () => void refreshCounts();
   window.addEventListener("erp:sync", handler);
   window.addEventListener("erp:browser-sync-changed", browserChanged);
   return () => {
     window.removeEventListener("erp:sync", handler);
+    window.removeEventListener("erp:browser-pos-sale-synced", onPosSaleSynced);
     window.removeEventListener("erp:browser-sync-changed", browserChanged);
   };
 }

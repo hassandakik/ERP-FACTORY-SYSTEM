@@ -4,6 +4,7 @@
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { ClientErrorLike } from "@/lib/clientError";
+import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient, invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
 import { invalidateLocationInventoryQueries } from "@/api/inventoryApi";
@@ -50,6 +51,7 @@ export function usePosSaleSubmission({
   const { t } = useModuleTranslation(posCatalog);
 
   return useMutation({
+    // Run the explicit offline refusal below instead of pausing unsupported sales.
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (saleData: PosSalePayload) => {
       if (OFFLINE_MODE_ENABLED && isKnownOffline() &&
