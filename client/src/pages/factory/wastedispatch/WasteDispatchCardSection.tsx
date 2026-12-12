@@ -202,29 +202,41 @@ export function WasteDispatchCardSection({
                 })}
 
                 {/* Grand total row */}
-                <TableRow className="bg-muted/50 font-bold border-t-2">
-                  <TableCell className="py-2 px-3"></TableCell>
-                  <TableCell className="py-2 px-3 text-xs" colSpan={2}>
-                    TOTAL — {productGroups.length} product{productGroups.length !== 1 ? "s" : ""}
-                  </TableCell>
-                  <TableCell className="py-2 px-3 text-end text-xs">{grandTotals.bales}</TableCell>
-                  <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(grandTotals.weight)}</TableCell>
-                  <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
-                    {grandTotals.bales > 0 ? (
-                      <WasteDispatchViewingAmount value={grandTotals.cost / grandTotals.bales} positiveOnly />
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="py-2 px-3 text-end text-xs">
-                    <WasteDispatchViewingAmount value={grandTotals.cost} positiveOnly />
-                  </TableCell>
-                </TableRow>
+                <WasteGrandTotalRow grandTotals={grandTotals} productCount={productGroups.length} />
               </TableBody>
             </Table>
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function WasteGrandTotalRow({
+  grandTotals,
+  productCount,
+}: {
+  grandTotals: ReturnType<typeof useWasteDispatchState>["grandTotals"];
+  productCount: number;
+}) {
+  return (
+    <TableRow className="bg-muted/50 font-bold border-t-2">
+      <TableCell className="py-2 px-3"></TableCell>
+      <TableCell className="py-2 px-3 text-xs" colSpan={2}>
+        TOTAL — {productCount} product{productCount !== 1 ? "s" : ""}
+      </TableCell>
+      <TableCell className="py-2 px-3 text-end text-xs">{grandTotals.bales}</TableCell>
+      <TableCell className="py-2 px-3 text-end text-xs">{fmtKg(grandTotals.weight)}</TableCell>
+      <TableCell className="py-2 px-3 text-end text-xs text-muted-foreground">
+        {grandTotals.bales > 0 ? (
+          <WasteDispatchViewingAmount value={grandTotals.cost / grandTotals.bales} positiveOnly />
+        ) : (
+          "—"
+        )}
+      </TableCell>
+      <TableCell className="py-2 px-3 text-end text-xs">
+        <WasteDispatchViewingAmount value={grandTotals.cost} positiveOnly />
+      </TableCell>
+    </TableRow>
   );
 }

@@ -122,24 +122,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
                     <WasteBaleGroupRow key={group.productId} group={group} model={model} />
                   ))}
 
-                  <TableRow className="border-t-2 border-warning-soft-border bg-orange-50/70 font-bold dark:bg-orange-500/10">
-                    <TableCell className="px-3 py-2" />
-                    <TableCell className="px-3 py-2 text-xs" colSpan={2}>
-                      TOTAL — {summaryPagination.total} product{summaryPagination.total !== 1 ? "s" : ""}
-                    </TableCell>
-                    <TableCell className="px-3 py-2 text-end text-xs">{summaryTotals.bales}</TableCell>
-                    <TableCell className="px-3 py-2 text-end text-xs">{fmtKg(summaryTotals.weight)}</TableCell>
-                    <TableCell className="px-3 py-2 text-end text-xs text-muted-foreground">
-                      {summaryTotals.bales > 0 ? (
-                        <WasteDispatchViewingAmount value={summaryTotals.cost / summaryTotals.bales} positiveOnly />
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="px-3 py-2 text-end text-xs">
-                      <WasteDispatchViewingAmount value={summaryTotals.cost} positiveOnly />
-                    </TableCell>
-                  </TableRow>
+                  <WasteBaleSummaryRow summaryTotals={summaryTotals} totalProducts={summaryPagination.total} />
                 </TableBody>
               </Table>
             </div>
@@ -274,32 +257,65 @@ function WasteBaleGroupRow({
       )}
       {isExpanded &&
         !detailQuery?.isLoading &&
-        bales.map((bale) => (
-          <TableRow
-            key={bale.id}
-            className={`cursor-pointer text-xs transition-colors ${selected.has(bale.id) ? "bg-orange-100/70 dark:bg-orange-500/15" : "bg-slate-50/80 hover:bg-warning-soft dark:bg-slate-800/50 dark:hover:bg-slate-800"}`}
-            onClick={() => toggleBale(bale)}
-            data-testid={`row-bale-${bale.id}`}
-          >
-            <TableCell className="px-3 py-1.5 ps-5" onClick={(event) => event.stopPropagation()}>
-              <BaleCheckbox bale={bale} checked={selected.has(bale.id)} onToggle={toggleBale} />
-            </TableCell>
-            <TableCell className="px-3 py-1.5 ps-8" colSpan={2}>
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-semibold text-primary">{bale.referenceNumber}</span>
-                <span className="text-muted-foreground">{bale.locationName}</span>
-              </div>
-            </TableCell>
-            <TableCell className="px-3 py-1.5 text-end">1</TableCell>
-            <TableCell className="px-3 py-1.5 text-end">{fmtKg(bale.weightKg)}</TableCell>
-            <TableCell className="px-3 py-1.5 text-end text-muted-foreground">
-              <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
-            </TableCell>
-            <TableCell className="px-3 py-1.5 text-end">
-              <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
-            </TableCell>
-          </TableRow>
-        ))}
+        bales.map((bale) => <WasteBaleDetailRow key={bale.id} {...{ bale, selected, toggleBale }} />)}
     </Fragment>
+  );
+}
+
+function WasteBaleSummaryRow({
+  summaryTotals,
+  totalProducts,
+}: Pick<WasteDispatchModel, "summaryTotals"> & { totalProducts: number }) {
+  return (
+    <TableRow className="border-t-2 border-warning-soft-border bg-orange-50/70 font-bold dark:bg-orange-500/10">
+      <TableCell className="px-3 py-2" />
+      <TableCell className="px-3 py-2 text-xs" colSpan={2}>
+        TOTAL — {totalProducts} product{totalProducts !== 1 ? "s" : ""}
+      </TableCell>
+      <TableCell className="px-3 py-2 text-end text-xs">{summaryTotals.bales}</TableCell>
+      <TableCell className="px-3 py-2 text-end text-xs">{fmtKg(summaryTotals.weight)}</TableCell>
+      <TableCell className="px-3 py-2 text-end text-xs text-muted-foreground">
+        {summaryTotals.bales > 0 ? (
+          <WasteDispatchViewingAmount value={summaryTotals.cost / summaryTotals.bales} positiveOnly />
+        ) : (
+          "—"
+        )}
+      </TableCell>
+      <TableCell className="px-3 py-2 text-end text-xs">
+        <WasteDispatchViewingAmount value={summaryTotals.cost} positiveOnly />
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function WasteBaleDetailRow({
+  bale,
+  selected,
+  toggleBale,
+}: Pick<WasteDispatchModel, "selected" | "toggleBale"> & { bale: WasteBale }) {
+  return (
+    <TableRow
+      className={`cursor-pointer text-xs transition-colors ${selected.has(bale.id) ? "bg-orange-100/70 dark:bg-orange-500/15" : "bg-slate-50/80 hover:bg-warning-soft dark:bg-slate-800/50 dark:hover:bg-slate-800"}`}
+      onClick={() => toggleBale(bale)}
+      data-testid={`row-bale-${bale.id}`}
+    >
+      <TableCell className="px-3 py-1.5 ps-5" onClick={(event) => event.stopPropagation()}>
+        <BaleCheckbox bale={bale} checked={selected.has(bale.id)} onToggle={toggleBale} />
+      </TableCell>
+      <TableCell className="px-3 py-1.5 ps-8" colSpan={2}>
+        <div className="flex items-center gap-2">
+          <span className="font-mono font-semibold text-primary">{bale.referenceNumber}</span>
+          <span className="text-muted-foreground">{bale.locationName}</span>
+        </div>
+      </TableCell>
+      <TableCell className="px-3 py-1.5 text-end">1</TableCell>
+      <TableCell className="px-3 py-1.5 text-end">{fmtKg(bale.weightKg)}</TableCell>
+      <TableCell className="px-3 py-1.5 text-end text-muted-foreground">
+        <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
+      </TableCell>
+      <TableCell className="px-3 py-1.5 text-end">
+        <WasteDispatchViewingAmount value={bale.totalCost} positiveOnly />
+      </TableCell>
+    </TableRow>
   );
 }

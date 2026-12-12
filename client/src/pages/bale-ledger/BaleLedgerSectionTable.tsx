@@ -241,21 +241,7 @@ export function SectionTable({
                       }),
                     ];
                   })}
-                  <TableRow className="bg-muted/30 font-semibold">
-                    <TableCell className="text-xs py-2 px-3">Subtotal</TableCell>
-                    <TableCell className="text-end text-xs py-2 px-3">{fmtN(total.baleCount)}</TableCell>
-                    <TableCell className="text-end text-xs py-2 px-3">{fmtKg(total.totalWeightKg)}</TableCell>
-                    <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">
-                      {avgRate > 0 ? <ViewUsd value={avgRate} /> : "—"}
-                    </TableCell>
-                    <ViewUsdCell className="text-end text-xs py-2 px-3" value={total.totalCost} positiveOnly />
-                    {showSoldPrice && (
-                      <>
-                        <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
-                        <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
-                      </>
-                    )}
-                  </TableRow>
+                  <BaleSectionSubtotal {...{ total, avgRate, showSoldPrice }} />
                 </TableBody>
               </Table>
             )}
@@ -263,5 +249,33 @@ export function SectionTable({
         </CollapsibleContent>
       </Collapsible>
     </Card>
+  );
+}
+
+function BaleSectionSubtotal({
+  total,
+  avgRate,
+  showSoldPrice,
+}: {
+  total: SectionProps["total"];
+  avgRate: number;
+  showSoldPrice: boolean;
+}) {
+  return (
+    <TableRow className="bg-muted/30 font-semibold">
+      <TableCell className="text-xs py-2 px-3">Subtotal</TableCell>
+      <TableCell className="text-end text-xs py-2 px-3">{fmtN(total.baleCount)}</TableCell>
+      <TableCell className="text-end text-xs py-2 px-3">{fmtKg(total.totalWeightKg)}</TableCell>
+      <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">
+        {avgRate > 0 ? <ViewUsd value={avgRate} /> : "—"}
+      </TableCell>
+      <ViewUsdCell className="text-end text-xs py-2 px-3" value={total.totalCost} positiveOnly />
+      {showSoldPrice && (
+        <>
+          <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
+          <TableCell className="text-end text-xs py-2 px-3 text-muted-foreground">—</TableCell>
+        </>
+      )}
+    </TableRow>
   );
 }

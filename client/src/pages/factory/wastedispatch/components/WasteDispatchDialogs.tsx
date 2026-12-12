@@ -69,32 +69,7 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
             <p className="text-sm text-muted-foreground">
               You are about to permanently remove the following from stock as waste:
             </p>
-            <div className="bg-destructive/5 border border-destructive/20 rounded-md p-3 space-y-1.5">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Bales</span>
-                <span className="font-medium">{props.selectedCount}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Total Weight</span>
-                <span className="font-medium">{fmtKg(props.totalWeight)} kg</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Cost Written Off</span>
-                <span className="font-medium text-destructive">
-                  <WasteDispatchViewingAmount value={props.totalCost} />
-                </span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Date</span>
-                <span className="font-medium">{props.dispatchDate}</span>
-              </div>
-              {props.notes && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Notes</span>
-                  <span className="font-medium max-w-xs text-end">{props.notes}</span>
-                </div>
-              )}
-            </div>
+            <WasteDisposalAmounts {...props} />
             <p className="text-xs text-muted-foreground">
               This will remove these bales from inventory and log a waste disposal expense in the factory daybook. This
               action cannot be undone.
@@ -255,5 +230,38 @@ export function WasteDispatchDialogs(props: WasteDispatchDialogsProps) {
         </Dialog>
       )}
     </>
+  );
+}
+
+function WasteDisposalAmounts(
+  props: Pick<WasteDispatchDialogsProps, "selectedCount" | "totalWeight" | "totalCost" | "dispatchDate" | "notes">
+) {
+  return (
+    <div className="bg-destructive/5 border border-destructive/20 rounded-md p-3 space-y-1.5">
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">Bales</span>
+        <span className="font-medium">{props.selectedCount}</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">Total Weight</span>
+        <span className="font-medium">{fmtKg(props.totalWeight)} kg</span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">Cost Written Off</span>
+        <span className="font-medium text-destructive">
+          <WasteDispatchViewingAmount value={props.totalCost} />
+        </span>
+      </div>
+      <div className="flex justify-between text-sm">
+        <span className="text-muted-foreground">Date</span>
+        <span className="font-medium">{props.dispatchDate}</span>
+      </div>
+      {props.notes && (
+        <div className="flex justify-between text-sm">
+          <span className="text-muted-foreground">Notes</span>
+          <span className="font-medium max-w-xs text-end">{props.notes}</span>
+        </div>
+      )}
+    </div>
   );
 }
