@@ -64,7 +64,6 @@ export function FactoryEmployeesTable({
   setEndingContractEmployee: Dispatch<SetStateAction<Employee | null>>;
   reactivateMutation: ReturnType<typeof useFactoryEmployeesState>["reactivateMutation"];
 }) {
-  const fmt = useDisplayUsdFormatter();
   const canFilter = listComplete && !isLoading && !isError;
   const rules = useToolbarColumnRules(
     canFilter ? filtered : [],
@@ -150,66 +149,84 @@ export function FactoryEmployeesTable({
                 }
               />
             ) : (
-              shown.map((emp, idx) => {
-                const fullName = `${emp.firstName} ${emp.lastName}`;
-                const balance = parseFloat(emp.currentBalance || "0");
-                return (
-                  <TableRow
-                    key={emp.id}
-                    className="group cursor-pointer transition-colors hover:bg-primary/5"
-                    onClick={() => navigate(`/factory/employees/${emp.id}`)}
-                    data-testid={`row-employee-${emp.id}`}
-                  >
-                    <TableCell className="py-3 ps-3 pe-1 text-center font-mono text-xs tabular-nums text-muted-foreground">
-                      {idx + 1}
-                    </TableCell>
-                    <TableCell className="py-3">
-                      <PersonNameCell name={fullName} code={emp.code} testIdSuffix={`employee-${emp.id}`} />
-                    </TableCell>
-                    <TableCell className="py-3 text-sm text-muted-foreground">
-                      {emp.department || <span className="text-muted-foreground/40">—</span>}
-                    </TableCell>
-                    <TableCell className="py-3 text-sm text-muted-foreground">
-                      {emp.phone || <span className="text-muted-foreground/40">—</span>}
-                    </TableCell>
-                    <TableCell className="py-3 text-end font-mono text-sm tabular-nums text-muted-foreground">
-                      {fmt(emp.monthlySalary)}
-                    </TableCell>
-                    <TableCell className="py-3 text-end">
-                      <span
-                        className={`font-mono text-sm font-semibold tabular-nums ${
-                          balance < 0 ? "text-destructive" : "text-success-soft-foreground"
-                        }`}
-                      >
-                        {fmt(emp.currentBalance)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="py-3">
-                      <PersonStatusBadge active={emp.active} data-testid={`badge-status-employee-${emp.id}`} />
-                    </TableCell>
-                    <TableCell className="py-3">
-                      {recordChanges.allowed && (
-                        <PeopleRowActions
-                          active={emp.active}
-                          onEdit={() => openEdit(emp)}
-                          onEndContract={() => setEndingContractEmployee(emp)}
-                          onReactivate={() => reactivateMutation.mutate(emp.id)}
-                          reactivating={reactivateMutation.isPending}
-                          testIdSuffix={{
-                            edit: `button-edit-employee-${emp.id}`,
-                            end: `button-end-contract-${emp.id}`,
-                            reactivate: `button-reactivate-${emp.id}`,
-                          }}
-                        />
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
+              shown.map((emp, idx) => (
+                <EmployeeDirectoryRow
+                  key={emp.id}
+                  {...{ emp, idx, navigate, recordChanges, openEdit, setEndingContractEmployee, reactivateMutation }}
+                />
+              ))
             )}
           </TableBody>
         </Table>
       </div>
     </>
+  );
+}
+
+function EmployeeDirectoryRow({
+  emp,
+  idx,
+  navigate,
+  recordChanges,
+  openEdit,
+  setEndingContractEmployee,
+  reactivateMutation,
+}: Pick<
+  Parameters<typeof FactoryEmployeesTable>[0],
+  "navigate" | "recordChanges" | "openEdit" | "setEndingContractEmployee" | "reactivateMutation"
+> & { emp: Employee; idx: number }) {
+  const fmt = useDisplayUsdFormatter();
+  const fullName = `${emp.firstName} ${emp.lastName}`;
+  const balance = parseFloat(emp.currentBalance || "0");
+  return (
+    <TableRow
+      className="group cursor-pointer transition-colors hover:bg-primary/5"
+      onClick={() => navigate(`/factory/employees/${emp.id}`)}
+      data-testid={`row-employee-${emp.id}`}
+    >
+      <TableCell className="py-3 ps-3 pe-1 text-center font-mono text-xs tabular-nums text-muted-foreground">
+        {idx + 1}
+      </TableCell>
+      <TableCell className="py-3">
+        <PersonNameCell name={fullName} code={emp.code} testIdSuffix={`employee-${emp.id}`} />
+      </TableCell>
+      <TableCell className="py-3 text-sm text-muted-foreground">
+        {emp.department || <span className="text-muted-foreground/40">—</span>}
+      </TableCell>
+      <TableCell className="py-3 text-sm text-muted-foreground">
+        {emp.phone || <span className="text-muted-foreground/40">—</span>}
+      </TableCell>
+      <TableCell className="py-3 text-end font-mono text-sm tabular-nums text-muted-foreground">
+        {fmt(emp.monthlySalary)}
+      </TableCell>
+      <TableCell className="py-3 text-end">
+        <span
+          className={`font-mono text-sm font-semibold tabular-nums ${
+            balance < 0 ? "text-destructive" : "text-success-soft-foreground"
+          }`}
+        >
+          {fmt(emp.currentBalance)}
+        </span>
+      </TableCell>
+      <TableCell className="py-3">
+        <PersonStatusBadge active={emp.active} data-testid={`badge-status-employee-${emp.id}`} />
+      </TableCell>
+      <TableCell className="py-3">
+        {recordChanges.allowed && (
+          <PeopleRowActions
+            active={emp.active}
+            onEdit={() => openEdit(emp)}
+            onEndContract={() => setEndingContractEmployee(emp)}
+            onReactivate={() => reactivateMutation.mutate(emp.id)}
+            reactivating={reactivateMutation.isPending}
+            testIdSuffix={{
+              edit: `button-edit-employee-${emp.id}`,
+              end: `button-end-contract-${emp.id}`,
+              reactivate: `button-reactivate-${emp.id}`,
+            }}
+          />
+        )}
+      </TableCell>
+    </TableRow>
   );
 }
