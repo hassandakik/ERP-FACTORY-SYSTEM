@@ -5,24 +5,16 @@ import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { Dialog } from "@/components/ui/dialog";
 import { Package, Search } from "lucide-react";
-import { formatNumber, formatQty, type StockGroupItemsData } from "./OpeningStockDetailHelpers";
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
+import { formatNumber, formatQty } from "./OpeningStockDetailHelpers";
 import { useOpeningStockDetailState } from "./useOpeningStockDetailState";
 import { OpeningStockDetailDialogContent } from "./OpeningStockDetailDialogContent";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { ErpMobileRecordCard, ErpMobileRecordList, ErpMobileSummaryGrid } from "@/components/ui/erp-mobile-records";
-
-const STOCK_COLUMNS: StockReportColumn<StockGroupItemsData["items"][number]>[] = [
-  { id: "name", label: "Particulars", kind: "text", value: (row) => row.name },
-  { id: "uom", label: "Unit", kind: "text", value: (row) => row.uom },
-  { id: "openingQty", label: "Opening Quantity", kind: "number", value: (row) => row.opening.quantity },
-  { id: "openingRate", label: "Opening Rate", kind: "number", value: (row) => row.opening.rate },
-  { id: "openingValue", label: "Opening Value", kind: "number", value: (row) => row.opening.value },
-  { id: "closingQty", label: "Closing Quantity", kind: "number", value: (row) => row.closing.quantity },
-  { id: "closingRate", label: "Closing Rate", kind: "number", value: (row) => row.closing.rate },
-  { id: "closingValue", label: "Closing Value", kind: "number", value: (row) => row.closing.value },
-];
+import { useParams } from "wouter";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { openingClosingColumns } from "@/pages/stock-ledger/stockBalanceColumnHeaders";
+import { ColumnFilterToolbar, FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 
 export default function OpeningStockDetail() {
   const {
@@ -32,7 +24,6 @@ export default function OpeningStockDetail() {
     selectedItemId,
     setSelectedItemId,
     groupName,
-    groupId,
     data,
     isLoading,
     isError,
@@ -45,7 +36,16 @@ export default function OpeningStockDetail() {
     selectedItem,
   } = useOpeningStockDetailState();
   const isPhone = useErpPhoneLayout();
-  const menus = useStockReportColumnMenus(data?.items ?? [], STOCK_COLUMNS, String(groupId), "opening-detail");
+  const { groupId } = useParams<{ groupId: string }>();
+  const allItems = data?.items ?? [];
+  const items = useLoadedTableColumnMenus(
+    allItems,
+    openingClosingColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, groupId]),
+    "opening-stock-items"
+  );
+  const filteredOut = items.active && allItems.length > 0 && items.filteredRows.length === 0;
+  const noMatches = <p className="p-6 text-center text-sm text-muted-foreground">No rows match the column filters</p>;
 
   return (
     <div className="space-y-6 sm:p-6">
@@ -90,7 +90,22 @@ export default function OpeningStockDetail() {
           resource="erp.inventory"
         />
       </PageHeader>
-      <StockReportColumnControls menus={menus} allSurfaces />
+
+      {allItems.length > 0 && (
+        <ColumnFilterToolbar testId="opening-stock-items-filters" label="Opening stock item column filters">
+          {openingClosingColumns.fields.map((field) => (
+            <span key={field}>{items.render(field, "desktop")}</span>
+          ))}
+        </ColumnFilterToolbar>
+      )}
+      {items.active && (
+        <FilteredNote
+          shown={items.filteredRows.length}
+          total={allItems.length}
+          clear={items.clear}
+          testId="opening-stock-items-filtered"
+        />
+      )}
 
       {isPhone ? (
         <div className="space-y-3" data-testid="opening-stock-detail-phone">
@@ -114,10 +129,11 @@ export default function OpeningStockDetail() {
             <ErrorState onAction={() => void refetch()} actionLabel="Try again" />
           ) : (
             <ErpMobileRecordList
-              isEmpty={!menus.filteredRows.length}
-              empty={<EmptyState title={menus.active ? "No matching stock items." : "No items in this stock group."} />}
+              isEmpty={!data?.items?.length}
+              empty={<EmptyState title="No items in this stock group." />}
             >
-              {menus.filteredRows.map((item) => (
+              {filteredOut && noMatches}
+              {items.filteredRows.map((item) => (
                 <ErpMobileRecordCard
                   key={item.id}
                   data-testid={`card-stock-item-${item.id}`}
@@ -177,9 +193,11 @@ export default function OpeningStockDetail() {
                 </div>
               ) : isError && !data ? (
                 <ErrorState onAction={() => void refetch()} actionLabel="Try again" className="m-4" />
-              ) : menus.filteredRows.length > 0 ? (
+              ) : filteredOut ? (
+                noMatches
+              ) : allItems.length > 0 ? (
                 <>
-                  {menus.filteredRows.map((item) => (
+                  {items.filteredRows.map((item) => (
                     <div
                       key={item.id}
                       className="grid grid-cols-7 p-3 cursor-pointer hover-elevate"
@@ -208,7 +226,7 @@ export default function OpeningStockDetail() {
                   ))}
                 </>
               ) : (
-                <EmptyState title={menus.active ? "No matching stock items." : "No items in this stock group."} className="m-4" />
+                <EmptyState title="No items in this stock group." className="m-4" />
               )}
             </div>
 

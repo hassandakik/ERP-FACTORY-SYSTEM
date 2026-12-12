@@ -53,7 +53,11 @@ export function StockEntrySidebar({
               Location & Date
             </h2>
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
-              <Select value={selectedLocationId} onValueChange={onLocationChange} disabled={activeLocations.length <= 1}>
+              <Select
+                value={selectedLocationId}
+                onValueChange={onLocationChange}
+                disabled={activeLocations.length <= 1}
+              >
                 <SelectTrigger className="min-h-11 w-full rounded-xl" {...LOCATION_TRIGGER}>
                   <SelectValue placeholder="Select Warehouse..." />
                 </SelectTrigger>
@@ -153,7 +157,7 @@ export function StockEntrySidebar({
 
         <FactoryMobileActionBar className="min-[360px]:grid-cols-1">
           <Button
-            className="stock-entry-confirm min-h-12 w-full gap-2 rounded-xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-600 sm:min-h-12"
+            className="stock-entry-confirm min-h-12 w-full gap-2 rounded-xl text-sm font-bold sm:min-h-12"
             disabled={totalQty === 0 || !selectedLocationId || isPending}
             onClick={onConfirm}
             data-testid="button-confirm-stock-entry"

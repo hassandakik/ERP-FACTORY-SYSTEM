@@ -28,7 +28,6 @@ export function useFactoryContainerLoadingScanHandlers({
   proformaCapacity,
   proformas,
   recordChanges,
-  scanCode,
   scanFlash,
   scanSubmissionInFlightRef,
   selectedLocationId,
@@ -39,6 +38,7 @@ export function useFactoryContainerLoadingScanHandlers({
   setPendingBypassBaleRef,
   setPendingBypassOverloadRef,
   setPendingOrders,
+  setScanCode,
   setShowImportDialog,
   setShowPendingWarning,
   toast,
@@ -64,7 +64,6 @@ export function useFactoryContainerLoadingScanHandlers({
   | "proformaCapacity"
   | "proformas"
   | "recordChanges"
-  | "scanCode"
   | "scanFlash"
   | "scanSubmissionInFlightRef"
   | "selectedLocationId"
@@ -75,6 +74,7 @@ export function useFactoryContainerLoadingScanHandlers({
   | "setPendingBypassBaleRef"
   | "setPendingBypassOverloadRef"
   | "setPendingOrders"
+  | "setScanCode"
   | "setShowImportDialog"
   | "setShowPendingWarning"
   | "toast"
@@ -115,20 +115,20 @@ export function useFactoryContainerLoadingScanHandlers({
       }
 
       const trimmed = code.trim();
+      // A fresh second scan of exactly the rejected code is the intended override.
       const isBypassProforma = pendingBypassBaleRef !== null && pendingBypassBaleRef === trimmed;
       const isBypassOverload = pendingBypassOverloadRef !== null && pendingBypassOverloadRef === trimmed;
-      if (pendingBypassBaleRef !== null && !isBypassProforma) setPendingBypassBaleRef(null);
-      if (pendingBypassOverloadRef !== null && !isBypassOverload) setPendingBypassOverloadRef(null);
+      setPendingBypassBaleRef(null);
+      setPendingBypassOverloadRef(null);
       scanSubmissionInFlightRef.current = true;
       addBaleMutation.mutate({
         scanCode: trimmed,
         locationId: parseInt(selectedLocationId),
-        // When ignoreProforma is ON, always bypass the proforma check so the
-        // first scan succeeds immediately (item still appears as "Not in Proforma"
-        // in the comparison table — only the double-scan requirement is skipped).
+        // Ignore Proforma retains its original full-bypass behavior.
         allowBypassProforma: ignoreProformaRef.current ? true : isBypassProforma || undefined,
         allowBypassOverload: isBypassOverload || undefined,
       });
+      return true;
     },
     [
       orderId,
@@ -150,9 +150,15 @@ export function useFactoryContainerLoadingScanHandlers({
     (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key !== "Enter") return;
       event.preventDefault();
-      submitScannedCode(scanCode);
+      if (event.repeat) return;
+      // Read the live input rather than the previous React render. Consume
+      // it immediately so an extra Enter cannot replay the rejected barcode.
+      if (submitScannedCode(event.currentTarget.value)) {
+        event.currentTarget.value = "";
+        setScanCode("");
+      }
     },
-    [scanCode, submitScannedCode]
+    [setScanCode, submitScannedCode]
   );
 
   const handleImportFile = useCallback(

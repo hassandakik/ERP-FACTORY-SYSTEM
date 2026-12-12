@@ -72,6 +72,12 @@ export const API = {
   employees: {
     list: list("/api/employees"),
   },
+  fiscalPeriod: {
+    closures: resource("/api/fiscal-period/closures"),
+    /** The management lock history (no fiscal closing journal). */
+    managementClosures: resource("/api/fiscal-period/closures?management=1"),
+    close: resource("/api/fiscal-period/close"),
+  },
   intercompanyContainerTrading: {
     lifecycle: resource("/api/intercompany-container-trading/lifecycle"),
   },
@@ -89,6 +95,9 @@ export const API = {
   offloads: {
     root: resource("/api/offloads"),
   },
+  payroll: {
+    runs: resource("/api/payroll/runs"),
+  },
   pos: {
     customers: list("/api/pos/customers"),
     drafts: resource("/api/pos/drafts"),
@@ -100,6 +109,9 @@ export const API = {
     profitReport: resource("/api/sp/report/profit"),
     goldenCoastPosReadiness: resource("/api/sp/golden-coast/phase6/pos-sale/readiness"),
     goldenCoastCashTransferReadiness: resource("/api/sp/golden-coast/phase7/sales-cash-transfer/readiness"),
+  },
+  stats: {
+    netProfit: resource("/api/stats/net-profit"),
   },
   stockGroups: {
     list: list("/api/stock-groups"),
@@ -122,12 +134,14 @@ export const API = {
     bales: resource("/api/factory/bales"),
     categories: list("/api/factory/categories"),
     containers: resource("/api/factory/containers"),
+    contacts: resource("/api/factory/contacts"),
     customerOrders: resource("/api/factory/customer-orders"),
     customers: list("/api/factory/customers"),
     daybook: resource("/api/factory/daybook"),
     employees: list("/api/factory/employees"),
     mixBatches: resource("/api/factory/mix-batches"),
     myAccess: endpoint<FactoryMyAccess>()("/api/factory/my-access"),
+    posSales: resource("/api/factory/pos/sales"),
     rawStock: resource("/api/factory/raw-stock"),
     settings: resource("/api/factory/settings"),
     suppliers: list("/api/factory/suppliers"),

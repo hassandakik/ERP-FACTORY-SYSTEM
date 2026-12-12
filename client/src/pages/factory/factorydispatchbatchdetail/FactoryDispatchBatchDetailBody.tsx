@@ -2,6 +2,9 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { batchProgressColumns, closedBatchRideColumns } from "./dispatchBatchReadColumns";
 import { Plus, Truck, Package, Scale, DollarSign, Eye, ScanLine, RotateCcw } from "lucide-react";
 import { fmt } from "./utils";
 import { RideStatusBadge } from "./components/RideStatusBadge";
@@ -21,6 +24,11 @@ export function FactoryDispatchBatchDetailBody({
   view: FactoryDispatchBatchDetailView;
   batchId: NonNullable<FactoryDispatchBatchDetailModel["batchId"]>;
 }) {
+  const { selectedCompany } = useCompany();
+  const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, bd.me?.role, batchId, view.batch.status]);
+  const progress = useToolbarColumnRules(view.progress, batchProgressColumns, scope, "dispatch-batch-progress", "Proforma progress column filters");
+  // Active scan/reopen candidates stay visible. Only a closed read-only batch may filter truck rides.
+  const rides = useToolbarColumnRules(view.isReadOnly ? view.rides : [], closedBatchRideColumns, scope, "dispatch-batch-rides", "Truck ride column filters");
   return (
     <div className="flex-1 overflow-auto p-4 space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -90,13 +98,14 @@ export function FactoryDispatchBatchDetailBody({
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
+                {progress.controls}
                 <DataTable
                   className="text-xs"
                   wrapperClassName="rounded-none border-0"
-                  rows={view.progress}
+                  rows={progress.filteredRows}
                   rowKey={(p) => p.articleCode}
                   rowProps={(p) => ({ "data-testid": `row-progress-${p.articleCode}` })}
-                  emptyMessage=""
+                  emptyMessage="No rows match the column filters."
                   columns={[
                     {
                       id: "article",
@@ -148,6 +157,7 @@ export function FactoryDispatchBatchDetailBody({
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
+              {view.isReadOnly && rides.controls}
               {view.rides.length === 0 ? (
                 <EmptyState
                   icon={Truck}
@@ -164,7 +174,8 @@ export function FactoryDispatchBatchDetailBody({
               ) : (
                 <DataTable
                   wrapperClassName="rounded-none border-0"
-                  rows={view.rides}
+                  rows={view.isReadOnly ? rides.filteredRows : view.rides}
+                  emptyMessage="No truck rides match the column filters."
                   rowKey={(ride) => ride.id}
                   rowProps={(ride) => ({ "data-testid": `row-ride-${ride.id}` })}
                   columns={[

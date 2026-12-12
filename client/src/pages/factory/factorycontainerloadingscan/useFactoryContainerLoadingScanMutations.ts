@@ -161,8 +161,7 @@ export function useFactoryContainerLoadingScanMutations({
     },
     onError: (error: Error, variables: AddLoadingBaleInput) => {
       const handledGlobally = (error as { _handledGlobally?: boolean })?._handledGlobally === true;
-      // Overload and not-in-proforma are soft rejections: arm a bypass so the
-      // same code scanned a second time goes through.
+      // Arm only the rejected code; a fresh second scan is required.
       if ((error as unknown as Error & { overloaded: unknown }).overloaded) {
         setPendingBypassOverloadRef(variables.scanCode);
         setPendingBypassBaleRef(null);
@@ -191,6 +190,8 @@ export function useFactoryContainerLoadingScanMutations({
         setScanCode("");
         return;
       }
+      setPendingBypassBaleRef(null);
+      setPendingBypassOverloadRef(null);
       setScanFlash("error");
       setShowScanErrorPopup(true);
       setCameraScanFeedback({

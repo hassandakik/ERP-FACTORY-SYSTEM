@@ -98,7 +98,7 @@ export async function loadNativeMovements(
       `
     WITH customer_links AS (${customerLinksBody("$1")}),
     latest_fx AS (
-      SELECT v.id
+      SELECT v.id, COALESCE(v.effective_date,v.voucher_date) AS booked_on
       FROM accounting_posting_requests p JOIN vouchers v ON v.id=p.voucher_id AND v.company_id=p.company_id
       WHERE p.company_id=$1 AND p.source_type='fx-unrealized-revaluation'
         AND v.optional=false AND v.deleted_at IS NULL
@@ -116,6 +116,23 @@ export async function loadNativeMovements(
       FROM latest_fx f JOIN audit_log a
         ON a.company_id=$1 AND a.table_name='vouchers' AND a.action='repair'
         AND a.changes #>> '{fxCorrection,new,replacementVoucherId}'=f.id::text
+      UNION
+      -- Zambia's same-day cash journal edits use the operator's confirmed
+      -- book amounts. Require the original base-only line in the audit log
+      -- so ordinary native-USD cash journals cannot suppress translation.
+      SELECT 'ledger:' || e.ledger_account_id::text
+      FROM latest_fx f
+      JOIN voucher_entries e ON e.voucher_id=f.id AND e.company_id=$1
+      JOIN ledger_accounts l ON l.id=e.ledger_account_id AND l.company_id=$1
+      WHERE $1=19 AND f.booked_on=$2::date AND lower(trim(l.account_type))='cash'
+        AND e.transaction_currency='USD' AND e.rate_convention='IDENTITY'
+        AND EXISTS (
+          SELECT 1 FROM audit_log a
+          WHERE a.company_id=$1 AND a.table_name='voucher_entries' AND a.action='row_delete'
+            AND a.changes #>> '{row,old,voucher_id}'=f.id::text
+            AND a.changes #>> '{row,old,ledger_account_id}'=e.ledger_account_id::text
+            AND a.changes #>> '{row,old,rate_convention}'='BASE_ONLY_REVALUATION'
+        )
     ),
     posted AS (
       SELECT ve.ledger_account_id, ve.bank_account_id, ve.fixed_asset_id,

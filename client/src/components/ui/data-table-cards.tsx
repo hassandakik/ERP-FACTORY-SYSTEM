@@ -70,11 +70,12 @@ export function DataTableCards<Row>({
       ) : (
         <ul role="list" aria-label={ariaLabel} data-testid={testId} className="grid min-w-0 gap-3">
           {rows.map((row, index) => {
-            const { className: rowClass, ...rowAttributes } = handlers.rowAttributes(row, index);
+            const { className: rowClass, "aria-selected": rowSelected, ...rowAttributes } = handlers.rowAttributes(row, index);
             return (
               <li
                 key={rowKey(row, index)}
                 {...(rowAttributes as React.HTMLAttributes<HTMLLIElement>)}
+                aria-current={rowSelected === true ? true : undefined}
                 data-data-table-card=""
                 className={cn(
                   "min-w-0 rounded-lg border bg-card p-3 text-card-foreground shadow-xs",

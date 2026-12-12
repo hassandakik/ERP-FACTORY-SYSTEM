@@ -1,82 +1,130 @@
 import { parseHeaderOperand } from "./columnHeaderConditions";
 import { createColumnHeaderContract } from "./columnHeaderFilters";
 
-export const trackingColumnFields = ["container", "supplier", "eta", "truck", "location", "company", "shop", "border", "maxOffload", "delay", "docs", "docsSent", "transporter", "agent", "notes", "blDocs"] as const;
+export const trackingColumnFields = [
+  "container",
+  "supplier",
+  "company",
+  "shopName",
+  "eta",
+  "cost",
+  "freight",
+  "truck",
+  "location",
+  "borderDate",
+  "maxOffload",
+  "delayed",
+  "docs",
+  "docsSent",
+  "transporter",
+  "transportFee",
+  "agent",
+  "dutyFee",
+  "notes",
+  "blDocs",
+] as const;
 export type TrackingColumnField = (typeof trackingColumnFields)[number];
 export const trackingColumnKinds = {
   container: "text",
   supplier: "text",
+  company: "text",
+  shopName: "text",
   eta: "date",
+  cost: "number",
+  freight: "number",
   truck: "text",
   location: "text",
-  company: "text",
-  shop: "text",
-  border: "date",
+  borderDate: "date",
   maxOffload: "date",
-  delay: "number",
+  delayed: "number",
   docs: "text",
   docsSent: "date",
   transporter: "text",
+  transportFee: "number",
   agent: "text",
+  dutyFee: "number",
   notes: "text",
   blDocs: "text",
 } as const;
-export const trackingColumnContract = createColumnHeaderContract(trackingColumnFields, trackingColumnKinds, true);
+export const trackingColumnContract = createColumnHeaderContract(trackingColumnFields, trackingColumnKinds);
 export const trackingColumnLabels: Record<TrackingColumnField, string> = {
   container: "Container #",
   supplier: "Supplier",
+  company: "Company",
+  shopName: "Shop Name",
   eta: "ETA DAS",
+  cost: "Cost ($)",
+  freight: "Freight",
   truck: "Truck #",
   location: "Location",
-  company: "Company",
-  shop: "Shop Name",
-  border: "Border Date",
+  borderDate: "Border Date",
   maxOffload: "Max Offload",
-  delay: "Delayed",
+  delayed: "Delayed",
   docs: "Docs",
   docsSent: "Docs Sent",
   transporter: "Transporter",
+  transportFee: "Trans. Fee",
   agent: "Agent",
+  dutyFee: "Duty ($)",
   notes: "Notes",
   blDocs: "BL Docs",
 };
+
+// Keep the existing restricted quick-export projection separate from filter coverage.
+export const trackingQuickExportFields: readonly TrackingColumnField[] = ["container", "supplier", "eta", "truck", "location"];
+
 export type TrackingColumnRow = {
   containerNumber: string;
   supplierCode?: string | null;
-  eta?: string | null;
-  numberPlate?: string | null;
-  trackingLocation?: string | null;
   companyName?: string | null;
   shopName?: string | null;
+  eta?: string | null;
+  grandTotal?: string | null;
+  poFreight?: string | null;
+  numberPlate?: string | null;
+  trackingLocation?: string | null;
   borderDate?: string | null;
   maxOffloadDate?: string | null;
   daysDelayed?: number | null;
   docReceived?: boolean | null;
   docsSentDate?: string | null;
   transporter?: string | null;
+  transportFee?: string | null;
   agent?: string | null;
+  dutyFee?: string | null;
   trackingDescription?: string | null;
   blDocs?: string | null;
 };
-function dateValue(value: string | null | undefined): string | null {
+
+function dateValue(value?: string | null): string | null {
   return value && parseHeaderOperand("date", value) !== null ? value : null;
 }
+
+function numberValue(value?: string | number | null, positiveOnly = false): string | null {
+  if (value === null || value === undefined || String(value).trim() === "") return null;
+  const parsed = parseHeaderOperand("number", String(value));
+  return typeof parsed === "number" && (!positiveOnly || parsed > 0) ? String(parsed) : null;
+}
+
 export const trackingColumnValues: Record<TrackingColumnField, (row: TrackingColumnRow) => string | null> = {
   container: (row) => row.containerNumber || null,
   supplier: (row) => row.supplierCode || null,
-  // The backend stores ETA as a PostgreSQL DATE, not a timezone-dependent instant.
-  eta: (row) => (row.eta && parseHeaderOperand("date", row.eta) !== null ? row.eta : null),
+  company: (row) => row.companyName || null,
+  shopName: (row) => row.shopName || null,
+  eta: (row) => dateValue(row.eta),
+  cost: (row) => numberValue(row.grandTotal),
+  freight: (row) => numberValue(row.poFreight, true),
   truck: (row) => row.numberPlate || null,
   location: (row) => row.trackingLocation || null,
-  company: (row) => row.companyName || null,
-  shop: (row) => row.shopName || null,
-  border: (row) => dateValue(row.borderDate),
+  borderDate: (row) => dateValue(row.borderDate),
   maxOffload: (row) => dateValue(row.maxOffloadDate),
-  delay: (row) => row.daysDelayed != null && row.daysDelayed > 0 ? String(row.daysDelayed) : null,
-  docs: (row) => row.docReceived ? "Yes" : "No",
+  delayed: (row) => numberValue(row.daysDelayed, true),
+  docs: (row) => row.docReceived ? "Received" : "Missing",
   docsSent: (row) => dateValue(row.docsSentDate),
   transporter: (row) => row.transporter || null,
+  transportFee: (row) => numberValue(row.transportFee),
   agent: (row) => row.agent || null,
+  dutyFee: (row) => numberValue(row.dutyFee),
   notes: (row) => row.trackingDescription || null,
   blDocs: (row) => row.blDocs || null,
 };

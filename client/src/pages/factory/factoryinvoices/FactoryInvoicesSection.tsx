@@ -3,6 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Package } from "lucide-react";
 import { InvoiceGroupRow } from "./InvoiceGroupRow";
 import { InvoiceOrderRow } from "./InvoiceOrderRow";
+import type { CustomerOrder } from "./types";
 import { useFactoryInvoicesState } from "./useFactoryInvoicesState";
 export { useFactoryInvoicesState } from "./useFactoryInvoicesState";
 
@@ -19,6 +20,7 @@ function DragHandleHead() {
 
 export function FactoryInvoicesSection({
   colCount,
+  flatOrders,
   customerGroups,
   dragIdxRef,
   dropIdx,
@@ -48,7 +50,7 @@ export function FactoryInvoicesSection({
   | "orderRowContext"
   | "orderedCustomerGroups"
   | "toggleCustomer"
->) {
+> & { flatOrders?: readonly CustomerOrder[] }) {
   return (
     <div className="overflow-x-auto">
       <Table
@@ -135,7 +137,7 @@ export function FactoryInvoicesSection({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {customerGroups.length === 0 ? (
+          {(flatOrders ? flatOrders.length : customerGroups.length) === 0 ? (
             <TableRow>
               <TableCell
                 colSpan={colCount}
@@ -144,10 +146,15 @@ export function FactoryInvoicesSection({
               >
                 <div className="flex flex-col items-center gap-2">
                   <Package className="h-10 w-10 opacity-40" />
-                  <p>No invoices found</p>
+                  <p>{flatOrders ? "No invoices match the column filters" : "No invoices found"}</p>
                 </div>
               </TableCell>
             </TableRow>
+          ) : flatOrders ? (
+            flatOrders.map((order) => (
+              <InvoiceOrderRow key={order.id} order={order} indented={false} disableReorder isDropTarget={false} isDragging={false}
+                onDragStart={() => undefined} onDragOver={() => undefined} onDrop={() => undefined} onDragEnd={() => undefined} {...orderRowContext} />
+            ))
           ) : (
             orderedCustomerGroups.map((group, groupIdx) => {
               const isSingle = group.orders.length === 1;

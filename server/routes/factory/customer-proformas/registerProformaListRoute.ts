@@ -1,3 +1,5 @@
+import { maskReportFields } from "../../../services/security/factoryReportFieldPolicy";
+import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
 // Extracted from ./proformas.ts
 import type { Express, Request, Response } from "express";
 import { parseOptionalId } from "../../../lib/parseId";
@@ -59,6 +61,8 @@ export function registerProformaListRoute(app: Express) {
       const companyId = req.session.factoryCompanyId || req.session.currentCompanyId;
       if (!companyId) return res.status(400).json({ message: "No company selected" });
 
+      const reportAccess = await requireFactoryReportReadAccess(req, res, companyId);
+      if (!reportAccess) return;
       const customerId = req.query.customerId ? parseOptionalId(req.query.customerId) : null;
       if (!customerId) return res.status(400).json({ message: "customerId is required" });
 
@@ -123,8 +127,8 @@ export function registerProformaListRoute(app: Express) {
           updatedAt: row.updated_at ?? row.created_at,
         }));
         res.set("X-ERP-Payload-Profile", "customer-proforma-summary-v2");
-        res.set("Cache-Control", "private, max-age=60");
-        return res.json(summaries);
+        res.set("Cache-Control", "private, no-store");
+        return res.json(summaries.map(row => maskReportFields(row, reportAccess.visibility.totals, ["totalAmount"])));
       }
 
       const rawProformasRes = await db.execute(
@@ -211,7 +215,7 @@ export function registerProformaListRoute(app: Express) {
         productName: nameMap.get(l.articleCode) || l.productName,
       }));
 
-      const linesByProforma = new Map<number, unknown[]>();
+      const linesByProforma = new Map<number, (typeof enrichedLines)[number][]>();
       for (const line of enrichedLines) {
         const current = linesByProforma.get(line.proformaId) || [];
         current.push(line);
@@ -223,7 +227,7 @@ export function registerProformaListRoute(app: Express) {
       }));
 
       res.set("X-ERP-Payload-Profile", "customer-proforma-full-v2");
-      res.json(result);
+      res.json(result.map(row => ({ ...row, lines: row.lines.map(line => maskReportFields(maskReportFields(line, reportAccess.visibility.costs, ["productionPricePerBale"]), reportAccess.visibility.documents, ["pricePerBale", "pricePerKg"])) })));
     } catch (error: unknown) {
       logger.error("Error fetching customer proformas:", { error: error });
       res.status(500).json({ message: getErrorMessage(error) });

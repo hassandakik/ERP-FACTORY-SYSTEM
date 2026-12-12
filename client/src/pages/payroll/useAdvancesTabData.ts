@@ -10,6 +10,7 @@ import { zodResolver } from "@/lib/form-resolver";
 import { format } from "date-fns";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { queryClient } from "@/lib/queryClient";
+import { readCompleteWorkerDeductions } from "@/lib/readCompleteWorkerDeductions";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useAuthenticatedUser } from "@/app/useAuthenticatedUser";
@@ -73,7 +74,7 @@ export function useAdvancesTabData() {
 
   const workerDeductionsBase =
     appMode === "factory" ? "/api/factory/worker-deductions" : "/api/payroll/worker-deductions";
-  const { data: workerDeductions = [], isLoading: deductionsLoading } = useQuery<
+  const { data: workerDeductionsData = [], isLoading: deductionsLoading, isError: deductionsFailed, error: deductionsError } = useQuery<
     {
       id: number;
       workerId: number;
@@ -85,14 +86,17 @@ export function useAdvancesTabData() {
     }[]
   >({
     queryKey: [workerDeductionsBase, selectedCompany?.id],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!selectedCompany?.id) return [];
-      const res = await fetch(`${workerDeductionsBase}?companyId=${selectedCompany.id}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to fetch worker deductions");
+      if (appMode === "factory") return readCompleteWorkerDeductions<{ id: number; workerId: number; workerName?: string; deductionDate?: string; reason?: string | null; amount?: string; applied?: boolean }>(selectedCompany.id, signal);
+      const res = await fetch(`${workerDeductionsBase}?companyId=${selectedCompany.id}`, { credentials: "include", signal });
+      if (!res.ok || res.headers.get("X-Has-More") === "true") throw new Error("Complete worker deductions are unavailable");
       return res.json();
     },
     enabled: !!selectedCompany,
   });
+
+  const workerDeductions = deductionsFailed ? [] : workerDeductionsData;
 
   const advanceForm = useForm<SalaryAdvanceFormData>({
     resolver: zodResolver(salaryAdvanceSchema),
@@ -175,6 +179,8 @@ export function useAdvancesTabData() {
     workerDeductionsBase,
     workerDeductions,
     deductionsLoading,
+    deductionsFailed,
+    deductionsError,
     advanceForm,
     deductionForm,
     addWorkerDeductionForm,

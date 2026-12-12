@@ -80,6 +80,7 @@ Posting, vouchers, valuation, financial close and accounting runbooks.
 | Doc | What it covers |
 |---|---|
 | [accounting-flow.md](accounting/accounting-flow.md) | Voucher types, posting, the ledger |
+| [closed-pos-period-rollout.md](accounting/closed-pos-period-rollout.md) | Permanent management lock, dated closed-period corrections (POS, payroll and advance deductions, container costs, FX journals) and rollout steps |
 | [company12-october-payroll-overpayment-reporting-exclusion-20261103.md](accounting/company12-october-payroll-overpayment-reporting-exclusion-20261103.md) | Company 12: the October 2026 payroll overpayment receivable is excluded from Accounts, Analytics and management Net Position views without changing ledger totals |
 | [factory-fx-agent-wallets.md](accounting/factory-fx-agent-wallets.md) | In-progress USD/EUR FX agent wallet design and review requirements |
 | [kitwe-calendar-rental-correction-2026-12-02.md](accounting/kitwe-calendar-rental-correction-2026-12-02.md) | Zambia Kitwe contracts 52–53: reviewed calendar-month billing candidate, disabled until the ledger repair is confirmed |

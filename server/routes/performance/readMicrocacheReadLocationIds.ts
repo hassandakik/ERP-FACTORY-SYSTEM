@@ -181,6 +181,12 @@ export function stableSerialize(value: unknown): string {
 }
 
 export function getReadTtlMs(req: Request): number | undefined {
+  if (req.query.history === "complete") return undefined;
+  if (/^\/api\/factory\/(?:mix-batches|bale-products|bale-product-detail|customer-proformas|customer-orders)(?:\/|$)/.test(req.path)) return undefined;
+  // These handlers resolve field/assignment access on every read. A previously
+  // privileged cache hit must not bypass the current authorization decision.
+  const path = req.path.replace(/\/$/, "");
+  if (/^\/api\/(?:sales-report(?:\/|$)|dashboard\/sales-report-|stock-items\/\d+\/(?:vouchers|monthly-summary)|locations\/\d+\/stock-items\/\d+|stock-transfers\/(?:by-voucher\/)?\d+\/revisions)/.test(path)) return undefined;
   const exactTtl = READ_MICROCACHE_TTL_MS.get(req.path);
   if (exactTtl !== undefined) return exactTtl;
   return DYNAMIC_READ_MICROCACHE_POLICIES.find((policy) => policy.path.test(req.path))?.ttlMs;

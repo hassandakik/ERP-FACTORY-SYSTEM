@@ -1,7 +1,7 @@
 // Extracted from ./retailCustomerRoutes.ts
 import { requireRetailLocationScope } from "./retailLocationAccess";
 import type { Express } from "express";
-import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import {
   normalizeRetailReceiptNumber,
   parseRetailSaleSearchDate,
@@ -25,60 +25,8 @@ import { getErrorMessage } from "../../lib/httpHandlers";
 import { punctuationInsensitiveSearch } from "../../lib/searchNormalization";
 import { loadSaleResponse } from "../../services/retail/retail-sale/retailSaleService";
 import { ensureCompanyLocation, requireRetailCompany } from "./retailPosContext";
-import {
-  retailSalesHistoryHeaderContract,
-  retailSalesHistoryHeaderFields,
-  retailSalesHistoryHeaderKinds,
-  type RetailSalesHistoryHeaderField,
-  type RetailSalesHistoryHeaders,
-} from "@shared/retailSalesHistoryHeaderFilters";
-import { parseHeaderOperand } from "@shared/columnHeaderConditions";
-
-function historyHeaderExpression(field: RetailSalesHistoryHeaderField, timeZone: string): SQL {
-  if (field === "receipt") return sql`${retailPosSales.id}`;
-  if (field === "date") return sql`TO_CHAR(${retailPosSales.createdAt} AT TIME ZONE ${timeZone}, 'YYYY-MM-DD')`;
-  if (field === "customer") return sql`COALESCE(NULLIF(BTRIM(${customers.legalName}), ''), 'Walk-in')`;
-  return sql`${retailPosSales.status}`;
-}
-
-function historyHeaderPredicate(
-  headers: RetailSalesHistoryHeaders,
-  timeZone: string,
-  skip?: RetailSalesHistoryHeaderField
-): SQL | undefined {
-  const predicates: SQL[] = [];
-  for (const field of retailSalesHistoryHeaderFields) {
-    if (field === skip) continue;
-    const expression = historyHeaderExpression(field, timeZone);
-    const selection = headers.filters[field];
-    if (selection) {
-      const strings = selection.values.filter((value): value is string => value !== null);
-      const values = field === "receipt" ? strings.map(Number).filter(Number.isFinite) : strings;
-      const exact = values.length ? inArray(expression, values) : sql`FALSE`;
-      const selected = selection.values.includes(null) ? sql`(${exact} OR ${expression} IS NULL)` : exact;
-      predicates.push(selection.mode === "exclude" ? sql`NOT COALESCE(${selected}, FALSE)` : selected);
-    }
-    const condition = headers.conditions?.[field];
-    if (!condition) continue;
-    const kind = retailSalesHistoryHeaderKinds[field];
-    const low = parseHeaderOperand(kind, condition.value);
-    if (kind === "text") {
-      const normalized = String(low).toLowerCase();
-      predicates.push(
-        condition.operator === "equals"
-          ? sql`LOWER(${expression}) = ${normalized}`
-          : sql`POSITION(${normalized} IN LOWER(${expression})) > 0`
-      );
-    } else if (condition.operator === "equals") predicates.push(sql`${expression} = ${low}`);
-    else if (condition.operator === "gte") predicates.push(sql`${expression} >= ${low}`);
-    else if (condition.operator === "lte") predicates.push(sql`${expression} <= ${low}`);
-    else if (condition.operator === "gt") predicates.push(sql`${expression} > ${low}`);
-    else if (condition.operator === "lt") predicates.push(sql`${expression} < ${low}`);
-    else if (condition.operator === "between")
-      predicates.push(sql`${expression} BETWEEN ${low} AND ${parseHeaderOperand(kind, condition.end!)}`);
-  }
-  return predicates.length ? and(...predicates) : undefined;
-}
+import { retailSalesHistoryHeaderContract } from "@shared/retailSalesHistoryHeaderFilters";
+import { historyHeaderExpression, historyHeaderPredicate, historyHeaderOrder, validHistoryTimeZone } from "./retailSalesHistoryHeaderQuery";
 
 export function registerRetailCustomerHistoryRoutes(app: Express) {
   /** Purchase, receipt, return and exchange history for one customer. */
@@ -245,14 +193,16 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       const pageSize = Math.min(Math.max(Number(req.query.pageSize) || 25, 1), 100);
       if (!Number.isInteger(page) || !Number.isInteger(pageSize))
         return res.status(400).json({ message: "Invalid page" });
+      const scope = await requireRetailLocationScope(req, res, companyId, query.locationId);
+      if (!scope) return;
       if (query.locationId) await ensureCompanyLocation(companyId, query.locationId);
       const headers = retailSalesHistoryHeaderContract.parse(req.query.headerFilters);
       if (!headers) return res.status(400).json({ message: "Invalid column filters" });
-      const timeZone = typeof req.query.timeZone === "string" ? req.query.timeZone : "UTC";
-      if (timeZone.length > 64 || !/^[A-Za-z0-9_+\-/]+$/.test(timeZone))
-        return res.status(400).json({ message: "Invalid time zone" });
+      const timeZone = validHistoryTimeZone(req.query.timeZone);
+      if (!timeZone) return res.status(400).json({ message: "Invalid time zone" });
 
-      const conditions = [eq(retailPosSales.companyId, companyId)];
+      const conditions = [eq(retailPosSales.companyId, companyId), lte(retailPosSales.createdAt, new Date())];
+      if (scope.locations) conditions.push(inArray(retailPosSales.locationId, scope.locations));
       if (query.customerId) conditions.push(eq(retailPosSales.customerId, query.customerId));
       if (query.locationId) conditions.push(eq(retailPosSales.locationId, query.locationId));
       const from = parseRetailSaleSearchDate(query.dateFrom, false);
@@ -335,22 +285,12 @@ export function registerRetailCustomerHistoryRoutes(app: Express) {
       const total = Number(totalRow?.value ?? 0);
       const totalPages = total ? Math.ceil(total / pageSize) : 0;
       const safePage = totalPages ? Math.min(page, totalPages) : 1;
-      const rawOrderExpression = headers.sort ? historyHeaderExpression(headers.sort.field, timeZone) : undefined;
-      const orderExpression =
-        headers.sort && rawOrderExpression && retailSalesHistoryHeaderKinds[headers.sort.field] === "text"
-          ? sql`LOWER(${rawOrderExpression})`
-          : rawOrderExpression;
-      const orderDirection = headers.sort?.direction === "asc" ? asc : desc;
-      const rows = await db
+       const rows = await db
         .select({ id: retailPosSales.id })
         .from(retailPosSales)
         .leftJoin(customers, customerJoin)
         .where(where)
-        .orderBy(
-          ...(orderExpression
-            ? [orderDirection(orderExpression), desc(retailPosSales.id)]
-            : [desc(retailPosSales.createdAt), desc(retailPosSales.id)])
-        )
+        .orderBy(...historyHeaderOrder(headers, timeZone))
         .limit(pageSize)
         .offset((safePage - 1) * pageSize);
       const items = (await Promise.all(rows.map((row) => loadSaleResponse(companyId, row.id)))).filter(Boolean);

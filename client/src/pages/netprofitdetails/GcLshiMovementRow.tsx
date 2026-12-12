@@ -11,19 +11,39 @@ function movementLabel(amount: number | null | undefined) {
   return amount > 0 ? `${usd.format(amount)} owed` : `${usd.format(-amount)} net reduction`;
 }
 
-export function GcLshiMovementRow({ companyId, asOf }: { companyId: number; asOf?: string }) {
+export function useGcLshiMovement(companyId: number | undefined, enabled: boolean, asOf?: string, fromDate?: string) {
   const params = new URLSearchParams({ expectedCompany: String(companyId) });
   if (asOf) params.set("asOf", asOf);
-  const { data, isError, isPending } = useQuery({
+  if (fromDate && fromDate > GC_LSHI_MOVEMENT_START) params.set("fromDate", fromDate);
+  const {
+    data,
+    isError,
+    isPending,
+    refetch: refetchMovement,
+  } = useQuery({
     queryKey: erpCompanyDataKey(`/api/stats/net-position/gc-lshi-movement?${params}`, companyId),
     queryFn: getQueryFn<GcLshiMovement | null>({ on401: "throw" }),
     staleTime: 30_000,
     refetchInterval: 60_000,
     retry: false,
-    enabled: !asOf || asOf >= GC_LSHI_MOVEMENT_START,
+    enabled: enabled && (!asOf || asOf >= GC_LSHI_MOVEMENT_START),
   });
-  if (asOf && asOf < GC_LSHI_MOVEMENT_START) return null;
-  const result = !isError && data?.companyId === companyId ? data : undefined;
+  const visible = enabled && (!asOf || asOf >= GC_LSHI_MOVEMENT_START);
+  const result = visible && !isError && data?.companyId === companyId ? data : undefined;
+  return { visible, result, isPending, refetch: () => visible && refetchMovement() };
+}
+
+export function GcLshiMovementRow({
+  result,
+  isPending,
+  fromDate,
+}: {
+  result?: GcLshiMovement | null;
+  isPending: boolean;
+  fromDate?: string;
+}) {
+  const included = result?.netPayableUsd != null && Number.isFinite(result.netPayableUsd);
+  const start = fromDate && fromDate > GC_LSHI_MOVEMENT_START ? fromDate : GC_LSHI_MOVEMENT_START;
 
   return (
     <details className="group overflow-hidden rounded-md border border-border/60" data-testid="gc-lshi-movement">
@@ -33,8 +53,10 @@ export function GcLshiMovementRow({ companyId, asOf }: { companyId: number; asOf
             className="h-3.5 w-3.5 shrink-0 text-muted-foreground group-open:rotate-90"
             aria-hidden="true"
           />
-          GC–LSHI: Movement Since Dec 9, 2026
-          <span className="text-xs font-normal text-muted-foreground">Not included in Net Position totals</span>
+          GC–LSHI: Movement Since {start === GC_LSHI_MOVEMENT_START ? "Dec 9, 2026" : start}
+          <span className="text-xs font-normal text-muted-foreground">
+            {included ? "Included in Net Position totals" : isPending ? "Calculating…" : "Voucher details unavailable"}
+          </span>
         </span>
         <span className="ms-auto font-mono font-bold tabular-nums text-destructive-soft-foreground">
           {isPending ? "Loading…" : movementLabel(result?.netPayableUsd)}

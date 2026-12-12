@@ -126,7 +126,7 @@ describe("Daybook voucher details", () => {
       ]
     );
     expect(within(dialog).queryByRole("button", { name: "Edit" })).toBeNull();
-    await view.user.click(within(dialog).getByRole("button", { name: "Correct FX" }));
+    await view.user.click(within(dialog).getByRole("button", { name: "Edit / Correct FX" }));
     expect(await screen.findByRole("dialog", { name: "Correct FX Revaluation" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Voucher Details" })).toBeNull();
   });

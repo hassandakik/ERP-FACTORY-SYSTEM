@@ -1,16 +1,18 @@
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import type { GroupedStockItem } from "@/lib/stockOtwWirePayload";
+import type { ControlledLoadedColumnRules } from "@/hooks/useLoadedTableColumnMenus";
 import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 
 type ContainerRow = GroupedStockItem["containers"][number];
 
-export function OtwContainerDetails({ item, itemIndex, formatAmount, ready, costFieldsAllowed, scope }: {
+export function OtwContainerDetails({ item, itemIndex, formatAmount, ready, costFieldsAllowed, scope, controlledRules }: {
   item: GroupedStockItem;
   itemIndex: number;
   formatAmount: (amount: number) => string;
   ready: boolean;
   costFieldsAllowed: boolean;
   scope: string;
+  controlledRules: ControlledLoadedColumnRules;
 }) {
   const columns: StockReportColumn<ContainerRow>[] = [
     { id: "container", label: "Container", kind: "text", value: (r) => r.containerNumber },
@@ -22,7 +24,7 @@ export function OtwContainerDetails({ item, itemIndex, formatAmount, ready, cost
     ] : []),
   ];
   const menus = useStockReportColumnMenus(ready ? item.containers : [], columns,
-    JSON.stringify([scope, item.stockItemName, ready]), "stock-otw-container");
+    JSON.stringify([scope, item.stockItemName, ready]), "stock-otw-container", undefined, controlledRules);
   const visible = ready ? menus.filteredRows : item.containers;
   const indexes = new Map(item.containers.map((row, index) => [row, index]));
   return (

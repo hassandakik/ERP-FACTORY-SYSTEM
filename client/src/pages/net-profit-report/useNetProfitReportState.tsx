@@ -1,18 +1,17 @@
 // Extracted from ./NetProfitReport.tsx to keep that module under the source-size cap.
-import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { useCompany } from "@/contexts/CompanyContext";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
-import type { ApiListRow, AuthMe } from "@shared/apiTypes";
 import { ChevronDown, ChevronRight, type LucideIcon } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { PERIODS, MONTH_NAMES, getDateRange, type Period } from "./useNetProfitReportStateGetDateRange";
-import { API } from "@/lib/api/endpoints";
+import { StatCard, statToneFromClass } from "@/components/StatCard";
 export { PERIODS, MONTH_NAMES, type Period } from "./useNetProfitReportStateGetDateRange";
 
 export function formatAmount(n: number) {
@@ -37,7 +36,7 @@ function AmountCell({ value, alwaysGreen }: { value: number; alwaysGreen?: boole
 export function KpiCard({
   title,
   value,
-  icon: Icon,
+  icon,
   color,
   isProfit,
 }: {
@@ -48,22 +47,15 @@ export function KpiCard({
   isProfit?: boolean;
 }) {
   const isNeg = value < 0;
-  const textColor = isProfit ? (isNeg ? "text-destructive-soft-foreground" : "text-success-soft-foreground") : "";
   return (
-    <Card>
-      <CardContent className="p-4 flex items-center gap-4">
-        <div className={`p-3 rounded-md shrink-0 ${color}`}>
-          <Icon className="w-5 h-5 text-white" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">{title}</p>
-          <p className={`text-lg font-bold ${textColor}`}>
-            {isNeg ? "-" : ""}
-            {formatAmount(Math.abs(value))}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+    <StatCard
+      compact
+      title={title}
+      value={`${isNeg ? "-" : ""}${formatAmount(Math.abs(value))}`}
+      icon={icon}
+      tone={statToneFromClass(color)}
+      valueTone={isProfit ? (isNeg ? "destructive" : "success") : "default"}
+    />
   );
 }
 
@@ -142,12 +134,10 @@ export function AccountSection({
 }
 
 export function useNetProfitReportState() {
-  const { data: user } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
-  const isAdminOrDev = hasRolePermission(user?.role, "system.admin");
+  const { selectedCompany } = useCompany();
 
   const now = new Date();
   const [period, setPeriod] = useState<Period>("today");
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string>("current");
   const [specificMonth, setSpecificMonth] = useState<number>(now.getMonth() + 1);
   const [specificYear, setSpecificYear] = useState<number>(now.getFullYear());
   const [customFromDate, setCustomFromDate] = useState<string>("");
@@ -173,29 +163,26 @@ export function useNetProfitReportState() {
     return PERIODS.find((p) => p.value === period)?.label || "This Month";
   }, [period, specificMonth, specificYear, customFromDate, customToDate]);
 
-  const { data: companies = [] } = useQuery<ApiListRow[]>({
-    queryKey: [API.companies.list.path],
-    enabled: isAdminOrDev,
-  });
-
   const queryParams = useMemo(() => {
     const p = new URLSearchParams();
     if (startDate) p.set("startDate", startDate);
     if (endDate) p.set("endDate", endDate);
-    if (isAdminOrDev && selectedCompanyId !== "current" && selectedCompanyId !== "") {
-      p.set("companyId", selectedCompanyId);
-    }
     return p.toString();
-  }, [startDate, endDate, selectedCompanyId, isAdminOrDev]);
+  }, [startDate, endDate]);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["/api/reports/net-profit-statement", queryParams],
-    queryFn: async ({ queryKey }) => {
+    queryKey: ["/api/reports/net-profit-statement", queryParams, selectedCompany?.id, selectedCompany?.role],
+    enabled: !!selectedCompany,
+    queryFn: async ({ queryKey, signal }) => {
+      const snapshot = captureCompanyReadSnapshot();
       const params = queryKey[1] as string;
       const url = `/api/reports/net-profit-statement${params ? `?${params}` : ""}`;
-      const r = await fetch(url, { credentials: "include" });
+      const r = await fetch(url, { credentials: "include", signal });
       if (!r.ok) throw new Error(await r.text());
-      return r.json();
+      const result = await r.json();
+      assertCompanyReadSnapshot(snapshot);
+      if (result.companyId !== selectedCompany?.id) throw new Error("Report company changed");
+      return result;
     },
   });
 
@@ -204,9 +191,6 @@ export function useNetProfitReportState() {
     if (startDate) p.set("startDate", startDate);
     if (endDate) p.set("endDate", endDate);
     p.set("periodLabel", periodLabel);
-    if (isAdminOrDev && selectedCompanyId !== "current" && selectedCompanyId !== "") {
-      p.set("companyId", selectedCompanyId);
-    }
     setIsExporting(true);
     try {
       await downloadFromUrl(`/api/reports/net-profit-excel?${p.toString()}`, {
@@ -237,12 +221,11 @@ export function useNetProfitReportState() {
 
   const totalIncome = salesTotal + directIncTotal + indirectIncTotal + closingStock;
   const totalExpenses = openingStock + purchasesTotal + directExpTotal + indirectExpTotal;
-  const netProfit = totalIncome - totalExpenses;
+  const netProfit = data?.netProfit ?? (totalIncome - totalExpenses);
 
   const yearOptions = Array.from({ length: 6 }, (_, i) => now.getFullYear() - i);
   return {
     closingStock,
-    companies,
     customFromDate,
     customToDate,
     data,
@@ -252,7 +235,6 @@ export function useNetProfitReportState() {
     handleExport,
     indirectExpTotal,
     indirectIncTotal,
-    isAdminOrDev,
     isError,
     isExporting,
     isLoading,
@@ -265,11 +247,9 @@ export function useNetProfitReportState() {
     refetch,
     rp,
     salesTotal,
-    selectedCompanyId,
     setCustomFromDate,
     setCustomToDate,
     setPeriod,
-    setSelectedCompanyId,
     setSpecificMonth,
     setSpecificYear,
     specificMonth,

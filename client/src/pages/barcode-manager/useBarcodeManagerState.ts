@@ -3,6 +3,7 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
+import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -32,7 +33,8 @@ const usedColumns: StockReportColumn<PendingBarcode>[] = [
 ];
 
 export function useBarcodeManagerState() {
-  const { selectedCompany } = useCompany();
+  const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession, isSyncingCompany, error: companyError } = useCompany();
+  const scopeReady = !!selectedCompany?.id && !companyLoading && !isCheckingCompanySession && !isSyncingCompany && !companyError;
   const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -47,20 +49,35 @@ export function useBarcodeManagerState() {
   const rawSelectedIds = savedSelection.scope === scope ? savedSelection.ids : [];
   const [manualBarcode, setManualBarcode] = useState("");
 
-  const {
-    data: barcodes = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<PendingBarcode[]>({
-    queryKey: ["/api/pending-barcodes", selectedCompany?.id],
-    enabled: !!selectedCompany,
+  const list = useQuery<PendingBarcode[]>({
+    queryKey: ["/api/pending-barcodes", selectedCompany?.id, selectedCompany?.role],
+    enabled: scopeReady,
+    queryFn: async ({ signal }) => {
+      const snapshot = captureCompanyReadSnapshot();
+      const response = await fetch("/api/pending-barcodes", { credentials: "include", cache: "no-store", signal });
+      if (!response.ok) throw new Error("Unable to load barcodes");
+      const payload = await response.json();
+      assertCompanyReadSnapshot(snapshot);
+      if (!Array.isArray(payload) || payload.some((row) => !row || row.companyId !== selectedCompany?.id ||
+          !Number.isSafeInteger(row.id) || typeof row.barcode !== "string" ||
+          typeof row.printed !== "boolean" || typeof row.used !== "boolean")) {
+        throw new Error("Invalid barcode company or row scope");
+      }
+      if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate barcode rows");
+      return payload;
+    },
   });
+  const ready = scopeReady && list.isSuccess && !list.isFetching && !list.isError && !list.isPlaceholderData;
+  const barcodes = ready ? list.data : [];
+  const isLoading = !scopeReady || list.isLoading || list.isFetching;
+  const isError = list.isError;
+  const refetch = list.refetch;
+  if (!ready && savedSelection.ids.length) setSavedSelection({ scope, ids: [] });
 
   const unusedBarcodes = barcodes.filter((b) => !b.used);
   const usedBarcodes = barcodes.filter((b) => b.used);
-  const pendingMenus = useStockReportColumnMenus(unusedBarcodes, pendingColumns, scope, "barcode-pending", () => setSelectedIds([]));
-  const usedMenus = useStockReportColumnMenus(usedBarcodes, usedColumns, scope, "barcode-used", () => setUsedLimit(10));
+  const pendingMenus = useStockReportColumnMenus(unusedBarcodes, pendingColumns, JSON.stringify([scope, ready]), "barcode-pending", () => setSelectedIds([]));
+  const usedMenus = useStockReportColumnMenus(usedBarcodes, usedColumns, JSON.stringify([scope, ready]), "barcode-used", () => setUsedLimit(10));
   const visibleUnusedBarcodes = pendingMenus.filteredRows;
   const visibleIds = new Set(visibleUnusedBarcodes.map((b) => b.id));
   const selectedIds = rawSelectedIds.filter((id) => visibleIds.has(id));

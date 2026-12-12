@@ -14,6 +14,21 @@ export { buildReadMicrocacheKey } from "./buildReadMicrocacheKey";
 
 let activeStatsReader: () => ReadMicrocacheStats = () => ({ ...EMPTY_STATS });
 
+let publishCommittedInvalidation: (invalidation: ReadMicrocacheInvalidation) => void = () => undefined;
+let stopActiveCoordinator: () => Promise<void> = async () => undefined;
+
+/** Releases the invalidation listener's pool connection (graceful shutdown). */
+export async function stopReadMicrocacheCoordinator(): Promise<void> {
+  const stop = stopActiveCoordinator;
+  stopActiveCoordinator = async () => undefined;
+  await stop();
+}
+
+/** Successful writes registered before the HTTP cache middleware can notify it explicitly. */
+export function invalidateCommittedReadCaches(invalidation: ReadMicrocacheInvalidation): void {
+  publishCommittedInvalidation(invalidation);
+}
+
 export function getReadMicrocacheStats(): ReadMicrocacheStats {
   return activeStatsReader();
 }
@@ -43,11 +58,16 @@ export function registerPerformanceReadMicrocache(app: { use: (handler: RequestH
 
   let invalidateLocalCache: (invalidation?: ReadMicrocacheInvalidation) => void = () => undefined;
   const coordinator = startReadMicrocacheCoordinator((invalidation) => invalidateLocalCache(invalidation));
+  stopActiveCoordinator = coordinator.stop;
   const controller = createReadMicrocacheController({
     cacheEnabled: coordinator.isReady,
     publishInvalidation: coordinator.publishInvalidation,
   });
   invalidateLocalCache = controller.invalidate;
+  publishCommittedInvalidation = (invalidation) => {
+    controller.invalidate(invalidation);
+    void coordinator.publishInvalidation(invalidation);
+  };
 
   app.use(createReadMicrocacheAuthGate(controller));
 }

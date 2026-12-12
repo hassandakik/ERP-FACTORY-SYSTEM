@@ -1,3 +1,4 @@
+import { parseSiteOperatorCompanyId } from "./siteOperatorScope.mjs";
 import { phase9ApprovedCaptureRoute } from "./edgeRuntimePolicyHelpers.mjs";
 export {
   PHASE9_PRESSING_CONFIRM_ROUTE,
@@ -61,7 +62,7 @@ export function readFactoryEdgeConfiguration(env = process.env) {
   const mode = env.FACTORY_EDGE_MODE || "cloud";
   if (mode !== "cloud" && mode !== "lan") throw new Error("EDGE_MODE_INVALID");
   if (mode === "cloud") {
-    if (env.FACTORY_EDGE_WRITE_MODE || env.FACTORY_EDGE_PRIMARY_ACK) {
+    if (env.FACTORY_EDGE_WRITE_MODE || env.FACTORY_EDGE_PRIMARY_ACK || env.FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID) {
       throw new Error("EDGE_CLOUD_MISCONFIGURED");
     }
     const cloudWriteMode = env.FACTORY_CLOUD_WRITE_MODE || "primary";
@@ -137,6 +138,7 @@ export function readFactoryEdgeConfiguration(env = process.env) {
   return Object.freeze({
     mode: "lan",
     approvedPlanBatches,
+    siteOperatorCompanyId: parseSiteOperatorCompanyId(env.FACTORY_EDGE_SITE_OPERATOR_COMPANY_ID),
     siteId: env.FACTORY_EDGE_SITE_ID,
     hostname: env.FACTORY_EDGE_HOSTNAME,
     writeMode,

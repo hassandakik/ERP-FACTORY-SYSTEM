@@ -31,6 +31,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
     loadingFullInventory,
     loadAllInventory,
     filterScope,
+    costFieldsAllowed,
     isDrillMode,
     isFetchingInventory,
     isLoading,
@@ -51,6 +52,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
   if (isLoading) {
     return (
       <div className="space-y-4">
+        <PageHeader title="Combined Inventory">{headerActions}</PageHeader>
         <div className="flex flex-wrap gap-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="h-10 w-32 rounded-lg" />
@@ -66,7 +68,12 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
     );
   }
   if (isInventoryError && !inventoryPage) {
-    return <ErrorState onAction={() => void refetchInventory()} actionLabel="Try again" />;
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Combined Inventory">{headerActions}</PageHeader>
+        <ErrorState onAction={() => void refetchInventory()} actionLabel="Try again" />
+      </div>
+    );
   }
 
   return (
@@ -144,10 +151,10 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
           </span>
           <span className="text-xs text-muted-foreground">Total Qty</span>
         </div>
-        <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
+        {costFieldsAllowed && <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
           <span className="text-sm font-semibold font-mono text-primary">{formatAmount(totals.combinedValue)}</span>
           <span className="text-xs text-muted-foreground">Total Value</span>
-        </div>
+        </div>}
       </div>
 
       {/* Filter row */}
@@ -216,6 +223,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
           groups={stockGroups}
           filtersReady={filtersReady}
           filterScope={filterScope}
+          costFieldsAllowed={costFieldsAllowed}
           onSelectGroup={setSelectedGroupId}
           formatAmount={formatAmount}
           isLoadingOtw={isLoadingOtw}
@@ -225,6 +233,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
           rows={groupItems}
           filtersReady={filtersReady}
           filterScope={filterScope}
+          costFieldsAllowed={costFieldsAllowed}
           formatAmount={formatAmount}
           emptyMessage="No items match your search in this group."
         />
@@ -233,6 +242,7 @@ export default function CombinedInventory(props: CombinedInventoryProps) {
           rows={filteredAll}
           filtersReady={filtersReady}
           filterScope={filterScope}
+          costFieldsAllowed={costFieldsAllowed}
           formatAmount={formatAmount}
           emptyMessage="No stock items found. Try adjusting your search."
         />

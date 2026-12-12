@@ -95,7 +95,7 @@ export function AgentListPanel({
                 className={`group flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition-all duration-150
                   ${
                     isSelected
-                      ? "border-blue-400/70 bg-gradient-to-r from-blue-100 to-blue-50 shadow-sm ring-1 ring-blue-500/30 dark:border-blue-500/80 dark:from-[#17458a] dark:to-[#102b55] dark:shadow-[0_0_16px_rgba(37,99,235,0.16)] dark:ring-blue-400/30"
+                      ? "border-blue-400/70 bg-blue-100 shadow-sm ring-1 ring-blue-500/30 dark:border-blue-500/80 dark:bg-primary dark:shadow-[0_0_16px_rgba(37,99,235,0.16)] dark:ring-blue-400/30"
                       : "border-transparent hover:border-blue-200 hover:bg-blue-50/60 dark:hover:border-blue-400/20 dark:hover:bg-blue-400/10"
                   }`}
                 data-testid={`agent-row-${account.id}`}

@@ -201,7 +201,11 @@ export default function ItemMarketAnalysis() {
             m.setExpandedSalePriceKey(null);
           }}
         >
-          <SelectTrigger className="w-[150px]" data-testid="select-item-market-profit-direction">
+          <SelectTrigger
+            className="w-[150px]"
+            aria-label="Profit direction"
+            data-testid="select-item-market-profit-direction"
+          >
             <SelectValue placeholder="All Profit" />
           </SelectTrigger>
           <SelectContent>
@@ -288,6 +292,7 @@ export default function ItemMarketAnalysis() {
             Export Excel
           </ErpPendingButton>
         </div>
+        {m.columnRules.controls && <div className="space-y-2 px-4 pt-3">{m.columnRules.controls}</div>}
         <ItemMarketAnalysisTable m={m} />
         {!m.isLoading && m.visibleRowCount < m.totalVisibleSourceRows && (
           <div className="flex items-center justify-between border-t px-4 py-3">

@@ -33,6 +33,7 @@ export function FactoryBaleProductAllMonths() {
     data,
     sellingPricePerBale,
     filteredData,
+    columnRules,
     formatNumber,
     formatDateTime,
     handleWeightSuccess,
@@ -70,7 +71,7 @@ export function FactoryBaleProductAllMonths() {
           <span data-testid="text-bale-count">
             <Package className="inline h-4 w-4 me-1" />
             {filteredData.length}
-            {statusFilter !== "all" ? ` of ${data?.length || 0}` : ""} bale(s)
+            {statusFilter !== "all" || columnRules.active ? ` of ${data?.length || 0}` : ""} bale(s)
           </span>
         }
       >
@@ -107,7 +108,8 @@ export function FactoryBaleProductAllMonths() {
             </Select>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
+          {columnRules.controls}
           {/* Desktop table */}
           <div className="hidden md:block">
             <Table mobileLayout="cards">
@@ -197,7 +199,11 @@ export function FactoryBaleProductAllMonths() {
                       className="text-center text-muted-foreground py-8"
                       data-testid="text-no-data"
                     >
-                      {statusFilter !== "all" ? "No bales match the selected status" : `No bales found for ${year}`}
+                      {columnRules.noMatches
+                        ? "No bales match the column filters"
+                        : statusFilter !== "all"
+                          ? "No bales match the selected status"
+                          : `No bales found for ${year}`}
                     </TableCell>
                   </TableRow>
                 )}
@@ -275,6 +281,9 @@ export function FactoryBaleProductAllMonths() {
             ))}
             {(!data || data.length === 0) && (
               <EmptyState title={`No bales found for ${year}`} data-testid="text-no-data-mobile" />
+            )}
+            {columnRules.noMatches && (
+              <EmptyState title="No bales match the column filters" data-testid="text-no-matches-mobile" />
             )}
           </div>
         </CardContent>

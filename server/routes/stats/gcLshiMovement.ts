@@ -11,24 +11,29 @@ export async function sendGcLshiMovement(req: Request, res: Response) {
   }
   const today = getCompanyBusinessDate("Africa/Lubumbashi");
   const requested = req.query.asOf;
-  const parsed =
-    typeof requested === "string" && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? new Date(requested + "T00:00:00Z") : null;
-  if (
-    requested !== undefined &&
-    (!parsed || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== requested)
-  ) {
-    return res.status(400).json({ message: "Invalid as-of date" });
-  }
+  const requestedStart = req.query.fromDate;
+  const isDate = (value: unknown): value is string => {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(value + "T00:00:00Z");
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  };
+  if (requested !== undefined && !isDate(requested)) return res.status(400).json({ message: "Invalid as-of date" });
+  if (requestedStart !== undefined && !isDate(requestedStart)) return res.status(400).json({ message: "Invalid from date" });
   const asOf = typeof requested === "string" && requested < today ? requested : today;
+  const startDate = typeof requestedStart === "string" && requestedStart > GC_LSHI_MOVEMENT_START
+    ? requestedStart : GC_LSHI_MOVEMENT_START;
   if (asOf < GC_LSHI_MOVEMENT_START) return res.json(null);
+  if (startDate > asOf) {
+    return res.json({ companyId, startDate, asOf, netPayableUsd: 0, count: 0, vouchers: [] } satisfies GcLshiMovement);
+  }
 
   const accounts = await readGcLshiLedgerAccounts(companyId);
   if (accounts.length !== 1) return res.status(503).json({ message: "GC–LSHI ledger could not be uniquely verified" });
 
-  const rows = await readGcLshiMovement(companyId, accounts[0].id, asOf);
+  const rows = await readGcLshiMovement(companyId, accounts[0].id, asOf, startDate);
   const response: GcLshiMovement = {
     companyId,
-    startDate: GC_LSHI_MOVEMENT_START,
+    startDate,
     asOf,
     netPayableUsd: rows.length ? rows[0].netPayableUsd : 0,
     count: rows[0]?.count ?? 0,

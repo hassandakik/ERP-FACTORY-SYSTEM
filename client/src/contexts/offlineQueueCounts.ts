@@ -1,4 +1,6 @@
 // Extracted from ./ConnectivityContext.tsx
+import { OFFLINE_MODE_ENABLED, OFFLINE_POS_CASH_ENABLED } from "@/lib/featureFlags";
+import { API } from "@/lib/api/endpoints";
 export interface OfflineQueueCounts {
   pending: number;
   failed: number;
@@ -10,6 +12,18 @@ export interface OfflineQueueCounts {
  * counts read across a company switch or logout are dropped.
  */
 export async function loadOfflineQueueCounts(): Promise<OfflineQueueCounts> {
+  if (OFFLINE_POS_CASH_ENABLED && !OFFLINE_MODE_ENABLED) {
+    const { queryClient } = await import("@/lib/queryClient");
+    const { offlineCaptureActor } = await import("@/lib/offline/browserCapture");
+    const { countBrowserOperations } = await import("@/lib/offline/browserOutbox");
+    const actor = () => offlineCaptureActor(queryClient.getQueryData([API.auth.me.path]));
+    const before = actor();
+    const counts = await countBrowserOperations(before);
+    const after = actor();
+    if (!before || !after || before.companyId !== after.companyId || before.userId !== after.userId)
+      return { pending: 0, failed: 0, conflicts: 0 };
+    return { pending: counts.savedLocally + counts.pendingSync, failed: counts.failed, conflicts: counts.conflicts };
+  }
   const { db, getConflictCount } = await import("@/lib/db");
   const { getQueue } = await import("@/lib/offlineQueue");
   const { getVerifiedOfflineReadScope } = await import("@/lib/offline/offlineReadCache");

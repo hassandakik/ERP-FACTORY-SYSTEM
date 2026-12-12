@@ -23,7 +23,7 @@ const filters = {
 function row(i: number): PressingCondensedRow {
   return {
     productionDate: "2026-11-13",
-    machineId: 1,
+    machineId: i + 1,
     machineName: "Press 1",
     operatorUserId: "p1",
     operatorName: "Worker",
@@ -78,7 +78,7 @@ describe("Factory pressing report universal Excel export", () => {
         ok: true,
         json: async () =>
           page(
-            Array.from({ length: pageNo === 1 ? 250 : 1 }, (_, i) => row(i)),
+            Array.from({ length: pageNo === 1 ? 250 : 1 }, (_, i) => row(i + (pageNo - 1) * 250)),
             pageNo,
             251
           ),
@@ -117,4 +117,14 @@ describe("Factory pressing report universal Excel export", () => {
     await expect(exportPressingReport(filters, ["articleCode"])).rejects.toThrow(/changed during export/);
     expect(mocks.exportWorkbook).not.toHaveBeenCalled();
   });
+  it("exports the complete filtered snapshot without re-reading mutable history", async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal("fetch", fetcher);
+    const snapshot = page([row(0), row(2)], 1, 2);
+    await exportPressingReport(filters, ["articleCode", "weightKg", "bales"], undefined, snapshot);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(mocks.exportWorkbook.mock.calls[0][0].sheets[0].rows).toHaveLength(2);
+    expect(mocks.exportWorkbook.mock.calls[0][0].sheets[0].footer).toEqual({ articleCode: "TOTAL ACTIVE", weightKg: 50, bales: 2 });
+  });
+
 });

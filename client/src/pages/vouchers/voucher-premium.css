@@ -8,12 +8,12 @@
   --voucher-panel: #ffffff;
   --voucher-subtle: #f7f9fd;
   --voucher-line: #dde5ef;
-  --voucher-shadow: 0 14px 42px -26px rgba(15, 23, 42, 0.3);
+  --voucher-shadow: 0 14px 42px -26px rgba(15, 23, 42, 0.18);
   --voucher-highlight: rgba(255, 255, 255, 0.65);
 }
 .voucher-workspace--receipt {
-  --voucher-accent: #059669;
-  --voucher-tint: rgba(16, 185, 129, 0.11);
+  --voucher-accent: #083d93;
+  --voucher-tint: rgba(16, 81, 185, 0.11);
 }
 .voucher-workspace--journal {
   --voucher-accent: #2563eb;
@@ -94,7 +94,7 @@
   padding: 19px 18px 22px;
 }
 .voucher-workspace .voucher-total-card {
-  background: linear-gradient(140deg, var(--voucher-tint), var(--voucher-panel) 88%);
+  background: var(--voucher-tint);
   border: 1px solid color-mix(in srgb, var(--voucher-accent) 36%, var(--voucher-line));
   border-radius: 12px;
   min-height: 91px;
@@ -167,7 +167,7 @@
 }
 .voucher-workspace .voucher-save-button,
 .voucher-workspace .voucher-journal-save-button {
-  background: linear-gradient(115deg, var(--voucher-accent), color-mix(in srgb, var(--voucher-accent) 76%, #111827));
+  background: var(--voucher-accent);
   border: 1px solid color-mix(in srgb, var(--voucher-accent) 75%, white);
   color: white;
   border-radius: 10px;
@@ -185,7 +185,7 @@
 }
 .voucher-workspace .voucher-account-panel > :first-child,
 .voucher-workspace .voucher-journal-account-panel > :first-child {
-  background: linear-gradient(140deg, var(--voucher-tint), transparent 75%);
+  background: var(--voucher-tint);
   border-color: var(--voucher-line);
 }
 .voucher-workspace .voucher-account-panel [data-testid^="account-"],
@@ -214,7 +214,7 @@
   gap: 13px;
   margin: 0;
   padding: 19px 22px;
-  background: linear-gradient(110deg, var(--voucher-tint), var(--voucher-subtle) 80%);
+  background: var(--voucher-tint);
   border-bottom: 1px solid var(--voucher-line);
 }
 .voucher-workspace .voucher-journal-icon {
@@ -224,7 +224,7 @@
   height: 44px;
   border-radius: 12px;
   color: #fff;
-  background: linear-gradient(140deg, #3b82f6, #1d4ed8);
+  background: #3b82f6;
   box-shadow: 0 8px 20px -12px #2563eb;
   flex: none;
 }

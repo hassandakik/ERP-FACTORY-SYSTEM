@@ -6,6 +6,7 @@ import { fmtKg, fmtMoney, fmtRate } from "../utils";
 import { StatRow } from "./StatRow";
 import { BalanceOnTableCostRows } from "./BalanceOnTableCostRows";
 import { SkeletonBox } from "./SkeletonBox";
+import { ProductionExperimentalRate } from "./ProductionExperimentalRate";
 import { useProductionTabPanelState } from "./useProductionTabPanelState";
 export { useProductionTabPanelState } from "./useProductionTabPanelState";
 
@@ -68,10 +69,7 @@ export function ProductionTabPanelSection({
             Bales Produced
           </CardTitle>
           {!isLoading && data && (
-            <Badge
-              variant="secondary"
-              className="text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 no-default-active-elevate"
-            >
+            <Badge variant="info" className="text-xs no-default-active-elevate">
               QTY
             </Badge>
           )}
@@ -110,6 +108,9 @@ export function ProductionTabPanelSection({
                       </div>
                     );
                   })()}
+                  {data && data.valuationMode === valuationMode && (
+                    <ProductionExperimentalRate data={data} />
+                  )}
                 </>
               )}
             </>

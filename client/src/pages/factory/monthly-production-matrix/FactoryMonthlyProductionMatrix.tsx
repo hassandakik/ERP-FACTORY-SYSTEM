@@ -23,6 +23,7 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
     addMonth,
     byId,
     canReorder,
+    columnRules,
     categories,
     currentPosition,
     data,
@@ -190,6 +191,12 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
           </span>
         </div>
       </div>
+      {!error && !isLoading && data && !saving && (
+        <div className="rounded-xl border bg-card p-3">
+          {columnRules.controls}
+          {columnRules.active && <p className="text-xs text-muted-foreground">Clear column filters to change the shared row order.</p>}
+        </div>
+      )}
       {!error && !isLoading && data && showMobileCards && (
         <FactoryMonthlyProductionMatrixContent
           byId={byId}
@@ -229,6 +236,7 @@ export default function FactoryMonthlyProductionMatrix(props: EmbeddablePageProp
           openWorkerBreakdown={openWorkerBreakdown}
           overallTotal={overallTotal}
           recordChanges={recordChanges}
+          columnRulesActive={columnRules.active}
           reorder={reorder}
           rowPositionById={rowPositionById}
           rowTotal={rowTotal}

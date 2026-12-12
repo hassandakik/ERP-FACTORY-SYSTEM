@@ -14,6 +14,7 @@ import {
 import { isPayrollAdvancesTab, usePayrollAdvancesTab } from "./payrollTabs";
 import { AdvanceTableRow } from "./AdvanceTableRow";
 import { RecordRepaymentDialog } from "./RecordRepaymentDialog";
+import { SectionHeading } from "@/components/ui/section-heading";
 
 export function AdvancesTab(props: AdvancesTabProps) {
   const {
@@ -31,6 +32,8 @@ export function AdvancesTab(props: AdvancesTabProps) {
     deductionForm,
     deductionMutation,
     deductionsLoading,
+    deductionsFailed,
+    deductionsError,
     deleteAdvanceMutation,
     deleteWorkerDeductionMutation,
     formatAmount,
@@ -103,7 +106,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight max-sm:text-xl">Advances + Deductions</h2>
+          <SectionHeading className="max-sm:text-xl">Advances + Deductions</SectionHeading>
           <p className="text-muted-foreground">Manage and track worker salary advances and repayments</p>
         </div>
       </div>
@@ -180,9 +183,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
                 data-testid="button-toggle-paid-advances"
               >
                 <span className="flex items-center gap-2">
-                  <Badge variant="default" className="bg-green-500">
-                    Fully Paid
-                  </Badge>
+                  <Badge variant="success">Fully Paid</Badge>
                   <span className="text-muted-foreground">
                     {paid.length} advance{paid.length !== 1 ? "s" : ""}
                   </span>
@@ -212,7 +213,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
         />
 
         {/* ── Worker Deductions sub-tab ── */}
-        <AdvancesTabTabsContentSection
+        {deductionsFailed ? <TabsContent value="worker-deductions"><p role="alert" className="p-4">{deductionsError?.message ?? "Complete worker deductions are unavailable."}</p></TabsContent> : <AdvancesTabTabsContentSection
           deductionsLoading={deductionsLoading}
           deleteWorkerDeductionMutation={deleteWorkerDeductionMutation}
           formatAmount={formatAmount}
@@ -220,7 +221,7 @@ export function AdvancesTab(props: AdvancesTabProps) {
           recordChanges={recordChanges}
           setAddWorkerDeductionDialogOpen={setAddWorkerDeductionDialogOpen}
           workerDeductions={workerDeductions}
-        />
+        />}
       </Tabs>
 
       <AdvanceReassignDialog

@@ -7,8 +7,11 @@
  * the profit filter chips and the footer actions.
  */
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { showVoucherNoteItems } from "@shared/voucherNoteItems";
 import { useState } from "react";
 import { FxRevaluationCorrectionDialog } from "./FxRevaluationCorrectionDialog";
+import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
+import { voucherNoteLabels } from "@/i18n/voucherKpiTranslations";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { VoucherCostCenters } from "@/components/financial/VoucherCostCenters";
@@ -25,6 +28,7 @@ import { SalesVoucherEntries } from "./voucherdetailsdialog/SalesVoucherEntries"
 import { RetailSaleVoucherDetails, retailSaleIdFromVoucher } from "./voucherdetailsdialog/RetailSaleVoucherDetails";
 import { RetailSupplierReceiptDetails, retailPurchaseIdFromVoucher } from "./RetailSupplierReceiptDetails";
 import { LedgerVoucherEntries } from "./voucherdetailsdialog/LedgerVoucherEntries";
+import { LocalVoucherNoteItems, VoucherNoteItems } from "./voucherdetailsdialog/VoucherNoteItems";
 import { VoucherRevisionHistory } from "./voucherdetailsdialog/VoucherRevisionHistory";
 import { InvoiceVoucherSummary } from "./InvoiceVoucherSummary";
 import { VoucherDetailsDialogFooter } from "./VoucherDetailsDialogFooter";
@@ -68,6 +72,7 @@ export function VoucherDetailsDialog({
   bankAccounts = [],
 }: VoucherDetailsDialogProps) {
   const appMode = useAppMode();
+  const language = useApplicationLanguageCode();
   const company = useOptionalCompany()?.selectedCompany;
   const [correctFxOpen, setCorrectFxOpen] = useState(false);
   const isStockTransferType =
@@ -97,6 +102,16 @@ export function VoucherDetailsDialog({
     !crossCompanyPreview && company?.companyType === "retail" && !hasRolePermission(user?.role, "pos.terminal")
       ? retailPurchaseIdFromVoucher(selectedVoucher)
       : null;
+  const localNote = !crossCompanyPreview && showVoucherNoteItems(company?.code, selectedVoucher.voucherType);
+  const ownerNoteItems = crossCompanyPreview?.noteItems;
+  const showNoteItems = localNote || ownerNoteItems !== undefined;
+  // The writer historically used "for customer return" as a default in both directions.
+  const description =
+    showNoteItems &&
+    selectedVoucher.voucherType === "Debit Note" &&
+    selectedVoucher.description === "Debit Note for customer return"
+      ? voucherNoteLabels.stockIssued[language]
+      : selectedVoucher.description;
   const isPOSUser = !user || hasRolePermission(user?.role, "pos.terminal");
   const isAutomaticFx =
     selectedVoucher.voucherType === "Journal" &&
@@ -143,7 +158,7 @@ export function VoucherDetailsDialog({
                   <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                     Description
                   </span>
-                  <p className="text-sm leading-relaxed">{selectedVoucher.description || "No description provided."}</p>
+                  <p className="text-sm leading-relaxed">{description || "No description provided."}</p>
                 </div>
                 <div className="space-y-1 md:text-end">
                   <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Created At</span>
@@ -152,6 +167,17 @@ export function VoucherDetailsDialog({
                   </p>
                 </div>
               </div>
+            )}
+
+            {open && localNote && company && (
+              <LocalVoucherNoteItems
+                companyId={company.id}
+                voucherId={selectedVoucher.id}
+                voucherType={selectedVoucher.voucherType}
+              />
+            )}
+            {open && ownerNoteItems && (
+              <VoucherNoteItems voucherType={selectedVoucher.voucherType} items={ownerNoteItems} />
             )}
 
             {open && company && retailSaleId !== null && (
@@ -176,7 +202,11 @@ export function VoucherDetailsDialog({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-lg flex items-center gap-2">
-                  {isRetailSale ? "Accounting entries" : "Entries"}
+                  {showNoteItems
+                    ? voucherNoteLabels.accounting[language]
+                    : isRetailSale
+                      ? "Accounting entries"
+                      : "Entries"}
                   {viewEntriesLoading && <Skeleton className="h-4 w-4 rounded-full" />}
                 </h3>
                 {isSalesLike && !isPOSUser && (

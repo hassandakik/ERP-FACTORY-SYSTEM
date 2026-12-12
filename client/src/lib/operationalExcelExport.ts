@@ -35,6 +35,8 @@ export interface OperationalExcelExportInput {
   sheets: readonly OperationalExcelSheet[];
   filters?: readonly { label: string; value: string }[];
   allowedColumnTags?: readonly string[];
+  /** Optional caller-owned permission/cancellation fence at the actual download. */
+  assertBeforeDownload?: () => void;
 }
 
 /**
@@ -92,6 +94,7 @@ export async function exportOperationalWorkbook(
       allowedColumnTags: input.allowedColumnTags,
       sheets,
     },
-    input.fileName
+    input.fileName,
+    input.assertBeforeDownload
   );
 }

@@ -382,6 +382,7 @@ export const applicationArabicTranslations = {
   "offlineMode.kind.stock.quick-adjust.v1": "تسوية مخزون",
   "offlineMode.kind.stock.transfer.v1": "تحويل مخزون",
   "offlineMode.kind.stock.item-create.v1": "صنف مخزون جديد",
+  "offlineMode.kind.posCashPilot": "مبيعات نقدية جديدة بالدولار في اليوم نفسه دون وردية مفتوحة",
   "offlineMode.kind.pos.sale.v1": "بيعة نقطة بيع",
   "offlineMode.unavailable.existing-record":
     "تعديل السجلات الموجودة أو حذفها: يلزم الإصدار الحالي من السحابة حتى لا يُستبدل شيء.",

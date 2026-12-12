@@ -11,6 +11,9 @@ import { RawStockMobileRowActions } from "./RawStockMobileRowActions";
 import { RawStockDesktopCategoryRow } from "./RawStockDesktopCategoryRow";
 import { RawStockDesktopRowActions } from "./RawStockDesktopRowActions";
 import { ActionsTableHead } from "../shared/ActionsTableHead";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { rawStockColumns } from "./rawStockColumns";
 
 interface RawStockTableProps {
   rawStock: RawStockRow[];
@@ -36,15 +39,25 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
     [rawStock, showZeroBalance]
   );
 
+  const companyId = useOptionalCompany()?.selectedCompany?.id;
+  const columnRules = useToolbarColumnRules(
+    visibleStock,
+    rawStockColumns,
+    `factory-raw-stock:${companyId ?? "none"}`,
+    "factory-raw-stock",
+    "Raw stock"
+  );
+  const shownStock = columnRules.filteredRows;
+
   const groupedStock = useMemo(() => {
     const groups: Record<string, RawStockRow[]> = {};
-    visibleStock.forEach((r) => {
+    shownStock.forEach((r) => {
       const cat = r.categoryName || "Uncategorized";
       if (!groups[cat]) groups[cat] = [];
       groups[cat].push(r);
     });
     return groups;
-  }, [visibleStock]);
+  }, [shownStock]);
 
   const categories = useMemo(() => Object.keys(groupedStock).sort(), [groupedStock]);
 
@@ -66,11 +79,16 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
           zeroBalanceCount={zeroBalanceCount}
           setShowZeroBalance={setShowZeroBalance}
         />
+        {columnRules.controls}
 
         <div className="space-y-3 md:hidden phone-land:block" data-testid="raw-stock-mobile-list">
           {categories.length === 0 ? (
             <div className="rounded-2xl border border-border/70 bg-card px-4 py-8 text-center text-sm text-muted-foreground shadow-sm">
-              {zeroBalanceCount > 0 ? "All sources currently have a zero free balance." : "No raw stock available"}
+              {columnRules.noMatches
+                ? "No sources match the column filters."
+                : zeroBalanceCount > 0
+                  ? "All sources currently have a zero free balance."
+                  : "No raw stock available"}
             </div>
           ) : (
             categories.map((cat) => {
@@ -150,7 +168,7 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
 
         <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm md:block phone-land:hidden">
           <Table mobileLayout="cards" stickyFirstColumn>
-            <TableHeader className="bg-linear-to-r from-slate-100 via-slate-50 to-slate-100 dark:from-slate-800 dark:via-slate-800/80 dark:to-slate-800">
+            <TableHeader className="bg-slate-100 dark:bg-slate-800  ">
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-[300px] py-3 text-[11px] font-bold uppercase tracking-wide">
                   Source / Supplier
@@ -174,9 +192,11 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
               {categories.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                    {zeroBalanceCount > 0
-                      ? "All sources currently have a zero free balance."
-                      : "No raw stock available"}
+                    {columnRules.noMatches
+                      ? "No sources match the column filters."
+                      : zeroBalanceCount > 0
+                        ? "All sources currently have a zero free balance."
+                        : "No raw stock available"}
                   </TableCell>
                 </TableRow>
               ) : (

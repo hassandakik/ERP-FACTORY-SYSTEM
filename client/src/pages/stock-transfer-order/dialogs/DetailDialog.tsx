@@ -1,4 +1,5 @@
 import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "@/pages/stock-ledger/stockReportColumnMenus";
+import { permittedStockHistoryFilterColumns } from "../../stocktransferorder/stockHistoryFilterScope";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -84,7 +85,8 @@ export function DetailDialog({
     { id: "rate", label: "Rate", kind: "number", value: displayRate },
     { id: "value", label: "Value", kind: "number", value: displayValue },
   ];
-  const menus = useStockReportColumnMenus(rows, columns,
+  const allowedColumns = permittedStockHistoryFilterColumns(columns, typedDetailData?.costVisible, ["rate", "value"]);
+  const menus = useStockReportColumnMenus(rows, allowedColumns,
     JSON.stringify([historyItem?.id, historyLocation?.id, detailYear, detailMonthName, detailDirection, detailOpen]), "transfer-movement-detail");
 
   return (

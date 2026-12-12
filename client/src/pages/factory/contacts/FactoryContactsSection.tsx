@@ -19,6 +19,7 @@ import { FactoryContactsSectionContent } from "./FactoryContactsSectionContent";
 
 export function FactoryContactsSection({
   canCreateContact,
+  columnRules,
   contactFilter,
   filtered,
   isLoading,
@@ -44,6 +45,7 @@ export function FactoryContactsSection({
 }: Pick<
   ReturnType<typeof useFactoryContactsState>,
   | "canCreateContact"
+  | "columnRules"
   | "contactFilter"
   | "filtered"
   | "isLoading"
@@ -96,7 +98,7 @@ export function FactoryContactsSection({
               size="sm"
               onClick={openNew}
               data-testid="button-add-contact"
-              className="gap-2 rounded-lg border border-indigo-500/40 bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-md shadow-indigo-600/20 hover:from-indigo-700 hover:to-violet-700 dark:border-violet-400/40"
+              className="gap-2 rounded-lg border border-indigo-500/40 bg-blue-600 font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-blue-700 dark:border-violet-400/40"
             >
               <Plus className="h-4 w-4" />
               Add Contact
@@ -226,23 +228,33 @@ export function FactoryContactsSection({
               </Button>
             )}
           </div>
+        ) : columnRules.noMatches ? (
+          <>
+            {columnRules.controls}
+            <p className="py-10 text-center text-sm text-muted-foreground" data-testid="factory-contacts-no-matches">
+              No contacts match the column filters.
+            </p>
+          </>
         ) : (
-          <FactoryContactsSectionContent
-            openEdit={openEdit}
-            prefs={prefs}
-            recordChanges={recordChanges}
-            setDeleteTarget={setDeleteTarget}
-            setPage={setPage}
-            setPrefs={setPrefs}
-            show={show}
-            visibleContacts={visibleContacts}
-          />
+          <>
+            {columnRules.controls}
+            <FactoryContactsSectionContent
+              openEdit={openEdit}
+              prefs={prefs}
+              recordChanges={recordChanges}
+              setDeleteTarget={setDeleteTarget}
+              setPage={setPage}
+              setPrefs={setPrefs}
+              show={show}
+              visibleContacts={visibleContacts}
+            />
+          </>
         )}
 
         <PaginationBar
           page={safePage}
           totalPages={pages}
-          total={filtered.length}
+          total={orderedContacts.length}
           pageSize={pageSize}
           onPageChange={setPage}
           onPageSizeChange={(size) => {

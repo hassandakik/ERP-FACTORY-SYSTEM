@@ -1,7 +1,8 @@
 /**
  * Bale product history: the yearly month-by-month overview with its totals,
  * the one-month bale list (search, status filter, weight correction) and the
- * all-months list (status filter, hidden costs, read-only users).
+ * all-months list (status filter, hidden costs, read-only users), and the
+ * column rules on both bale lists.
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import ExcelJS from "exceljs";
@@ -77,6 +78,19 @@ const openAll = (options: RenderPageOptions = {}) =>
     "/factory/bale-product-history/:productId/:locationId/:year/all",
     options
   );
+
+async function applyRule(
+  page: { user: { click: (el: Element) => Promise<void> } },
+  trigger: string,
+  label: string,
+  value: string
+) {
+  await page.user.click(screen.getByTestId(trigger));
+  const filter = within(await screen.findByRole("dialog", { name: `${label} column filter` }));
+  await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
+  await page.user.click(filter.getByRole("checkbox", { name: value }));
+  await page.user.click(filter.getByRole("button", { name: "Apply", exact: true }));
+}
 
 describe("Bale product history — yearly overview", () => {
   it("shows the monthly movement and grand totals and opens a month", async () => {
@@ -185,6 +199,15 @@ describe("Bale product history — one month", () => {
     ]);
   });
 
+  it("narrows the month's bales by the Status column and keeps the month count", async () => {
+    const page = openMonth({ api: withBales });
+    await screen.findByTestId("row-bale-1");
+    await applyRule(page, "factory-bale-month-desktop-status", "Status", "Deleted");
+    await waitFor(() => expect(screen.queryByTestId("row-bale-1")).not.toBeInTheDocument());
+    expect(screen.getAllByTestId(/^row-bale-/).map((r) => r.dataset.testid)).toEqual(["row-bale-3"]);
+    expect(screen.getByTestId("text-bale-count")).toHaveTextContent("3 bale(s)");
+  });
+
   it("offers a retry when the month fails to load", async () => {
     openMonth({ api: (api) => api.get(`${API}/2026/2`, respond(500, {})) });
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
@@ -220,6 +243,15 @@ describe("Bale product history — all months", () => {
     expect(await screen.findByTestId("text-no-data")).toHaveTextContent("No bales found for 2026");
     expect(screen.queryByTitle("Correct weight")).not.toBeInTheDocument();
     expect(page.writes()).toEqual([]);
+  });
+
+  it("narrows the year's bales by the Reference column", async () => {
+    const page = openAll({ api: (api) => api.get(`${API}/all-bales`, { bales }) });
+    await screen.findByTestId("row-bale-1");
+    await applyRule(page, "factory-bale-all-months-desktop-reference", "Reference", "REF-2");
+    await waitFor(() => expect(screen.queryByTestId("row-bale-1")).not.toBeInTheDocument());
+    expect(screen.getByTestId("row-bale-2")).toBeInTheDocument();
+    expect(screen.getByTestId("text-bale-count")).toHaveTextContent("1 of 3 bale(s)");
   });
 
   it("offers a retry when the year fails to load", async () => {

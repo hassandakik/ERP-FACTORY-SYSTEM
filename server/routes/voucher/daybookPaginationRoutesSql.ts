@@ -66,7 +66,7 @@ export function daybookBaseCtes(
                   ELSE v.description
                 END,
               'totalAmount',
-                CASE
+                CASE WHEN v.source_module = 'ERP_POS_CORRECTION' THEN COALESCE((SELECT sum(si.total_sales) FROM sales_items si WHERE si.voucher_id = v.id),0)
                   WHEN ${hideStockTransferAmountsParam}::boolean
                    AND LOWER(REPLACE(v.voucher_type, ' ', '')) = 'stocktransfer'
                     THEN 0

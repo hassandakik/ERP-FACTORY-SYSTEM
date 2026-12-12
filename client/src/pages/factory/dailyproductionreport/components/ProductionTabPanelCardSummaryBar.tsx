@@ -1,3 +1,6 @@
+import { useCompany } from "@/contexts/CompanyContext";
+import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -5,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FlaskConical, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { fmtKg, fmtMoney } from "../utils";
 import { ExpandableCard } from "./ExpandableCard";
+import { getProductionSummaryFormulas, ProductionSummaryFormulaScope, ProductionSummaryMetric } from "./ProductionSummaryMetric";
 import { useProductionTabPanelState } from "./ProductionTabPanelSection";
 
 export function ProductionTabPanelCardSummaryBar({
@@ -25,7 +29,9 @@ export function ProductionTabPanelCardSummaryBar({
   | "showMoneySummary"
   | "valuationMode"
 >) {
+  const formulas = getProductionSummaryFormulas(data, valuationMode, productionProfitValue, productionProfitMarginPct);
   return (
+    <ProductionSummaryFormulaScope>
     <Card data-testid="card-summary-bar">
       <CardContent className="py-3 px-4">
         {isLoading ? (
@@ -44,12 +50,12 @@ export function ProductionTabPanelCardSummaryBar({
                     <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       {valuationMode === "selling" ? "Selling Value" : "Cost Value"}
                     </span>
-                    <span
+                    <ProductionSummaryMetric
                       className="text-base font-bold text-blue-600 dark:text-blue-400"
-                      data-testid="text-production-value"
+                      testId="text-production-value" formula={formulas.value}
                     >
                       {fmtMoney(data?.summary.productionValue ?? 0)}
-                    </span>
+                    </ProductionSummaryMetric>
                   </div>
                 )}
                 {!isOwner && (
@@ -59,16 +65,16 @@ export function ProductionTabPanelCardSummaryBar({
                       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         Weight Cost
                       </span>
-                      <span className="text-base font-bold" data-testid="text-weight-cost">
+                      <ProductionSummaryMetric className="text-base font-bold" testId="text-weight-cost" formula={formulas.weightCost}>
                         {fmtMoney(data?.summary.weightCost ?? data?.summary.batchCost ?? 0)}
-                      </span>
+                      </ProductionSummaryMetric>
                     </div>
                     <div className="w-px h-5 bg-border" />
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         Profit
                       </span>
-                      <span
+                      <ProductionSummaryMetric
                         className={`text-base font-bold px-3 py-0.5 rounded-md ${
                           productionProfitValue > 0
                             ? "bg-success-soft text-success-soft-foreground"
@@ -76,11 +82,11 @@ export function ProductionTabPanelCardSummaryBar({
                               ? "bg-destructive-soft text-destructive-soft-foreground"
                               : "bg-muted text-muted-foreground"
                         }`}
-                        data-testid="text-profit-value"
+                        testId="text-profit-value" formula={formulas.profit}
                       >
                         {productionProfitValue > 0 ? "+" : ""}
                         {fmtMoney(productionProfitValue)}
-                      </span>
+                      </ProductionSummaryMetric>
                       {productionProfitValue > 0 ? (
                         <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
                       ) : productionProfitValue === 0 ? (
@@ -94,9 +100,9 @@ export function ProductionTabPanelCardSummaryBar({
                       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         Margin
                       </span>
-                      <span className="text-base font-bold tabular-nums" data-testid="text-profit-margin">
+                      <ProductionSummaryMetric className="text-base font-bold tabular-nums" testId="text-profit-margin" formula={formulas.margin}>
                         {productionProfitMarginPct.toFixed(1)}%
-                      </span>
+                      </ProductionSummaryMetric>
                     </div>
                   </>
                 )}
@@ -122,26 +128,26 @@ export function ProductionTabPanelCardSummaryBar({
                 >
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-muted-foreground">Productions</span>
-                    <span className="text-base font-bold" data-testid="text-weight-productions">
+                    <ProductionSummaryMetric className="text-base font-bold" testId="text-weight-productions" formula={formulas.productions}>
                       {fmtKg(productionsKg)}
-                    </span>
+                    </ProductionSummaryMetric>
                   </div>
                   <span className="text-muted-foreground text-base font-semibold">&#8722;</span>
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-muted-foreground">Original Batches</span>
-                    <span className="text-base font-bold" data-testid="text-weight-batches">
+                    <ProductionSummaryMetric className="text-base font-bold" testId="text-weight-batches" formula={formulas.batches}>
                       {fmtKg(origKg)}
-                    </span>
+                    </ProductionSummaryMetric>
                   </div>
                   <span className="text-muted-foreground text-base font-semibold">=</span>
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-muted-foreground">Total</span>
-                    <span
+                    <ProductionSummaryMetric
                       className={`text-base font-bold ${isPositive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
-                      data-testid="text-weight-total"
+                      testId="text-weight-total" formula={formulas.total}
                     >
                       {fmtKg(totalKg)}
-                    </span>
+                    </ProductionSummaryMetric>
                   </div>
                 </div>
               );
@@ -150,8 +156,18 @@ export function ProductionTabPanelCardSummaryBar({
         )}
       </CardContent>
     </Card>
+    </ProductionSummaryFormulaScope>
   );
 }
+
+type MixRow = NonNullable<ReturnType<typeof useProductionTabPanelState>["data"]>["rawMaterial"]["batches"][number];
+const batchColumns = defineLoadedTableColumns(
+  ["code", "name", "date", "weight"] as const,
+  { code: "Batch Code", name: "Name", date: "Date", weight: "Weight (kg)" },
+  { code: "text", name: "text", date: "date", weight: "number" },
+  { code: (r: MixRow) => r.batchCode, name: (r: MixRow) => r.name, date: (r: MixRow) => (r.batchDate || r.createdAt)?.slice(0, 10) || null,
+    weight: (r: MixRow) => r.totalWeightKg }
+);
 
 export function ProductionTabPanelExpandableCardSection({
   costsHidden,
@@ -162,6 +178,9 @@ export function ProductionTabPanelExpandableCardSection({
   ReturnType<typeof useProductionTabPanelState>,
   "costsHidden" | "data" | "isLoading" | "setSelectedMixBatchId"
 >) {
+  const { selectedCompany } = useCompany();
+  const rules = useToolbarColumnRules(isLoading ? [] : data?.rawMaterial.batches ?? [], batchColumns,
+    JSON.stringify([selectedCompany?.id, selectedCompany?.role, data?.from, data?.to, data?.valuationMode, costsHidden]), "production-overview-batches", "Mix batch filters");
   return (
     <ExpandableCard
       title="Mix Batches"
@@ -183,6 +202,8 @@ export function ProductionTabPanelExpandableCardSection({
         <p className="text-center text-muted-foreground py-6 text-sm">No mix batches in this period</p>
       ) : (
         <div className="table-responsive">
+          {rules.controls}
+          {rules.noMatches && <p className="text-sm text-muted-foreground">No batches match the column filters.</p>}
           <Table mobileLayout="cards">
             <TableHeader>
               <TableRow>
@@ -195,7 +216,7 @@ export function ProductionTabPanelExpandableCardSection({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.rawMaterial.batches.map((b) => (
+              {rules.filteredRows.map((b) => (
                 <TableRow
                   key={b.id}
                   data-testid={`row-batch-${b.id}`}

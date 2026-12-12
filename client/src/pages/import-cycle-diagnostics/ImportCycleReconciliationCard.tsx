@@ -5,7 +5,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { AlertTriangle, Database } from "lucide-react";
 import type { ImportCycleDiagnosticsModel } from "./ImportCycleDiagnosticsModel";
 
-type Reconciliation = NonNullable<NonNullable<ImportCycleDiagnosticsModel["diagnosticsData"]>["reconciliation"]>;
+type Reconciliation = NonNullable<NonNullable<ImportCycleDiagnosticsModel["auditData"]>["reconciliation"]>;
 
 interface SectionProps {
   reconciliation: Reconciliation;
@@ -109,15 +109,15 @@ function ComponentAuditSection({ reconciliation, formatAmount }: SectionProps) {
 export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnosticsModel }) {
   return (
     <>
-      {m.diagnosticsData?.reconciliation && (
+      {m.auditData?.reconciliation && (
         <Card data-testid="card-reconciliation">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               Reconciliation Analysis
-              {m.diagnosticsData.reconciliation.significantVarianceCount > 0 ? (
+              {m.auditData.reconciliation.significantVarianceCount > 0 ? (
                 <Badge variant="destructive">
-                  {m.diagnosticsData.reconciliation.significantVarianceCount} Variance
-                  {m.diagnosticsData.reconciliation.significantVarianceCount > 1 ? "s" : ""}
+                  {m.auditData.reconciliation.significantVarianceCount} Variance
+                  {m.auditData.reconciliation.significantVarianceCount > 1 ? "s" : ""}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="status-success">
@@ -131,7 +131,7 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
             <DataTable
               wrapperClassName="rounded-none border-0"
               emptyMessage=""
-              rows={m.diagnosticsData.reconciliation.buckets.filter(
+              rows={m.auditData.reconciliation.buckets.filter(
                 (b) => b.computed !== 0 || b.fromAccounts !== 0 || b.variance !== 0
               )}
               rowKey={(bucket) => bucket.bucket}
@@ -182,11 +182,11 @@ export function ImportCycleReconciliationCard({ m }: { m: ImportCycleDiagnostics
             />
 
             <UncategorizedAccountsSection
-              reconciliation={m.diagnosticsData.reconciliation}
+              reconciliation={m.auditData.reconciliation}
               formatAmount={m.formatAmount}
             />
 
-            <ComponentAuditSection reconciliation={m.diagnosticsData.reconciliation} formatAmount={m.formatAmount} />
+            <ComponentAuditSection reconciliation={m.auditData.reconciliation} formatAmount={m.formatAmount} />
           </CardContent>
         </Card>
       )}

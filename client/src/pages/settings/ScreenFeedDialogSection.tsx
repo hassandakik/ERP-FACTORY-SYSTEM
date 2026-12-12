@@ -39,7 +39,7 @@ export function ScreenFeedDialogSection({
 >) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 lg:flex-row lg:gap-4 lg:p-4">
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-700/80 bg-[#091523] shadow-[0_8px_32px_rgba(0,0,0,0.24)]">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-700/80 bg-card shadow-[0_8px_32px_rgba(0,0,0,0.24)]">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2 lg:px-4">
           <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
             <span className={`h-2 w-2 rounded-full ${frame ? "bg-emerald-400" : "bg-amber-400"}`} />
@@ -142,14 +142,14 @@ export function ScreenFeedDialogSection({
         className="flex max-h-[30vh] min-h-0 w-full shrink-0 flex-col gap-3 overflow-y-auto lg:max-h-none lg:w-[330px] lg:overflow-hidden xl:w-[352px]"
         data-testid="screen-feed-activity-panel"
       >
-        <div className="shrink-0 rounded-xl border border-slate-700/80 bg-[#112139] p-3 shadow-lg">
+        <div className="shrink-0 rounded-xl border border-slate-700/80 bg-card p-3 shadow-lg">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-blue-400" aria-hidden="true" />
             <h3 className="text-sm font-semibold">{t("Mouse & keyboard control")}</h3>
           </div>
           <div data-screen-feed-control-slot className="mt-2" data-screenfeed-ignore="true" />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-700/80 bg-[#0d1b30]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-700/80 bg-card">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-700/60 px-4 py-3">
             <h3 className="flex items-center gap-2 text-sm font-semibold">
               <History className="h-4 w-4 text-blue-300" />

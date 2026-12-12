@@ -1,7 +1,10 @@
+import { readManagementLockState } from "../../services/accounting/managementPeriodLockState";
+import { readMaliNetPositionBasis } from "./readMaliNetPositionBasis";
+import { readBeiraNetPositionBasis } from "./readBeiraNetPositionBasis";
 import { sendInventoryReconciliation } from "./readInventoryReconciliation";
 import { readErpNetPositionReconciliation } from "./erpNetPositionReconciliation";
 import { readStockAdjustmentNet } from "../../services/stats/stockAdjustmentNetPosition";
-import type { Express, Response } from "express";
+import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
 import { requireAuth, requireNonPOS } from "../../auth";
@@ -9,6 +12,7 @@ import { type NetPositionAccount } from "../../netPositionHelper";
 
 import { _setCached } from "../../services/shared/ttlCache";
 import { getSupplierPartnerPosProfit } from "./realizedProfit";
+import { expenseCategory } from "../../services/accounting/account/accountClassification";
 import { minusMoney, plusMoney, toMoney } from "../../lib/money";
 import { computeNetProfitIncomeStatement } from "./computeNetProfitIncomeStatement";
 import { computeNetProfitBalances } from "./computeNetProfitBalances";
@@ -32,6 +36,65 @@ function sendNetProfitError(res: Response, error: unknown): void {
   res.status(500).json({ message: getErrorMessage(error) });
 }
 
+/** The locked management baseline answers its own opening read exactly;
+ * returns whether the response was sent. */
+async function sendManagementBaselineOpening(req: Request, res: Response): Promise<boolean> {
+  if (req.query.baselineOpening !== "1" || !req.session.currentCompanyId || typeof req.query.toDate !== "string")
+    return false;
+  const lock = await readManagementLockState(req.session.currentCompanyId);
+  if (lock?.lockedThrough !== req.query.toDate || !lock.baseline) return false;
+  res.setHeader?.("Cache-Control", "private, no-store");
+  res.json({
+    ...lock.baseline,
+    managementBaseline: { date: lock.lockedThrough, revision: lock.revision },
+  });
+  return true;
+}
+
+/** Use the same final rows in dashboard breakdowns and exported subtotals. */
+function rebuildBreakdown(
+  accounts: NetPositionAccount[],
+  breakdown: { name: string; value: number }[],
+  round2: (value: number) => number
+) {
+  const sums = new Map<string, number>();
+  for (const row of accounts) sums.set(row.category, plusMoney(sums.get(row.category) ?? 0, row.value));
+  breakdown.splice(
+    0,
+    breakdown.length,
+    ...[...sums]
+      .filter(([, value]) => value !== 0)
+      .map(([name, value]) => ({ name, value: round2(value) }))
+      .sort((a, b) => b.value - a.value)
+  );
+}
+
+/** Show source-backed operating/mixing evidence, without adding a second
+ * inventory adjustment to the balance sheet. */
+async function readNetProfitErpReconciliation(p: {
+  companyId: number;
+  toDate: string | null | undefined;
+  businessToday: string;
+  ledgerStock: boolean;
+  companyAccounts: { id: number; accountType: string; subType: string | null }[];
+  excludedFromExpenses: Set<number>;
+  inventoryExcludedAnomalyValue: number | undefined;
+}) {
+  const { companyId, toDate } = p;
+  return {
+    ...(await readErpNetPositionReconciliation(
+      companyId,
+      toDate || p.businessToday,
+      !p.ledgerStock,
+      !toDate,
+      p.companyAccounts
+        .filter((acc) => expenseCategory(acc.accountType, acc.subType) && !p.excludedFromExpenses.has(acc.id))
+        .map((acc) => acc.id)
+    )),
+    inventoryExcludedAnomalyValue: toDate ? p.inventoryExcludedAnomalyValue : undefined,
+  };
+}
+
 export function registerStatsNetProfitRoutes(app: Express) {
   app.get("/api/stats/net-profit", requireAuth, requireNonPOS, async (req, res) => {
     try {
@@ -43,6 +106,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
           return res.status(503).json({ message: "Inventory reconciliation unavailable" });
         }
       }
+      if (await sendManagementBaselineOpening(req, res)) return;
       const netProfitIncomeStatementResult = await computeNetProfitIncomeStatement(req, res);
       if (netProfitIncomeStatementResult.done) return netProfitIncomeStatementResult.value;
       const {
@@ -71,6 +135,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
         onUsBreakdown,
         expensesBreakdown,
         incomeBreakdown,
+        inventoryExcludedAnomalyValue,
       } = netProfitIncomeStatementResult;
 
       const netProfitBalancesResult = await computeNetProfitBalances({
@@ -111,7 +176,7 @@ export function registerStatsNetProfitRoutes(app: Express) {
           for (let i = forUsAccounts.length - 1; i >= 0; i--) {
             if (isStockEntry(forUsAccounts[i])) forUsAccounts.splice(i, 1);
           }
-          if (combined > 0) {
+          if (combined !== 0) {
             forUsAccounts.push({
               name: "Stock In Hand / Stock on Floor",
               code: "COMPUTED",
@@ -127,16 +192,30 @@ export function registerStatsNetProfitRoutes(app: Express) {
       // Net Position remains Assets - Liabilities for regular companies.
       // Supplier-partner companies also include signed partner equity directly:
       // debit equity increases the position, while credit equity reduces it.
+      // The rows are rounded at the accounting display boundary. The totals
+      // must sum those same rows, not a separately rounded accumulator.
+      if (companyRecord?.companyType === "erp") {
+        snp1.forUsTotal = round2(forUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
+        snp1.onUsTotal = round2(onUsAccounts.reduce((sum, row) => plusMoney(sum, row.value), 0));
+        rebuildBreakdown(forUsAccounts, forUsBreakdown, round2);
+        rebuildBreakdown(onUsAccounts, onUsBreakdown, round2);
+      }
       const equityNetPositionContribution = equityIncludedInNetPosition ? equity.total : 0;
       const netPosition = round2(toMoney(snp1.forUsTotal).minus(snp1.onUsTotal).plus(equityNetPositionContribution));
 
       const netPositionLabel = netPosition >= 0 ? "We have more than we owe" : "We owe more than we have";
 
-      // Show source-backed operating/mixing evidence, without adding a second
-      // inventory adjustment to the balance sheet.
       const erpReconciliation =
         req.query.reconcile === "1" && companyRecord?.companyType === "erp"
-          ? await readErpNetPositionReconciliation(companyId, toDate || businessToday, !ledgerStock, !toDate)
+          ? await readNetProfitErpReconciliation({
+              companyId,
+              toDate,
+              businessToday,
+              ledgerStock,
+              companyAccounts,
+              excludedFromExpenses: snp1.excludedFromExpenses,
+              inventoryExcludedAnomalyValue,
+            })
           : undefined;
 
       const stockAdjustmentNet =
@@ -205,6 +284,22 @@ export function registerStatsNetProfitRoutes(app: Express) {
         netPosition,
       };
 
+      const beiraReconciliationBasis =
+        companyId === 7 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
+          ? await readBeiraNetPositionBasis(companyId, companyAccounts, accountBalances).catch((error: unknown) => {
+              logger.warn("Beira reconciliation inputs unavailable", { error });
+              return undefined;
+            })
+          : undefined;
+
+      const maliLedgerBasis =
+        companyId === 9 && companyRecord?.companyType === "erp" && req.query.stockAdjustments === "1"
+          ? await readMaliNetPositionBasis(companyId, toDate).catch((error: unknown) => {
+              logger.warn("Mali reconciliation inputs unavailable", { error });
+              return undefined;
+            })
+          : undefined;
+
       const _result = {
         totalIncome: snp1.incomeTotal,
         totalExpenses: snp1.expensesTotal,
@@ -242,6 +337,8 @@ export function registerStatsNetProfitRoutes(app: Express) {
         netPositionLabel,
         netPositionBreakdown,
         ...(erpReconciliation ? { erpReconciliation } : {}),
+        ...(maliLedgerBasis !== undefined ? { maliLedgerBasis } : {}),
+        ...(beiraReconciliationBasis ? { beiraReconciliationBasis } : {}),
         ...(stockAdjustmentNet !== undefined ? { stockAdjustmentNet } : {}),
         forUsTotal: snp1.forUsTotal,
         onUsTotal: snp1.onUsTotal,

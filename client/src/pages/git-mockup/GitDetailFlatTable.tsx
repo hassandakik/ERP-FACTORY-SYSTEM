@@ -70,7 +70,7 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
               >
                 <TableCell className="font-mono font-semibold">{r.containerNumber}</TableCell>
                 <TableCell className="text-end font-medium">{formatUsd(parseNum(r.grandTotal), 2)}</TableCell>
-                <TableCell>{r.companyName}</TableCell>
+                <TableCell>{gitFlatValues.company(r)}</TableCell>
                 <TableCell>{fmtD(gitFlatValues.eta(r))}</TableCell>
                 <TableCell className="font-mono">{r.numberPlate ?? "—"}</TableCell>
                 <TableCell>{r.trackingLocation ?? "—"}</TableCell>

@@ -139,9 +139,9 @@ describe("message parsing", () => {
 });
 
 describe("code agent production switch", () => {
-  it("is off in production unless CODE_AGENT_ENABLED=1, and on elsewhere unless it is 0", () => {
+  it("is always off in production, and on elsewhere unless CODE_AGENT_ENABLED=0", () => {
     expect(isCodeAgentEnabled({ NODE_ENV: "production" })).toBe(false);
-    expect(isCodeAgentEnabled({ NODE_ENV: "production", CODE_AGENT_ENABLED: "1" })).toBe(true);
+    expect(isCodeAgentEnabled({ NODE_ENV: "production", CODE_AGENT_ENABLED: "1" })).toBe(false);
     expect(isCodeAgentEnabled({ NODE_ENV: "production", CODE_AGENT_ENABLED: "true" })).toBe(false);
     expect(isCodeAgentEnabled({ NODE_ENV: "development" })).toBe(true);
     expect(isCodeAgentEnabled({ NODE_ENV: "test", CODE_AGENT_ENABLED: "0" })).toBe(false);

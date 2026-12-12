@@ -3,6 +3,7 @@ import Decimal from "decimal.js";
 import { and, desc, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 
 import { db } from "../../db";
+import { COMPLETE_HISTORY_ROW_LIMIT, assertHistoryCapacity } from "../../lib/completeHistorySnapshot";
 import { creditNoteItems, locations, salesItems, stockGroups, stockItems, vouchers } from "@shared/schema";
 import { getStockInSalesReport } from "./stockInSalesReportService";
 import {
@@ -111,7 +112,7 @@ async function loadStockOut(filters: StockInSalesDetailFilters): Promise<Paginat
       .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
       .where(salesWhere)
       .orderBy(desc(vouchers.voucherDate), desc(vouchers.voucherNumber), desc(salesItems.id))
-      .limit(EXPORT_LIMIT),
+      .limit(filters.completeHistory ? COMPLETE_HISTORY_ROW_LIMIT + 1 : EXPORT_LIMIT),
     db
       .select({
         id: creditNoteItems.id,
@@ -138,7 +139,7 @@ async function loadStockOut(filters: StockInSalesDetailFilters): Promise<Paginat
       .leftJoin(stockGroups, eq(stockItems.stockGroupId, stockGroups.id))
       .where(notesWhere)
       .orderBy(desc(vouchers.voucherDate), desc(vouchers.voucherNumber), desc(creditNoteItems.id))
-      .limit(EXPORT_LIMIT),
+      .limit(filters.completeHistory ? COMPLETE_HISTORY_ROW_LIMIT + 1 : EXPORT_LIMIT),
   ]);
 
   const saleRows: StockOutDetailRow[] = rawSalesRows.map((row) => {
@@ -208,13 +209,14 @@ async function loadStockOut(filters: StockInSalesDetailFilters): Promise<Paginat
   });
 
   const databaseTotal = Number(salesCount[0]?.total || 0) + Number(noteCount[0]?.total || 0);
-  const availableRows = combined.slice(0, EXPORT_LIMIT);
+  if (filters.completeHistory) assertHistoryCapacity(databaseTotal);
+  const availableRows = filters.completeHistory ? combined : combined.slice(0, EXPORT_LIMIT);
   const truncated = databaseTotal > availableRows.length;
-  const requestedLimit = filters.exportAll ? EXPORT_LIMIT : filters.limit;
-  const requestedPage = filters.exportAll ? 1 : filters.stockOutPage;
+  const requestedLimit = filters.completeHistory ? Math.max(1, databaseTotal) : filters.exportAll ? EXPORT_LIMIT : filters.limit;
+  const requestedPage = filters.completeHistory || filters.exportAll ? 1 : filters.stockOutPage;
   const offset = (requestedPage - 1) * requestedLimit;
-  const rows = filters.exportAll ? availableRows : availableRows.slice(offset, offset + requestedLimit);
-  const total = truncated ? availableRows.length : databaseTotal;
+  const rows = filters.completeHistory || filters.exportAll ? availableRows : availableRows.slice(offset, offset + requestedLimit);
+  const total = databaseTotal;
 
   return {
     rows,

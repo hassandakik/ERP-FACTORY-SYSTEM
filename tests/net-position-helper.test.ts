@@ -106,3 +106,33 @@ describe("net position account classification", () => {
     expect(result.onUsAccounts).toHaveLength(0);
   });
 });
+
+it("includes both sides of supplier migration clearing only in enabled standalone ERP reports", () => {
+  const accounts = [
+    account({ id: 10, name: "Supplier migration clearing — company #13", code: "SUP-CUTOVER-13", accountType: "Intercompany" }),
+    account({ id: 11, name: "Supplier migration clearing — company #14", code: "SUP-CUTOVER-14", accountType: "Intercompany" }),
+    account({ id: 12, name: "Other intercompany balance", code: "SUP-CUTOVER-15", accountType: "Intercompany" }),
+    account({ id: 13, name: "Goods Credit", accountType: "Supplier" }),
+  ];
+  const balances = new Map([
+    [10, { debit: 74955.27, credit: 0 }],
+    [11, { debit: 0, credit: 125 }],
+    [12, { debit: 400, credit: 0 }],
+    [13, { debit: 0, credit: 74955.27 }],
+  ]);
+
+  const standalone = classifyNetPositionAccounts(accounts, balances, { includeSupplierMigrationClearing: true });
+  expect(standalone.forUsAccounts).toEqual([expect.objectContaining({ id: 10, value: 74955.27, category: "Intercompany" })]);
+  expect(standalone.onUsAccounts).toEqual([
+    expect.objectContaining({ id: 13, value: 74955.27 }),
+    expect.objectContaining({ id: 11, value: 125, category: "Intercompany" }),
+  ]);
+  expect(standalone.forUsTotal - standalone.onUsTotal).toBe(-125);
+
+  const excluded = classifyNetPositionAccounts(accounts, balances);
+  expect(excluded.forUsTotal).toBe(0);
+  expect(excluded.onUsAccounts).toEqual([expect.objectContaining({ id: 13 })]);
+
+  const beforePosting = classifyNetPositionAccounts(accounts, new Map(), { includeSupplierMigrationClearing: true });
+  expect(beforePosting.forUsTotal - beforePosting.onUsTotal).toBe(0);
+});

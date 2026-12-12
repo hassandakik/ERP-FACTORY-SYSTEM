@@ -14,6 +14,8 @@ const labels: Record<RetailCatalogHeaderField, string> = {
   variants: "Variants",
   units: "Units",
   location: "Location",
+  minSellingPrice: "Min selling price",
+  maxSellingPrice: "Max selling price",
 };
 
 export function RetailCatalogColumnFilter({

@@ -50,6 +50,33 @@ describe("complete combined inventory for column filters", () => {
     await expect(loadCompleteCombinedInventory(signal, async (p, s) => ({ ...makePage(p, s, 1), data: [{}] })))
       .rejects.toThrow(/invalid or repeated row/);
   });
+  it.each([null, 1, {}, { inventoryId: 0 }, { inventoryId: -1 }, { inventoryId: 1.5 }, { inventoryId: "1" }, { inventoryId: Number.MAX_SAFE_INTEGER + 1 }])(
+    "rejects a malformed or invalid inventory row: %j",
+    async (row) => {
+      await expect(loadCompleteCombinedInventory(signal, async (p, s) => ({
+        ...makePage(p, s, 1), data: [row],
+      }))).rejects.toThrow(/invalid or repeated row/);
+    },
+  );
+  it("rejects inconsistent page size or page count", async () => {
+    await expect(loadCompleteCombinedInventory(signal, async (p, s) => ({
+      ...makePage(p, s), pageSize: s + 1,
+    }))).rejects.toThrow(/incomplete or inconsistent/);
+    await expect(loadCompleteCombinedInventory(signal, async (p, s) => ({
+      ...makePage(p, s), totalPages: 4,
+    }))).rejects.toThrow(/incomplete or inconsistent/);
+  });
+  it("rejects responses arriving after cancellation", async () => {
+    const controller = new AbortController();
+    await expect(loadCompleteCombinedInventory(controller.signal, async (p, s) => {
+      controller.abort();
+      return makePage(p, s);
+    })).rejects.toMatchObject({ name: "AbortError" });
+  });
+  it("rejects more than the supported maximum number of pages", async () => {
+    await expect(loadCompleteCombinedInventory(signal, async (p, s) => makePage(p, s, 2500001)))
+      .rejects.toThrow(/incomplete or inconsistent/);
+  });
   it("does not fetch after cancellation", async () => {
     const controller = new AbortController();
     controller.abort();

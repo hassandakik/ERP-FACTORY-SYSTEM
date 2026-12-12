@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
-import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { defineLoadedTableColumns, useLoadedTableColumnMenus, type ControlledLoadedColumnRules } from "@/hooks/useLoadedTableColumnMenus";
 import { excelHeaderValue } from "@/components/ui/data-table-excel-model";
 import type { HeaderKind } from "@shared/columnHeaderConditions";
 
@@ -19,7 +19,8 @@ export function useStockReportColumnMenus<Row>(
   definitions: readonly StockReportColumn<NoInfer<Row>>[],
   reportScope: string,
   testIdPrefix: string,
-  onChange?: () => void
+  onChange?: () => void,
+  controlled?: ControlledLoadedColumnRules
 ) {
   const company = useOptionalCompany()?.selectedCompany;
   const fields = definitions.map((field) => field.id);
@@ -30,7 +31,7 @@ export function useStockReportColumnMenus<Row>(
   ]));
   const scope = JSON.stringify([company?.id, company?.role, reportScope, fields]);
   const columns = defineLoadedTableColumns<Row, string>(fields, labels, kinds, values, true);
-  return { ...useLoadedTableColumnMenus(rows, columns, scope, testIdPrefix, onChange), fields, total: rows.length };
+  return { ...useLoadedTableColumnMenus(rows, columns, scope, testIdPrefix, onChange, controlled), fields, total: rows.length };
 }
 
 type MenuControls = {

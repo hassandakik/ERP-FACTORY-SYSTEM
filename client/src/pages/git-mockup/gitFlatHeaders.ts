@@ -1,6 +1,7 @@
 import { parseHeaderOperand, type HeaderKind } from "@shared/columnHeaderConditions";
 import type { ColumnValues } from "@shared/loadedColumnHeaders";
 import { parseNum } from "./helpers";
+import { gitDetailCompany } from "./gitReportScope";
 import type { EnrichedContainerApi } from "./types";
 
 export const gitFlatFields = [
@@ -52,7 +53,7 @@ function date(value: string | null) {
 
 export const gitFlatValues: ColumnValues<EnrichedContainerApi, Field> = {
   container: (row) => row.containerNumber || null,
-  company: (row) => row.companyName || null,
+  company: (row) => gitDetailCompany(row).name || null,
   eta: (row) => date(row.eta),
   truck: (row) => row.numberPlate || null,
   location: (row) => row.trackingLocation || null,

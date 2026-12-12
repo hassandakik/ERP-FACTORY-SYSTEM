@@ -110,11 +110,21 @@ export function registerOrderBaleBulkImportRoutes(app: Express) {
             }
 
             const [currentOrder] = await tx
-              .select({ status: customerOrders.status })
+              .select({
+                status: customerOrders.status,
+                deletedAt: customerOrders.deletedAt,
+                proformaIdUsed: customerOrders.proformaIdUsed,
+              })
               .from(customerOrders)
               .where(and(eq(customerOrders.id, orderId), eq(customerOrders.companyId, companyId)))
               .for("update");
-            if (!currentOrder || !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)) {
+            if (
+              !currentOrder ||
+              currentOrder.deletedAt ||
+              currentOrder.proformaIdUsed !== order.proformaIdUsed ||
+              (currentOrder.proformaIdUsed && currentOrder.status === "PENDING_VERIFICATION") ||
+              !["DRAFT", "LOADING", "PENDING_VERIFICATION"].includes(currentOrder.status)
+            ) {
               return [] as number[];
             }
 

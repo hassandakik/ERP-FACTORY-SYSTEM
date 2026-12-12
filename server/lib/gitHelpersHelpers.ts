@@ -153,6 +153,8 @@ export type RawContainerRow = {
 
 export type EnrichedContainer = RawContainerRow & {
   companyName: string;
+  /** Authorized destination labels for read-only tracking displays. */
+  linkedDestinationCompanies?: Array<{ id: number; name: string }>;
   supplierName: string | null;
   maxOffloadDate: string | null;
   daysDelayed: number | null;

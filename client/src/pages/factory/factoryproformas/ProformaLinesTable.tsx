@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
 import { effectivePricePerBale } from "./utils";
+import { useReadOnlyProformaLineColumnRules } from "./proformaReadColumnRules";
 import type { ProformaLine } from "./types";
 import { ghostIcon, SrTableHead } from "@/pages/factory/shared/proformaA11y";
 import { formatNumber } from "@/lib/format/numbers";
@@ -65,6 +66,9 @@ export function ProformaLinesTable({
   totalAmount,
   onAddFirstLine,
 }: ProformaLinesTableProps) {
+  const ordered = [...lines].sort((a, b) => (a.productName || a.articleCode || "").localeCompare(b.productName || b.articleCode || ""));
+  const rules = useReadOnlyProformaLineColumnRules(ordered, proformaId, !canEdit && !detailLoading && !detailError);
+  const shown = canEdit ? ordered : rules.filteredRows;
   if (detailLoading) {
     return (
       <div className="space-y-2 px-4 py-5" data-testid={`loading-proforma-lines-${proformaId}`}>
@@ -107,6 +111,8 @@ export function ProformaLinesTable({
 
   return (
     <div className="bg-card">
+      {!canEdit && <div className="px-3 pt-2">{rules.controls}</div>}
+      {rules.noMatches && <p className="p-3 text-center text-sm text-muted-foreground">No price lines match the column filters.</p>}
       <Table
         mobileLayout="cards"
         wrapperClassName="max-h-[440px] overflow-auto max-sm:max-h-none max-sm:overflow-visible"
@@ -137,9 +143,7 @@ export function ProformaLinesTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {[...lines]
-            .sort((a, b) => (a.productName || a.articleCode || "").localeCompare(b.productName || b.articleCode || ""))
-            .map((line) => {
+          {shown.map((line) => {
               const lineWt = parseFloat(line.weightPerBaleKg || "0");
               const lineTotal = line.quantity * lineWt;
               const isEditingQty = inlineQtyLineId === line.id;
@@ -245,7 +249,7 @@ export function ProformaLinesTable({
       </Table>
 
       {/* Summary footer */}
-      <div className="flex flex-wrap items-center gap-6 border-t border-violet-500/15 bg-gradient-to-r from-violet-500/[0.07] via-card to-card px-5 py-3.5 text-sm">
+      <div className="flex flex-wrap items-center gap-6 border-t border-violet-500/15 bg-blue-500/[0.07] px-5 py-3.5 text-sm">
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted-foreground">Bales</span>
           <span className="font-semibold font-mono" data-testid={`text-total-qty-${proformaId}`}>

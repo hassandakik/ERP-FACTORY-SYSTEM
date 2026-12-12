@@ -14,6 +14,8 @@ const state = vi.hoisted(() => ({
   access: {} as Record<string, unknown>,
   settings: { hideSellingPrice: false } as Record<string, unknown>,
   documentCompanyId: 7,
+  catalogCompanyId: 7,
+  denyReport: false,
   hangReport: false,
   requests: [] as string[],
 }));
@@ -48,9 +50,9 @@ const proforma = () => ({
     { articleCode: "GONE", productName: "Retired", quantity: 1, pricePerBale: "10" },
   ],
 });
-const catalog = [
-  { articleCode: "HMD1", sellingPrice: "120", categoryId: 1, active: true },
-  { articleCode: "HMD2", sellingPrice: "40", categoryId: 2, active: true },
+const catalog = () => [
+  { companyId: state.catalogCompanyId, articleCode: "HMD1", sellingPrice: "120", categoryId: 1, active: true },
+  { companyId: state.catalogCompanyId, articleCode: "HMD2", sellingPrice: "40", categoryId: 2, active: true },
 ];
 
 function respond(body: unknown, status = 200) {
@@ -61,6 +63,8 @@ beforeEach(() => {
   state.access = fullAccess;
   state.settings = { hideSellingPrice: false };
   state.documentCompanyId = 7;
+  state.catalogCompanyId = 7;
+  state.denyReport = false;
   state.hangReport = false;
   state.requests = [];
   vi.stubGlobal(
@@ -73,8 +77,9 @@ beforeEach(() => {
           { id: 1, name: "Cream" },
           { id: 2, name: "Number 1" },
         ]);
-      if (url.startsWith("/api/factory/bale-products")) return respond(catalog);
-      if (url === "/api/factory/customer-proformas/42") {
+      if (url.startsWith("/api/factory/bale-products")) return respond(catalog());
+      if (url === "/api/factory/customer-proformas/42?profile=price-comparison&comparisonKind=proforma") {
+        if (state.denyReport) return respond({ message: "Forbidden" }, 403);
         if (state.hangReport) {
           return new Promise<Response>((_, reject) =>
             init?.signal?.addEventListener("abort", () =>
@@ -128,7 +133,7 @@ describe("Factory document price comparison page", () => {
     state.settings = { hideSellingPrice: true };
     mount(<FactoryDocumentPriceComparison kind="proforma" id={42} />);
     expect(await screen.findByText("Price comparison unavailable")).toBeInTheDocument();
-    expect(state.requests).not.toContain("/api/factory/customer-proformas/42");
+    expect(state.requests).not.toContain("/api/factory/customer-proformas/42?profile=price-comparison&comparisonKind=proforma");
     cleanup();
 
     state.settings = { hideSellingPrice: false };
@@ -146,11 +151,25 @@ describe("Factory document price comparison page", () => {
     expect(screen.getByText("Comparison data does not match the selected company or document.")).toBeInTheDocument();
   });
 
+  it("refuses an out-of-company price catalog", async () => {
+    state.catalogCompanyId = 8;
+    mount(<FactoryDocumentPriceComparison kind="proforma" id={42} />);
+    expect(await screen.findByText("Unable to load comparison")).toBeInTheDocument();
+    expect(screen.getByText("Comparison data does not match the selected company or document.")).toBeInTheDocument();
+  });
+
+  it("does not render a comparison or its export after the server refuses pricing", async () => {
+    state.denyReport = true;
+    mount(<FactoryDocumentPriceComparison kind="proforma" id={42} />);
+    expect(await screen.findByText("Unable to load comparison")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Price comparison details" })).not.toBeInTheDocument();
+  });
+
   it("reports a request that runs past its time limit as timed out", async () => {
     state.hangReport = true;
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mount(<FactoryDocumentPriceComparison kind="proforma" id={42} />);
-    await waitFor(() => expect(state.requests).toContain("/api/factory/customer-proformas/42"));
+    await waitFor(() => expect(state.requests).toContain("/api/factory/customer-proformas/42?profile=price-comparison&comparisonKind=proforma"));
     await vi.advanceTimersByTimeAsync(26_000);
     expect(await screen.findByText("Comparison request timed out. Refresh prices to retry.")).toBeInTheDocument();
   });

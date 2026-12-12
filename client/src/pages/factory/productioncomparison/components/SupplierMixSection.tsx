@@ -8,14 +8,16 @@ import { MultiSelectFilter } from "./MultiSelectFilter";
 import { DiffCell } from "./DiffCell";
 import { SupplierDailyTrend } from "./SupplierDailyTrend";
 import type { ProductionComparisonModel } from "../useProductionComparisonModel";
+import { useProductionSupplierColumnRules } from "../productionComparisonColumnRules";
 
 export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
+  const { summary, daily } = useProductionSupplierColumnRules(m);
   return (
     <>
       {(m.supplierBreakdownA.length > 0 || m.supplierBreakdownB.length > 0) && (
         <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm dark:bg-[hsl(var(--factory-hue)_44%_11%)]">
           {/* Supplier comparison; all financial fields obey cost visibility. */}
-          <div className="flex flex-col gap-3 border-b border-border/70 bg-gradient-to-r from-blue-500/[0.05] to-violet-500/[0.04] px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3 border-b border-border/70 bg-blue-500/[0.05] px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-300">
                 <Layers3 className="h-5 w-5" />
@@ -52,6 +54,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
             </div>
           </div>
 
+          <div className="px-4 pt-3">{summary.controls}</div>
           <Table
             mobileLayout="cards"
             data-mobile-card-density="compact"
@@ -95,7 +98,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {m.supplierSummary.map((row, index) => {
+              {summary.filteredRows.map((row, index) => {
                 const kd = row.aKg - row.bKg;
                 const cd = row.aCost - row.bCost;
                 const percent = row.bKg > 0 ? (kd / row.bKg) * 100 : null;
@@ -157,13 +160,13 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
                   </TableRow>
                 );
               })}
-              {m.supplierSummary.length === 0 && (
+              {summary.filteredRows.length === 0 && (
                 <TableRow>
                   <TableCell
                     colSpan={m.costsHidden ? 7 : 12}
                     className="py-8 text-center text-sm text-muted-foreground"
                   >
-                    {m.hasSupplierFilter ? "No data for selected suppliers." : "No mix batch data."}
+                    {summary.active ? "No suppliers match the column filters." : m.hasSupplierFilter ? "No data for selected suppliers." : "No mix batch data."}
                   </TableCell>
                 </TableRow>
               )}
@@ -219,6 +222,8 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
                 <ChevronDown className="h-3.5 w-3.5 group-open:rotate-180 transition-transform" />
                 Per-day breakdown ({m.dailyBreakdown.length} rows)
               </summary>
+              <div className="px-4 pt-3">{daily.controls}</div>
+              {daily.noMatches && <p className="p-4 text-center text-sm text-muted-foreground">No daily rows match the column filters.</p>}
               <div className="overflow-x-auto">
                 <Table mobileLayout="cards" data-mobile-card-density="compact">
                   <TableHeader>
@@ -231,7 +236,7 @@ export function SupplierMixSection({ m }: { m: ProductionComparisonModel }) {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {m.dailyBreakdown.map((r, i) => (
+                    {daily.filteredRows.map((r, i) => (
                       <TableRow key={i}>
                         <TableCell className="tabular-nums text-sm">{r.date}</TableCell>
                         <TableCell>

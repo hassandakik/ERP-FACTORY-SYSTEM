@@ -47,7 +47,7 @@ export function AgentStatementPanelHeader({
       )}
       <div className={phone ? "min-w-0 flex-1" : "flex min-w-0 flex-1 items-center gap-4"}>
         {!phone && (
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 to-blue-100 text-sky-600 shadow-sm dark:border-sky-400/25 dark:from-[#153f67] dark:to-[#09213c] dark:text-sky-300">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-sky-200 bg-blue-50 text-sky-600 shadow-sm dark:border-sky-400/25 dark:bg-card dark:text-sky-300">
             <Store className="h-8 w-8" aria-hidden="true" />
           </div>
         )}
@@ -60,8 +60,8 @@ export function AgentStatementPanelHeader({
               {selectedAccount.name}
             </h2>
             <Badge
-              variant="secondary"
-              className="no-default-active-elevate rounded-lg border border-blue-200 bg-blue-100 px-2.5 py-1 text-xs font-bold capitalize text-blue-700 dark:border-blue-400/20 dark:bg-blue-600/25 dark:text-blue-200"
+              variant="info"
+              className="no-default-active-elevate rounded-lg border px-2.5 py-1 text-xs font-bold capitalize"
             >
               {selectedAccount.type}
             </Badge>

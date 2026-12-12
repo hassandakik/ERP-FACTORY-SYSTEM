@@ -22,9 +22,9 @@ const TYPE_CHIPS = [
 ];
 
 const COMPANY_STYLES = [
-  "border-violet-200/80 bg-gradient-to-br from-violet-50 via-white to-purple-50 text-violet-700 dark:border-violet-400/25 dark:from-violet-950/70 dark:via-[#18263c] dark:to-[#1d1a39] dark:text-violet-200",
-  "border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-white to-teal-50 text-success-soft-foreground dark:border-emerald-400/25 dark:from-emerald-950/70 dark:via-[#133b36] dark:to-[#142e40]",
-  "border-fuchsia-200/80 bg-gradient-to-br from-fuchsia-50 via-white to-purple-50 text-fuchsia-700 dark:border-fuchsia-400/25 dark:from-fuchsia-950/65 dark:via-[#1e2c42] dark:to-[#19263b] dark:text-fuchsia-200",
+  "border-violet-200/80 bg-blue-50 text-violet-700 dark:border-violet-400/25 dark:bg-blue-950/70 dark:text-violet-200",
+  "border-emerald-200/80 bg-emerald-50 text-success-soft-foreground dark:border-emerald-400/25 dark:bg-emerald-950/70  ",
+  "border-fuchsia-200/80 bg-blue-50 text-fuchsia-700 dark:border-fuchsia-400/25 dark:bg-blue-950/65 dark:text-fuchsia-200",
 ] as const;
 
 export function JournalTypeChips({ model }: { model: TransactionJournalModel }) {
@@ -46,7 +46,7 @@ export function JournalTypeChips({ model }: { model: TransactionJournalModel }) 
             className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2
               ${
                 active
-                  ? "border-violet-600 bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md shadow-violet-500/25 dark:border-violet-400/60"
+                  ? "border-violet-600 text-white shadow-md shadow-violet-500/25 dark:border-violet-400/60"
                   : "border-border bg-white/85 text-muted-foreground hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-violet-400/40 dark:hover:bg-violet-400/10 dark:hover:text-white"
               }`}
           >

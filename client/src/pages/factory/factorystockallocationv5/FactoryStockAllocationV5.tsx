@@ -30,13 +30,30 @@ import { FactoryStockAllocationV5Dialog7 } from "./components/FactoryStockAlloca
 import { FactoryStockAllocationV5Dialog8 } from "./components/FactoryStockAllocationV5Dialog8";
 import { FactoryStockAllocationV5Table } from "./FactoryStockAllocationV5Table";
 import { FactoryStockAllocationV5Toolbar } from "./FactoryStockAllocationV5Toolbar";
+import { useOptionalCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
+import { v5AllocationColumns } from "./v5AllocationColumns";
 
 export default function FactoryStockAllocationV5() {
   const model = useFactoryStockAllocationV5Model();
   const mhd = useFactoryMhdView();
   const recordChanges = useExistingRecordChangeAccess();
   const [, setLocation] = useLocation();
-  const mhdRows = useMemo(() => mhd.sortRows(model.rows, (row) => row.articleCode), [mhd, model.rows]);
+  const companyId = useOptionalCompany()?.selectedCompany?.id;
+  const columns = useMemo(() => v5AllocationColumns(mhd.nameFor), [mhd]);
+  // Rules run after the toolbar and feed both the desktop table and the phone list.
+  const columnRules = useToolbarColumnRules(
+    model.rows,
+    columns,
+    JSON.stringify(["factory-v5-allocation", companyId, mhd.mode, mhd.revision]),
+    "factory-v5-allocation",
+    "Stock allocation"
+  );
+  const shownModel = useMemo(() => ({ ...model, rows: columnRules.filteredRows }), [model, columnRules.filteredRows]);
+  const mhdRows = useMemo(
+    () => mhd.sortRows(columnRules.filteredRows, (row) => row.articleCode),
+    [mhd, columnRules.filteredRows]
+  );
   /* ── Render ───────────────────────────────────────────────────────────── */
   return (
     <div className="flex min-w-0 flex-col pb-6" data-testid="factory-stock-allocation-v5-page">
@@ -158,7 +175,9 @@ export default function FactoryStockAllocationV5() {
               <p
                 className={cn(
                   "mt-1 text-2xl font-bold tabular-nums",
-                  (model.totals?.freeToPromise ?? 0) < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"
+                  (model.totals?.freeToPromise ?? 0) < 0
+                    ? "text-destructive-soft-foreground"
+                    : "text-success-soft-foreground"
                 )}
               >
                 {(model.totals?.freeToPromise ?? 0).toLocaleString()}
@@ -172,13 +191,21 @@ export default function FactoryStockAllocationV5() {
       <FactoryStockAllocationV5Toolbar model={model} />
 
       {/* Content */}
-      <FactoryStockAllocationV5Table
-        model={model}
-        mhd={mhd}
-        recordChanges={recordChanges}
-        setLocation={setLocation}
-        mhdRows={mhdRows}
-      />
+      {columnRules.controls && <div className="px-3 pb-2 sm:px-5">{columnRules.controls}</div>}
+      {columnRules.noMatches ? (
+        <p className="p-6 text-center text-sm text-muted-foreground" data-testid="factory-v5-allocation-no-matches">
+          No products match the column filters.
+        </p>
+      ) : (
+        <FactoryStockAllocationV5Table
+          model={shownModel}
+          mhd={mhd}
+          recordChanges={recordChanges}
+          setLocation={setLocation}
+          mhdRows={mhdRows}
+          totalProductCount={model.rows.length}
+        />
+      )}
 
       {/* Add Containers dialog */}
       <FactoryStockAllocationV5Dialog1 model={model} />

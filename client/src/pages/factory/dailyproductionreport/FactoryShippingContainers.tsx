@@ -58,7 +58,7 @@ export default function FactoryShippingContainers() {
           showAllCols={m.showAllCols}
           hiddenCount={m.hiddenCount}
           exportMenu={
-            <ShippingListExport rows={m.filtered} colVis={m.colVis} period={{ from: m.dateFrom, to: m.dateTo }} />
+            m.activeComplete ? <ShippingListExport rows={m.filtered} colVis={m.colVis} period={{ from: m.dateFrom, to: m.dateTo }} /> : undefined
           }
         />
 
@@ -89,13 +89,15 @@ export default function FactoryShippingContainers() {
           Select Container #, Destination, ETA, Shipping Co., Note, Anything or Arrived to edit inline.
         </p>
 
+        {!m.isLoading && !m.activeComplete && <div role="status" className="flex items-center gap-2 text-sm text-warning-soft-foreground">The full active shipping list could not be confirmed. Column filters and export are unavailable; summaries cover loaded rows only.<Button size="sm" variant="outline" onClick={() => void m.refetchActive()}>Retry</Button></div>}
+        {m.activeComplete && m.columnRules.controls}
         {/* ── Main Table ── */}
         <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm dark:bg-card">
           <FactoryShippingContainersTable m={m} />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-3 py-2 text-xs text-muted-foreground">
             <span>
-              Showing {m.filtered.length === 0 ? 0 : (m.currentPage - 1) * m.pageSize + 1}–
-              {Math.min(m.currentPage * m.pageSize, m.filtered.length)} of {m.filtered.length} orders
+              Showing {m.tableRowCount === 0 ? 0 : (m.currentPage - 1) * m.pageSize + 1}–
+              {Math.min(m.currentPage * m.pageSize, m.tableRowCount)} of {m.tableRowCount} orders
             </span>
             <div className="flex items-center gap-1.5">
               <Button
@@ -151,6 +153,9 @@ export default function FactoryShippingContainers() {
           expanded={m.doneExpanded}
           onToggleExpanded={() => m.setDoneExpanded((v) => !v)}
           done={m.done}
+          completeRows={m.completeDoneRows}
+          loading={m.doneLoading}
+          loadError={m.doneError}
           doneTotal={m.doneTotal}
           doneTotalPages={m.doneTotalPages}
           donePage={m.donePage}

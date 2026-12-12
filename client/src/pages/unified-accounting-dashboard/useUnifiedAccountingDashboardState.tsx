@@ -20,6 +20,7 @@ export function Details({ title, rows }: { title: string; rows: Line[] }) {
   return (
     <div className="space-y-2">
       <h3 className="font-semibold">{title}</h3>
+      <p className="text-xs text-muted-foreground">Up to 8 largest booked balances in this section; not the full account list.</p>
       <div className="overflow-x-auto">
         <Table mobileLayout="cards" className="w-full text-sm">
           <TableHeader>

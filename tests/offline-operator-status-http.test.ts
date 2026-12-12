@@ -6,6 +6,8 @@ const state = vi.hoisted(() => ({
   role: "Admin",
   posViewOnly: false,
   allowMembership: true,
+  permissionCompanyId: 5,
+  siteOperatorCompanyId: 5 as number | null,
   summaryCalls: [] as unknown[][],
 }));
 const SITE = "027d7472-4a29-4bb3-a4aa-5b30e4ad631f";
@@ -31,10 +33,10 @@ vi.mock("../server/security/companyAccessBoundary", () => {
 });
 vi.mock("../server/services/security/activeCompanyPermissionContext", () => ({
   ActiveCompanyPermissionContextError: class extends Error {},
-  getActiveCompanyPermissionContext: async () => ({ role: state.role, posViewOnly: state.posViewOnly }),
+  getActiveCompanyPermissionContext: async () => ({ role: state.role, posViewOnly: state.posViewOnly, companyId: state.permissionCompanyId }),
 }));
 vi.mock("../server/edge/edgeRuntimePolicy.mjs", () => ({
-  readFactoryEdgeConfiguration: () => ({ mode: "lan", siteId: SITE, primary: false, writeMode: "read-only" }),
+  readFactoryEdgeConfiguration: () => ({ mode: "lan", siteId: SITE, primary: false, writeMode: "read-only", siteOperatorCompanyId: state.siteOperatorCompanyId }),
   edgeStatusPayload: () => ({ mode: "lan", siteId: SITE, writeMode: "read-only" }),
   edgeBlocksWrite: () => true,
   PHASE9_PRESSING_CONFIRM_ROUTE: "POST /api/factory/pressing-machines/confirm",
@@ -59,10 +61,10 @@ vi.mock("../server/edge/handover.mjs", () => ({
 
 import { registerFactoryEdgeBoundary } from "../server/edge/edgeBoundary";
 
-function app(userId?: string) {
+function app(userId?: string, currentCompanyId = 5) {
   const server = express();
   server.use((req, _res, next) => {
-    if (userId) Object.assign(req, { session: { userId, currentCompanyId: 5 } });
+    if (userId) Object.assign(req, { session: { userId, currentCompanyId } });
     next();
   });
   registerFactoryEdgeBoundary(server);
@@ -73,6 +75,8 @@ beforeEach(() => {
   state.role = "Admin";
   state.posViewOnly = false;
   state.allowMembership = true;
+  state.permissionCompanyId = 5;
+  state.siteOperatorCompanyId = 5;
   state.summaryCalls = [];
 });
 
@@ -83,6 +87,19 @@ describe("Phase 10 LAN operator status", () => {
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(res.body).toMatchObject({ siteId: SITE, pendingTotal: 3, handoverReady: false });
     expect(state.summaryCalls[0][1]).toBe(SITE);
+  });
+
+  it("refuses missing site approval and active/session company mismatches before reading evidence", async () => {
+    state.siteOperatorCompanyId = null;
+    expect((await request(app("lead-1")).get("/api/edge/operator/status")).body.code).toBe("EDGE_SITE_OPERATOR_SCOPE_REQUIRED");
+    state.siteOperatorCompanyId = 9;
+    expect((await request(app("lead-1")).get("/api/edge/operator/status")).status).toBe(403);
+    state.siteOperatorCompanyId = 5;
+    state.permissionCompanyId = 9;
+    expect((await request(app("lead-1")).get("/api/edge/operator/status")).status).toBe(403);
+    state.permissionCompanyId = 5;
+    expect((await request(app("lead-1", 9)).get("/api/edge/operator/status")).status).toBe(403);
+    expect(state.summaryCalls).toHaveLength(0);
   });
 
   it("refuses anonymous, revoked, non-admin and view-only callers without reading evidence", async () => {

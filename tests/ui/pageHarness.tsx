@@ -108,9 +108,9 @@ afterEach(async () => {
     // A failed scan must not leave this screen mounted under the next test.
     cleanup();
   }
-  // Large pages (800-bale scans) take seconds to scan; a loaded worker must not
-  // time the scan out and leave the page mounted under the next test.
-}, 30_000);
+  // Full capped reports (2,000 rows) can take over a minute for axe in jsdom.
+  // Allow the complete scan to finish rather than skipping any rules or rows.
+}, 120_000);
 
 function resetAppState(session: HarnessSession): void {
   queryClient.clear();

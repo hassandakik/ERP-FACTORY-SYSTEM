@@ -14,6 +14,7 @@ export async function createNetPositionWorkbook(
     toDate,
     onUsAccounts,
     parties,
+    periodMovement = false,
   }: Pick<
     Figures,
     | "forUsTotal"
@@ -25,14 +26,14 @@ export async function createNetPositionWorkbook(
     | "toDate"
     | "onUsAccounts"
     | "parties"
-  >,
+  > & Partial<Pick<Figures, "periodMovement">>,
   layout: readonly PositionExportLayoutNode[] = [],
   notes: string[] = []
 ) {
   const ExcelJS = (await import("exceljs")).default;
   // Keep every account row (including signed contra-assets). Do not splice or
   // collapse the accounting source just to change workbook presentation.
-  const periodLabel = toDate ? "Balances as of " + toDate : "Current balances";
+  const periodLabel = periodMovement ? `Change during ${fromDate} — ${toDate}` : toDate ? "Balances as of " + toDate : "Current balances";
   return populateNetPositionWorkbook(new ExcelJS.Workbook(), {
     companyName,
     periodLabel,
@@ -42,7 +43,7 @@ export async function createNetPositionWorkbook(
     onUsTotal,
     equityContribution,
     layout,
-    notes: fromDate ? [...notes, "This server export is cumulative as of its end date, not a period movement."] : notes,
+    notes: fromDate && !periodMovement ? [...notes, "This server export is cumulative as of its end date, not a period movement."] : notes,
     notInLedger: parties.notInLedger.lines,
   });
 }

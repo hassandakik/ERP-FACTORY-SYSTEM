@@ -18,18 +18,23 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
       allocationStatus: "In Transit",
     })),
   ];
-  const menus = useStockReportColumnMenus(rows, [
-    { id: "container", label: "Container", kind: "text", value: (row) => row.containerNumber },
-    { id: "supplier", label: "Supplier", kind: "text", value: (row) => row.supplierCode || row.supplierName },
-    { id: "offloadDate", label: "Offload date", kind: "date", value: (row) => row.offloadDate },
-    { id: "transporter", label: "Transporter", kind: "text", value: (row) => row.transporter },
-  ], JSON.stringify([agent.agentName, agent.ledgerAccountId]), "agent-read-only");
+  const menus = useStockReportColumnMenus(
+    rows,
+    [
+      { id: "container", label: "Container", kind: "text", value: (row) => row.containerNumber },
+      { id: "supplier", label: "Supplier", kind: "text", value: (row) => row.supplierCode || row.supplierName },
+      { id: "offloadDate", label: "Offload date", kind: "date", value: (row) => row.offloadDate },
+      { id: "transporter", label: "Transporter", kind: "text", value: (row) => row.transporter },
+    ],
+    JSON.stringify([agent.agentName, agent.ledgerAccountId]),
+    "agent-read-only"
+  );
   return (
     <section
       className="overflow-hidden rounded-2xl border border-violet-200/70 bg-card shadow-sm dark:border-violet-500/25"
       data-testid={`agent-view-only-${agent.agentName}`}
     >
-      <div className="grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2 border-b border-violet-300/20 bg-gradient-to-r from-indigo-950 via-violet-950 to-indigo-950 px-3 py-3 text-white sm:px-5">
+      <div className="grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2 border-b border-violet-300/20 bg-blue-950 px-3 py-3 text-white sm:px-5">
         <div className="flex justify-start">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-300/25 bg-violet-500/25 text-violet-200">
             <Building2 className="h-4 w-4" aria-hidden="true" />
@@ -64,7 +69,11 @@ export function AgentCardReadOnly({ agent }: { agent: AgentDutySummary }) {
         </div>
       </div>
       <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
-        <StockReportColumnControls menus={menus} allSurfaces note="Display filters only; ledger balances and allocated amounts are unchanged." />
+        <StockReportColumnControls
+          menus={menus}
+          allSurfaces
+          note="Display filters only; ledger balances and allocated amounts are unchanged."
+        />
         <MobileCardsTable className="w-full text-xs text-start">
           <thead className="bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
             <tr>

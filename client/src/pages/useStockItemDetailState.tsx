@@ -1,11 +1,7 @@
-import { StockReportColumnControls, useStockReportColumnMenus, type StockReportColumn } from "./stock-ledger/stockReportColumnMenus";
 // Extracted from ./StockItemDetail.tsx to keep that module under the source-size cap.
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRoute, useSearch } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MapPin } from "lucide-react";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
@@ -13,6 +9,12 @@ import { useEscapeBack } from "@/hooks/use-escape-back";
 import { voucherEditPath } from "@/pages/daybook/voucherEditRoute";
 import type { DatePreset, StockItem, Sale, StockItemDetails } from "./useStockItemDetailStateTypes";
 import { API } from "@/lib/api/endpoints";
+import { MapPin } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
+import { locationColumns } from "./stockItemDetailColumnHeaders";
+import { FilteredNote, MobileFilters, NoMatches } from "./stock-ledger/columnFilterParts";
 export type { DatePreset, Sale, InventoryLocation } from "./useStockItemDetailStateTypes";
 
 function getPresetDates(preset: DatePreset): { from: string; to: string } {
@@ -197,19 +199,24 @@ export function useStockItemDetailState() {
   };
 }
 
-const locationColumns: StockReportColumn<StockItemDetails["inventoryLocations"][number]>[] = [
-  { id: "location", label: "Location", kind: "text", value: (r) => r.locationName },
-  { id: "qty", label: "Quantity", kind: "number", value: (r) => r.quantity },
-  { id: "rate", label: "Avg Rate", kind: "number", value: (r) => r.averageRate },
-  { id: "value", label: "Total Value", kind: "number", value: (r) => r.totalValue },
-];
+const sumOf = <Row,>(rows: readonly Row[], value: (row: Row) => string | null | undefined) =>
+  rows.reduce((total, row) => total + (parseFloat(value(row) || "0") || 0), 0);
 
+/** Current Inventory Locations: Location and Quantity rules; Avg Rate and Total Value are cost fields and stay unfilterable. */
 export function StockItemDetailCardSection({
   filteredInventoryLocations,
   formatAmount,
   filterScope,
-}: Pick<ReturnType<typeof useStockItemDetailState>, "filteredInventoryLocations" | "formatAmount"> & { filterScope: string }) {
-  const menus = useStockReportColumnMenus(filteredInventoryLocations, locationColumns, filterScope, "stock-detail-locations");
+}: Pick<ReturnType<typeof useStockItemDetailState>, "filteredInventoryLocations" | "formatAmount"> & {
+  filterScope: string;
+}) {
+  const locations = useLoadedTableColumnMenus(
+    filteredInventoryLocations,
+    locationColumns,
+    filterScope,
+    "stock-detail-locations"
+  );
+  const locationRows = locations.filteredRows;
   return (
     <Card className="lg:col-span-2 flex flex-col">
       <CardHeader className="pb-3">
@@ -219,57 +226,74 @@ export function StockItemDetailCardSection({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 overflow-hidden">
-        <StockReportColumnControls menus={menus} />
         {filteredInventoryLocations.length ? (
-          <div className="h-64 overflow-y-auto">
-            <Table mobileLayout="cards">
-              <TableHeader className="sticky top-0 bg-background">
-                <TableRow>
-                  <TableHead>{menus.render("location", "desktop")}</TableHead>
-                  <TableHead className="text-end">{menus.render("qty", "desktop")}</TableHead>
-                  <TableHead className="text-end">{menus.render("rate", "desktop")}</TableHead>
-                  <TableHead className="text-end">{menus.render("value", "desktop")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {menus.filteredRows.length === 0 && <TableRow><TableCell colSpan={4} className="py-6 text-center text-muted-foreground">No locations match the column filters.</TableCell></TableRow>}
-                {menus.filteredRows.map((location) => (
-                  <TableRow key={location.locationId}>
-                    <TableCell className="text-sm">{location.locationName}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">{formatSmartNumber(location.quantity)}</TableCell>
-                    <TableCell className="text-end font-mono text-sm">
-                      {formatAmount(parseFloat(location.averageRate))}
+          <>
+            <MobileFilters testId="stock-detail-locations-mobile-filters">
+              {locations.render("location", "mobile")}
+              {locations.render("quantity", "mobile")}
+            </MobileFilters>
+            {locations.active && (
+              <FilteredNote
+                shown={locationRows.length}
+                total={filteredInventoryLocations.length}
+                clear={locations.clear}
+                testId="stock-detail-locations-filtered"
+              />
+            )}
+            <div className="h-64 overflow-y-auto">
+              <Table mobileLayout="cards">
+                <TableHeader className="sticky top-0 bg-background">
+                  <TableRow>
+                    <TableHead>Location {locations.render("location", "desktop")}</TableHead>
+                    <TableHead className="text-end">Quantity {locations.render("quantity", "desktop")}</TableHead>
+                    <TableHead className="text-end">Avg Rate</TableHead>
+                    <TableHead className="text-end">Total Value</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {locationRows.length === 0 && <NoMatches colSpan={4} />}
+                  {locationRows.map((location) => (
+                    <TableRow key={location.locationId} data-testid="row-stock-detail-location">
+                      <TableCell className="text-sm">{location.locationName}</TableCell>
+                      <TableCell className="text-end font-mono text-sm">
+                        {formatSmartNumber(location.quantity)}
+                      </TableCell>
+                      <TableCell className="text-end font-mono text-sm">
+                        {formatAmount(parseFloat(location.averageRate))}
+                      </TableCell>
+                      <TableCell className="text-end font-mono text-sm">
+                        {formatAmount(parseFloat(location.totalValue))}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                <TableFooter>
+                  {locations.active && (
+                    <TableRow className="text-muted-foreground" data-testid="stock-detail-locations-shown-total">
+                      <TableCell>Shown</TableCell>
+                      <TableCell className="text-end font-mono">
+                        {formatSmartNumber(sumOf(locationRows, (row) => row.quantity))}
+                      </TableCell>
+                      <TableCell />
+                      <TableCell className="text-end font-mono">
+                        {formatAmount(sumOf(locationRows, (row) => row.totalValue))}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  <TableRow className="font-semibold">
+                    <TableCell>Total</TableCell>
+                    <TableCell className="text-end font-mono">
+                      {formatSmartNumber(sumOf(filteredInventoryLocations, (row) => row.quantity))}
                     </TableCell>
-                    <TableCell className="text-end font-mono text-sm">
-                      {formatAmount(parseFloat(location.totalValue))}
+                    <TableCell />
+                    <TableCell className="text-end font-mono">
+                      {formatAmount(sumOf(filteredInventoryLocations, (row) => row.totalValue))}
                     </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-              <TableFooter>
-                <TableRow className="font-semibold">
-                  <TableCell>Total</TableCell>
-                  <TableCell className="text-end font-mono">
-                    {formatSmartNumber(
-                      filteredInventoryLocations.reduce(
-                        (sum, location) => sum + parseFloat(location.quantity || "0"),
-                        0
-                      )
-                    )}
-                  </TableCell>
-                  <TableCell />
-                  <TableCell className="text-end font-mono">
-                    {formatAmount(
-                      filteredInventoryLocations.reduce(
-                        (sum, location) => sum + parseFloat(location.totalValue || "0"),
-                        0
-                      )
-                    )}
-                  </TableCell>
-                </TableRow>
-              </TableFooter>
-            </Table>
-          </div>
+                </TableFooter>
+              </Table>
+            </div>
+          </>
         ) : (
           <div className="h-64 flex items-center justify-center text-muted-foreground">
             No inventory at this location

@@ -76,7 +76,7 @@ export function FilterBar({
         data-testid="otw-advanced-filter-panel"
         className={cn(
           "min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm",
-          "dark:border-violet-400/20 dark:bg-gradient-to-br dark:from-slate-900 dark:via-slate-950 dark:to-slate-900",
+          "dark:border-violet-400/20 dark:bg-slate-900  ",
           inSheet && "border-0 shadow-none rounded-none bg-transparent dark:bg-none"
         )}
       >

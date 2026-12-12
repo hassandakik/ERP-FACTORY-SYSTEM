@@ -1,9 +1,12 @@
-import { StockReportColumnControls, useStockReportColumnMenus } from "@/pages/stock-ledger/stockReportColumnMenus";
 // Extracted from ./ContainerDetailErpView.tsx
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Trash2, Edit } from "lucide-react";
+import { useMemo } from "react";
+import { useCompany } from "@/contexts/CompanyContext";
+import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import type { ContainerDetailErpViewModel, ContainerErpView } from "./ContainerDetailErpViewModel";
+import { containerPoItemColumns } from "./containerPoItemColumnHeaders";
 
 type ErpPurchaseOrder = ContainerErpView["alphabetizedPos"][number];
 
@@ -48,30 +51,41 @@ function PurchaseOrderActions({
 }
 
 export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpViewModel; v: ContainerErpView }) {
+  const { selectedCompany } = useCompany();
+  const lines = useMemo(
+    () => v.alphabetizedPos.flatMap((po) => po.items.map((item) => ({ po, item }))),
+    [v.alphabetizedPos]
+  );
+  const rules = useToolbarColumnRules(
+    lines,
+    containerPoItemColumns,
+    `container-po-items:${selectedCompany?.id ?? "none"}:${v.container.id}`,
+    "container-po-items",
+    "Container item column filters"
+  );
+  const shownItems = new Set(rules.filteredRows.map((row) => row.item));
+  // Without rules every PO stays, including one with no lines.
+  const shownPos = rules.active
+    ? v.alphabetizedPos
+        .map((po) => ({ ...po, items: po.items.filter((item) => shownItems.has(item)) }))
+        .filter((po) => po.items.length > 0)
+    : v.alphabetizedPos;
   return (
     <>
+      {rules.controls}
+      {rules.noMatches && (
+        <div className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
+          No items match the column filters
+        </div>
+      )}
       {v.pos.length === 0 ? (
         <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
           No purchase orders found
         </div>
       ) : (
         <div className="space-y-4">
-          {v.alphabetizedPos.map((po) => <PurchaseOrderCard key={po.id} m={m} v={v} po={po} />)}
-        </div>
-      )}
-    </>
-  );
-}
-
-function PurchaseOrderCard({ m, v, po }: { m: ContainerDetailErpViewModel; v: ContainerErpView; po: ErpPurchaseOrder }) {
-  const menus = useStockReportColumnMenus(po.items, [
-    { id: "item", label: "Item Name", kind: "text", value: (item) => item.itemName },
-    { id: "qty", label: "Qty", kind: "number", value: (item) => item.quantity },
-    { id: "rate", label: "Rate", kind: "number", value: (item) => item.rate },
-    { id: "total", label: "Total", kind: "number", value: (item) => item.lineTotal },
-  ], JSON.stringify([m.containerId, po.id, po.currency, m.isPropertiesContainer]), "container-po-" + po.id);
-  return (
-    <div className="rounded-lg border bg-card overflow-hidden">
+          {shownPos.map((po) => (
+            <div key={po.id} className="rounded-lg border bg-card overflow-hidden">
               {/* PO header bar */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 bg-muted/40 border-b">
                 <div className="flex items-center gap-3">
@@ -86,32 +100,27 @@ function PurchaseOrderCard({ m, v, po }: { m: ContainerDetailErpViewModel; v: Co
                 </div>
               </div>
 
-              <StockReportColumnControls menus={menus} />
-              {menus.filteredRows.length === 0 && (
-                <p className="px-4 py-3 text-sm text-muted-foreground">No PO lines match the column filters.</p>
-              )}
-
               {/* Items table — desktop */}
               <div className="hidden md:block">
                 <Table mobileLayout="cards">
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        {menus.render("item", "desktop")}
+                        Item Name
                       </TableHead>
                       <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        {menus.render("qty", "desktop")}
+                        Qty
                       </TableHead>
                       <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        {menus.render("rate", "desktop")}
+                        Rate
                       </TableHead>
                       <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                        {menus.render("total", "desktop")}
+                        Total
                       </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {menus.filteredRows.map((item) => (
+                    {po.items.map((item) => (
                       <TableRow key={item.id} data-testid={`row-item-${item.id}`} className="text-sm">
                         <TableCell className="font-medium py-2">{item.itemName}</TableCell>
                         <TableCell className="text-end tabular-nums py-2 text-muted-foreground">
@@ -131,7 +140,7 @@ function PurchaseOrderCard({ m, v, po }: { m: ContainerDetailErpViewModel; v: Co
 
               {/* Items — mobile */}
               <div className="md:hidden divide-y">
-                {menus.filteredRows.map((item) => (
+                {po.items.map((item) => (
                   <div key={item.id} className="px-4 py-3 text-sm" data-testid={`row-item-${item.id}`}>
                     <p className="font-medium mb-1.5">{item.itemName}</p>
                     <div className="grid grid-cols-2 gap-2 text-muted-foreground text-xs min-[400px]:grid-cols-3">
@@ -153,6 +162,10 @@ function PurchaseOrderCard({ m, v, po }: { m: ContainerDetailErpViewModel; v: Co
                   </div>
                 ))}
               </div>
-    </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

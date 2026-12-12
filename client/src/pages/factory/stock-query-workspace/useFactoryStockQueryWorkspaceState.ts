@@ -6,6 +6,7 @@ import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { exportFileName } from "@/lib/exportFile";
@@ -17,7 +18,7 @@ interface Option {
   name: string;
 }
 
-interface LocationSummary {
+export interface LocationSummary {
   id: number | null;
   name: string;
   bales: number;
@@ -38,7 +39,7 @@ export interface Product {
   locations: LocationSummary[];
 }
 
-interface Sale {
+export interface Sale {
   productId: number;
   orderId: number;
   invoiceNumber: string;
@@ -88,7 +89,8 @@ export const label = "block mb-1.5 text-xs font-semibold text-muted-foreground";
 
 export function useFactoryStockQueryWorkspaceState() {
   const mhd = useFactoryMhdView();
-  const { selectedCompany } = useCompany();
+  const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession, isSyncingCompany, error: companyError } = useCompany();
+  const scopeReady = !!selectedCompany?.id && !companyLoading && !isCheckingCompanySession && !isSyncingCompany && !companyError;
   const { formatDisplayDate } = useDateFormat();
   const [, navigate] = useLocation();
   const [search, setSearch] = useView("search", "");
@@ -124,16 +126,33 @@ export function useFactoryStockQueryWorkspaceState() {
     return p.toString();
   }, [from, to, location, customer, container]);
 
-  const { data, isLoading, isFetching, error, refetch } = useQuery<Report>({
-    queryKey: ["/api/factory/stock-query-report", selectedCompany?.id, params],
-    queryFn: async () => {
+  const report = useQuery<Report>({
+    queryKey: ["/api/factory/stock-query-report", selectedCompany?.id, params, selectedCompany?.role],
+    enabled: scopeReady,
+    queryFn: async ({ signal }) => {
+      const snapshot = captureCompanyReadSnapshot();
+      assertCompanyReadSnapshot(snapshot);
       const response = await fetch(`/api/factory/stock-query-report${params ? "?" + params : ""}`, {
-        credentials: "include",
+        credentials: "include", cache: "no-store", signal,
       });
       if (!response.ok) throw new Error("Unable to load factory stock and sales");
-      return response.json();
+      const payload = await response.json();
+      assertCompanyReadSnapshot(snapshot);
+      if (!payload || !Array.isArray(payload.products) || !Array.isArray(payload.sales) ||
+          !Array.isArray(payload.locations) || !Array.isArray(payload.customers) ||
+          !Array.isArray(payload.categories) || !Array.isArray(payload.containers) ||
+          payload.products.some((product: Product) => !product || !Array.isArray(product.locations) ||
+            product.locations.some((location) => !location || typeof location.name !== "string" ||
+              !Number.isFinite(location.bales) || !Number.isFinite(location.kg)) ||
+            new Set(product.locations.map(location => location.id)).size !== product.locations.length)) {
+        throw new Error("Stock Query response is incomplete or invalid");
+      }
+      return payload;
     },
   });
+  const { isFetching, error, refetch } = report;
+  const isLoading = !scopeReady || report.isLoading || isFetching;
+  const data = scopeReady && report.isSuccess && !report.isPlaceholderData && !isFetching && !error ? report.data : undefined;
 
   const products = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -196,7 +215,10 @@ export function useFactoryStockQueryWorkspaceState() {
     return [...grouped.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-10);
   }, [itemSales]);
   const maxTrend = Math.max(1, ...trend.map(([, value]) => value));
+  // Header rules reset when the company or the server-side report filters change.
+  const filterScope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, params]);
   return {
+    filterScope,
     category,
     clear,
     container,

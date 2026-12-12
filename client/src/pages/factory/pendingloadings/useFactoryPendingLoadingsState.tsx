@@ -6,6 +6,9 @@ export function useFactoryPendingLoadingsState() {
   const {
     refetchLoads,
     loadsError,
+    listComplete,
+    columnRules,
+    exportGroups,
     canStartLoading,
     cancelMutation,
     closeLinkDialog,
@@ -70,6 +73,9 @@ export function useFactoryPendingLoadingsState() {
   return {
     refetchLoads,
     loadsError,
+    listComplete,
+    columnRules,
+    exportGroups,
     canStartLoading,
     closeLinkDialog,
     collapsedCustomers,

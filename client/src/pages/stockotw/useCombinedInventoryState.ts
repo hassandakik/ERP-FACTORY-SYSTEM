@@ -1,7 +1,11 @@
 // Extracted from ./CombinedInventory.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
-import { useMemo } from "react";
-import type { CombinedInventoryProps, InventoryRow, StockGroupSummary } from "./CombinedInventoryTypes";
+import { useEffect, useMemo, useRef } from "react";
+import { useErpCostFields } from "@/hooks/useErpCostFields";
+import { areErpExportCostsHidden } from "@shared/erpPageGrantInput";
+import { assertCompanyReadSnapshot, captureCompanyReadSnapshot } from "@/lib/companyCacheScope";
+import type { CombinedInventoryProps, StockGroupSummary } from "./CombinedInventoryTypes";
+import { loadCompleteCombinedInventory } from "./loadCompleteCombinedInventory";
 import { useCombinedInventoryData } from "./useCombinedInventoryData";
 
 export function useCombinedInventoryState({ headerActions }: CombinedInventoryProps = {}) {
@@ -19,7 +23,6 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     selectedCompany,
     toast,
     otwContainers,
-    containerDetailsQueries,
     inventoryPage,
     isFetchingInventory,
     isInventoryError,
@@ -28,16 +31,25 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     inventoryTotal,
     inventoryTotalPages,
     filtersReady,
+    exportSourcesReady,
     inventoryComplete,
     filterLoadError,
     loadingFullInventory,
     loadAllInventory,
-    loadingStockItems,
     isLoading,
     isLoadingOtw,
     loadedOtwCount,
     calculateCombinedData,
   } = combinedInventoryData;
+
+  const costFields = useErpCostFields();
+  // Both inventory and container costs contribute to every derived monetary
+  // column. Until both permissions are resolved, expose quantities only.
+  const costFieldsAllowed = costFields !== undefined && !areErpExportCostsHidden(costFields, "stock_rates", "container_costs");
+  const costAllowedRef = useRef(costFieldsAllowed);
+  costAllowedRef.current = costFieldsAllowed;
+  const exportRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => exportRequest.current?.abort(), [selectedCompany?.id, selectedCompany?.role, costFieldsAllowed]);
 
   const combinedData = useMemo(() => calculateCombinedData(inventoryRows), [calculateCombinedData, inventoryRows]);
 
@@ -98,57 +110,28 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
   const isDrillMode = viewMode === "groups" && selectedGroupId !== undefined;
 
   const handleExport = async () => {
+    exportRequest.current?.abort();
+    const controller = new AbortController();
+    exportRequest.current = controller;
+    const companySnapshot = captureCompanyReadSnapshot();
+    const includeCosts = costFieldsAllowed;
+    const assertExportScope = () => {
+      controller.signal.throwIfAborted();
+      assertCompanyReadSnapshot(companySnapshot);
+      if (includeCosts && !costAllowedRef.current) throw new Error("Inventory cost access changed; export again.");
+    };
     try {
+      assertExportScope();
       if (!selectedCompany?.id) throw new Error("Choose a company before exporting");
-      if (containerDetailsQueries.some((query) => query.isLoading || query.isError || !query.data)) {
-        throw new Error("OTW container details are not fully loaded; refresh before exporting");
-      }
-      if (includeZero && loadingStockItems) {
-        throw new Error("Stock items are still loading; retry after loading completes");
+      if (!exportSourcesReady) {
+        throw new Error("Inventory source data is still loading or unavailable; refresh before exporting");
       }
 
-      // The page deliberately previews 100 inventory rows. Export must fetch
-      // ALL pages, not the preview, and reject a truncated or moving dataset.
-      const pageSize = 100;
-      const inventoryForExport: InventoryRow[] = [];
-      let expectedTotal: number | null = null;
-      let totalPages = 1;
-      for (let page = 1; page <= totalPages; page += 1) {
-        const response = await fetch("/api/inventory?page=" + page + "&pageSize=" + pageSize, {
-          credentials: "include",
-        });
-        if (!response.ok) throw new Error("Inventory export page " + page + " failed");
-        const payload = (await response.json()) as {
-          data?: InventoryRow[];
-          total?: number;
-          totalPages?: number;
-          page?: number;
-        };
-        if (
-          !Array.isArray(payload.data) ||
-          typeof payload.total !== "number" ||
-          !Number.isSafeInteger(payload.total) ||
-          payload.total < 0 ||
-          typeof payload.totalPages !== "number" ||
-          !Number.isSafeInteger(payload.totalPages) ||
-          (payload.totalPages < 1 && !(payload.totalPages === 0 && payload.total === 0)) ||
-          (payload.totalPages ?? 0) > 10_000 ||
-          (payload.page != null && payload.page !== page)
-        ) {
-          throw new Error("Inventory export returned invalid pagination metadata");
-        }
-        if (expectedTotal === null) {
-          expectedTotal = payload.total!;
-          totalPages = Math.max(1, payload.totalPages!);
-        } else if (payload.total !== expectedTotal || Math.max(1, payload.totalPages!) !== totalPages) {
-          throw new Error("Inventory changed while exporting; please retry");
-        }
-        inventoryForExport.push(...payload.data);
-      }
-      if (inventoryForExport.length !== expectedTotal) {
-        throw new Error("Inventory export is incomplete; please retry");
-      }
+      // Reuse the same validated full-inventory reader used by column filtering.
+      // Preserve the existing whole-report/search/group export scope.
+      const { data: inventoryForExport } = await loadCompleteCombinedInventory(controller.signal);
 
+      assertExportScope();
       const completeCombined = calculateCombinedData(inventoryForExport);
       const searched = search.trim()
         ? completeCombined.filter((row) => searchAny(search, row.stockItemName, row.stockItemCode))
@@ -160,14 +143,18 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
         "OTW Qty": row.otwQty,
         "In-Hand Qty": row.inHandQty,
         "Total Qty": row.totalQty,
-        "Avg Rate": Number(row.avgRate.toFixed(2)),
-        "Total Value": Number(row.combinedValue.toFixed(2)),
+        ...(includeCosts ? {
+          "Avg Rate": Number(row.avgRate.toFixed(2)),
+          "Total Value": Number(row.combinedValue.toFixed(2)),
+        } : {}),
       }));
       const fileName = isDrillMode
         ? "combined_inventory_" + (drillGroup?.stockGroupName || "group").replace(/\s+/g, "_") + ".xlsx"
         : "combined_inventory.xlsx";
       const { columnsFromOperationalRows, exportOperationalWorkbook } = await import("@/lib/operationalExcelExport");
+      assertExportScope();
       await exportOperationalWorkbook({
+        assertBeforeDownload: assertExportScope,
         title: "Combined Inventory",
         fileName,
         companyName: selectedCompany.name,
@@ -187,8 +174,7 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
                 "OTW Qty",
                 "In-Hand Qty",
                 "Total Qty",
-                "Avg Rate",
-                "Total Value",
+                ...(includeCosts ? ["Avg Rate", "Total Value"] : []),
               ],
               types: {
                 "OTW Qty": "decimal",
@@ -202,12 +188,15 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
         ],
       });
     } catch (error) {
+      if (controller.signal.aborted) return;
       // Prefer a useful error to a silently partial workbook.
       toast({
         title: "Inventory export failed",
         description: error instanceof Error ? error.message : "Could not export inventory",
         variant: "destructive",
       });
+    } finally {
+      if (exportRequest.current === controller) exportRequest.current = null;
     }
   };
   return {
@@ -228,7 +217,8 @@ export function useCombinedInventoryState({ headerActions }: CombinedInventoryPr
     filterLoadError,
     loadingFullInventory,
     loadAllInventory,
-    filterScope: JSON.stringify([selectedCompany?.id, selectedGroupId, includeZero, viewMode]),
+    costFieldsAllowed,
+    filterScope: JSON.stringify([selectedCompany?.id, selectedCompany?.role, selectedGroupId, includeZero, viewMode, search, costFieldsAllowed]),
     isDrillMode,
     isFetchingInventory,
     isLoading,
