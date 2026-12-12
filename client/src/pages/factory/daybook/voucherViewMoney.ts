@@ -14,23 +14,31 @@ function present(value: ApiValue): value is string | number {
   return value != null && String(value).trim() !== "" && Number.isFinite(Number(value));
 }
 
+function readVoucherSideAmounts(row: VoucherViewEntry, side: Side) {
+  return side === "debit"
+    ? { legacy: row.debitAmount, native: row.transactionDebitAmount, base: row.baseDebitAmount }
+    : { legacy: row.creditAmount, native: row.transactionCreditAmount, base: row.baseCreditAmount };
+}
+
+function nativeVoucherMoney(currency: string, native: string | number, base: ApiValue): DaybookMoney {
+  const code = normalizeAccountingCurrencyAlias(currency);
+  return {
+    currencyCode: code,
+    amountCurrency: native,
+    amountUsd: present(base) ? base : code === "USD" ? native : undefined,
+  };
+}
+
 /** Native and booked USD are separate, never label USD ledger legs as native. */
 export function voucherSideMoney(row: VoucherViewEntry, side: Side, headerCurrency: string): DaybookMoney {
-  const legacy = side === "debit" ? row.debitAmount : row.creditAmount;
-  const native = side === "debit" ? row.transactionDebitAmount : row.transactionCreditAmount;
-  const base = side === "debit" ? row.baseDebitAmount : row.baseCreditAmount;
+  const { legacy, native, base } = readVoucherSideAmounts(row, side);
   // Keep the existing permission-redacted zero rows zero, even if the API
   // includes other historical fields alongside them.
   if (!present(legacy) || Number(legacy) === 0) {
     return { currencyCode: "USD", amountCurrency: "0", amountUsd: "0" };
   }
   if (row.transactionCurrency && present(native) && Number(native) !== 0) {
-    const code = normalizeAccountingCurrencyAlias(row.transactionCurrency);
-    return {
-      currencyCode: code,
-      amountCurrency: native,
-      amountUsd: present(base) ? base : code === "USD" ? native : undefined,
-    };
+    return nativeVoucherMoney(row.transactionCurrency, native, base);
   }
   if (present(base)) return { currencyCode: "USD", amountCurrency: base, amountUsd: base };
   const code = normalizeAccountingCurrencyAlias(headerCurrency);
