@@ -137,6 +137,28 @@ describe("Production overview figures", () => {
     }
   });
 
+  it("reveals the actual rolling balance rate calculation on hover and click", async () => {
+    const page = openOverview({
+      report: { ...REPORT, runningTableBalance: { weightKg: 400, value: 208.89, costPerKg: 0.5222222222 } },
+    });
+    const rate = await screen.findByTestId("text-running-rate");
+    expect(rate).toHaveTextContent(/0\.5222/);
+    await page.user.hover(rate);
+    const formula = await screen.findByTestId("text-running-rate-formula");
+    expect(formula).toHaveTextContent("Remaining rolling value ÷ Remaining rolling weight");
+    expect(formula).toHaveTextContent("$208.89 ÷ 400 kg");
+    expect(formula).toHaveTextContent("$0.5222222222/kg");
+    expect(formula).toHaveTextContent("Daily blended rate");
+    expect(formula).toHaveTextContent("Remaining rolling value = Remaining kg × Daily blended rate");
+    await page.user.unhover(rate);
+    await waitFor(() => expect(screen.queryByTestId("text-running-rate-formula")).not.toBeInTheDocument());
+    await page.user.click(rate);
+    await page.user.unhover(rate);
+    expect(await screen.findByTestId("text-running-rate-formula")).toBeInTheDocument();
+    await page.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByTestId("text-running-rate-formula")).not.toBeInTheDocument());
+  });
+
   it("uses the selected selling valuation in the formula and retains cost permission guards", async () => {
     const page = openOverview({
       report: query => query.get("valuationMode") === "selling"
