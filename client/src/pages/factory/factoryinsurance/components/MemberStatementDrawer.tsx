@@ -113,26 +113,7 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
             <EmptyState icon={FileText} title="No entries posted yet for this member." className="py-12" />
           ) : (
             <div className="space-y-4">
-              <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-3">
-                <Card>
-                  <CardContent className="pt-3 pb-3">
-                    <p className="text-xs text-muted-foreground">Total Credited</p>
-                    <p className="text-lg font-bold">{formatDisplayUsd(totalCredit, 2)}</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="pt-3 pb-3">
-                    <p className="text-xs text-muted-foreground">Total Debited</p>
-                    <p className="text-lg font-bold">{formatDisplayUsd(totalDebit, 2)}</p>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="pt-3 pb-3">
-                    <p className="text-xs text-muted-foreground">Net Balance</p>
-                    <p className="text-lg font-bold">{formatDisplayUsd(totalCredit - totalDebit, 2)}</p>
-                  </CardContent>
-                </Card>
-              </div>
+              <InsuranceStatementTotals {...{ totalCredit, totalDebit }} />
 
               {rules.controls}
               {rules.noMatches && (
@@ -182,3 +163,29 @@ export function MemberStatementDrawer({ member, onClose }: { member: InsuranceMe
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
+
+function InsuranceStatementTotals({ totalCredit, totalDebit }: { totalCredit: number; totalDebit: number }) {
+  const formatDisplayUsd = useDisplayUsdFormatter();
+  return (
+    <div className="grid grid-cols-3 [&>*]:min-w-0 [&>*]:wrap-anywhere gap-3">
+      <Card>
+        <CardContent className="pt-3 pb-3">
+          <p className="text-xs text-muted-foreground">Total Credited</p>
+          <p className="text-lg font-bold">{formatDisplayUsd(totalCredit, 2)}</p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="pt-3 pb-3">
+          <p className="text-xs text-muted-foreground">Total Debited</p>
+          <p className="text-lg font-bold">{formatDisplayUsd(totalDebit, 2)}</p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="pt-3 pb-3">
+          <p className="text-xs text-muted-foreground">Net Balance</p>
+          <p className="text-lg font-bold">{formatDisplayUsd(totalCredit - totalDebit, 2)}</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

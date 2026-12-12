@@ -201,44 +201,7 @@ export function CategoryProductBreakdown({
 
               {/* Products sub-table */}
               {isOpen && catProducts.length > 0 && (
-                <div className="ms-6 mb-2 overflow-x-auto border rounded-md">
-                  <Table mobileLayout="cards">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-xs">Article Code</TableHead>
-                        <TableHead className="text-xs">Product</TableHead>
-                        <TableHead className="text-xs text-end">Qty</TableHead>
-                        <TableHead className="text-xs text-end">Weight</TableHead>
-                        {!hideCosts && (
-                          <TableHead className="text-xs text-end">
-                            {valuationMode === "selling" ? "Selling / Bale" : "Cost / Bale"}
-                          </TableHead>
-                        )}
-                        {!hideCosts && <TableHead className="text-xs text-end">Value</TableHead>}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {catProducts.map((p) => (
-                        <TableRow key={p.articleCode} data-testid={`row-product-${p.articleCode}`}>
-                          <TableCell className="text-xs font-mono py-1.5">{p.articleCode}</TableCell>
-                          <TableCell className="text-xs py-1.5">{p.productName}</TableCell>
-                          <TableCell className="text-xs text-end font-mono py-1.5">{p.qty.toLocaleString()}</TableCell>
-                          <TableCell className="text-xs text-end font-mono py-1.5">{fmtKg(p.totalWeightKg)}</TableCell>
-                          {!hideCosts && (
-                            <TableCell className="text-xs text-end font-mono py-1.5">
-                              {fmtMoney(p.pricePerBale)}
-                            </TableCell>
-                          )}
-                          {!hideCosts && (
-                            <TableCell className="text-xs text-end font-mono font-semibold py-1.5">
-                              {fmtMoney(p.totalValue)}
-                            </TableCell>
-                          )}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <CategoryProductsTable {...{ catProducts, hideCosts, valuationMode }} />
               )}
             </div>
           );
@@ -258,6 +221,56 @@ export function CategoryProductBreakdown({
           {!hideCosts && <span className="text-sm font-mono font-bold text-end w-24">{fmtMoney(totalValue)}</span>}
         </div>
       </div>
+    </div>
+  );
+}
+
+function CategoryProductsTable({
+  catProducts,
+  hideCosts,
+  valuationMode,
+}: {
+  catProducts: ProductRow[];
+  hideCosts: boolean;
+  valuationMode: "cost" | "selling";
+}) {
+  const fmtMoney = useCompactDisplayUsdFormatter();
+  return (
+    <div className="ms-6 mb-2 overflow-x-auto border rounded-md">
+      <Table mobileLayout="cards">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="text-xs">Article Code</TableHead>
+            <TableHead className="text-xs">Product</TableHead>
+            <TableHead className="text-xs text-end">Qty</TableHead>
+            <TableHead className="text-xs text-end">Weight</TableHead>
+            {!hideCosts && (
+              <TableHead className="text-xs text-end">
+                {valuationMode === "selling" ? "Selling / Bale" : "Cost / Bale"}
+              </TableHead>
+            )}
+            {!hideCosts && <TableHead className="text-xs text-end">Value</TableHead>}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {catProducts.map((p) => (
+            <TableRow key={p.articleCode} data-testid={`row-product-${p.articleCode}`}>
+              <TableCell className="text-xs font-mono py-1.5">{p.articleCode}</TableCell>
+              <TableCell className="text-xs py-1.5">{p.productName}</TableCell>
+              <TableCell className="text-xs text-end font-mono py-1.5">{p.qty.toLocaleString()}</TableCell>
+              <TableCell className="text-xs text-end font-mono py-1.5">{fmtKg(p.totalWeightKg)}</TableCell>
+              {!hideCosts && (
+                <TableCell className="text-xs text-end font-mono py-1.5">{fmtMoney(p.pricePerBale)}</TableCell>
+              )}
+              {!hideCosts && (
+                <TableCell className="text-xs text-end font-mono font-semibold py-1.5">
+                  {fmtMoney(p.totalValue)}
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }

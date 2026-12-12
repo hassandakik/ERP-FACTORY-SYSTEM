@@ -52,39 +52,7 @@ export function useFactoryWorkerDetailViewTabs(model: ReturnType<typeof useFacto
 
   const exportStatement = async (format: "excel" | "pdf" | "print") => {
     if (!worker) return;
-    const rows = payrolls ?? [];
-    const sum = (pick: (row: (typeof rows)[number]) => string | null | undefined) =>
-      rows.reduce((total, row) => total + (parseFloat(pick(row) || "0") || 0), 0);
-    const spec: PeopleExportSpec<(typeof rows)[number]> = {
-      title: "Worker Statement",
-      fileStem: `${worker.fullName} statement`,
-      subtitle: [worker.employeeCode, worker.fullName].filter(Boolean).join(" · "),
-      columns: [
-        {
-          header: "Period",
-          width: 26,
-          value: (p) => `${p.periodStart?.slice(0, 10) ?? ""} – ${p.periodEnd?.slice(0, 10) ?? ""}`,
-        },
-        { header: "Base", type: "money", value: (p) => p.baseSalary },
-        { header: "Transport", type: "money", value: (p) => p.transport || "0" },
-        { header: "Bonus", type: "money", value: (p) => p.bonuses },
-        { header: "Advances", type: "money", value: (p) => p.advances },
-        { header: "Net", type: "money", value: (p) => p.netSalary },
-        { header: "Status", value: (p) => (PAYROLL_STATUS[p.status] || PAYROLL_STATUS.DRAFT).label },
-        { header: "Paid On", value: (p) => (p.paidAt ? formatDate(p.paidAt) : "") },
-      ],
-      rows,
-      footer: [
-        "TOTAL",
-        sum((p) => p.baseSalary),
-        sum((p) => p.transport),
-        sum((p) => p.bonuses),
-        sum((p) => p.advances),
-        sum((p) => p.netSalary),
-        "",
-        "",
-      ],
-    };
+    const spec = workerStatementSpec(worker, payrolls, formatDate);
     const viewingSpec = projectPeopleReport(spec, exportProjection);
     if (format === "print") {
       if (!printPeopleTable(viewingSpec)) {
@@ -108,4 +76,45 @@ export function useFactoryWorkerDetailViewTabs(model: ReturnType<typeof useFacto
   };
 
   return { activeDetailTab, setRequestedDetailTab, statementExportBusy, exportStatement };
+}
+
+type WorkerDetail = ReturnType<typeof useFactoryWorkerDetailModel>;
+function workerStatementSpec(
+  worker: NonNullable<WorkerDetail["worker"]>,
+  payrolls: WorkerDetail["payrolls"],
+  formatDate: WorkerDetail["formatDate"]
+): PeopleExportSpec<NonNullable<WorkerDetail["payrolls"]>[number]> {
+  const rows = payrolls ?? [];
+  const sum = (pick: (row: (typeof rows)[number]) => string | null | undefined) =>
+    rows.reduce((total, row) => total + (parseFloat(pick(row) || "0") || 0), 0);
+  return {
+    title: "Worker Statement",
+    fileStem: `${worker.fullName} statement`,
+    subtitle: [worker.employeeCode, worker.fullName].filter(Boolean).join(" · "),
+    columns: [
+      {
+        header: "Period",
+        width: 26,
+        value: (p) => `${p.periodStart?.slice(0, 10) ?? ""} – ${p.periodEnd?.slice(0, 10) ?? ""}`,
+      },
+      { header: "Base", type: "money", value: (p) => p.baseSalary },
+      { header: "Transport", type: "money", value: (p) => p.transport || "0" },
+      { header: "Bonus", type: "money", value: (p) => p.bonuses },
+      { header: "Advances", type: "money", value: (p) => p.advances },
+      { header: "Net", type: "money", value: (p) => p.netSalary },
+      { header: "Status", value: (p) => (PAYROLL_STATUS[p.status] || PAYROLL_STATUS.DRAFT).label },
+      { header: "Paid On", value: (p) => (p.paidAt ? formatDate(p.paidAt) : "") },
+    ],
+    rows,
+    footer: [
+      "TOTAL",
+      sum((p) => p.baseSalary),
+      sum((p) => p.transport),
+      sum((p) => p.bonuses),
+      sum((p) => p.advances),
+      sum((p) => p.netSalary),
+      "",
+      "",
+    ],
+  };
 }
