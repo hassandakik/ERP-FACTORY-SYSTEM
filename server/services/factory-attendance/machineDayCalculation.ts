@@ -71,36 +71,64 @@ export function calculateMachineDay(
   const window = shiftWindow(day);
   const issues: string[] = [];
   const empty: MachineDayCalculation = {
-    status: "Pending", clockIn: null, clockOut: null, workedMinutes: null, regularMinutes: null,
-    overtimeMinutes: null, lateMinutes: null, earlyMinutes: null, breakMinutes: null,
+    status: "Pending",
+    clockIn: null,
+    clockOut: null,
+    workedMinutes: null,
+    regularMinutes: null,
+    overtimeMinutes: null,
+    lateMinutes: null,
+    earlyMinutes: null,
+    breakMinutes: null,
     shiftStartAt: window ? new Date(window.start).toISOString() : null,
     shiftEndAt: window ? new Date(window.end).toISOString() : null,
-    complete: false, issues, scans: [],
+    complete: false,
+    issues,
+    scans: [],
   };
   if (!window || windowConflict) {
     issues.push(windowConflict ? "Overlapping shift capture windows" : "Shift time is ambiguous or nonexistent");
     return { ...empty, status: "Needs review" };
   }
-  const scans = input.filter((scan) => {
-    if (scan.occurredAt) {
-      const at = Date.parse(scan.occurredAt);
-      return at >= window.captureStart && at <= window.captureEnd;
-    }
-    // A wall time that could not be normalized is never silently discarded.
-    return scan.localAt.slice(0, 10) >= day.workDate && scan.localAt.slice(0, 10) <= addCalendarDays(day.workDate, day.endMinute < day.startMinute ? 1 : 0);
-  }).sort((a, b) => (a.occurredAt ?? a.localAt).localeCompare(b.occurredAt ?? b.localAt) || a.id.localeCompare(b.id));
+  const scans = input
+    .filter((scan) => {
+      if (scan.occurredAt) {
+        const at = Date.parse(scan.occurredAt);
+        return at >= window.captureStart && at <= window.captureEnd;
+      }
+      // A wall time that could not be normalized is never silently discarded.
+      return (
+        scan.localAt.slice(0, 10) >= day.workDate &&
+        scan.localAt.slice(0, 10) <= addCalendarDays(day.workDate, day.endMinute < day.startMinute ? 1 : 0)
+      );
+    })
+    .sort((a, b) => (a.occurredAt ?? a.localAt).localeCompare(b.occurredAt ?? b.localAt) || a.id.localeCompare(b.id));
   empty.scans = scans;
   if (day.dayKind !== "work") {
     const status = day.dayKind === "leave" ? "Leave" : day.dayKind === "holiday" ? "Holiday" : "Rest";
-    if (scans.length) return { ...empty, status: "Needs review", issues: ["Scans exist on an off day; review manually"] };
-    return { ...empty, status, complete: now >= window.end, workedMinutes: 0, regularMinutes: 0, overtimeMinutes: 0, breakMinutes: 0 };
+    if (scans.length)
+      return { ...empty, status: "Needs review", issues: ["Scans exist on an off day; review manually"] };
+    return {
+      ...empty,
+      status,
+      complete: now >= window.end,
+      workedMinutes: 0,
+      regularMinutes: 0,
+      overtimeMinutes: 0,
+      breakMinutes: 0,
+    };
   }
   if (!devicesReconciled) issues.push("Device not recently synchronized; absences and payroll require review");
   const closed = now >= window.captureEnd;
   if (!scans.length) {
-    return { ...empty, status: closed && devicesReconciled ? "Absent" : "Pending",
-      complete: closed && devicesReconciled, workedMinutes: closed && devicesReconciled ? 0 : null,
-      regularMinutes: closed && devicesReconciled ? 0 : null, overtimeMinutes: closed && devicesReconciled ? 0 : null };
+    return {
+      ...empty,
+      status: closed && devicesReconciled ? "Absent" : "Pending",
+      complete: closed && devicesReconciled,
+      workedMinutes: closed && devicesReconciled ? 0 : null,
+      regularMinutes: closed && devicesReconciled ? 0 : null,
+      overtimeMinutes: closed && devicesReconciled ? 0 : null,
+    };
   }
   let open: number | null = null;
   let lastDirection: "in" | "out" | null = null;
@@ -132,14 +160,25 @@ export function calculateMachineDay(
     lastDirection = direction;
     lastTime = at;
   }
-  const base = { ...empty, clockIn: firstIn !== null ? new Date(firstIn).toISOString() : null,
+  const base = {
+    ...empty,
+    clockIn: firstIn !== null ? new Date(firstIn).toISOString() : null,
     clockOut: lastOut !== null ? new Date(lastOut).toISOString() : null,
     lateMinutes: firstIn === null ? null : floorMinutes(firstIn - window.start),
-    earlyMinutes: lastOut === null ? null : floorMinutes(window.end - lastOut) };
-  if (invalid) return { ...base, status: "Needs review", issues: [...issues, "Unpaired, ambiguous or unsupported scan sequence"] };
+    earlyMinutes: lastOut === null ? null : floorMinutes(window.end - lastOut),
+  };
+  if (invalid)
+    return { ...base, status: "Needs review", issues: [...issues, "Unpaired, ambiguous or unsupported scan sequence"] };
   if (open !== null || intervals.length === 0 || firstIn === null || lastOut === null) {
-    return { ...base, status: closed ? "Missing punch" : base.lateMinutes !== null && base.lateMinutes > day.graceMinutes ? "Late" : "Present",
-      issues: [...issues, "Check-out is incomplete"] };
+    return {
+      ...base,
+      status: closed
+        ? "Missing punch"
+        : base.lateMinutes !== null && base.lateMinutes > day.graceMinutes
+          ? "Late"
+          : "Present",
+      issues: [...issues, "Check-out is incomplete"],
+    };
   }
   const grossMs = intervals.reduce((sum, interval) => sum + (interval.end - interval.start), 0);
   const recordedBreakMs = Math.max(0, lastOut - firstIn - grossMs);
@@ -152,9 +191,21 @@ export function calculateMachineDay(
   const regularMinutes = floorMinutes(regularAfterBreak);
   const overtimeMinutes = floorMinutes(overtimeAfterBreak);
   const workedMinutes = floorMinutes(Math.max(0, grossMs - additionalBreakMs));
-  if (regularAfterBreak === 0) return { ...base, status: "Needs review", issues: [...issues, "No work inside the scheduled shift"] };
-  const status = day.halfDayMinutes > 0 && regularMinutes < day.halfDayMinutes ? "Half Day"
-    : base.lateMinutes !== null && base.lateMinutes > day.graceMinutes ? "Late" : "Present";
-  return { ...base, status, workedMinutes, regularMinutes, overtimeMinutes,
-    breakMinutes: floorMinutes(recordedBreakMs + additionalBreakMs), complete: closed && devicesReconciled };
+  if (regularAfterBreak === 0)
+    return { ...base, status: "Needs review", issues: [...issues, "No work inside the scheduled shift"] };
+  const status =
+    day.halfDayMinutes > 0 && regularMinutes < day.halfDayMinutes
+      ? "Half Day"
+      : base.lateMinutes !== null && base.lateMinutes > day.graceMinutes
+        ? "Late"
+        : "Present";
+  return {
+    ...base,
+    status,
+    workedMinutes,
+    regularMinutes,
+    overtimeMinutes,
+    breakMinutes: floorMinutes(recordedBreakMs + additionalBreakMs),
+    complete: closed && devicesReconciled,
+  };
 }

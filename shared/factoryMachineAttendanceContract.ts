@@ -1,10 +1,13 @@
 import { z } from "zod";
 
 export const MACHINE_ATTENDANCE_PATH = "/api/factory/settings/machine-attendance";
-export const machineDate = z.string().regex(/^20\d\d-\d\d-\d\d$/).refine((value) => {
-  const parsed = Date.parse(value + "T00:00:00Z");
-  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
-}, "Invalid attendance date");
+export const machineDate = z
+  .string()
+  .regex(/^20\d\d-\d\d-\d\d$/)
+  .refine((value) => {
+    const parsed = Date.parse(value + "T00:00:00Z");
+    return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
+  }, "Invalid attendance date");
 const id = z.number().int().positive();
 const person = z.strictObject({ kind: z.enum(["worker", "employee"]), personId: id });
 const minute = z.number().int().min(0).max(1439);
@@ -29,7 +32,10 @@ export const machineScheduleInput = z.strictObject({
 export const machineReviewInput = z.strictObject({
   action: z.literal("approve"),
   companyId: id,
-  reviews: z.array(z.strictObject({ scheduleId: id, fingerprint: z.string().regex(/^[a-f0-9]{64}$/) })).min(1).max(100),
+  reviews: z
+    .array(z.strictObject({ scheduleId: id, fingerprint: z.string().regex(/^[a-f0-9]{64}$/) }))
+    .min(1)
+    .max(100),
   confirmNoMissingUploads: z.literal(true),
   approveAbsences: z.boolean(),
   adminUsername: z.string().max(191).optional(),
@@ -42,7 +48,8 @@ export type MachineReviewInput = z.infer<typeof machineReviewInput>;
 
 export type MachineDayKind = "work" | "leave" | "rest" | "holiday";
 export type OfficialMachineStatus = "Present" | "Late" | "Half Day" | "Absent" | "Leave";
-export type MachineDayStatus = OfficialMachineStatus | "Pending" | "Missing punch" | "Needs review" | "Rest" | "Holiday";
+export type MachineDayStatus =
+  OfficialMachineStatus | "Pending" | "Missing punch" | "Needs review" | "Rest" | "Holiday";
 export type MachinePunch = {
   id: string;
   deviceId: number;

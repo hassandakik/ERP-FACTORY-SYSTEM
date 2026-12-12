@@ -1,7 +1,17 @@
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
-import { employeeAttendance, factoryAttendance, factoryAttendanceDevices, factoryAttendanceShiftDays, factoryPayrolls } from "@shared/schema";
+import {
+  employeeAttendance,
+  factoryAttendance,
+  factoryAttendanceDevices,
+  factoryAttendanceShiftDays,
+  factoryPayrolls,
+} from "@shared/schema";
 import type { Database, DbTransaction } from "../../db";
-import type { MachineDayApproval, MachineReviewInput, OfficialMachineStatus } from "@shared/factoryMachineAttendanceContract";
+import type {
+  MachineDayApproval,
+  MachineReviewInput,
+  OfficialMachineStatus,
+} from "@shared/factoryMachineAttendanceContract";
 import { writeAuditEvent } from "../audit";
 import { AttendanceDeviceError } from "./deviceManagement";
 import { loadMachineAttendanceReport } from "./machineAttendanceReport";
@@ -10,41 +20,88 @@ import { lockMachineAttendanceCompany, type ReviewActor } from "./machineSchedul
 const days = factoryAttendanceShiftDays;
 const officialStatuses = new Set<string>(["Present", "Late", "Half Day", "Absent", "Leave"]);
 export async function lockAttendanceDevicesForReview(tx: DbTransaction, companyId: number) {
-  await tx.select({ id: factoryAttendanceDevices.id }).from(factoryAttendanceDevices)
-    .where(eq(factoryAttendanceDevices.companyId, companyId)).orderBy(asc(factoryAttendanceDevices.id)).for("update");
+  await tx
+    .select({ id: factoryAttendanceDevices.id })
+    .from(factoryAttendanceDevices)
+    .where(eq(factoryAttendanceDevices.companyId, companyId))
+    .orderBy(asc(factoryAttendanceDevices.id))
+    .for("update");
 }
 
 async function attachOfficialAttendance(
-  tx: DbTransaction, companyId: number, day: typeof days.$inferSelect, status: OfficialMachineStatus, notes: string
+  tx: DbTransaction,
+  companyId: number,
+  day: typeof days.$inferSelect,
+  status: OfficialMachineStatus,
+  notes: string
 ) {
   if (day.workerId !== null) {
-    const [inserted] = await tx.insert(factoryAttendance).values({
-      companyId, workerId: day.workerId, attendanceDate: day.workDate, shift: day.shiftName, status, notes,
-    }).onConflictDoNothing({ target: [factoryAttendance.workerId, factoryAttendance.attendanceDate] })
+    const [inserted] = await tx
+      .insert(factoryAttendance)
+      .values({
+        companyId,
+        workerId: day.workerId,
+        attendanceDate: day.workDate,
+        shift: day.shiftName,
+        status,
+        notes,
+      })
+      .onConflictDoNothing({ target: [factoryAttendance.workerId, factoryAttendance.attendanceDate] })
       .returning({ id: factoryAttendance.id });
     if (inserted) return inserted.id;
-    const [prior] = await tx.select({ id: factoryAttendance.id, status: factoryAttendance.status }).from(factoryAttendance)
-      .where(and(eq(factoryAttendance.companyId, companyId), eq(factoryAttendance.workerId, day.workerId),
-        eq(factoryAttendance.attendanceDate, day.workDate))).for("update").limit(1);
-    if (!prior || prior.status !== status) throw new AttendanceDeviceError("Official worker attendance changed; review again", 409);
+    const [prior] = await tx
+      .select({ id: factoryAttendance.id, status: factoryAttendance.status })
+      .from(factoryAttendance)
+      .where(
+        and(
+          eq(factoryAttendance.companyId, companyId),
+          eq(factoryAttendance.workerId, day.workerId),
+          eq(factoryAttendance.attendanceDate, day.workDate)
+        )
+      )
+      .for("update")
+      .limit(1);
+    if (!prior || prior.status !== status)
+      throw new AttendanceDeviceError("Official worker attendance changed; review again", 409);
     return prior.id;
   }
   if (day.employeeId === null) throw new AttendanceDeviceError("Missing person");
-  const [inserted] = await tx.insert(employeeAttendance).values({
-    companyId, employeeId: day.employeeId, attendanceDate: day.workDate, status, notes,
-  }).onConflictDoNothing({ target: [employeeAttendance.employeeId, employeeAttendance.attendanceDate] })
+  const [inserted] = await tx
+    .insert(employeeAttendance)
+    .values({
+      companyId,
+      employeeId: day.employeeId,
+      attendanceDate: day.workDate,
+      status,
+      notes,
+    })
+    .onConflictDoNothing({ target: [employeeAttendance.employeeId, employeeAttendance.attendanceDate] })
     .returning({ id: employeeAttendance.id });
   if (inserted) return inserted.id;
-  const [prior] = await tx.select({ id: employeeAttendance.id, status: employeeAttendance.status }).from(employeeAttendance)
-    .where(and(eq(employeeAttendance.companyId, companyId), eq(employeeAttendance.employeeId, day.employeeId),
-      eq(employeeAttendance.attendanceDate, day.workDate))).for("update").limit(1);
-  if (!prior || prior.status !== status) throw new AttendanceDeviceError("Official employee attendance changed; review again", 409);
+  const [prior] = await tx
+    .select({ id: employeeAttendance.id, status: employeeAttendance.status })
+    .from(employeeAttendance)
+    .where(
+      and(
+        eq(employeeAttendance.companyId, companyId),
+        eq(employeeAttendance.employeeId, day.employeeId),
+        eq(employeeAttendance.attendanceDate, day.workDate)
+      )
+    )
+    .for("update")
+    .limit(1);
+  if (!prior || prior.status !== status)
+    throw new AttendanceDeviceError("Official employee attendance changed; review again", 409);
   return prior.id;
 }
 
 export async function approveMachineAttendance(
-  db: Database, companyId: number, actor: ReviewActor, approvedBy: string,
-  input: MachineReviewInput, authorizedDates: readonly string[]
+  db: Database,
+  companyId: number,
+  actor: ReviewActor,
+  approvedBy: string,
+  input: MachineReviewInput,
+  authorizedDates: readonly string[]
 ) {
   if (input.companyId !== companyId || input.confirmNoMissingUploads !== true || !input.reviews.length) {
     throw new AttendanceDeviceError("Confirm terminal reconciliation in this Factory before approval");
@@ -54,19 +111,40 @@ export async function approveMachineAttendance(
   return db.transaction(async (tx) => {
     await lockMachineAttendanceCompany(tx, companyId);
     await lockAttendanceDevicesForReview(tx, companyId);
-    const selected = await tx.select().from(days).where(and(eq(days.companyId, companyId), inArray(days.id, ids)))
-      .orderBy(asc(days.id)).for("update");
+    const selected = await tx
+      .select()
+      .from(days)
+      .where(and(eq(days.companyId, companyId), inArray(days.id, ids)))
+      .orderBy(asc(days.id))
+      .for("update");
     if (selected.length !== ids.length) throw new AttendanceDeviceError("Attendance selection not found", 404);
-    if (selected.some((day) => !authorizedDates.includes(day.workDate))) throw new AttendanceDeviceError("Date changed; review again", 409);
+    if (selected.some((day) => !authorizedDates.includes(day.workDate)))
+      throw new AttendanceDeviceError("Date changed; review again", 409);
     const dates = selected.map((day) => day.workDate).sort();
-    const report = await loadMachineAttendanceReport(tx, companyId, dates[0], dates[dates.length - 1], { includePickers: false });
+    const report = await loadMachineAttendanceReport(tx, companyId, dates[0], dates[dates.length - 1], {
+      includePickers: false,
+    });
     const byId = new Map(report.rows.map((row) => [row.id, row]));
     const expected = new Map(input.reviews.map((row) => [row.scheduleId, row.fingerprint]));
-    const workerIds = [...new Set(selected.flatMap((day) => day.workerId === null ? [] : [day.workerId]))];
-    const payrolls = workerIds.length ? await tx.select({ workerId: factoryPayrolls.workerId, start: factoryPayrolls.periodStart,
-      end: factoryPayrolls.periodEnd }).from(factoryPayrolls).where(and(eq(factoryPayrolls.companyId, companyId),
-        inArray(factoryPayrolls.workerId, workerIds), lte(factoryPayrolls.periodStart, dates[dates.length - 1]),
-        gte(factoryPayrolls.periodEnd, dates[0]))).for("update") : [];
+    const workerIds = [...new Set(selected.flatMap((day) => (day.workerId === null ? [] : [day.workerId])))];
+    const payrolls = workerIds.length
+      ? await tx
+          .select({
+            workerId: factoryPayrolls.workerId,
+            start: factoryPayrolls.periodStart,
+            end: factoryPayrolls.periodEnd,
+          })
+          .from(factoryPayrolls)
+          .where(
+            and(
+              eq(factoryPayrolls.companyId, companyId),
+              inArray(factoryPayrolls.workerId, workerIds),
+              lte(factoryPayrolls.periodStart, dates[dates.length - 1]),
+              gte(factoryPayrolls.periodEnd, dates[0])
+            )
+          )
+          .for("update")
+      : [];
     const now = new Date();
     let approved = 0;
     let alreadyApproved = 0;
@@ -88,26 +166,64 @@ export async function approveMachineAttendance(
         throw new AttendanceDeviceError("Unresolved attendance cannot be approved", 409);
       }
       if (status === "Absent" && !input.approveAbsences) {
-        throw new AttendanceDeviceError("Absences require explicit confirmation after reconciling all device records", 409);
+        throw new AttendanceDeviceError(
+          "Absences require explicit confirmation after reconciling all device records",
+          409
+        );
       }
-      if (day.workerId !== null && payrolls.some((payroll) => payroll.workerId === day.workerId &&
-        payroll.start <= day.workDate && payroll.end >= day.workDate)) {
-        throw new AttendanceDeviceError("Existing payroll covers " + row.name + " / " + row.date + "; no changes made", 409);
+      if (
+        day.workerId !== null &&
+        payrolls.some(
+          (payroll) => payroll.workerId === day.workerId && payroll.start <= day.workDate && payroll.end >= day.workDate
+        )
+      ) {
+        throw new AttendanceDeviceError(
+          "Existing payroll covers " + row.name + " / " + row.date + "; no changes made",
+          409
+        );
       }
-      const officialId = status === "Rest" || status === "Holiday" ? null : await attachOfficialAttendance(tx, companyId, day,
-        status as OfficialMachineStatus, "Machine attendance approved; review #" + day.id);
+      const officialId =
+        status === "Rest" || status === "Holiday"
+          ? null
+          : await attachOfficialAttendance(
+              tx,
+              companyId,
+              day,
+              status as OfficialMachineStatus,
+              "Machine attendance approved; review #" + day.id
+            );
       const evidence: MachineDayApproval = {
-        fingerprint: row.fingerprint, status: status as MachineDayApproval["status"], calculation: row.calculation,
-        officialAttendanceId: officialId, approvedBy, approvedAt: now.toISOString(), verifiedNoMissingUploads: true,
+        fingerprint: row.fingerprint,
+        status: status as MachineDayApproval["status"],
+        calculation: row.calculation,
+        officialAttendanceId: officialId,
+        approvedBy,
+        approvedAt: now.toISOString(),
+        verifiedNoMissingUploads: true,
       };
-      await tx.update(days).set({ approvedBy, approvedAt: now, approval: evidence, updatedAt: now })
+      await tx
+        .update(days)
+        .set({ approvedBy, approvedAt: now, approval: evidence, updatedAt: now })
         .where(and(eq(days.companyId, companyId), eq(days.id, day.id)));
-      await writeAuditEvent({
-        ...actor, companyId, action: "update", tableName: "factory_attendance_shift_days", recordId: day.id,
-        changes: { approvedBy: { new: approvedBy }, status: { new: status }, officialAttendanceId: { new: officialId },
-          regularMinutes: { new: row.calculation.regularMinutes }, overtimeMinutes: { new: row.calculation.overtimeMinutes },
-          evidence: { new: row.fingerprint }, workDate: { new: day.workDate } },
-      }, tx);
+      await writeAuditEvent(
+        {
+          ...actor,
+          companyId,
+          action: "update",
+          tableName: "factory_attendance_shift_days",
+          recordId: day.id,
+          changes: {
+            approvedBy: { new: approvedBy },
+            status: { new: status },
+            officialAttendanceId: { new: officialId },
+            regularMinutes: { new: row.calculation.regularMinutes },
+            overtimeMinutes: { new: row.calculation.overtimeMinutes },
+            evidence: { new: row.fingerprint },
+            workDate: { new: day.workDate },
+          },
+        },
+        tx
+      );
       approved++;
     }
     return { approved, alreadyApproved };
@@ -115,7 +231,9 @@ export async function approveMachineAttendance(
 }
 
 export async function getMachineReviewDates(db: Database, companyId: number, scheduleIds: number[]): Promise<string[]> {
-  const selected = await db.select({ date: days.workDate }).from(days)
+  const selected = await db
+    .select({ date: days.workDate })
+    .from(days)
     .where(and(eq(days.companyId, companyId), inArray(days.id, scheduleIds)));
   if (selected.length !== scheduleIds.length) throw new AttendanceDeviceError("Attendance review not found", 404);
   return selected.map((row) => row.date);

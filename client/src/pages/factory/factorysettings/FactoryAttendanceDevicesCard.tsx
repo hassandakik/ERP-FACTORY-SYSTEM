@@ -17,6 +17,8 @@ import {
   type AttendanceDeviceView,
 } from "@shared/factoryAttendanceDeviceContract";
 import { AttendanceDeviceMappings } from "./AttendanceDeviceMappings";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryCatalog } from "@/i18n/catalog/factory";
 
 export function FactoryAttendanceDevicesCard() {
   const { selectedCompany } = useCompany();
@@ -32,6 +34,8 @@ export function FactoryAttendanceDevicesCard() {
 }
 
 function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
+  const { t } = useModuleTranslation(factoryCatalog);
+
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [deviceId, setDeviceId] = useState(0);
@@ -122,8 +126,10 @@ function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle>Attendance Devices</CardTitle>
-            <CardDescription>Register ZKTeco terminals and link machine PINs to Factory personnel.</CardDescription>
+            <CardTitle>{t("factory.factoryAttendanceDevicesCard.attendanceDevices")}</CardTitle>
+            <CardDescription>
+              {t("factory.factoryAttendanceDevicesCard.registerZktecoTerminalsAndLinkMachine")}
+            </CardDescription>
           </div>
           <Button
             variant="outline"
@@ -141,14 +147,15 @@ function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
       {open && (
         <CardContent className="space-y-5">
           <p className="text-sm text-muted-foreground">
-            Face and fingerprint enrollment stays on the terminal. This system receives attendance events only.
-            Registered devices start disabled. Enable a device only after its secure connection is configured.
+            {t("factory.factoryAttendanceDevicesCard.faceAndFingerprintEnrollmentStaysOn")}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => void query.refetch()} disabled={query.isFetching}>
-              Refresh connection
+              {t("factory.factoryAttendanceDevicesCard.refreshConnection")}
             </Button>
-            {query.isPending && <span className="text-sm">Loading devices…</span>}
+            {query.isPending && (
+              <span className="text-sm">{t("factory.factoryAttendanceDevicesCard.loadingDevices")}</span>
+            )}
           </div>
           {query.isError && (
             <p role="alert" className="text-sm text-destructive">
@@ -162,48 +169,89 @@ function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
           )}
           {credential && (
             <div className="space-y-2 rounded-lg border p-4">
-              <p className="font-medium">One-time device credential</p>
+              <p className="font-medium">{t("factory.factoryAttendanceDevicesCard.oneTimeDeviceCredential")}</p>
               <p className="text-sm text-muted-foreground">
-                Save this securely on the authorized gateway. It will not be displayed again. Do not share it or enter it in a URL.
+                {t("factory.factoryAttendanceDevicesCard.saveThisSecurelyOnTheAuthorized")}
               </p>
-              <Input aria-label="Device credential" readOnly value={credential.value} autoComplete="off" />
-              <Button variant="outline" size="sm" onClick={() => setCredential(null)}>Dismiss credential</Button>
+              <Input
+                aria-label={t("factory.factoryAttendanceDevicesCard.deviceCredential")}
+                readOnly
+                value={credential.value}
+                autoComplete="off"
+              />
+              <Button variant="outline" size="sm" onClick={() => setCredential(null)}>
+                {t("factory.factoryAttendanceDevicesCard.dismissCredential")}
+              </Button>
             </div>
           )}
           <form
             className="space-y-3 rounded-lg border p-4"
             onSubmit={(event) => {
               event.preventDefault();
-              void submit({ action: "register", companyId, name, serialNumber: serial, locationId: Number(location), model, timezone });
+              void submit({
+                action: "register",
+                companyId,
+                name,
+                serialNumber: serial,
+                locationId: Number(location),
+                model,
+                timezone,
+              });
             }}
           >
-            <p className="font-medium">Register a machine</p>
+            <p className="font-medium">{t("factory.factoryAttendanceDevicesCard.registerAMachine")}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Label className="space-y-1">Machine name
+              <Label className="space-y-1">
+                {t("factory.factoryAttendanceDevicesCard.machineName")}
                 <Input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
               </Label>
-              <Label className="space-y-1">Serial number
+              <Label className="space-y-1">
+                {t("factory.factoryAttendanceDevicesCard.serialNumber")}
                 <Input required maxLength={80} value={serial} onChange={(e) => setSerial(e.target.value)} />
               </Label>
-              <Label className="space-y-1">Factory location
-                <select className="block h-10 w-full rounded-md border bg-background px-3" required value={location} onChange={(e) => setLocation(e.target.value)}>
-                  <option value="">Select location</option>
-                  {data?.locations.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+              <Label className="space-y-1">
+                {t("factory.factoryAttendanceDevicesCard.factoryLocation")}
+                <select
+                  className="block h-10 w-full rounded-md border bg-background px-3"
+                  required
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                >
+                  <option value="">{t("factory.factoryAttendanceDevicesCard.selectLocation")}</option>
+                  {data?.locations.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.name}
+                    </option>
+                  ))}
                 </select>
               </Label>
-              <Label className="space-y-1">Model
+              <Label className="space-y-1">
+                {t("factory.factoryAttendanceDevicesCard.model")}
                 <Input required maxLength={100} value={model} onChange={(e) => setModel(e.target.value)} />
               </Label>
-              <Label className="space-y-1">IANA timezone
+              <Label className="space-y-1">
+                {t("factory.factoryAttendanceDevicesCard.ianaTimezone")}
                 <Input required maxLength={100} value={timezone} onChange={(e) => setTimezone(e.target.value)} />
               </Label>
             </div>
-            <Button type="submit" disabled={disabled}>Register disabled device</Button>
+            <Button type="submit" disabled={disabled}>
+              {t("factory.factoryAttendanceDevicesCard.registerDisabledDevice")}
+            </Button>
           </form>
-          <Label className="space-y-1">Manage registered machine
-            <select className="block h-10 w-full rounded-md border bg-background px-3" disabled={busy} value={deviceId} onChange={(e) => chooseDevice(Number(e.target.value))}>
-              <option value={0}>Select machine</option>
-              {data?.devices.map((device) => <option key={device.id} value={device.id}>{device.name} — {device.serialNumber}</option>)}
+          <Label className="space-y-1">
+            {t("factory.factoryAttendanceDevicesCard.manageRegisteredMachine")}
+            <select
+              className="block h-10 w-full rounded-md border bg-background px-3"
+              disabled={busy}
+              value={deviceId}
+              onChange={(e) => chooseDevice(Number(e.target.value))}
+            >
+              <option value={0}>{t("factory.factoryAttendanceDevicesCard.selectMachine")}</option>
+              {data?.devices.map((device) => (
+                <option key={device.id} value={device.id}>
+                  {device.name} — {device.serialNumber}
+                </option>
+              ))}
             </select>
           </Label>
           {current && data && (
@@ -215,10 +263,24 @@ function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
                 </Badge>
               </div>
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                <div><dt className="text-muted-foreground">Serial</dt><dd>{current.serialNumber}</dd></div>
-                <div><dt className="text-muted-foreground">Timezone</dt><dd>{current.timezone}</dd></div>
-                <div><dt className="text-muted-foreground">Last heartbeat (UTC)</dt><dd>{current.lastSeenAt ?? "Never"}</dd></div>
-                <div><dt className="text-muted-foreground">Last upload (UTC)</dt><dd>{current.lastSyncAt ?? "Never"}</dd></div>
+                <div>
+                  <dt className="text-muted-foreground">{t("factory.factoryAttendanceDevicesCard.serial")}</dt>
+                  <dd>{current.serialNumber}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">{t("factory.factoryAttendanceDevicesCard.timezone")}</dt>
+                  <dd>{current.timezone}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">
+                    {t("factory.factoryAttendanceDevicesCard.lastHeartbeatUtc")}
+                  </dt>
+                  <dd>{current.lastSeenAt ?? "Never"}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">{t("factory.factoryAttendanceDevicesCard.lastUploadUtc")}</dt>
+                  <dd>{current.lastSyncAt ?? "Never"}</dd>
+                </div>
               </dl>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -231,12 +293,18 @@ function CompanyAttendanceDevices({ companyId }: { companyId: number }) {
                   variant="outline"
                   disabled={disabled}
                   onClick={async () => {
-                    if (await confirmAction({ title: "Rotate the credential?", description: "The device will be disabled until you configure its new credential.", tone: "destructive" })) {
+                    if (
+                      await confirmAction({
+                        title: "Rotate the credential?",
+                        description: "The device will be disabled until you configure its new credential.",
+                        tone: "destructive",
+                      })
+                    ) {
                       void submit({ action: "rotate", companyId, deviceId });
                     }
                   }}
                 >
-                  Rotate credential
+                  {t("factory.factoryAttendanceDevicesCard.rotateCredential")}
                 </Button>
               </div>
               <AttendanceDeviceMappings

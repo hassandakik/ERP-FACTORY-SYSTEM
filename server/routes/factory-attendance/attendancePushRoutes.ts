@@ -69,7 +69,13 @@ async function handlePush(req: Request, res: Response) {
 
 export function registerAttendancePushRoutes(app: Express) {
   app.get(["/iclock/cdata", "/iclock/cdata.aspx"], limitAttendancePush, handlePush);
-  app.post(["/iclock/cdata", "/iclock/cdata.aspx"], limitAttendancePush, pushBody, validateRequest(pushInput), handlePush);
+  app.post(
+    ["/iclock/cdata", "/iclock/cdata.aspx"],
+    limitAttendancePush,
+    pushBody,
+    validateRequest(pushInput),
+    handlePush
+  );
   app.get(["/iclock/getrequest", "/iclock/getrequest.aspx"], limitAttendancePush, handlePush);
   app.get(["/iclock/ping", "/iclock/ping.aspx"], limitAttendancePush, handlePush);
 }

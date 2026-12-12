@@ -152,6 +152,19 @@ describe("raw SQL scanner — mechanical proofs", () => {
     ).toHaveLength(1);
   });
 
+  it("proves node-postgres escaped identifiers but not lookalike helpers", () => {
+    expect(
+      unproven(`import pg from "pg";
+        export const f = (client: any, name: string) =>
+          client.query(\`CREATE DATABASE \${pg.escapeIdentifier(name)}\`);`)
+    ).toHaveLength(0);
+    expect(
+      unproven(`const pg = { escapeIdentifier: (value: string) => value };
+        export const f = (client: any, name: string) =>
+          client.query(\`CREATE DATABASE \${pg.escapeIdentifier(name)}\`);`)
+    ).toHaveLength(1);
+  });
+
   it("does not trust numeric member names on unproven receivers", () => {
     // String#valueOf returns the string; parsed JSON can carry { length: "1 OR 1=1" }.
     for (const expr of [

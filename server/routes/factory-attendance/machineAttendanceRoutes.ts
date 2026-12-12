@@ -1,14 +1,21 @@
 import type { Express, Request, Response, RequestHandler, NextFunction } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { MACHINE_ATTENDANCE_PATH, machineAttendanceAction, machineDate } from "@shared/factoryMachineAttendanceContract";
+import {
+  MACHINE_ATTENDANCE_PATH,
+  machineAttendanceAction,
+  machineDate,
+} from "@shared/factoryMachineAttendanceContract";
 import { requireRole } from "../../auth";
 import { validateRequest, validatedInput } from "../../lib/validateRequest";
 import { clientAddressRateLimitKey } from "../../security/clientAddress";
 import { AttendanceDeviceError, type AttendanceDatabase } from "../../services/factory-attendance/deviceManagement";
 import { loadMachineAttendanceReport } from "../../services/factory-attendance/machineAttendanceReport";
 import { saveMachineSchedule } from "../../services/factory-attendance/machineScheduleService";
-import { approveMachineAttendance, getMachineReviewDates } from "../../services/factory-attendance/machineAttendanceApproval";
+import {
+  approveMachineAttendance,
+  getMachineReviewDates,
+} from "../../services/factory-attendance/machineAttendanceApproval";
 import { requireAttendanceEditApproval } from "../factory/attendanceEditPolicy";
 import { factoryAdmin } from "./attendanceDeviceManagementRoutes";
 
@@ -69,10 +76,16 @@ export function registerMachineAttendanceRoutes(app: Express, requireAuth: Reque
         if (body.action === "schedule") {
           return res.json(await saveMachineSchedule(db, context.companyId, context.companyType, actor, body));
         }
-        const dates = await getMachineReviewDates(db, context.companyId, body.reviews.map((row) => row.scheduleId));
+        const dates = await getMachineReviewDates(
+          db,
+          context.companyId,
+          body.reviews.map((row) => row.scheduleId)
+        );
         const approver = await requireAttendanceEditApproval(req, res, context.companyId, dates, body);
         if (approver === undefined) return;
-        return res.json(await approveMachineAttendance(db, context.companyId, actor, approver?.id ?? actor.userId, body, dates));
+        return res.json(
+          await approveMachineAttendance(db, context.companyId, actor, approver?.id ?? actor.userId, body, dates)
+        );
       } catch (error) {
         return sendMachineError(res, error);
       }

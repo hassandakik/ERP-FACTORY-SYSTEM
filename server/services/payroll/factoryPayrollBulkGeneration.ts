@@ -223,8 +223,11 @@ export async function generateBulkFactoryPayrolls(input: GenerateBulkFactoryPayr
   const { targetWorkers, workerIdList } = await loadTargetWorkers(companyId, request.workerIds, periodStart, periodEnd);
   if (request.useApprovedMachineHours) {
     const initial = await loadApprovedMachinePayroll(db, companyId, targetWorkers, periodStart, periodEnd);
-    if (!request.machineEvidence || Object.keys(request.machineEvidence).length !== initial.size ||
-        [...initial].some(([id, value]) => request.machineEvidence?.[String(id)] !== value.fingerprint)) {
+    if (
+      !request.machineEvidence ||
+      Object.keys(request.machineEvidence).length !== initial.size ||
+      [...initial].some(([id, value]) => request.machineEvidence?.[String(id)] !== value.fingerprint)
+    ) {
       throw new PayrollServiceError(409, "Attendance or pay rates changed; preview again");
     }
   } else if (request.machineEvidence) {
@@ -304,7 +307,11 @@ export async function generateBulkFactoryPayrolls(input: GenerateBulkFactoryPayr
           kgProcessed: "0",
           overtimeHours: overtimeHours?.toFixed(2) ?? "0",
           status: "DRAFT",
-          notes: machine ? [request.notes, "Approved machine attendance: " + machine.reviewed.get(worker.id)?.fingerprint].filter(Boolean).join("\n") : request.notes || null,
+          notes: machine
+            ? [request.notes, "Approved machine attendance: " + machine.reviewed.get(worker.id)?.fingerprint]
+                .filter(Boolean)
+                .join("\n")
+            : request.notes || null,
           cashAccountId: request.cashAccountId ? parseInt(String(request.cashAccountId)) : null,
         })
         .returning({ id: factoryPayrolls.id });

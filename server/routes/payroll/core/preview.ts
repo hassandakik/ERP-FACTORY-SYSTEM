@@ -71,7 +71,15 @@ export function registerPayrollPreviewRoutes(app: Express) {
       try {
         const companyId = getFactoryCompanyId(req);
         if (!companyId) return res.status(400).json({ message: "No company selected" });
-        const { workerIds, periodStart, periodEnd, daysCount, bonusPerWorker, transportOverrides, useApprovedMachineHours } = req.body;
+        const {
+          workerIds,
+          periodStart,
+          periodEnd,
+          daysCount,
+          bonusPerWorker,
+          transportOverrides,
+          useApprovedMachineHours,
+        } = req.body;
         if (!periodStart || !periodEnd) return res.status(400).json({ message: "Period dates required" });
 
         const days = daysCount
@@ -246,9 +254,14 @@ export function registerPayrollPreviewRoutes(app: Express) {
             name: worker.fullName,
             position: worker.position || null,
             base: pay.base.toNumber(),
-            ...(machine ? { machineAttendanceFingerprint: machine.fingerprint,
-              machineRegularMinutes: machine.hours.regularMinutes, machineOvertimeMinutes: machine.hours.overtimeMinutes,
-              overtimePay: pay.overtimePay?.toNumber() ?? 0 } : {}),
+            ...(machine
+              ? {
+                  machineAttendanceFingerprint: machine.fingerprint,
+                  machineRegularMinutes: machine.hours.regularMinutes,
+                  machineOvertimeMinutes: machine.hours.overtimeMinutes,
+                  overtimePay: pay.overtimePay?.toNumber() ?? 0,
+                }
+              : {}),
             bonus: bonus.toNumber(),
             transport: pay.transport.toNumber(),
             transportMonthly: pay.transportMonthly.toNumber(),

@@ -181,7 +181,9 @@ export function useFactoryPayrollDataModel() {
         }
         body.useApprovedMachineHours = true;
         body.workerIds = machineRows.map((row) => row.id);
-        body.machineEvidence = Object.fromEntries(machineRows.map((row) => [String(row.id), row.machineAttendanceFingerprint]));
+        body.machineEvidence = Object.fromEntries(
+          machineRows.map((row) => [String(row.id), row.machineAttendanceFingerprint])
+        );
       }
       const res = await apiRequest("POST", "/api/factory/payrolls/generate-bulk", body);
       const data = await res.json();

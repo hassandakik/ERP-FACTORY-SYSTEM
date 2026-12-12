@@ -43,7 +43,10 @@ function wallEpoch(value: string): number {
 
 export function parseAttendanceLog(body: string): AttendancePunch[] {
   if (Buffer.byteLength(body, "utf8") > MAX_ATTLOG_BYTES) throw new Error("Attendance batch too large");
-  const lines = body.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.length > 0);
+  const lines = body
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .filter((line) => line.length > 0);
   if (lines.length > MAX_ATTLOG_RECORDS) throw new Error("Too many attendance records");
   return lines.map((line) => {
     const fields = line.split("\t");

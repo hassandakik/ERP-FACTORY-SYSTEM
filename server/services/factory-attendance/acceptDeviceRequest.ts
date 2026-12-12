@@ -23,12 +23,19 @@ export async function acceptAttendanceDeviceRequest(
 ): Promise<boolean> {
   if (pcLocalMode() || !validDeviceSerial(serial) || !/^[a-f0-9]{64}$/.test(credential)) return false;
   // Drizzle builders are lazy thenables: await inside the maintenance context.
-  const [candidate] = await runWithDatabaseMaintenanceScope("factory attendance device authentication", async () =>
-    await db
-      .select({ id: devices.id, companyId: devices.companyId, credentialHash: devices.credentialHash, enabled: devices.enabled })
-      .from(devices)
-      .where(eq(devices.serialNumber, serial))
-      .limit(1)
+  const [candidate] = await runWithDatabaseMaintenanceScope(
+    "factory attendance device authentication",
+    async () =>
+      await db
+        .select({
+          id: devices.id,
+          companyId: devices.companyId,
+          credentialHash: devices.credentialHash,
+          enabled: devices.enabled,
+        })
+        .from(devices)
+        .where(eq(devices.serialNumber, serial))
+        .limit(1)
   );
   if (!candidate?.enabled || !matchesDeviceCredential(credential, candidate.credentialHash)) return false;
 
@@ -50,7 +57,13 @@ export async function acceptAttendanceDeviceRequest(
       const [location] = await tx
         .select({ id: locations.id })
         .from(locations)
-        .where(and(eq(locations.id, device.locationId), eq(locations.companyId, device.companyId), eq(locations.active, true)))
+        .where(
+          and(
+            eq(locations.id, device.locationId),
+            eq(locations.companyId, device.companyId),
+            eq(locations.active, true)
+          )
+        )
         .limit(1);
       if (!location) return false;
       const now = new Date();

@@ -16,36 +16,60 @@ import {
 import { queryClient } from "@/lib/queryClient";
 import type { FactoryPayrollState } from "../useFactoryPayroll";
 import { PayrollPreviewAdvancesSection } from "./PayrollPreviewAdvancesSection";
+import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { factoryCatalog } from "@/i18n/catalog/factory";
 
 export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState }) {
+  const { t, tNode } = useModuleTranslation(factoryCatalog);
+
   return (
     <Dialog open={payroll.previewOpen} onOpenChange={payroll.setPreviewOpen}>
       <DialogContent className="max-w-4xl flex flex-col max-h-[90vh]" data-testid="dialog-preview-payroll">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Payroll Preview</DialogTitle>
+          <DialogTitle>{t("factory.payrollPreviewDialog.payrollPreview")}</DialogTitle>
           <DialogDescription>
-            {payroll.previewRows.length} workers · {payroll.runForm.periodStart} to {payroll.runForm.periodEnd} · Net
-            Total: $
+            {tNode("factory.payrollPreviewDialog.workersToNetTotal", {
+              count: payroll.previewRows.length,
+              periodStart: payroll.runForm.periodStart,
+              periodEnd: payroll.runForm.periodEnd,
+            })}
             {payroll.previewRows
               .reduce((s, r) => {
                 const monthlyRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
-                const hasAtt = !!r.machineAttendanceFingerprint || r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
+                const hasAtt =
+                  !!r.machineAttendanceFingerprint ||
+                  r.presentDates.length > 0 ||
+                  r.absentDates.length > 0 ||
+                  r.halfDayDates.length > 0;
                 const prorated =
                   hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
-                return s + r.base + r.bonus + (r.overtimePay ?? 0) + prorated - parseFloat(payroll.advanceOverrides[r.id] || "0") - (r.pendingDeductions || 0);
+                return (
+                  s +
+                  r.base +
+                  r.bonus +
+                  (r.overtimePay ?? 0) +
+                  prorated -
+                  parseFloat(payroll.advanceOverrides[r.id] || "0") -
+                  (r.pendingDeductions || 0)
+                );
               }, 0)
               .toFixed(2)}
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
           {payroll.previewRows.map((r) => {
-            const hasAtt = !!r.machineAttendanceFingerprint || r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
+            const hasAtt =
+              !!r.machineAttendanceFingerprint ||
+              r.presentDates.length > 0 ||
+              r.absentDates.length > 0 ||
+              r.halfDayDates.length > 0;
             const deductAmt = parseFloat(payroll.advanceOverrides[r.id] || "0");
             const monthlyRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
             const proratedTransport =
               hasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * monthlyRate : monthlyRate;
             const salaryDeductions = r.pendingDeductions || 0;
-            const computedNet = r.base + r.bonus + (r.overtimePay ?? 0) + proratedTransport - deductAmt - salaryDeductions;
+            const computedNet =
+              r.base + r.bonus + (r.overtimePay ?? 0) + proratedTransport - deductAmt - salaryDeductions;
             const isExpanded = payroll.expandedAdvanceWorkers.has(r.id);
             return (
               <div key={r.id} className="border rounded-md" data-testid={`row-preview-${r.id}`}>
@@ -73,7 +97,8 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                           }
                           data-testid={`button-present-${r.id}`}
                         >
-                          {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}d present
+                          {r.presentDays % 1 === 0 ? r.presentDays.toFixed(0) : r.presentDays}
+                          {t("factory.payrollPreviewDialog.dPresent")}
                         </Button>
                         {r.absentDays > 0 && (
                           <Button
@@ -90,19 +115,34 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                             }
                             data-testid={`button-absent-${r.id}`}
                           >
-                            {r.absentDays % 1 === 0 ? r.absentDays.toFixed(0) : r.absentDays}d absent
+                            {r.absentDays % 1 === 0 ? r.absentDays.toFixed(0) : r.absentDays}
+                            {t("factory.payrollPreviewDialog.dAbsent")}
                           </Button>
                         )}
                       </>
                     ) : (
-                      <span className="text-muted-foreground">No attendance</span>
+                      <span className="text-muted-foreground">{t("factory.payrollPreviewDialog.noAttendance")}</span>
                     )}
                   </div>
                   {/* Salary breakdown */}
                   <div className="flex flex-wrap items-center gap-3 text-sm font-mono ms-auto">
-                    <span className="text-muted-foreground">Base: {formatUsd(r.base, 2)}</span>
-                    {r.machineAttendanceFingerprint && <span className="text-muted-foreground">Approved: {((r.machineRegularMinutes ?? 0) / 60).toFixed(2)}h · OT {((r.machineOvertimeMinutes ?? 0) / 60).toFixed(2)}h = {formatUsd(r.overtimePay ?? 0, 2)}</span>}
-                    {r.bonus > 0 && <span className="text-muted-foreground">Bonus: {formatUsd(r.bonus, 2)}</span>}
+                    <span className="text-muted-foreground">
+                      {tNode("factory.payrollPreviewDialog.base", { base: formatUsd(r.base, 2) })}
+                    </span>
+                    {r.machineAttendanceFingerprint && (
+                      <span className="text-muted-foreground">
+                        {tNode("factory.payrollPreviewDialog.approvedHOtH", {
+                          value: ((r.machineRegularMinutes ?? 0) / 60).toFixed(2),
+                          value2: ((r.machineOvertimeMinutes ?? 0) / 60).toFixed(2),
+                          overtimePay: formatUsd(r.overtimePay ?? 0, 2),
+                        })}
+                      </span>
+                    )}
+                    {r.bonus > 0 && (
+                      <span className="text-muted-foreground">
+                        {tNode("factory.payrollPreviewDialog.bonus", { bonus: formatUsd(r.bonus, 2) })}
+                      </span>
+                    )}
                     {r.transportMonthly > 0 && (
                       <span className="text-muted-foreground flex flex-wrap items-center gap-1">
                         <span>Transport/mo:</span>
@@ -124,7 +164,9 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                         )}
                       </span>
                     )}
-                    <span className="font-semibold">Net: {formatUsd(computedNet, 2)}</span>
+                    <span className="font-semibold">
+                      {tNode("factory.payrollPreviewDialog.net", { computedNet: formatUsd(computedNet, 2) })}
+                    </span>
                   </div>
                 </div>
 
@@ -133,18 +175,22 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                   <div className="border-t bg-red-50/50 dark:bg-red-950/20 px-3 py-2 space-y-1">
                     {(r.pendingDeductionRecords || []).map((ded) => (
                       <div key={ded.id} className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs text-muted-foreground">Salary Deduction:</span>
+                        <span className="text-xs text-muted-foreground">
+                          {t("factory.payrollPreviewDialog.salaryDeduction")}
+                        </span>
                         <span className="text-sm font-mono font-semibold text-destructive">
                           -${parseFloat(ded.amount).toFixed(2)}
                         </span>
                         {ded.reason && <span className="text-xs text-muted-foreground">· {ded.reason}</span>}
-                        <span className="text-xs text-muted-foreground italic">(pending, applied at generation)</span>
+                        <span className="text-xs text-muted-foreground italic">
+                          {t("factory.payrollPreviewDialog.pendingAppliedAtGeneration")}
+                        </span>
                         {payroll.canChangeExistingRecords && (
                           <Button
                             size="icon"
                             variant="ghost"
                             className="h-5 w-5 text-destructive"
-                            title="Remove this deduction"
+                            title={t("factory.payrollPreviewDialog.removeThisDeduction")}
                             data-testid={`button-delete-deduction-${ded.id}`}
                             onClick={async (e) => {
                               e.stopPropagation();
@@ -156,7 +202,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                                 if (!res.ok) {
                                   const err = await res.json();
                                   payroll.toast({
-                                    title: "Failed to remove deduction",
+                                    title: t("factory.payrollPreviewDialog.failedToRemoveDeduction"),
                                     description: err.message,
                                     variant: "destructive",
                                   });
@@ -164,7 +210,10 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                                   queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls/preview"] });
                                 }
                               } catch {
-                                payroll.toast({ title: "Failed to remove deduction", variant: "destructive" });
+                                payroll.toast({
+                                  title: t("factory.payrollPreviewDialog.failedToRemoveDeduction"),
+                                  variant: "destructive",
+                                });
                               }
                             }}
                           >
@@ -186,8 +235,9 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                   <div className="border-t bg-blue-50/40 dark:bg-blue-950/20 px-3 py-2 space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">
-                        Outstanding Loan{(r.outstandingLoans?.length ?? 0) !== 1 ? "s" : ""} (manual repayment — not
-                        deducted from salary):
+                        {t("factory.payrollPreviewDialog.outstandingLoan")}
+                        {(r.outstandingLoans?.length ?? 0) !== 1 ? "s" : ""}{" "}
+                        {t("factory.payrollPreviewDialog.manualRepaymentNotDeductedFromSalary")}
                       </span>
                       <span className="text-sm font-mono font-medium text-blue-700 dark:text-blue-400">
                         {formatUsd(r.totalLoanBalance ?? 0, 2)}
@@ -198,7 +248,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                         <div key={loan.id} className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                           <span className="font-mono">{loan.advanceDate}</span>
                           <span>
-                            Remaining:{" "}
+                            {t("factory.payrollPreviewDialog.remaining")}{" "}
                             <span className="font-mono font-medium">
                               {formatUsd(parseFloat(loan.remainingBalance), 2)}
                             </span>
@@ -215,7 +265,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
         </div>
         <DialogFooter className="shrink-0">
           <Button variant="outline" onClick={() => payroll.setPreviewOpen(false)}>
-            Back
+            {t("factory.payrollPreviewDialog.back")}
           </Button>
           <ExportButton
             kind="excel"
@@ -224,12 +274,17 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
               try {
                 const exportRows = payroll.previewRows.map((r) => {
                   const mRate = parseFloat(payroll.transportOverrides[r.id] ?? r.transportMonthly.toFixed(2));
-                  const rHasAtt = !!r.machineAttendanceFingerprint || r.presentDates.length > 0 || r.absentDates.length > 0 || r.halfDayDates.length > 0;
+                  const rHasAtt =
+                    !!r.machineAttendanceFingerprint ||
+                    r.presentDates.length > 0 ||
+                    r.absentDates.length > 0 ||
+                    r.halfDayDates.length > 0;
                   const transportPaid =
                     rHasAtt && r.totalWorkingDays > 0 ? (r.presentDays / r.totalWorkingDays) * mRate : mRate;
                   const advanceDeduction = parseFloat(payroll.advanceOverrides[r.id] || "0");
                   const salaryDeduction = r.pendingDeductions || 0;
-                  const net = r.base + r.bonus + (r.overtimePay ?? 0) + transportPaid - advanceDeduction - salaryDeduction;
+                  const net =
+                    r.base + r.bonus + (r.overtimePay ?? 0) + transportPaid - advanceDeduction - salaryDeduction;
                   return {
                     employeeCode: r.employeeCode || null,
                     name: r.name,
@@ -261,7 +316,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                 });
               } catch (error) {
                 payroll.toast({
-                  title: "Export failed",
+                  title: t("factory.payrollPreviewDialog.exportFailed"),
                   description: error instanceof Error ? error.message : "Please try again.",
                   variant: "destructive",
                 });

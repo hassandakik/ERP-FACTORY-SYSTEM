@@ -150,7 +150,9 @@ export function computeWorkerPayAmounts(input: WorkerPayInput): WorkerPayAmounts
   }
   const transport = exactTransport.toDecimalPlaces(2);
 
-  const overtimePay = input.machineHours ? toMoney(worker.overtimeRate).times(input.machineHours.overtimeMinutes).div(60).toDecimalPlaces(2) : new MoneyDecimal(0);
+  const overtimePay = input.machineHours
+    ? toMoney(worker.overtimeRate).times(input.machineHours.overtimeMinutes).div(60).toDecimalPlaces(2)
+    : new MoneyDecimal(0);
   const gross = base.plus(bonus).plus(transport).plus(overtimePay);
   const advanceDeduction = (
     input.advanceOverride
@@ -160,6 +162,15 @@ export function computeWorkerPayAmounts(input: WorkerPayInput): WorkerPayAmounts
   const pendingDeductions = input.pendingDeductions.toDecimalPlaces(2);
   const net = gross.minus(advanceDeduction).minus(pendingDeductions);
 
-  return { base, transport, transportMonthly, gross, advanceDeduction, pendingDeductions, net, presentDays,
-    ...(input.machineHours ? { overtimePay, overtimeHours: toMoney(input.machineHours.overtimeMinutes).div(60) } : {}) };
+  return {
+    base,
+    transport,
+    transportMonthly,
+    gross,
+    advanceDeduction,
+    pendingDeductions,
+    net,
+    presentDays,
+    ...(input.machineHours ? { overtimePay, overtimeHours: toMoney(input.machineHours.overtimeMinutes).div(60) } : {}),
+  };
 }
