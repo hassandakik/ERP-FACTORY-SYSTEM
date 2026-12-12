@@ -8,7 +8,6 @@ import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import type {
   LedgerPickerAccount,
   Location,
-  PosEditSalesItem,
   PosEditVoucher,
   PosViewEntry,
   SaleRow,
@@ -21,10 +20,7 @@ import {
   resolveEditSalesItems,
 } from "./posEditVoucherHydrationParts";
 import type { AuthMe } from "@shared/apiTypes";
-import Decimal from "decimal.js";
-import { posDisplayLineAmount } from "./utils/posCalculations";
-import { resolvePostedZmwUnitPrices } from "@shared/posZmwMoney";
-import { resolvePostedCfaUnitPrices } from "@shared/posCfaMoney";
+import { hydratePosEditRows } from "./posEditVoucherRows";
 
 export interface UsePosEditVoucherHydrationArgs {
   setRows: Dispatch<SetStateAction<SaleRow[]>>;
@@ -119,81 +115,9 @@ export function usePosEditVoucherHydration({
     const resolvedItems = resolveEditSalesItems(editVoucher, editVoucherViewEntries);
     if (!editVoucher || hasNoEditLines(editVoucher, resolvedItems)) return;
 
-    // The Kwacha or CFA price is the sale's real price; USD follows from it, so
-    // a currency switch never drifts off the price the cashier typed.
-    const localCurrency =
-      editVoucher.currency === "ZMW" || editVoucher.currency === "CFA" ? editVoucher.currency : null;
-    const lockedRate = localCurrency ? Number(editVoucher.exchangeRate) : 0;
-    let localPrices: ReturnType<typeof resolvePostedZmwUnitPrices> | null = null;
-    if (lockedRate > 0) {
-      const postedLocal =
-        editVoucher.nativeZmwTotal ??
-        editVoucher.entries?.find(
-          (e) => e.transactionCurrency === localCurrency && Number(e.transactionDebitAmount) > 0
-        )?.transactionDebitAmount;
-      try {
-        localPrices = (localCurrency === "CFA" ? resolvePostedCfaUnitPrices : resolvePostedZmwUnitPrices)(
-          resolvedItems.map((item: PosEditSalesItem) => ({ quantity: item.quantity, rate: item.sellingPrice })),
-          lockedRate,
-          postedLocal
-        );
-      } catch {
-        localPrices = null; // a stored line that is not a valid sale line: load plain USD prices
-      }
-    }
-
-    const newRows = resolvedItems.map((item: PosEditSalesItem, index: number) => {
-      const quantity = Number(item.quantity ?? 0);
-      const storedUsd = Number(item.sellingPrice ?? 0);
-      const local = localPrices?.[index] ?? null;
-      const usdRate = local === null ? storedUsd : local.div(lockedRate).toNumber();
-      const display = activeCurrencyRef.current;
-      const quote = displayRateRef.current;
-      const usdLocalView =
-        editVoucher.currency === "USD" &&
-        (display === "ZMW" || display === "CFA") &&
-        quote != null &&
-        Number.isFinite(quote) &&
-        quote > 0;
-      const rate = usdLocalView
-        ? new Decimal(usdRate)
-            .times(quote!)
-            .toDecimalPlaces(display === "CFA" ? 0 : 2, Decimal.ROUND_HALF_UP)
-            .toNumber()
-        : local === null
-          ? usdRate
-          : display === "USD"
-            ? Number(usdRate.toFixed(2))
-            : local.toNumber();
-      return {
-        id: String(index + 1),
-        itemName: item.stockItemName || "",
-        stockItemCode: item.stockItemCode || "",
-        stockItemId: item.stockItemId ? Number(item.stockItemId) : undefined,
-        salesItemId: item.id,
-        quantity,
-        rate,
-        rateUSD: usdRate,
-        // The POS-safe receipt response has no accounting line totals.
-        // A grid row must still display its original native-currency amount.
-        amount:
-          (display ?? localCurrency) === "ZMW"
-            ? posDisplayLineAmount("ZMW", quantity, rate)
-            : new Decimal(quantity).times(rate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
-        configuredPrice: parseFloat(String(item.configuredPrice || "0")) || undefined,
-      };
-    });
-    newRows.push({
-      id: String(newRows.length + 1),
-      itemName: "",
-      stockItemCode: "",
-      stockItemId: undefined,
-      salesItemId: undefined,
-      quantity: 0,
-      rate: 0,
-      rateUSD: 0,
-      amount: 0,
-      configuredPrice: undefined,
+    const newRows = hydratePosEditRows(editVoucher, resolvedItems, {
+      display: activeCurrencyRef.current,
+      quote: displayRateRef.current,
     });
     setRows(newRows);
     editRowsInitRef.current = editVoucherId;

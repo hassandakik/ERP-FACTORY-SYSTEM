@@ -36,10 +36,9 @@ function usePosRowsFollowCurrency({
   companyId?: number;
   setRows: PosCart["setRows"];
 }) {
-  const lastDisplayedFx = useRef<{ companyId: number; currency: Currency; rate: number | null } | null>(null);
+  const lastDisplayedFx = useRef<DisplayedFx | null>(null);
   useEffect(() => {
-    if ((editVoucherId && !editingLocalSale && !editingUsdSale) || !companyId) return;
-    if (activeCurrency !== "USD" && (!exchangeRate || !Number.isFinite(exchangeRate))) return;
+    if (!companyId || !canFollowCurrency({ activeCurrency, exchangeRate, editingLocalSale, editingUsdSale }, editVoucherId)) return;
     const next = { companyId, currency: activeCurrency, rate: exchangeRate };
     const old = lastDisplayedFx.current;
     if (!old || old.companyId !== next.companyId) {
@@ -47,36 +46,51 @@ function usePosRowsFollowCurrency({
       return;
     }
     if (old.currency === next.currency && old.rate === next.rate) return;
-    setRows((oldRows) =>
-      oldRows.map((row) => {
-        if (!row.stockItemId || !Number.isFinite(row.rateUSD)) return row;
-        const newUsd =
-          !editingUsdSale && old.currency === next.currency && next.currency !== "USD"
-            ? row.rate / next.rate!
-            : row.rateUSD;
-        const displayRate =
-          next.currency === "USD"
-            ? editVoucherId && !editingUsdSale
-              ? new Decimal(newUsd).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber()
-              : newUsd
-            : new Decimal(newUsd)
-                .times(next.rate!)
-                .toDecimalPlaces(
-                  next.currency === "CFA" && (!editVoucherId || editingUsdSale) ? 0 : 2,
-                  Decimal.ROUND_HALF_UP
-                )
-                .toNumber();
-        return {
-          ...row,
-          rateUSD: newUsd,
-          rate: displayRate,
-          amount:
-            next.currency === "ZMW"
-              ? posDisplayLineAmount(next.currency, row.quantity, displayRate)
-              : new Decimal(row.quantity).times(displayRate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
-        };
-      })
-    );
+    setRows((oldRows) => oldRows.map((row) => repricePosRow(row, old, next, editVoucherId, editingUsdSale)));
     lastDisplayedFx.current = next;
   }, [activeCurrency, exchangeRate, editVoucherId, editingLocalSale, editingUsdSale, companyId, setRows]);
+}
+
+type DisplayedFx = { companyId: number; currency: Currency; rate: number | null };
+
+function canFollowCurrency(currency: PosSaleCurrency, editVoucherId?: string): boolean {
+  if (editVoucherId && !currency.editingLocalSale && !currency.editingUsdSale) return false;
+  return currency.activeCurrency === "USD" || Boolean(currency.exchangeRate && Number.isFinite(currency.exchangeRate));
+}
+
+function repricedDisplayRate(
+  usd: number,
+  next: DisplayedFx,
+  editVoucherId?: string,
+  editingUsdSale?: boolean
+): number {
+  if (next.currency === "USD") {
+    return editVoucherId && !editingUsdSale ? new Decimal(usd).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber() : usd;
+  }
+  const places = next.currency === "CFA" && (!editVoucherId || editingUsdSale) ? 0 : 2;
+  return new Decimal(usd).times(next.rate!).toDecimalPlaces(places, Decimal.ROUND_HALF_UP).toNumber();
+}
+
+function repricePosRow(
+  row: SaleRow,
+  old: DisplayedFx,
+  next: DisplayedFx,
+  editVoucherId?: string,
+  editingUsdSale?: boolean
+): SaleRow {
+  if (!row.stockItemId || !Number.isFinite(row.rateUSD)) return row;
+  const newUsd =
+    !editingUsdSale && old.currency === next.currency && next.currency !== "USD"
+      ? row.rate / next.rate!
+      : row.rateUSD;
+  const displayRate = repricedDisplayRate(newUsd, next, editVoucherId, editingUsdSale);
+  return {
+    ...row,
+    rateUSD: newUsd,
+    rate: displayRate,
+    amount:
+      next.currency === "ZMW"
+        ? posDisplayLineAmount(next.currency, row.quantity, displayRate)
+        : new Decimal(row.quantity).times(displayRate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber(),
+  };
 }
