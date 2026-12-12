@@ -6,13 +6,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber } from "@/lib/formatNumber";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/ui/search-field";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { useProformaAddLineState } from "./useProformaAddLineState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { ghostIcon } from "../shared/proformaA11y";
 
 export default function ProformaAddLine() {
-  const formatUsd = useDisplayUsdFormatter();
   const {
     allItems,
     refetchItems,
@@ -175,7 +174,7 @@ export default function ProformaAddLine() {
                     </p>
                   )}
                   {item.salePrice && parseFloat(item.salePrice) > 0 && (
-                    <p className="text-xs text-muted-foreground">{formatUsd(parseFloat(item.salePrice), 2)}</p>
+                    <p className="text-xs text-muted-foreground"><ViewUsd value={parseFloat(item.salePrice)} /></p>
                   )}
                   {item.stockGroup?.name && (
                     <Badge variant="secondary" className="text-xs mt-1 w-fit no-default-active-elevate">

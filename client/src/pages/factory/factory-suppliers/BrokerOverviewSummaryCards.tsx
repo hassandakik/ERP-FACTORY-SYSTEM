@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 // Extracted from ./BrokerOverviewPanel.tsx
 import { Clock } from "lucide-react";
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -24,7 +24,6 @@ export function BrokerOverviewSummaryCards({
   brokerOwnBalances: { currencyCode: string; balance: number; isBrokerPool: boolean }[];
   formatNum: (val: string) => string;
 }) {
-  const displayAmount = useDisplayUsdFormatter();
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
       <div className="rounded-xl border p-4">
@@ -55,7 +54,7 @@ export function BrokerOverviewSummaryCards({
             data-testid="text-broker-usd-equivalent"
           >
             {Number(parentSup.usdEquivalentBalance ?? 0) < 0 ? "-" : ""}
-            {displayAmount(Math.abs(Number(parentSup.usdEquivalentBalance ?? 0)), 2)}
+            <ViewUsd value={Math.abs(Number(parentSup.usdEquivalentBalance ?? 0))} />
           </div>
         )}
       </div>

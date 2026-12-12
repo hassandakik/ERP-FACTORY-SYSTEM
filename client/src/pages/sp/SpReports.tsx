@@ -1,4 +1,4 @@
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,6 @@ import { useSpReportsState } from "./useSpReportsState";
 import { SpReportsTabsSection } from "./SpReportsTabsSection";
 
 export default function SpReports() {
-  const fmt = useDisplayUsdFormatter();
   const {
     accounts,
     completeMonth,
@@ -108,7 +107,7 @@ export default function SpReports() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
-              <div className="text-sm">Original profit: {fmt(developerCorrection?.sourceNetProfit)}</div>
+              <div className="text-sm">Original profit: <ViewUsd value={developerCorrection?.sourceNetProfit} /></div>
               <label className="block text-sm font-medium" htmlFor="sp-correct-net-profit">
                 Correct final profit (USD)
               </label>

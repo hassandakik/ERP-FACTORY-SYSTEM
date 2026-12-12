@@ -12,13 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { MaterialRow, OptimizeSuggestion, BaleProduct, Supplier } from "./FactoryMixOptimizerTypes";
 import { labelled } from "../shared/factoryA11yProps";
 import { API } from "@/lib/api/endpoints";
 
 export default function FactoryMixOptimizer() {
-  const formatDisplayUsd = useDisplayUsdFormatter();
   const { selectedCompany } = useCompany();
   // The server refuses this POST for read-only roles, so the button explains why instead of failing.
   const recordChanges = useExistingRecordChangeAccess();
@@ -260,7 +259,7 @@ export default function FactoryMixOptimizer() {
                       <div>
                         <p className="text-xs text-muted-foreground">Expected Cost/Bale</p>
                         <p className="font-mono font-medium" data-testid={`text-cost-${idx}`}>
-                          {formatDisplayUsd(suggestion.expectedCostPerBale, 2)}
+                          <ViewUsd value={suggestion.expectedCostPerBale} />
                         </p>
                       </div>
                       <div>
@@ -269,7 +268,7 @@ export default function FactoryMixOptimizer() {
                           className="font-mono font-medium text-success-soft-foreground"
                           data-testid={`text-profit-${idx}`}
                         >
-                          {formatDisplayUsd(suggestion.expectedProfit, 2)}
+                          <ViewUsd value={suggestion.expectedProfit} />
                         </p>
                       </div>
                     </div>

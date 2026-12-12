@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCount, formatQuantity } from "@/lib/formatNumber";
-import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { ViewUsd } from "@/components/ViewUsd";
 import type { RefSacStockReport } from "@shared/factoryRefSacReports";
 import type { RefSacSaleRow, RefSacStockRow } from "@shared/factoryRefSacReportMath";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
@@ -76,7 +76,6 @@ const refSacSaleColumns = defineLoadedTableColumns(
 const PAGE = 50;
 
 export function RefSacStockReportTable({ report }: { report: RefSacStockReport }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
   const [page, setPage] = useState(0);
   const rules = useToolbarColumnRules(
     report.stock,
@@ -132,7 +131,7 @@ export function RefSacStockReportTable({ report }: { report: RefSacStockReport }
               <TableCell className="text-end tabular-nums">{formatCount(row.soldCount)}</TableCell>
               <TableCell className="text-end tabular-nums">{formatQuantity(row.soldKg, 3, 3)}</TableCell>
               {report.priceVisible && (
-                <TableCell className="text-end tabular-nums">{formatDisplayUsd(row.availableSellingUsd)}</TableCell>
+                <TableCell className="text-end tabular-nums"><ViewUsd value={row.availableSellingUsd} /></TableCell>
               )}
             </TableRow>
           ))}
@@ -158,7 +157,6 @@ export function RefSacStockReportTable({ report }: { report: RefSacStockReport }
 }
 
 export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState("all");
   if (!report.priceVisible && status === "review") {
@@ -249,12 +247,12 @@ export function RefSacSalesReportTable({ report }: { report: RefSacStockReport }
               <TableCell className="text-end tabular-nums">{formatQuantity(row.kg, 3, 3)}</TableCell>
               {report.priceVisible && (
                 <>
-                  <TableCell className="text-end tabular-nums">{formatDisplayUsd(row.refSacRevenueUsd)}</TableCell>
-                  <TableCell className="text-end tabular-nums">{formatDisplayUsd(row.wholeSaleUsd)}</TableCell>
-                  <TableCell className="text-end tabular-nums">{formatDisplayUsd(row.wholeLineTotalUsd)}</TableCell>
-                  <TableCell className="text-end tabular-nums">{formatDisplayUsd(row.daybookUsd)}</TableCell>
+                  <TableCell className="text-end tabular-nums"><ViewUsd value={row.refSacRevenueUsd} /></TableCell>
+                  <TableCell className="text-end tabular-nums"><ViewUsd value={row.wholeSaleUsd} /></TableCell>
+                  <TableCell className="text-end tabular-nums"><ViewUsd value={row.wholeLineTotalUsd} /></TableCell>
+                  <TableCell className="text-end tabular-nums"><ViewUsd value={row.daybookUsd} /></TableCell>
                   <TableCell className="text-end tabular-nums">
-                    {formatDisplayUsd(row.voucherRevenueUsd)}
+                    <ViewUsd value={row.voucherRevenueUsd} />
                     {row.receiptNumber && (
                       <span className="block text-xs text-muted-foreground">{row.receiptNumber}</span>
                     )}
