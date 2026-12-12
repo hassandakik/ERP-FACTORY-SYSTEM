@@ -118,6 +118,35 @@ export function ProductionSummaryMetric({
   );
 }
 
+/** One line per regular-bale product: quantity × price when that is the total, else the summed prices. */
+function productionValueDetails(data: ReportData | undefined | null): string[] {
+  return [
+    `Regular bales: ${data?.production.totalBales ?? 0}. Wipers and garbage excluded.`,
+    ...(data?.production.byProduct ?? []).map((row) => {
+      const breakdown =
+        Math.abs(row.qty * row.pricePerBale - row.totalValue) < 0.005
+          ? `${row.qty} × ${fmtMoney(row.pricePerBale)} = ${fmtMoney(row.totalValue)}`
+          : `${row.qty} bales, sum of individual prices = ${fmtMoney(row.totalValue)}`;
+      return `${row.articleCode} — ${row.productName}: ${breakdown}`;
+    }),
+  ];
+}
+
+function marginFormula(valueLabel: string, productionValue: number, profitValue: number, marginPct: number): Formula {
+  return {
+    label: "Margin",
+    formula: `Profit ÷ ${valueLabel} × 100`,
+    details:
+      productionValue > 0
+        ? [
+            `${fmtMoney(profitValue)} ÷ ${fmtMoney(productionValue)} × 100 ≈ ${marginPct.toFixed(1)}%`,
+            "Uses unrounded profit and production value; displayed to one decimal place.",
+          ]
+        : [`When ${valueLabel.toLowerCase()} is zero or negative, the report returns 0%.`],
+    result: `${marginPct.toFixed(1)}%`,
+  };
+}
+
 /** Describe the existing report math; do not recompute or replace the server's financial results. */
 export function getProductionSummaryFormulas(
   data: ReportData | undefined | null,
@@ -142,16 +171,7 @@ export function getProductionSummaryFormulas(
       value: {
         label: valueLabel,
         formula: `Sum of catalogue ${selectedPrice} per regular bale (not per kg)`,
-        details: [
-          `Regular bales: ${data?.production.totalBales ?? 0}. Wipers and garbage excluded.`,
-          ...(data?.production.byProduct ?? []).map((row) => {
-            const breakdown =
-              Math.abs(row.qty * row.pricePerBale - row.totalValue) < 0.005
-                ? `${row.qty} × ${fmtMoney(row.pricePerBale)} = ${fmtMoney(row.totalValue)}`
-                : `${row.qty} bales, sum of individual prices = ${fmtMoney(row.totalValue)}`;
-            return `${row.articleCode} — ${row.productName}: ${breakdown}`;
-          }),
-        ],
+        details: productionValueDetails(data),
         result: fmtMoney(productionValue),
       },
       weightCost: {
@@ -177,18 +197,7 @@ export function getProductionSummaryFormulas(
         ],
         result: fmtMoney(profitValue),
       },
-      margin: {
-        label: "Margin",
-        formula: `Profit ÷ ${valueLabel} × 100`,
-        details:
-          productionValue > 0
-            ? [
-                `${fmtMoney(profitValue)} ÷ ${fmtMoney(productionValue)} × 100 ≈ ${marginPct.toFixed(1)}%`,
-                "Uses unrounded profit and production value; displayed to one decimal place.",
-              ]
-            : [`When ${valueLabel.toLowerCase()} is zero or negative, the report returns 0%.`],
-        result: `${marginPct.toFixed(1)}%`,
-      },
+      margin: marginFormula(valueLabel, productionValue, profitValue, marginPct),
       productions: {
         label: "Productions",
         formula: "Regular bale weight + Wipers & Garbage weight",
