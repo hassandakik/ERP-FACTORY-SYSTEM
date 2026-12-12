@@ -59,13 +59,6 @@ export type SettingsIntercompanyPosConfig = {
   skipSourceVoucher?: boolean;
 };
 
-/** POS receipt toggles from `/api/settings/pos-receipt`. */
-export type SettingsPosReceipt = {
-  showLogo: boolean;
-  showAddress: boolean;
-  showFooter: boolean;
-};
-
 /** Mutation acknowledgement carrying a human-readable message. */
 export type SettingsMessageResult = {
   message?: string;
