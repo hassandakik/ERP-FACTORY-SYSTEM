@@ -56,7 +56,12 @@ export function ColumnFilterMenu({
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });
   const values = [...new Set(options.data?.pages.flatMap((page) => page.values) ?? [])];
-  const canSelectMatches = Boolean(search.trim()) && search === debouncedSearch && !options.isFetching && !options.isError && values.length > 0;
+  const canSelectMatches =
+    Boolean(search.trim()) &&
+    search === debouncedSearch &&
+    !options.isFetching &&
+    !options.isError &&
+    values.length > 0;
   const active = !!(selection || condition?.current);
   const Icon = active ? Filter : sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ChevronDown;
   function commit(result: string | void) {
@@ -93,7 +98,12 @@ export function ColumnFilterMenu({
           className="h-8 gap-1 px-2"
         >
           <span className="sr-only">Filter</span> {trigger ?? label}
-          <span className="sr-only">{`${active ? " (filtered)" : ""}${sort ? ` (sorted ${sort === "asc" ? "ascending" : "descending"})` : ""}`}</span>
+          {(active || sort) && " "}
+          <span className="sr-only">
+            {[active && "(filtered)", sort && `(sorted ${sort === "asc" ? "ascending" : "descending"})`]
+              .filter(Boolean)
+              .join(" ")}
+          </span>
           <Icon size={15} aria-hidden="true" />
         </Button>
       </PopoverTrigger>
@@ -144,12 +154,22 @@ export function ColumnFilterMenu({
         </div>
         {search.trim() && (
           <div className="flex flex-wrap gap-1">
-            <Button type="button" variant="ghost" size="sm" disabled={!canSelectMatches}
-              onClick={() => setDraft((old) => updateHeaderSelectionValues(old, values, true))}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!canSelectMatches}
+              onClick={() => setDraft((old) => updateHeaderSelectionValues(old, values, true))}
+            >
               {options.hasNextPage ? "Select loaded matches" : "Select matching values"}
             </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={!canSelectMatches}
-              onClick={() => setDraft((old) => updateHeaderSelectionValues(old, values, false))}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!canSelectMatches}
+              onClick={() => setDraft((old) => updateHeaderSelectionValues(old, values, false))}
+            >
               {options.hasNextPage ? "Deselect loaded matches" : "Deselect matching values"}
             </Button>
           </div>

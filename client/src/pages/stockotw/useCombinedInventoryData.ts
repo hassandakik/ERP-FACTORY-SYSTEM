@@ -22,15 +22,28 @@ export function useCombinedInventoryData() {
   const [selectedGroupId, setSelectedGroupId] = useState<number | null | undefined>(undefined);
   const [includeZero, setIncludeZero] = useState(false);
   const { formatAmount } = useCurrencyContext();
-  const { selectedCompany, isLoading: companyLoading, isSyncingCompany, isCheckingCompanySession, error: companyError } = useCompany();
-  const scopeReady = !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
+  const {
+    selectedCompany,
+    isLoading: companyLoading,
+    isSyncingCompany,
+    isCheckingCompanySession,
+    error: companyError,
+  } = useCompany();
+  const scopeReady =
+    !!selectedCompany?.id && !companyLoading && !isSyncingCompany && !isCheckingCompanySession && !companyError;
   const { toast } = useToast();
   const scope = JSON.stringify([selectedCompany?.id, selectedCompany?.role, scopeReady]);
   const [fullScope, setFullScope] = useState<string | null>(null);
   if (fullScope !== null && fullScope !== scope) setFullScope(null);
   const fullRequested = fullScope === scope;
 
-  const { data: containers = [], isLoading: loadingContainers, isSuccess: containersReady, isError: containersError, isFetching: containersFetching } = useQuery<Container[]>({
+  const {
+    data: containers = [],
+    isLoading: loadingContainers,
+    isSuccess: containersReady,
+    isError: containersError,
+    isFetching: containersFetching,
+  } = useQuery<Container[]>({
     queryKey: [API.containers.list.path, selectedCompany?.id, selectedCompany?.role],
     enabled: scopeReady,
   });
@@ -53,20 +66,33 @@ export function useCombinedInventoryData() {
   } = useQuery<{ data: InventoryRow[]; total: number; page: number; pageSize: number; totalPages: number }>({
     // Include company ID so each company's data is cached separately and
     // cross-company cache reuse is impossible when switching companies.
-    queryKey: ["/api/inventory", selectedCompany?.id, selectedCompany?.role, "combined-preview"],
+    queryKey: [API.inventory.root.path, selectedCompany?.id, selectedCompany?.role, "combined-preview"],
     queryFn: async ({ signal }) => {
       const snapshot = captureCompanyReadSnapshot();
       assertCompanyReadSnapshot(snapshot);
-      const res = await fetch("/api/inventory?page=1&pageSize=100", { credentials: "include", cache: "no-store", signal });
+      const res = await fetch("/api/inventory?page=1&pageSize=100", {
+        credentials: "include",
+        cache: "no-store",
+        signal,
+      });
       if (!res.ok) throw new Error(await res.text());
       const payload = await res.json();
       assertCompanyReadSnapshot(snapshot);
-      if (!payload || !Array.isArray(payload.data) || !Number.isSafeInteger(payload.total) ||
-          payload.total < 0 || payload.page !== 1 || payload.pageSize !== 100 ||
-          payload.totalPages !== Math.ceil(payload.total / 100) ||
-          payload.data.length !== Math.min(payload.total, 100) ||
-          payload.data.some((row: { inventoryId?: number } | null) => !row || !Number.isSafeInteger(row.inventoryId) || Number(row.inventoryId) <= 0) ||
-          new Set(payload.data.map((row: { inventoryId: number }) => row.inventoryId)).size !== payload.data.length) {
+      if (
+        !payload ||
+        !Array.isArray(payload.data) ||
+        !Number.isSafeInteger(payload.total) ||
+        payload.total < 0 ||
+        payload.page !== 1 ||
+        payload.pageSize !== 100 ||
+        payload.totalPages !== Math.ceil(payload.total / 100) ||
+        payload.data.length !== Math.min(payload.total, 100) ||
+        payload.data.some(
+          (row: { inventoryId?: number } | null) =>
+            !row || !Number.isSafeInteger(row.inventoryId) || Number(row.inventoryId) <= 0
+        ) ||
+        new Set(payload.data.map((row: { inventoryId: number }) => row.inventoryId)).size !== payload.data.length
+      ) {
         throw new Error("Inventory preview is incomplete or inconsistent; refresh and retry.");
       }
       return payload;
@@ -83,7 +109,7 @@ export function useCombinedInventoryData() {
   });
 
   const fullInventory = useQuery({
-    queryKey: ["/api/inventory", selectedCompany?.id, scope, "complete-column-filters"],
+    queryKey: [API.inventory.root.path, selectedCompany?.id, scope, "complete-column-filters"],
     queryFn: ({ signal }) => loadCompleteCombinedInventory(signal),
     enabled: fullRequested && scopeReady,
     staleTime: 10 * 60 * 1000,
@@ -95,7 +121,11 @@ export function useCombinedInventoryData() {
   const inventoryRows = useMemo(() => activeInventoryPage?.data ?? [], [activeInventoryPage?.data]);
   const inventoryTotal = activeInventoryPage?.total ?? 0;
   const inventoryTotalPages = activeInventoryPage?.totalPages ?? 1;
-  const inventoryComplete = scopeReady && !!activeInventoryPage && Array.isArray(activeInventoryPage.data) && activeInventoryPage.data.length === activeInventoryPage.total &&
+  const inventoryComplete =
+    scopeReady &&
+    !!activeInventoryPage &&
+    Array.isArray(activeInventoryPage.data) &&
+    activeInventoryPage.data.length === activeInventoryPage.total &&
     (fullRequested ? fullInventory.isSuccess && !fullInventory.isFetching : !isInventoryError && !isFetchingInventory);
   const loadAllInventory = () => {
     if (fullRequested) void fullInventory.refetch();
@@ -106,7 +136,13 @@ export function useCombinedInventoryData() {
     if (fullRequested) void fullInventory.refetch();
   };
 
-  const { data: allStockItems = [], isLoading: loadingStockItems, isSuccess: stockItemsReady, isFetching: stockItemsFetching, isError: stockItemsError } = useQuery<StockItem[]>({
+  const {
+    data: allStockItems = [],
+    isLoading: loadingStockItems,
+    isSuccess: stockItemsReady,
+    isFetching: stockItemsFetching,
+    isError: stockItemsError,
+  } = useQuery<StockItem[]>({
     queryKey: [API.stockItems.light.path, selectedCompany?.id, selectedCompany?.role],
     enabled: includeZero && scopeReady,
     staleTime: 10 * 60 * 1000,
@@ -119,15 +155,29 @@ export function useCombinedInventoryData() {
   const isLoading = !scopeReady || loadingContainers || loadingInventory || (includeZero && loadingStockItems);
   const isLoadingOtw = containerDetailsQueries.some((q) => q.isLoading);
   const loadedOtwCount = containerDetailsQueries.filter((q) => !q.isLoading && q.data).length;
-  const otwComplete = containersReady && !containersError && !containersFetching && containerDetailsQueries.every((q) => {
-    const details = q.data as ContainerDetailPayload | undefined;
-    return q.isSuccess && !q.isError && !q.isFetching && !q.isPlaceholderData &&
-      Array.isArray(details?.pos) && details.pos.every(po => Array.isArray(po.items));
-  });
-  const exportSourcesReady = scopeReady && otwComplete && (!includeZero || (stockItemsReady && !stockItemsError && !stockItemsFetching));
+  const otwComplete =
+    containersReady &&
+    !containersError &&
+    !containersFetching &&
+    containerDetailsQueries.every((q) => {
+      const details = q.data as ContainerDetailPayload | undefined;
+      return (
+        q.isSuccess &&
+        !q.isError &&
+        !q.isFetching &&
+        !q.isPlaceholderData &&
+        Array.isArray(details?.pos) &&
+        details.pos.every((po) => Array.isArray(po.items))
+      );
+    });
+  const exportSourcesReady =
+    scopeReady && otwComplete && (!includeZero || (stockItemsReady && !stockItemsError && !stockItemsFetching));
   const filtersReady = inventoryComplete && exportSourcesReady;
-  const filterLoadError = containersError || (fullRequested ? fullInventory.isError : isInventoryError) ||
-    containerDetailsQueries.some((q) => q.isError) || (includeZero && stockItemsError);
+  const filterLoadError =
+    containersError ||
+    (fullRequested ? fullInventory.isError : isInventoryError) ||
+    containerDetailsQueries.some((q) => q.isError) ||
+    (includeZero && stockItemsError);
 
   const calculateCombinedData = useCallback(
     (inventoryRowsForExport: readonly InventoryRow[]): CombinedRow[] => {

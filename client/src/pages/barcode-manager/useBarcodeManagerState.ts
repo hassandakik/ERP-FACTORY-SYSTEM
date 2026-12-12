@@ -6,6 +6,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
+import { apiGetFresh } from "@/lib/api/request";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useStockReportColumnMenus, type StockReportColumn } from "../stock-ledger/stockReportColumnMenus";
 
@@ -23,7 +25,7 @@ interface PendingBarcode {
 
 const pendingColumns: StockReportColumn<PendingBarcode>[] = [
   { id: "barcode", label: "Barcode", kind: "text", value: (b) => b.barcode },
-  { id: "status", label: "Status", kind: "text", value: (b) => b.printed ? "Printed" : "Not Printed" },
+  { id: "status", label: "Status", kind: "text", value: (b) => (b.printed ? "Printed" : "Not Printed") },
   { id: "created", label: "Created", kind: "date", value: (b) => b.createdAt?.slice(0, 10) || null },
 ];
 const usedColumns: StockReportColumn<PendingBarcode>[] = [
@@ -33,8 +35,15 @@ const usedColumns: StockReportColumn<PendingBarcode>[] = [
 ];
 
 export function useBarcodeManagerState() {
-  const { selectedCompany, isLoading: companyLoading, isCheckingCompanySession, isSyncingCompany, error: companyError } = useCompany();
-  const scopeReady = !!selectedCompany?.id && !companyLoading && !isCheckingCompanySession && !isSyncingCompany && !companyError;
+  const {
+    selectedCompany,
+    isLoading: companyLoading,
+    isCheckingCompanySession,
+    isSyncingCompany,
+    error: companyError,
+  } = useCompany();
+  const scopeReady =
+    !!selectedCompany?.id && !companyLoading && !isCheckingCompanySession && !isSyncingCompany && !companyError;
   const { toast } = useToast();
   const { formatDisplayDate } = useDateFormat();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -50,17 +59,26 @@ export function useBarcodeManagerState() {
   const [manualBarcode, setManualBarcode] = useState("");
 
   const list = useQuery<PendingBarcode[]>({
-    queryKey: ["/api/pending-barcodes", selectedCompany?.id, selectedCompany?.role],
+    queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id, selectedCompany?.role],
     enabled: scopeReady,
     queryFn: async ({ signal }) => {
       const snapshot = captureCompanyReadSnapshot();
-      const response = await fetch("/api/pending-barcodes", { credentials: "include", cache: "no-store", signal });
-      if (!response.ok) throw new Error("Unable to load barcodes");
-      const payload = await response.json();
+      const payload = await apiGetFresh<PendingBarcode[]>(API.pendingBarcodes.root.path, "Unable to load barcodes", {
+        signal,
+      });
       assertCompanyReadSnapshot(snapshot);
-      if (!Array.isArray(payload) || payload.some((row) => !row || row.companyId !== selectedCompany?.id ||
-          !Number.isSafeInteger(row.id) || typeof row.barcode !== "string" ||
-          typeof row.printed !== "boolean" || typeof row.used !== "boolean")) {
+      if (
+        !Array.isArray(payload) ||
+        payload.some(
+          (row) =>
+            !row ||
+            row.companyId !== selectedCompany?.id ||
+            !Number.isSafeInteger(row.id) ||
+            typeof row.barcode !== "string" ||
+            typeof row.printed !== "boolean" ||
+            typeof row.used !== "boolean"
+        )
+      ) {
         throw new Error("Invalid barcode company or row scope");
       }
       if (new Set(payload.map((row) => row.id)).size !== payload.length) throw new Error("Duplicate barcode rows");
@@ -76,8 +94,20 @@ export function useBarcodeManagerState() {
 
   const unusedBarcodes = barcodes.filter((b) => !b.used);
   const usedBarcodes = barcodes.filter((b) => b.used);
-  const pendingMenus = useStockReportColumnMenus(unusedBarcodes, pendingColumns, JSON.stringify([scope, ready]), "barcode-pending", () => setSelectedIds([]));
-  const usedMenus = useStockReportColumnMenus(usedBarcodes, usedColumns, JSON.stringify([scope, ready]), "barcode-used", () => setUsedLimit(10));
+  const pendingMenus = useStockReportColumnMenus(
+    unusedBarcodes,
+    pendingColumns,
+    JSON.stringify([scope, ready]),
+    "barcode-pending",
+    () => setSelectedIds([])
+  );
+  const usedMenus = useStockReportColumnMenus(
+    usedBarcodes,
+    usedColumns,
+    JSON.stringify([scope, ready]),
+    "barcode-used",
+    () => setUsedLimit(10)
+  );
   const visibleUnusedBarcodes = pendingMenus.filteredRows;
   const visibleIds = new Set(visibleUnusedBarcodes.map((b) => b.id));
   const selectedIds = rawSelectedIds.filter((id) => visibleIds.has(id));
@@ -91,7 +121,7 @@ export function useBarcodeManagerState() {
     },
     onSuccess: async (res) => {
       const data = (await res.json()) as { count: number };
-      queryClient.invalidateQueries({ queryKey: ["/api/pending-barcodes", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       toast({ title: `Imported ${data.count} barcodes` });
     },
     onError: (error: ClientErrorLike) => {
@@ -102,10 +132,10 @@ export function useBarcodeManagerState() {
 
   const addBarcode = useMutation({
     mutationFn: async (barcode: string) => {
-      return await apiRequest("POST", "/api/pending-barcodes", { barcode });
+      return await apiRequest("POST", API.pendingBarcodes.root.path, { barcode });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pending-barcodes", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       toast({ title: "Barcode added" });
       setManualBarcode("");
     },
@@ -117,10 +147,10 @@ export function useBarcodeManagerState() {
 
   const deleteBarcode = useMutation({
     mutationFn: async (id: number) => {
-      return await apiRequest("DELETE", `/api/pending-barcodes/${id}`, {});
+      return await apiRequest("DELETE", `${API.pendingBarcodes.root.path}/${id}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pending-barcodes", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       toast({ title: "Barcode deleted" });
     },
   });
@@ -130,7 +160,7 @@ export function useBarcodeManagerState() {
       return await apiRequest("PATCH", "/api/pending-barcodes/mark-printed", { ids });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/pending-barcodes", selectedCompany?.id] });
+      queryClient.invalidateQueries({ queryKey: [API.pendingBarcodes.root.path, selectedCompany?.id] });
       setSelectedIds([]);
       toast({ title: "Marked as printed" });
     },

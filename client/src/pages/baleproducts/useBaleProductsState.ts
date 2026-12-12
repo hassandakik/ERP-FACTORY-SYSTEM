@@ -15,6 +15,7 @@ import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
 import type { ImportPreviewRow } from "./types";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
+import { apiGet, apiGetFresh, isApiError } from "@/lib/api/request";
 
 import type { FactoryCatalogLanguage } from "@shared/factoryBilingualContract";
 import { filterCatalog, type TranslationFilter } from "../bale-products-bilingual/BaleProductsBilingualHelpers";
@@ -22,11 +23,13 @@ import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/com
 
 type CatalogView = { language: FactoryCatalogLanguage; search: string; translationFilter: TranslationFilter };
 
-async function fetchLanguageCatalog<T>(path: string, language: FactoryCatalogLanguage, signal: AbortSignal): Promise<T[]> {
+async function fetchLanguageCatalog<T>(
+  path: string,
+  language: FactoryCatalogLanguage,
+  signal: AbortSignal
+): Promise<T[]> {
   const scope = captureCompanyReadSnapshot();
-  const response = await fetch(`${path}?lang=${encodeURIComponent(language)}`, { credentials: "include", signal });
-  if (!response.ok) throw new Error("Could not load catalog");
-  const data: unknown = await response.json();
+  const data = await apiGetFresh(path, "Could not load catalog", { query: { lang: language }, signal });
   assertCompanyReadSnapshot(scope);
   if (!Array.isArray(data)) throw new Error("Invalid catalog response");
   return data as T[];
@@ -109,10 +112,11 @@ export function useBaleProductsState(catalogView?: CatalogView) {
   const { data: factorySettingsData } = useQuery<{ hideAvgCost?: boolean; hideSellingPrice?: boolean }>({
     queryKey: companyQueryKey(API.factory.settings.path, selectedCompany?.id),
     enabled: Boolean(selectedCompany?.id),
-    queryFn: async () => {
-      const res = await fetch(API.factory.settings.path, { credentials: "include" });
-      return res.ok ? res.json() : {};
-    },
+    queryFn: () =>
+      apiGet<{ hideAvgCost?: boolean; hideSellingPrice?: boolean }>(API.factory.settings.path).catch((error) => {
+        if (isApiError(error)) return {};
+        throw error;
+      }),
   });
   const accessReady = Boolean(
     selectedCompany?.id && myAccess?.companyId === selectedCompany?.id && myAccess?.hasFactoryAccess === true
@@ -134,19 +138,40 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     perUserHiddenBP.includes("hide_export_selling_price");
 
   const { data: products, isLoading } = useQuery<FactoryBaleProduct[]>({
-    queryKey: companyQueryKey(API.factory.baleProducts.path, selectedCompany?.id, ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])),
-    ...(catalogView ? { queryFn: ({ signal }: { signal: AbortSignal }) => fetchLanguageCatalog<FactoryBaleProduct>(API.factory.baleProducts.path, catalogView.language, signal) } : {}),
+    queryKey: companyQueryKey(
+      API.factory.baleProducts.path,
+      selectedCompany?.id,
+      ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])
+    ),
+    ...(catalogView
+      ? {
+          queryFn: ({ signal }: { signal: AbortSignal }) =>
+            fetchLanguageCatalog<FactoryBaleProduct>(API.factory.baleProducts.path, catalogView.language, signal),
+        }
+      : {}),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const { data: categories } = useQuery<FactoryCategory[]>({
-    queryKey: companyQueryKey(API.factory.categories.path, selectedCompany?.id, ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])),
-    ...(catalogView ? { queryFn: ({ signal }: { signal: AbortSignal }) => fetchLanguageCatalog<FactoryCategory>(API.factory.categories.path, catalogView.language, signal) } : {}),
+    queryKey: companyQueryKey(
+      API.factory.categories.path,
+      selectedCompany?.id,
+      ...(catalogView ? [catalogView.language, selectedCompany?.role] : [])
+    ),
+    ...(catalogView
+      ? {
+          queryFn: ({ signal }: { signal: AbortSignal }) =>
+            fetchLanguageCatalog<FactoryCategory>(API.factory.categories.path, catalogView.language, signal),
+        }
+      : {}),
     enabled: Boolean(selectedCompany?.id),
   });
 
   const scopedProducts = accessReady ? products : undefined;
-  const visibleCatalog = catalogView && scopedProducts ? filterCatalog(scopedProducts, catalogView.search, catalogView.translationFilter) : scopedProducts;
+  const visibleCatalog =
+    catalogView && scopedProducts
+      ? filterCatalog(scopedProducts, catalogView.search, catalogView.translationFilter)
+      : scopedProducts;
   const sources = productSourceOptions(scopedProducts ?? []);
   const categoryMap = new Map<number, string>();
   categories?.forEach((c) => categoryMap.set(c.id, c.name));

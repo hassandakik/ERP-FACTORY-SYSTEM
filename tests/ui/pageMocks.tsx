@@ -11,6 +11,7 @@
  * location between cases without re-declaring the mocks.
  */
 import React from "react";
+import { completeReadAnswer } from "./completeReadStubs";
 
 export const pageState = {
   companyType: "erp" as string,
@@ -170,7 +171,7 @@ export function stubFetchRoutes(overrides: Record<string, unknown> = {}) {
   const fetchMock = vi.fn(async (input: any) => {
     const url = String(typeof input === "string" ? input : (input?.url ?? input));
     const match = prefixes.find((p) => url.startsWith(p));
-    const body = match ? routes[match] : [];
+    const body = match ? routes[match] : (completeReadAnswer(url, []) ?? []);
     return {
       ok: true,
       status: 200,
@@ -268,7 +269,8 @@ export function stubSeededFetch(routeOverrides: Record<string, () => unknown> = 
     json: async () => {
       const url = String(input);
       const match = Object.keys(overrides).find((fragment) => url.includes(fragment));
-      return match ? overrides[match]() : seededPayload();
+      if (match) return overrides[match]();
+      return completeReadAnswer(url, [seededRecord(1), seededRecord(2), seededRecord(3)]) ?? seededPayload();
     },
     text: async () => "",
     blob: async () => new Blob([]),

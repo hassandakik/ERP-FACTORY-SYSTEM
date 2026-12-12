@@ -65,7 +65,9 @@ vi.mock("@/contexts/CompanyContext", () => {
   return { useCompany: () => company, useOptionalCompany: () => company };
 });
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  // The real client classes stay available to the request pipeline the page imports.
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useQuery: ({ queryKey }: any) => {
     const root = queryKey?.[0];
     if (root === "/api/auth/me")

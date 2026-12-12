@@ -5,6 +5,8 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
+import { API } from "@/lib/api/endpoints";
+import { apiGetFresh } from "@/lib/api/request";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useToast } from "@/hooks/use-toast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -40,15 +42,17 @@ export function useImportCycleDiagnosticsModel() {
   // Keep the expensive, privileged audit separate from the regular diagnostics summary.
   const canLoadDetailedAudit = hasRolePermission(selectedCompany?.role, "company.admin");
   const audit = useQuery<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>({
-    queryKey: ["/api/debug/import-cycle", selectedCompany?.id, selectedCompany?.role, appMode],
+    queryKey: [API.debug.importCycle.path, selectedCompany?.id, selectedCompany?.role, appMode],
     enabled: false,
     retry: false,
     queryFn: async ({ signal }) => {
       if (!canLoadDetailedAudit) throw new Error("Admin access required");
       const snapshot = captureCompanyReadSnapshot();
-      const response = await fetch("/api/debug/import-cycle", { credentials: "include", signal });
-      if (!response.ok) throw new Error("Detailed audit could not be loaded");
-      const result = await response.json();
+      const result = await apiGetFresh<Pick<DiagnosticsData, "reconciliation" | "containerAudit">>(
+        API.debug.importCycle.path,
+        "Detailed audit could not be loaded",
+        { signal }
+      );
       assertCompanyReadSnapshot(snapshot);
       if (!Array.isArray(result.containerAudit) || !Array.isArray(result.reconciliation?.buckets))
         throw new Error("Detailed audit response is incomplete");
@@ -67,13 +71,28 @@ export function useImportCycleDiagnosticsModel() {
     onSuccess: (data: { message?: string }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-balance"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-diagnostics"] });
-      queryClient.removeQueries({ queryKey: ["/api/debug/import-cycle"] });
+      queryClient.removeQueries({ queryKey: [API.debug.importCycle.path] });
       toast({ title: "Recalculated", description: data.message ?? "" });
     },
     onError: (e: Error) => toast({ title: "Recalculation failed", description: e.message, variant: "destructive" }),
   });
 
-  return { formatAmount, data, isLoading, error, refetch, diagnosticsData, diagnosticsLoading, recalculateMutation, auditData, canLoadDetailedAudit, auditLoading: audit.isFetching, auditError: audit.isError, loadDetailedAudit: audit.refetch, auditUpdatedAt: audit.dataUpdatedAt };
+  return {
+    formatAmount,
+    data,
+    isLoading,
+    error,
+    refetch,
+    diagnosticsData,
+    diagnosticsLoading,
+    recalculateMutation,
+    auditData,
+    canLoadDetailedAudit,
+    auditLoading: audit.isFetching,
+    auditError: audit.isError,
+    loadDetailedAudit: audit.refetch,
+    auditUpdatedAt: audit.dataUpdatedAt,
+  };
 }
 
 export type ImportCycleDiagnosticsModel = ReturnType<typeof useImportCycleDiagnosticsModel>;

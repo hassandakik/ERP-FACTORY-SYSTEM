@@ -12,6 +12,7 @@ import type { PLBasis, PLFilter, SalesReportItem } from "./types";
 import { LOCATION_PALETTE } from "./utils";
 import { projectSalesReportItemToZmw } from "./projectSalesReportItemToZmw";
 import { groupItemsByStockItem, groupItemsByVoucher } from "./useSalesReportDetailModelHelpers";
+import { apiGetFresh } from "@/lib/api/request";
 
 export function useSalesReportDetailModel() {
   const handleBack = useBackToParent();
@@ -87,9 +88,14 @@ export function useSalesReportDetailModel() {
     queryKey: [apiUrl, { companyId: selectedCompany?.id, role: selectedCompany?.role }],
     queryFn: async ({ signal }) => {
       const scope = captureCompanyReadSnapshot();
-      const res = await fetch(apiUrl, { credentials: "include", cache: "no-store", signal });
-      if (!res.ok) throw new Error(res.status === 403 ? "Sales financial report is restricted for your account or location." : "Failed to load sales report");
-      const result = await res.json();
+      const result = await apiGetFresh(
+        apiUrl,
+        (status) =>
+          status === 403
+            ? "Sales financial report is restricted for your account or location."
+            : "Failed to load sales report",
+        { signal }
+      );
       assertCompanyReadSnapshot(scope);
       if (!Array.isArray(result)) throw new Error("Invalid sales report response");
       return result;
@@ -99,7 +105,11 @@ export function useSalesReportDetailModel() {
     refetchOnMount: "always",
   });
 
-  const baseItems = isError ? [] : reportItems;
+  // A failed refresh withholds the report (an authorization refusal, a company
+  // change or an invalid answer), except a server outage (5xx): the rows already
+  // loaded for this same company and role stay on screen with a warning.
+  const retainedThroughOutage = isError && ((error as { status?: number } | null)?.status ?? 0) >= 500;
+  const baseItems = isError && !retainedThroughOutage ? [] : reportItems;
   const rate = Number(exchangeRate);
   const validRate = Number.isFinite(rate) && rate > 0;
   const allLocked =

@@ -1,6 +1,7 @@
 import { styleUniversalFinancialWorkbook } from "@shared/universal-excel/financialWorkbookStyle";
 import type { Express } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { HttpError } from "../../lib/httpError";
 import { logger } from "../../lib/logger";
 import { requireAuth } from "../../auth";
 import { logAudit } from "../helpers/_helpers";
@@ -14,13 +15,12 @@ import {
   type NetProfitSheetContext,
 } from "../net-profit-excel-sheets/netProfitExcelSheets";
 import { computeNetProfitExcelFigures } from "./computeNetProfitExcelFigures";
-import { readNetProfitStockValues } from "./readNetProfitStockValues";
+import { readNetProfitStockValues } from "../../services/inventory/stock-valuation/readNetProfitStockValues";
 
 export function registerNetProfitExcelRoute(app: Express) {
   app.get("/api/reports/net-profit-excel", requireAuth, async (req, res) => {
     try {
-      const netProfitExcelFiguresResult = await computeNetProfitExcelFigures(req, res);
-      if (netProfitExcelFiguresResult.done) return netProfitExcelFiguresResult.value;
+      const netProfitExcelFiguresResult = await computeNetProfitExcelFigures(req);
       const {
         companyId,
         companyName,
@@ -39,7 +39,12 @@ export function registerNetProfitExcelRoute(app: Express) {
         importChargesIds,
       } = netProfitExcelFiguresResult;
 
-      const { openingStockValue, closingStockValue } = await readNetProfitStockValues({ companyId, startDate, endDate, ledgerStock });
+      const { openingStockValue, closingStockValue } = await readNetProfitStockValues({
+        companyId,
+        startDate,
+        endDate,
+        ledgerStock,
+      });
       const isoDate = (date: Date) => date.toISOString().split("T")[0];
       const today = isoDate(new Date());
 
@@ -140,6 +145,10 @@ export function registerNetProfitExcelRoute(app: Express) {
       res.setHeader("Content-Length", xlsBuffer.byteLength);
       res.end(xlsBuffer);
     } catch (error: unknown) {
+      if (error instanceof HttpError) {
+        if (!res.headersSent) res.status(error.statusCode).json({ message: error.message });
+        return;
+      }
       logger.error("Net profit Excel export error:", { error: error });
       if (!res.headersSent) res.status(500).json({ message: getErrorMessage(error) });
     }

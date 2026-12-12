@@ -119,6 +119,9 @@ export async function throwIfResNotOk(res: Response) {
         : text || res.statusText;
       errorData = { message: fallback };
     }
+    // A JSON body that is not an object (null, a bare string or number) carries no error fields.
+    if (!errorData || typeof errorData !== "object")
+      errorData = { message: res.statusText || `Request failed (${res.status})` };
 
     // Preserve structured API error fields without mass-assigning response data.
     const error: Error &
@@ -188,7 +191,11 @@ export const getQueryFn: <T>(options: { on401: UnauthorizedBehavior }) => QueryF
  */
 export async function readApiJson(
   url: string,
-  { signal: querySignal, on401: unauthorizedBehavior }: { signal?: AbortSignal; on401: UnauthorizedBehavior }
+  {
+    signal: querySignal,
+    on401: unauthorizedBehavior,
+    cache,
+  }: { signal?: AbortSignal; on401: UnauthorizedBehavior; cache?: RequestCache }
 ) {
   // Callers that genuinely need hidden system accounts request
   // ?includeHidden=true explicitly. Do not globally upgrade every Factory
@@ -218,6 +225,7 @@ export async function readApiJson(
       credentials: "include",
       signal: controller.signal,
       headers: { "X-Client-Date": getAppDate() },
+      ...(cache ? { cache } : {}),
     });
 
     clearTimeout(timeoutId);
