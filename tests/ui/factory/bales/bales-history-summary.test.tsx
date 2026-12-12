@@ -39,7 +39,7 @@ describe("Bale Explorer summary", () => {
     expect(result.current.groupedFiltered).toBe(initial.groupedFiltered);
   });
 
-  it("keeps the MHD group order when expanding and only sorts again when the view changes", async () => {
+  it("keeps the standard group order when expanding even with a saved MHD preference", async () => {
     const sort = vi.spyOn(mhdDisplay, "sortFactoryMhdRows");
     try {
       const page = openHistory({
@@ -57,12 +57,12 @@ describe("Bale Explorer summary", () => {
       act(() => {
         queryClient.setQueryData(["/api/user-preferences"], { factoryMhdViewDefault: true });
       });
-      await waitFor(() => expect(firstGroup()).toHaveTextContent("First by MHD"));
+      await waitFor(() => expect(firstGroup()).toHaveTextContent("LADY DRESS"));
       sort.mockClear();
       await expandGroup(page, DRESS_GROUP);
       expect(await screen.findByTestId("row-bale-1")).toBeInTheDocument();
       expect(sort).not.toHaveBeenCalled();
-      expect(firstGroup()).toHaveTextContent("First by MHD");
+      expect(firstGroup()).toHaveTextContent("LADY DRESS");
       act(() => {
         queryClient.setQueryData(["/api/user-preferences"], { factoryMhdViewDefault: false });
       });
