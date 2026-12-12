@@ -1,5 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../../../db";
+import { tripFinancialSchemaInstalledTx } from "../../../../services/factory/dispatchTripFinancialGuards";
+import { resultRows } from "../../../../lib/queryResult";
 import { customerOrders, customerProformas } from "@shared/schema";
 import { acquireProformaCapacityTransactionLock } from "../proformaCapacityConcurrency";
 import { guardExistingOrderProformaLink } from "../proformaCapacityWriteGuards";
@@ -7,7 +9,7 @@ import { guardExistingOrderProformaLink } from "../proformaCapacityWriteGuards";
 export class LinkOrderProformaError extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 404 = 400,
+    readonly status: 400 | 404 | 409 = 400,
     readonly details?: Record<string, unknown>
   ) {
     super(message);
@@ -47,9 +49,27 @@ export async function linkOrderProformaAtomically(input: LinkOrderProformaInput)
       .from(customerOrders)
       .where(and(eq(customerOrders.id, input.orderId), eq(customerOrders.companyId, input.companyId)))
       .for("update");
-    if (!order) throw new LinkOrderProformaError("Order not found", 404);
+    if (!order || order.deletedAt) throw new LinkOrderProformaError("Order not found", 404);
     if (order.status !== "LOADING") {
       throw new LinkOrderProformaError("Can only link a proforma to a LOADING order");
+    }
+
+    // A reference-only link never changes signed trip bales or vouchers.
+    // Do not allow it to invalidate an already signed all-truck reconciliation.
+    if (order.proformaIdUsed !== input.proformaId && await tripFinancialSchemaInstalledTx(tx)) {
+      const [locked] = resultRows(await tx.execute(sql`
+        SELECT (
+          EXISTS (SELECT 1 FROM factory_dispatch_order_consolidations c
+                   WHERE c.company_id=${input.companyId} AND c.order_id=${input.orderId}
+                     AND (c.status='FINALIZED' OR (c.status='DRAFT' AND to_jsonb(c)->>'reconciled_at' IS NOT NULL)))
+          OR EXISTS (SELECT 1 FROM factory_dispatch_trip_financials f
+                      WHERE f.company_id=${input.companyId} AND f.order_id=${input.orderId}
+                        AND f.status='CONSOLIDATED')
+        ) AS locked
+      `));
+      if (locked?.locked === true) {
+        throw new LinkOrderProformaError("This loading has a signed or finalized dispatch reconciliation. Correct it before changing proforma.", 409);
+      }
     }
 
     if (!input.proformaId) {
