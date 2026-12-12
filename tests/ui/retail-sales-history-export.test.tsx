@@ -31,6 +31,8 @@ async function exportWith(filters: RetailSalesExportFilters | null, selected: Re
   return mocks.downloadFromUrl.mock.calls as unknown as Array<[string, { fileName: string }]>;
 }
 
+const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
 describe("Retail sale-history export", () => {
   beforeEach(() => mocks.downloadFromUrl.mockClear());
 
@@ -46,13 +48,17 @@ describe("Retail sale-history export", () => {
       dateFrom: "2026-11-01",
       dateTo: "2026-11-23",
       customerId: "9",
+      // The export is bucketed by the browser's time zone, like the on-screen history.
+      timeZone: browserTimeZone,
     });
     expect(options.fileName).toMatch(/^retail-sales-history.*\.csv$/);
   });
 
   it("exports a customer's whole history when no search was submitted, and nothing without either", async () => {
     const calls = await exportWith(null, customer);
-    expect(calls.map(([url]) => url)).toEqual(["/api/pos/retail/sales/export.csv?customerId=9"]);
+    expect(calls.map(([url]) => url)).toEqual([
+      `/api/pos/retail/sales/export.csv?${new URLSearchParams({ customerId: "9", timeZone: browserTimeZone })}`,
+    ]);
 
     mocks.downloadFromUrl.mockClear();
     expect(await exportWith(null, null)).toHaveLength(0);

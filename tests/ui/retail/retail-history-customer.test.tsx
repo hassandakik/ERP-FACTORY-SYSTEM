@@ -38,7 +38,10 @@ describe("Retail sales history — customer", () => {
     await page.user.click(screen.getByTestId("retail-history-export"));
     await waitFor(() => expect(mocks.downloadFromUrl).toHaveBeenCalledTimes(1));
     expect((mocks.downloadFromUrl.mock.calls[0] as unknown as [string])[0]).toBe(
-      "/api/pos/retail/sales/export.csv?customerId=9"
+      `/api/pos/retail/sales/export.csv?${new URLSearchParams({
+        customerId: "9",
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      })}`
     );
     expect(page.writes()).toEqual([]);
   });

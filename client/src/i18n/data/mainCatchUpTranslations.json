@@ -8056,7 +8056,7 @@
   },
   {
     "en": "Inventory page ${page} failed",
-    "ar": "فشل تحميل صفحة المخزون ${page}",
-    "fr": "Échec de la page d’inventaire ${page}"
+    "ar": "فشل تحميل صفحة المخزون {{0}}",
+    "fr": "Échec de la page d’inventaire {{0}}"
   }
 ]

@@ -5,7 +5,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 const results: unknown[][] = [];
-vi.mock("../server/auth", () => ({ requireAuth: () => undefined }));
+// The route asks the factory report authorizer first; this caller may read company-wide costs.
+vi.mock("../server/services/security/factoryReportReadAccess", () => ({
+  requireFactoryReportReadAccess: async () => ({
+    context: { role: "admin" },
+    access: { fullAccess: true, hiddenTabs: [] },
+    visibility: { costs: true, selling: true, documents: true, totals: true },
+  }),
+}));
 vi.mock("../server/db", () => {
   const chain = (): Record<string, unknown> => {
     const value = results.shift() ?? [];
