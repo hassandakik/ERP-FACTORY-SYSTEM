@@ -155,6 +155,50 @@ export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitMode
   const formatDisplayUsd = useDisplayUsdFormatter();
   const visibility = model.colVisibility;
   const isLosing = row.computedStatus === "losing";
+  const { fields, details } = profitCardFields(row, model, formatDisplayUsd);
+
+  return (
+    <ErpMobileRecordCard
+      data-testid={`row-item-${row.stockItemId}`}
+      className={
+        row.unresolved ? "border-s-4 border-s-warning" : isLosing ? "border-s-4 border-s-destructive" : undefined
+      }
+      title={visibility.name ? row.name : row.code}
+      subtitle={
+        <>
+          {visibility.code && <span className="font-mono">{row.code}</span>}
+          {row.unresolved && <span className="ms-1 text-warning-soft-foreground">Unresolved stock code</span>}
+        </>
+      }
+      badges={
+        visibility.status &&
+        (row.unresolved ? (
+          <span className="inline-flex items-center rounded-md border border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-soft-foreground">
+            Unresolved
+          </span>
+        ) : (
+          <StatusBadge status={row.computedStatus} />
+        ))
+      }
+      fields={fields}
+      details={details}
+    >
+      {visibility.qtyToOrder && (
+        <label className="flex items-center justify-between gap-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Qty to Order
+          <QuantityInput row={row} model={model} className="h-10 w-28 text-end font-mono text-sm" />
+        </label>
+      )}
+    </ErpMobileRecordCard>
+  );
+}
+
+function profitCardFields(
+  row: ComputedRow,
+  model: ProfitModel,
+  formatDisplayUsd: ReturnType<typeof useDisplayUsdFormatter>
+) {
+  const visibility = model.colVisibility;
   const fields: ErpMobileRecordField[] = [];
   const details: ErpMobileRecordField[] = [];
   if (visibility.avgSell)
@@ -224,38 +268,5 @@ export function ProfitCard({ row, model }: { row: ComputedRow; model: ProfitMode
       numeric: true,
     });
 
-  return (
-    <ErpMobileRecordCard
-      data-testid={`row-item-${row.stockItemId}`}
-      className={
-        row.unresolved ? "border-s-4 border-s-warning" : isLosing ? "border-s-4 border-s-destructive" : undefined
-      }
-      title={visibility.name ? row.name : row.code}
-      subtitle={
-        <>
-          {visibility.code && <span className="font-mono">{row.code}</span>}
-          {row.unresolved && <span className="ms-1 text-warning-soft-foreground">Unresolved stock code</span>}
-        </>
-      }
-      badges={
-        visibility.status &&
-        (row.unresolved ? (
-          <span className="inline-flex items-center rounded-md border border-warning-soft-border bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-soft-foreground">
-            Unresolved
-          </span>
-        ) : (
-          <StatusBadge status={row.computedStatus} />
-        ))
-      }
-      fields={fields}
-      details={details}
-    >
-      {visibility.qtyToOrder && (
-        <label className="flex items-center justify-between gap-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Qty to Order
-          <QuantityInput row={row} model={model} className="h-10 w-28 text-end font-mono text-sm" />
-        </label>
-      )}
-    </ErpMobileRecordCard>
-  );
+  return { fields, details };
 }

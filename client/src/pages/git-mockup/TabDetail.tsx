@@ -56,35 +56,7 @@ export function TabDetail() {
     <div className="space-y-4">
       {modeSelector}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Container tracking summary">
-        {summaryCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.label}
-              className={cn(
-                "flex min-h-24 items-center gap-3 rounded-2xl border p-3 shadow-sm transition-shadow hover:shadow-md sm:p-4",
-                card.style
-              )}
-            >
-              <div
-                className={cn(
-                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12",
-                  card.iconStyle
-                )}
-              >
-                <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-foreground/75">{card.label}</div>
-                <div className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums">
-                  {card.value.toLocaleString("en-US")}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <TrackingSummaryCards summaryCards={summaryCards} />
 
       {allContainers.length === 0 ? (
         <EmptyState icon={FileX} title="No active containers found" className="rounded-md px-6 py-10" />
@@ -169,6 +141,40 @@ export function TabDetail() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function TrackingSummaryCards({ summaryCards }: Pick<ReturnType<typeof useTabDetailState>, "summaryCards">) {
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Container tracking summary">
+      {summaryCards.map((card) => {
+        const Icon = card.icon;
+        return (
+          <div
+            key={card.label}
+            className={cn(
+              "flex min-h-24 items-center gap-3 rounded-2xl border p-3 shadow-sm transition-shadow hover:shadow-md sm:p-4",
+              card.style
+            )}
+          >
+            <div
+              className={cn(
+                "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12",
+                card.iconStyle
+              )}
+            >
+              <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-foreground/75">{card.label}</div>
+              <div className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums">
+                {card.value.toLocaleString("en-US")}
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
