@@ -9,19 +9,20 @@ function RunningRateRow({ running }: { running: ReportData["runningTableBalance"
   const valid = running != null && rate != null && running.weightKg > 0 &&
     [running.weightKg, running.value, rate].every(Number.isFinite);
   const details = [
-    "For each business day, add original mix batches at their stored costs before removing produced bales.",
-    "Daily blended rate = (Opening rolling value + Incoming batch cost) ÷ (Opening rolling kg + Incoming batch kg).",
-    "Remaining kg = Opening rolling kg + Incoming batch kg − Produced bale kg.",
-    "Remaining rolling value = Remaining kg × Daily blended rate. If remaining kg is zero, reset the value to zero.",
-    "Repeat from the first available business date through the selected end date. Carry-forward mix batches are excluded.",
     ...(valid ? [
       `Remaining rolling weight: ${running.weightKg.toLocaleString("en-US", { maximumFractionDigits: 10 })} kg`,
       `Remaining rolling value (rounded to cents): ${fmtMoney(running.value)}`,
+      `Rounded inputs: ${fmtMoney(running.value)} ÷ ${running.weightKg.toLocaleString("en-US", { maximumFractionDigits: 10 })} kg`,
       `Server running rate (up to 10 decimals): $${rate.toFixed(10)}/kg`,
       "The server divides the unrounded remaining value by the remaining weight before rounding the rate; the displayed value is rounded to cents.",
     ] : [
       "Running rate unavailable: no remaining weight, inconsistent history, or missing data.",
     ]),
+    "For each business day, add original mix batches at their stored costs before removing produced bales.",
+    "Daily blended rate = (Opening rolling value + Incoming batch cost) ÷ (Opening rolling kg + Incoming batch kg).",
+    "Remaining kg = Opening rolling kg + Incoming batch kg − Produced bale kg.",
+    "Remaining rolling value = Remaining kg × Daily blended rate. If remaining kg is zero, reset the value to zero.",
+    "Repeat from the first available business date through the selected end date. Carry-forward mix batches are excluded.",
     "Display only; does not change the cumulative rate, accounting, or posted costs.",
   ];
   return (
