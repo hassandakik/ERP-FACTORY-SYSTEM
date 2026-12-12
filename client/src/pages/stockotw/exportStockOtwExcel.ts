@@ -94,19 +94,7 @@ export async function exportStockOtwExcel({
   statsCell.font = { size: 10, color: { argb: "374151" } };
   statsCell.alignment = mid;
 
-  if (searchTerm || selectedGrade !== "all" || selectedCategory.length > 0 || selectedSupplier.length > 0) {
-    const filters: string[] = [];
-    if (searchTerm) filters.push(`Search: "${searchTerm}"`);
-    if (selectedGrade !== "all") filters.push(`Grade: ${selectedGrade}`);
-    if (selectedCategory.length > 0) filters.push(`Categories: ${selectedCategory.join(", ")}`);
-    if (selectedSupplier.length > 0) filters.push(`Suppliers: ${selectedSupplier.join(", ")}`);
-    ws.getRow(5).height = 16;
-    ws.mergeCells(5, 1, 5, COLS);
-    const fCell = ws.getCell("A5");
-    fCell.value = `Active filters: ${filters.join(" | ")}`;
-    fCell.font = { italic: true, size: 9, color: { argb: "9CA3AF" } };
-    fCell.alignment = mid;
-  }
+  writeStockOtwFilters(ws, COLS, { searchTerm, selectedGrade, selectedCategory, selectedSupplier });
 
   ws.getRow(6).height = 8;
 
@@ -216,4 +204,30 @@ export async function exportStockOtwExcel({
   ws.views = [{ state: "frozen", xSplit: 0, ySplit: HDR_ROW }];
 
   await writeFile(wb, exportFileName("stock OTW", "xlsx"));
+}
+
+function writeStockOtwFilters(
+  ws: ExcelJS.Worksheet,
+  COLS: number,
+  {
+    searchTerm,
+    selectedGrade,
+    selectedCategory,
+    selectedSupplier,
+  }: Pick<StockOtwExcelExportInput, "searchTerm" | "selectedGrade" | "selectedCategory" | "selectedSupplier">
+) {
+  const mid: Partial<ExcelJS.Alignment> = { horizontal: "left", vertical: "middle" };
+  const filters: string[] = [];
+  if (searchTerm) filters.push(`Search: "${searchTerm}"`);
+  if (selectedGrade !== "all") filters.push(`Grade: ${selectedGrade}`);
+  if (selectedCategory.length > 0) filters.push(`Categories: ${selectedCategory.join(", ")}`);
+  if (selectedSupplier.length > 0) filters.push(`Suppliers: ${selectedSupplier.join(", ")}`);
+  if (filters.length > 0) {
+    ws.getRow(5).height = 16;
+    ws.mergeCells(5, 1, 5, COLS);
+    const fCell = ws.getCell("A5");
+    fCell.value = `Active filters: ${filters.join(" | ")}`;
+    fCell.font = { italic: true, size: 9, color: { argb: "9CA3AF" } };
+    fCell.alignment = mid;
+  }
 }

@@ -188,24 +188,7 @@ function WipersGarbageCard({
           <SkeletonBox />
         ) : (
           <>
-            <div className="flex items-center justify-between py-1">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Wipers</span>
-              <span className="text-sm font-bold">
-                <span className="font-bold">{data?.wipersGarbage.totalWipersQty ?? 0}</span>
-                <span className="text-xs font-normal text-muted-foreground ms-3">
-                  {fmtKg(data?.wipersGarbage.totalWipersKg ?? 0)}
-                </span>
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-1">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Garbage</span>
-              <span className="text-sm font-bold flex items-center gap-2">
-                <span className="font-bold">{data?.wipersGarbage.totalGarbageQty ?? 0}</span>
-                <span className="text-xs font-normal text-muted-foreground">
-                  {fmtKg(data?.wipersGarbage.totalGarbageKg ?? 0)}
-                </span>
-              </span>
-            </div>
+            <WasteQuantityRows data={data} />
             {!costsHidden && (
               <StatRow
                 label={valuationMode === "selling" ? "Selling Value" : "Cost Value"}
@@ -236,8 +219,6 @@ function BalanceOnTableCard({
   data,
   isLoading,
 }: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading">) {
-  const fmtMoney = useCompactDisplayUsdFormatter();
-  const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (
     <Card
       className="min-w-0 border-violet-200 dark:border-violet-800/50 bg-violet-50/60 dark:bg-violet-950/20"
@@ -260,37 +241,76 @@ function BalanceOnTableCard({
                 <BalanceOnTableCostRows balance={data?.balanceOnTable} running={data?.runningTableBalance} />
               )}
             </div>
-            <div
-              className="space-y-0.5 border-t border-violet-200 dark:border-violet-800/50 pt-2"
-              data-testid="card-filtered-balance-on-table"
-            >
-              <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400">
-                <Filter className="h-3 w-3 shrink-0" />
-                Filtered Balance on Table
-                <span className="ms-auto text-muted-foreground" title={data?.filteredBalanceOnTable?.direction}>
-                  {data?.filteredBalanceOnTable?.direction === "decrease" ? (
-                    <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
-                  ) : data?.filteredBalanceOnTable?.direction === "increase" ? (
-                    <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
-                  ) : (
-                    <Minus className="h-3.5 w-3.5" />
-                  )}
-                </span>
-              </div>
-              <StatRow label="Weight" value={fmtKg(data?.filteredBalanceOnTable?.weightKg ?? 0)} />
-              {!costsHidden && (
-                <>
-                  <StatRow label="Period Batch Rate" value={fmtRate(data?.filteredBalanceOnTable?.costPerKg ?? 0)} />
-                  <StatRow label="Value" value={fmtMoney(data?.filteredBalanceOnTable?.value ?? 0)} />
-                </>
-              )}
-              <div className="truncate text-[10px] text-muted-foreground">
-                {data?.from && data?.to ? `${data.from} – ${data.to}` : "All Time"}
-              </div>
-            </div>
+            <FilteredTableBalance costsHidden={costsHidden} data={data} />
           </>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function WasteQuantityRows({ data }: Pick<ProductionPanelProps, "data">) {
+  return (
+    <>
+      <div className="flex items-center justify-between py-1">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Wipers</span>
+        <span className="text-sm font-bold">
+          <span className="font-bold">{data?.wipersGarbage.totalWipersQty ?? 0}</span>
+          <span className="text-xs font-normal text-muted-foreground ms-3">
+            {fmtKg(data?.wipersGarbage.totalWipersKg ?? 0)}
+          </span>
+        </span>
+      </div>
+      <div className="flex items-center justify-between py-1">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Garbage</span>
+        <span className="text-sm font-bold flex items-center gap-2">
+          <span className="font-bold">{data?.wipersGarbage.totalGarbageQty ?? 0}</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            {fmtKg(data?.wipersGarbage.totalGarbageKg ?? 0)}
+          </span>
+        </span>
+      </div>
+    </>
+  );
+}
+
+function FilteredTableBalance({ costsHidden, data }: Pick<ProductionPanelProps, "costsHidden" | "data">) {
+  const fmtMoney = useCompactDisplayUsdFormatter();
+  const fmtRate = (value: number) => fmtMoney(value, 3, 4);
+  return (
+    <div
+      className="space-y-0.5 border-t border-violet-200 dark:border-violet-800/50 pt-2"
+      data-testid="card-filtered-balance-on-table"
+    >
+      <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400">
+        <Filter className="h-3 w-3 shrink-0" />
+        Filtered Balance on Table
+        <FilteredBalanceDirection data={data} />
+      </div>
+      <StatRow label="Weight" value={fmtKg(data?.filteredBalanceOnTable?.weightKg ?? 0)} />
+      {!costsHidden && (
+        <>
+          <StatRow label="Period Batch Rate" value={fmtRate(data?.filteredBalanceOnTable?.costPerKg ?? 0)} />
+          <StatRow label="Value" value={fmtMoney(data?.filteredBalanceOnTable?.value ?? 0)} />
+        </>
+      )}
+      <div className="truncate text-[10px] text-muted-foreground">
+        {data?.from && data?.to ? `${data.from} – ${data.to}` : "All Time"}
+      </div>
+    </div>
+  );
+}
+
+function FilteredBalanceDirection({ data }: Pick<ProductionPanelProps, "data">) {
+  return (
+    <span className="ms-auto text-muted-foreground" title={data?.filteredBalanceOnTable?.direction}>
+      {data?.filteredBalanceOnTable?.direction === "decrease" ? (
+        <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
+      ) : data?.filteredBalanceOnTable?.direction === "increase" ? (
+        <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
+      ) : (
+        <Minus className="h-3.5 w-3.5" />
+      )}
+    </span>
   );
 }

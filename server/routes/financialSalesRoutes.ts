@@ -239,12 +239,7 @@ function indexTransactionPaymentAccounts(
     if (bankName && !bankAccountByVoucher.has(id)) {
       bankAccountByVoucher.set(id, bankName);
     }
-    if (voucher.isCreditSale && entry.accountType === "Asset" && entry.accountName) {
-      const previous = creditAccountByVoucher.get(id);
-      if (!previous || (!previous.linked && entry.customerName)) {
-        creditAccountByVoucher.set(id, { name: entry.accountName, linked: !!entry.customerName });
-      }
-    }
+    indexCreditAccount(creditAccountByVoucher, voucher, entry);
   }
   return { cashAccountByVoucher, bankAccountByVoucher, customerByVoucher, creditAccountByVoucher };
 }
@@ -277,16 +272,29 @@ function projectFinancialTransactions(
         creditAccountName ??
         (voucher.isCreditSale ? "Customer Credit Account" : null),
       totalAmount: totalAmt,
-      ...(voucher.currency === "ZMW" || voucher.currency === "CFA"
-        ? {
-            currency: voucher.currency,
-            exchangeRate: voucher.exchangeRate,
-            nativeZmwTotal: nativeZmwById.get(voucher.id),
-          }
-        : {}),
+      ...transactionNativeCurrency(voucher, nativeZmwById.get(voucher.id)),
       totalQuantity: totalQty,
       itemCount: items.length,
       items,
     };
   });
+}
+
+function indexCreditAccount(
+  creditAccountByVoucher: Map<number, { name: string; linked: boolean }>,
+  voucher: SalesVoucher,
+  entry: SalePaymentEntries[number]
+) {
+  const id = voucher.id;
+  if (voucher.isCreditSale && entry.accountType === "Asset" && entry.accountName) {
+    const previous = creditAccountByVoucher.get(id);
+    if (!previous || (!previous.linked && entry.customerName)) {
+      creditAccountByVoucher.set(id, { name: entry.accountName, linked: !!entry.customerName });
+    }
+  }
+}
+
+function transactionNativeCurrency(voucher: SalesVoucher, nativeZmwTotal: string | undefined) {
+  if (voucher.currency !== "ZMW" && voucher.currency !== "CFA") return {};
+  return { currency: voucher.currency, exchangeRate: voucher.exchangeRate, nativeZmwTotal };
 }
