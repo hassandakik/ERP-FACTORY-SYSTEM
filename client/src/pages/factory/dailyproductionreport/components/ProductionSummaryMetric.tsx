@@ -94,12 +94,23 @@ export function ProductionSummaryMetric({ formula, testId, className, children }
   );
 }
 
+type SummaryMoneyFormatters = {
+  money: (amount: number) => string;
+  rate: (amount: number) => string;
+};
+
+const nativeSummaryFormatters: SummaryMoneyFormatters = {
+  money: fmtMoney,
+  rate: (amount) => `${amount.toFixed(10).replace(/0+$/, "").replace(/\.$/, "")}`,
+};
+
 /** Describe the existing report math; do not recompute or replace the server's financial results. */
 export function getProductionSummaryFormulas(
   data: ReportData | undefined | null,
   valuationMode: ProductionValuationMode,
   profitValue: number,
   marginPct: number,
+  { money, rate }: SummaryMoneyFormatters = nativeSummaryFormatters
 ) {
   const valueLabel = valuationMode === "selling" ? "Selling Value" : "Cost Value";
   const selectedPrice = valuationMode === "selling" ? "selling price" : "production cost price";
@@ -112,7 +123,7 @@ export function getProductionSummaryFormulas(
   // The balance snapshot exposes the same cumulative rate used by the
   // server's weight-cost math. Do not substitute the period or running rate.
   const cumulativeRate = data?.balanceOnTable?.costPerKg;
-  const rateLabel = cumulativeRate == null ? "Unavailable" : `$${cumulativeRate.toFixed(10).replace(/0+$/, "").replace(/\.$/, "")}/kg`;
+  const rateLabel = cumulativeRate == null ? "Unavailable" : `${rate(cumulativeRate)}/kg`;
   const formulas: Record<"value" | "weightCost" | "profit" | "margin" | "productions" | "batches" | "total", Formula> = {
     value: {
       label: valueLabel,
@@ -121,12 +132,12 @@ export function getProductionSummaryFormulas(
         `Regular bales: ${data?.production.totalBales ?? 0}. Wipers and garbage excluded.`,
         ...(data?.production.byProduct ?? []).map(row => {
           const breakdown = Math.abs(row.qty * row.pricePerBale - row.totalValue) < 0.005
-            ? `${row.qty} × ${fmtMoney(row.pricePerBale)} = ${fmtMoney(row.totalValue)}`
-            : `${row.qty} bales, sum of individual prices = ${fmtMoney(row.totalValue)}`;
+            ? `${row.qty} × ${money(row.pricePerBale)} = ${money(row.totalValue)}`
+            : `${row.qty} bales, sum of individual prices = ${money(row.totalValue)}`;
           return `${row.articleCode} — ${row.productName}: ${breakdown}`;
         }),
       ],
-      result: fmtMoney(productionValue),
+      result: money(productionValue),
     },
     weightCost: {
       label: "Weight Cost",
@@ -135,27 +146,27 @@ export function getProductionSummaryFormulas(
         `Production weight: ${fmtKg(baleKg)} + ${fmtKg(wasteKg)} = ${fmtKg(producedKg)}`,
         "Cumulative rate = total historical original batch cost ÷ total historical original batch weight through the report end date.",
         `Cumulative rate: ${rateLabel}`,
-        `${fmtKg(producedKg)} × ${rateLabel} ≈ ${fmtMoney(weightCost)}`,
+        `${fmtKg(producedKg)} × ${rateLabel} ≈ ${money(weightCost)}`,
         "Includes wipers and garbage. Uses the full rate before rounding the result to cents.",
       ],
-      result: fmtMoney(weightCost),
+      result: money(weightCost),
     },
     profit: {
       label: "Profit",
       formula: `${valueLabel} − Weight Cost`,
       details: [
-        `${valueLabel}: ${fmtMoney(productionValue)}`,
-        `Weight Cost: ${fmtMoney(weightCost)}`,
-        `${fmtMoney(productionValue)} − ${fmtMoney(weightCost)} ≈ ${fmtMoney(profitValue)}`,
+        `${valueLabel}: ${money(productionValue)}`,
+        `Weight Cost: ${money(weightCost)}`,
+        `${money(productionValue)} − ${money(weightCost)} ≈ ${money(profitValue)}`,
         "Calculated on the server before rounding to cents.",
       ],
-      result: fmtMoney(profitValue),
+      result: money(profitValue),
     },
     margin: {
       label: "Margin",
       formula: `Profit ÷ ${valueLabel} × 100`,
       details: productionValue > 0
-        ? [`${fmtMoney(profitValue)} ÷ ${fmtMoney(productionValue)} × 100 ≈ ${marginPct.toFixed(1)}%`,
+        ? [`${money(profitValue)} ÷ ${money(productionValue)} × 100 ≈ ${marginPct.toFixed(1)}%`,
           "Uses unrounded profit and production value; displayed to one decimal place."]
         : [`When ${valueLabel.toLowerCase()} is zero or negative, the report returns 0%.`],
       result: `${marginPct.toFixed(1)}%`,

@@ -34,7 +34,11 @@ export function ProductionTabPanelCardSummaryBar({
   | "showMoneySummary"
   | "valuationMode"
 >) {
-  const formulas = getProductionSummaryFormulas(data, valuationMode, productionProfitValue, productionProfitMarginPct);
+  const money = useCompactDisplayUsdFormatter();
+  const formulas = getProductionSummaryFormulas(data, valuationMode, productionProfitValue, productionProfitMarginPct, {
+    money,
+    rate: (value) => money(value, 0, 10),
+  });
   return (
     <ProductionSummaryFormulaScope>
       <Card data-testid="card-summary-bar">
@@ -50,7 +54,7 @@ export function ProductionTabPanelCardSummaryBar({
             {/* Row 1 — money summary */}
             {showMoneySummary && (
               <ProductionMoneySummary
-                {...{ data, isOwner, productionProfitMarginPct, productionProfitValue, valuationMode, formulas }}
+                {...{ isOwner, productionProfitMarginPct, productionProfitValue, valuationMode, formulas }}
               />
             )}
 
@@ -70,16 +74,14 @@ type SummaryState = ReturnType<typeof useProductionTabPanelState>;
 type SummaryFormulas = ReturnType<typeof getProductionSummaryFormulas>;
 
 function ProductionMoneySummary({
-  data,
   isOwner,
   productionProfitMarginPct,
   productionProfitValue,
   valuationMode,
   formulas,
-}: Pick<SummaryState, "data" | "isOwner" | "productionProfitMarginPct" | "productionProfitValue" | "valuationMode"> & {
+}: Pick<SummaryState, "isOwner" | "productionProfitMarginPct" | "productionProfitValue" | "valuationMode"> & {
   formulas: SummaryFormulas;
 }) {
-  const fmtMoney = useCompactDisplayUsdFormatter();
   return (
     <div className="production-premium-metrics">
       {(!isOwner || valuationMode === "cost") && (
@@ -88,7 +90,7 @@ function ProductionMoneySummary({
             {valuationMode === "selling" ? "Selling Value" : "Cost Value"}
           </span>
           <ProductionSummaryMetric className="text-base font-bold text-blue-600 dark:text-blue-400" testId="text-production-value" formula={formulas.value}>
-            {fmtMoney(data?.summary.productionValue ?? 0)}
+            {formulas.value.result}
           </ProductionSummaryMetric>
         </div>
       )}
@@ -98,7 +100,7 @@ function ProductionMoneySummary({
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Weight Cost</span>
             <ProductionSummaryMetric className="text-base font-bold" testId="text-weight-cost" formula={formulas.weightCost}>
-              {fmtMoney(data?.summary.weightCost ?? data?.summary.batchCost ?? 0)}
+              {formulas.weightCost.result}
             </ProductionSummaryMetric>
           </div>
           <div className="w-px h-5 bg-border" />
@@ -120,7 +122,6 @@ function ProductionProfitMetric({ productionProfitValue, formula }: {
   productionProfitValue: number;
   formula: SummaryFormulas["profit"];
 }) {
-  const fmtMoney = useCompactDisplayUsdFormatter();
   return (
     <div className="flex items-center gap-2">
       <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Profit</span>
@@ -135,7 +136,7 @@ function ProductionProfitMetric({ productionProfitValue, formula }: {
         testId="text-profit-value" formula={formula}
       >
         {productionProfitValue > 0 ? "+" : ""}
-        {fmtMoney(productionProfitValue)}
+        {formula.result}
       </ProductionSummaryMetric>
       {productionProfitValue > 0 ? (
         <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
