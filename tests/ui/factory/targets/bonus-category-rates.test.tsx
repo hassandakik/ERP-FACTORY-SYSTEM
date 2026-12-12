@@ -47,6 +47,18 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+function completeHistory(req: { query: URLSearchParams }, items: unknown[]) {
+  return {
+    companyId: Number(req.query.get("historyCompanyId")),
+    snapshotToken: "bonus-history",
+    offset: 0,
+    total: items.length,
+    items,
+    nextOffset: null,
+    metadata: null,
+  };
+}
+
 function mount(options: Partial<RenderPageOptions> = {}): RenderedPage {
   const { api, ...rest } = options;
   return renderPage(<ProductionBonusCategoryRatesPanel initialDate="2026-11-18" />, {
@@ -54,7 +66,11 @@ function mount(options: Partial<RenderPageOptions> = {}): RenderedPage {
     axe: FACTORY_AXE,
     ...rest,
     api: (fake) => {
-      fake.get(RATES, req => req.query.get("history") === "complete" ? { companyId: Number(req.query.get("historyCompanyId")), snapshotToken: "bonus-history", offset: 0, total: response.history.length, items: response.history, nextOffset: null, metadata: null } : response).post(RATES, { id: 9 });
+      fake
+        .get(RATES, (req) =>
+          req.query.get("history") === "complete" ? completeHistory(req, response.history) : response
+        )
+        .post(RATES, { id: 9 });
       api?.(fake);
     },
   });
@@ -144,5 +160,66 @@ describe("Production bonus category rates", () => {
   it("shows the server's message when the rates fail", async () => {
     mount({ api: (api) => api.get(RATES, respond(500, { message: "Rates unavailable" })) });
     expect(await screen.findByText("Rates unavailable")).toBeInTheDocument();
+  });
+
+  it("searches the complete rate history and pages through it a hundred versions at a time", async () => {
+    const versions = Array.from({ length: 150 }, (_, index) => ({
+      ...bags,
+      id: index + 1,
+      effectiveFrom: `2025-${String((index % 12) + 1).padStart(2, "0")}-01`,
+      note: index < 3 ? "Spring promotion" : undefined,
+    }));
+    const page = mount({
+      api: (fake) =>
+        fake.get(RATES, (req) => (req.query.get("history") === "complete" ? completeHistory(req, versions) : response)),
+    });
+    await screen.findByText("Bags", { selector: "td" });
+    await page.user.click(screen.getByText("Rate change history"));
+    expect(await screen.findByText("150 matches · Page 1 / 2")).toBeInTheDocument();
+    const previous = screen.getByRole("button", { name: "Previous" });
+    expect(previous).toBeDisabled();
+    await page.user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("150 matches · Page 2 / 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    await page.user.click(previous);
+    expect(screen.getByText("150 matches · Page 1 / 2")).toBeInTheDocument();
+
+    await page.user.type(screen.getByLabelText("Search rate history"), "spring");
+    expect(await screen.findByText("3 matches · Page 1 / 1")).toBeInTheDocument();
+    expect(screen.getAllByText(/· Spring promotion$/)).toHaveLength(3);
+    await page.user.clear(screen.getByLabelText("Search rate history"));
+    await page.user.type(screen.getByLabelText("Search rate history"), "no such rate");
+    expect(await screen.findByText("No matching rate versions.")).toBeInTheDocument();
+  });
+
+  it("reports a failed rate history load and retries it", async () => {
+    let failHistory = true;
+    const page = mount({
+      api: (fake) =>
+        fake.get(RATES, (req) => {
+          if (req.query.get("history") !== "complete") return response;
+          return failHistory
+            ? respond(503, { message: "History unavailable" })
+            : completeHistory(req, response.history);
+        }),
+    });
+    await screen.findByText("Bags", { selector: "td" });
+    await page.user.click(screen.getByText("Rate change history"));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("History unavailable");
+    expect(screen.queryByLabelText("Search rate history")).not.toBeInTheDocument();
+    failHistory = false;
+    await page.user.click(within(alert).getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Rate change history (3)")).toBeInTheDocument();
+    expect(screen.getByText("3 matches · Page 1 / 1")).toBeInTheDocument();
+  });
+
+  it("closes the rate editor with Escape without saving", async () => {
+    const page = mount();
+    await page.user.click(await screen.findByRole("button", { name: "Edit rate for Bags" }));
+    await screen.findByRole("dialog", { name: "Category bonus rate" });
+    await page.user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(page.writes()).toEqual([]);
   });
 });
