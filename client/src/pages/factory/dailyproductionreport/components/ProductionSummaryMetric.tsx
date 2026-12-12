@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type Dispatch, type SetStateAction } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { ReportData, ProductionValuationMode } from "../types";
+import { formatUsd } from "@/lib/moneyDisplay";
 import { fmtKg, fmtMoney } from "../utils";
 
 type Formula = { label: string; formula: string; details: string[]; result: string };
@@ -112,7 +113,7 @@ export function getProductionSummaryFormulas(
   // The balance snapshot exposes the same cumulative rate used by the
   // server's weight-cost math. Do not substitute the period or running rate.
   const cumulativeRate = data?.balanceOnTable?.costPerKg;
-  const rateLabel = cumulativeRate == null ? "Unavailable" : `$${cumulativeRate.toFixed(10).replace(/0+$/, "").replace(/\.$/, "")}/kg`;
+  const rateLabel = cumulativeRate == null ? "Unavailable" : `${formatUsd(cumulativeRate, 0, 10)}/kg`;
   const formulas: Record<"value" | "weightCost" | "profit" | "margin" | "productions" | "batches" | "total", Formula> = {
     value: {
       label: valueLabel,
