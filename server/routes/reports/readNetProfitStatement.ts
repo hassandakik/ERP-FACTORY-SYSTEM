@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { getErrorMessage } from "../../lib/httpHandlers";
+import { requireErpFinancialReportAccess } from "../../services/security/filterReportReadAccess";
 import { computeNetProfitExcelFigures } from "../net-profit-excel/computeNetProfitExcelFigures";
 import { readNetProfitStockValues } from "../net-profit-excel/readNetProfitStockValues";
 import { computeBalancesFromEntries, computeStats, sectionDetails } from "../net-profit-excel-sheets/netProfitExcelSheetsComputeStats";
@@ -21,6 +22,10 @@ export async function readNetProfitStatement(req: Request, res: Response) {
     if ((startDate !== undefined && !validDate(startDate)) || (endDate !== undefined && !validDate(endDate)) ||
         (typeof startDate === "string" && typeof endDate === "string" && startDate > endDate))
       return res.status(400).json({ message: "Invalid report date range" });
+    // This company-wide statement combines sales, stock valuation and account balances.
+    // Resolve both financial grants before any workbook or ledger reads.
+    if (!(await requireErpFinancialReportAccess(req, res, "sales", true))) return;
+    if (!(await requireErpFinancialReportAccess(req, res, "stock", true))) return;
     const figures = await computeNetProfitExcelFigures(req, res);
     if (figures.done) return figures.value;
     if (figures.companyId !== companyId) return res.status(403).json({ message: "Company scope changed" });
