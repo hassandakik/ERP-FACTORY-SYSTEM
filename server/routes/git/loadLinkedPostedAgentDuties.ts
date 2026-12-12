@@ -51,7 +51,9 @@ export async function loadLinkedPostedAgentDuties(companyId: number) {
       eq(r.destinationCompanyId, companyId),
       activeLinkedReceipt(),
       isNotNull(linkedReceiptEffectiveDate),
-      isNull(containers.deletedAt),
+      // The database has deleted_at, but the legacy ERP Drizzle table does not
+      // declare it. Use the qualified physical column rather than undefined.
+      sql`${containers}."deleted_at" IS NULL`,
       isNotNull(containers.agent),
       sql`trim(${containers.agent}) <> ''`,
       eq(vouchers.sourceModule, "INTERCOMPANY_CONTAINER"),
