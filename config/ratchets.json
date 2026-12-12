@@ -2280,7 +2280,6 @@
           "client/src/pages/ai-validation-page/useAiValidationPageState.tsx": 2,
           "client/src/pages/batch-detail/useBatchDetailState.tsx": 2,
           "client/src/pages/chat/useChatConversationData.ts": 3,
-          "client/src/pages/stockotw/useCombinedInventoryData.ts": 1,
           "client/src/pages/parties-hub/useCompanyCustomersData.ts": 1,
           "client/src/pages/containerverification/useContainerVerificationData.ts": 5,
           "client/src/pages/daybook/useDaybookIntercompany.ts": 3,
